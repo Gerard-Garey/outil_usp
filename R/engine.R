@@ -7686,8 +7686,11 @@ usp_tests <- function(fit, boot, alpha = 0.10,
       H0 = "l'ordre chronologique des rangs des residus est aleatoire",
       H1 = "tendance ou autocorrelation positive (RVN petit) ou alternance (RVN grand)",
       stat_nom = "RVN", stat = boot$stats_obs$Bartels,
-      loi = loi_r7("loi de permutation EXACTE de RVN (enumeration des T! ordres)",
-                   "loi de permutation de RVN"),
+      # Libelle qualifie comme les lignes Spearman : la loi n'est enumeree
+      # (p exacte attribuee) qu'a T <= T_MAX_ENUM_PERMUTATION et sans ex aequo
+      # dans z ; hors de ces conditions, p_exacte vaut NA (revue finale S10).
+      loi = loi_r7("loi de permutation EXACTE de RVN (T <= 9, sans ex aequo ; enumeration des T! ordres)",
+                   "loi de permutation de RVN (T <= 9, sans ex aequo)"),
       p_ex = p_bartels, mc_nom = "Bartels",
       p_min = if (ea_bartels) NA_real_ else bartels_p_min(T),
       effectifs = if (ea_bartels)
