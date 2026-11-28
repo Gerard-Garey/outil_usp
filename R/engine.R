@@ -2947,9 +2947,13 @@ dw_puissance_ar1 <- function(T, rho, alpha) {
     stop("dw_puissance_ar1() : T doit etre un entier >= 4 (et <= .Machine$integer.max)")
   # Domaine borne a rho <= 1 - 1e-10 : au-dela, la fonction rendait sans
   # erreur une valeur eloignee de la limite rho -> 1 (0,5899175 a T = 8,
-  # alpha = 0,10) : 0,5899253 a 1 - 1e-12, 0,5906 a 1 - 1e-13, 0,4755 a
-  # 1 - 1e-15 (#170). Cote negatif, la borne est plus serree (1 - |rho| >=
-  # 1e-6, uniforme en T) : voir le domaine de validite plus bas (#339).
+  # alpha = 0,10 ; L+ de #421, section 3 de
+  # docs/tableaux/20261127-issue421-dw-rho-negatif.md). Valeurs historiques,
+  # relevees en #170 avant la borne du domaine et non reproduites depuis
+  # (calcul sans garde non conserve) : 0,5899253 a 1 - 1e-12, 0,5906 a
+  # 1 - 1e-13, 0,4755 a 1 - 1e-15. Cote negatif, la borne est plus serree
+  # (1 - |rho| >= 1e-6, uniforme en T) : voir le domaine de validite plus
+  # bas (#339, #421).
   if (length(rho) != 1L || !is.numeric(rho) || !is.finite(rho) ||
       rho > 1 - 1e-10 || rho < -1 + 1e-6)
     stop("dw_puissance_ar1() : rho doit verifier -1 + 1e-6 <= rho <= 1 - 1e-10 (domaine de precision numerique)")
@@ -2980,17 +2984,29 @@ dw_puissance_ar1 <- function(T, rho, alpha) {
   # points, chaque point garde la valeur finie disponible.
   # Domaine de validite (#339) : T entier, 4 <= T <= .Machine$integer.max ;
   # -1 + 1e-6 <= rho <= 1 - 1e-10 ; 0 < alpha < 1. Precision mesuree au
-  # voisinage de rho = -1 pour T = 4 a 10, 12, 15, 20, 30, 50, 100 (alpha =
-  # 0,10) et T = 5, 8, 12, 20, 30 (alpha = 0,05) par une mesure non versionnee
-  # (19/10/2026), et sur la grille de 88 points de #170 (T = 5, 8, 12, 20 ;
-  # rho de -0,99 a 0,99) ; hors de ces T, non mesuree. Mesure versionnee, a
-  # T = 8 : le deficit 1 - puissance est proportionnel a (1 - |rho|)^(1/2) de
-  # 1 - |rho| = 1e-4 a 1e-6, garde comprise (tests/mesure_dw_rho_negatif_t8.R,
-  # docs/tableaux/20261031-issue164-dw-rho-negatif.md). Au-dela de la garde
+  # voisinage de rho = -1 pour T = 4 a 10, 12, 15, 20, 30, 50, 100, aux deux
+  # seuils alpha = 0,10 et 0,05 pour chacun de ces T (mesure versionnee de
+  # #421 : tests/mesure_dw_rho_negatif_t8.R, hors CI, sortie
+  # docs/tableaux/20261127-issue421-dw-rho-negatif.md ; rho de -1 + 1e-6 a
+  # 0, recoupement par simulation a rho = 0, -0,9, -0,99, -0,9999 et
+  # -1 + 1e-6), et sur la grille de 88 points de #170 (T = 5, 8, 12, 20 ;
+  # rho de -0,99 a 0,99) ; hors de ces T, non mesuree. A T = 8, le deficit
+  # 1 - puissance est proportionnel a (1 - |rho|)^(1/2) de 1 - |rho| = 1e-4 a
+  # 1e-6, garde comprise (constat numerique, non demontre ; mesure versionnee
+  # docs/tableaux/20261031-issue164-dw-rho-negatif.md, lignes de T = 8
+  # reprises a l'identique par la sortie de #421). Au-dela de la garde
   # (1 - |rho| < 1e-6), le calcul n'est evalue par aucune mesure versionnee.
-  # A T = 4 (alpha = 0,10) et T = 5 (alpha = 0,05), la puissance tend vers 0
-  # quand rho -> -1, sans signature de defaillance (vecteur alterne centre de
-  # longueur courte ; hypothese non verifiee).
+  # Limite quand rho -> -1 (resultat exact, #421) : DW tend presque surement
+  # vers sa valeur DW(v_T) sur le vecteur alterne centre, v_T = ((-1)^t)
+  # (4(T - 1)/T si T est pair, 4T/(T + 1) s'il est impair), et la puissance
+  # vers L- = 1{p_v < alpha}, p_v = dw_p_exacte(v_T), des que p_v != alpha :
+  # 1 si DW(v_T) est hors de [d_bas, d_haut], 0 sinon. Le signe de
+  # p_v - alpha est evalue par quadrature (Imhof ; marge la plus serree
+  # 6,04e-4 en (T ; alpha) = (5 ; 0,05)). Sur les 26 couples mesures,
+  # L- = 0 en (4 ; 0,10), (4 ; 0,05) et (5 ; 0,05), L- = 1 ailleurs ; en
+  # (5 ; 0,05), la convergence vers 0 n'est pas atteinte dans le domaine
+  # garde (constat sur la grille). Section 3 de la sortie de #421 ; test
+  # unitaire : tests/unitaires/test_dw_limite_rho.R.
   # Valeurs, reserves et tracabilite : docs/latex/doc_tests_usp.tex, fiche de
   # dw_puissance_ar1() (domaine de validite, issue #339).
   h_de <- function(d) eigen(S12 %*% m$M %*% (m$A - d * diag(n)) %*% m$M %*% S12,
@@ -3802,8 +3818,9 @@ usp_permutation_pente <- function(x, y, B = 999, seed = 20260831,
              unilateral = unilateral, p_bilateral = NA_real_)
   # Centrage puis division par max|.| avant les carres : pas de
   # sous-depassement de S_xx ou S_yy aux echelles extremes (x et y x 1e-300,
-  # appel direct de usp_tests(), test_controles_entree.R) ; NA seulement si
-  # x ou y est exactement constant apres centrage.
+  # appel direct de usp_tests(), tests/unitaires/
+  # test_controles_entree_partie_2.R) ; NA seulement si x ou y est
+  # exactement constant apres centrage.
   xc <- x - mean(x); yc <- y - mean(y)
   if (T < 3 || all(xc == 0) || all(yc == 0)) return(na)
   xc <- xc / max(abs(xc)); yc <- yc / max(abs(yc))
