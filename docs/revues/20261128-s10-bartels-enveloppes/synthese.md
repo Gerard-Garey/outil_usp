@@ -57,6 +57,7 @@ Branche `claude/bartels-et-enveloppes` (PR brouillon #632), ouverte le 28/11/202
 
 - Accord du mainteneur jusqu'à **3 h** d'horloge (28/11). Préparation du mode `--familles` (`coder-approfondi` high → audit léger, m1 à m3 → relance, avec les amendements (a) à (e) d'`actuary` → audit léger de la relance, deux mineurs écartés) : commit `89177c7`. Avis d'`actuary` sur le protocole : `actuary-protocole-mesure-q-s10-5.md` (valide pour lancer).
 - Pré-vol sur machine libre : 1,75 h. Campagne lancée à 18 h 27 UTC dans un worktree figé sur `89177c7` (`--arret-apres 110`, dossier de travail dans le scratchpad de la session) ; durée réelle allongée par la charge des agents (~2,3 min par tranche ; J1 fini à 19 h 37). Sortie attendue : `docs/tableaux/<date>-issue48-familles-ln.md` et `-brut.tsv`, puis lecture par `actuary`.
+- **Lecture par `actuary-approfondi`** (`actuary-lecture-mesure-q-s10-5.md`, 28/11) : campagne valide (C1, C2, pf0ok recomptés ; `pf0` de E. et LC identique à #379 réplication par réplication). Bartels distingué du niveau dans les six cellules, puissance faible (0,19 à 0,33 à α = 0,10) ; moins puissant que DW dans deux cellules (J1, AR(1) et rupture), que les suites sous rupture ; avantage sur les suites sous AR(1) et tendance confondu avec l'écart de taille. E. : aucun gain établi ; LC : écart de puissance majoré par 0,043 par cellule. **Verdict de pertinence : pertinent en complément.** Douze formulations admissibles et onze à éviter pour l'étape 8 ; phrase de #379 (l. 19656-19663) à mettre à jour (E5 sinon).
 
 ## Étape 6a — #386, moteur (28/11)
 
@@ -72,6 +73,7 @@ Branche `claude/bartels-et-enveloppes` (PR brouillon #632), ouverte le 28/11/202
 
 - Audit de la relance de `puissance_t8.R` : b en double masquant une différence dans `controle_pid_communs()` (sans effet : `lire_tranche_fam()` impose des b uniques) ; lignes trop longues l. 476 et 2271.
 - `app-review` 6b : M1 (réserve à mesurer en plotly), M4 (« tirages » contre « réplications »), M5 (aplats non qualifiés d'inconditionnels), M7 (coupure du libellé en base R) ; N1 (largeur de la légende d'une ligne en plotly, à mesurer), N2 (sous-titre à 5 lignes si k ≥ 10 ou B_eff ≥ 1 000), N3 (interligne vide en base R), R4 (deux règles d'empilement entre QQ-plot et dispersion-niveau).
+- Lecture de la mesure (`actuary`, § 4) : libellé « (loi de référence des p Monte-Carlo) » affiché entre 20 et 49 tirages retenus alors que les p Monte-Carlo manquent (`MOTIF_MC_REGIME_RARE`) ; la table porte le motif, aide graphique sans p ni verdict (critère « aucun »).
 
 ## Bartels (1982)
 
