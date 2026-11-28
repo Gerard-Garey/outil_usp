@@ -24,3 +24,9 @@ Branche `claude/bartels-et-enveloppes` (PR brouillon #632), ouverte le 28/11/202
 ## Point d'arrêt PM-1
 
 À trancher par le mainteneur : Q-S10-1 à Q-S10-6 et le périmètre Merz-Wüthrich (Q-79-3).
+
+**Décisions du mainteneur à PM-1 (28/11, questionnaire de la session)** — toutes selon la recommandation :
+- Q-S10-1 (a) et Q-79-3 (a) : Bartels en **complément** de la ligne des suites, **lognormale seule** ; Merz-Wüthrich inchangé ; ADR 0001 inchangé (PM-4 non ouvert).
+- Q-S10-2 (a), Q-S10-3 (a), Q-S10-4 (a), et choix de spécification des § 1.4 et 1.6 : spécification adoptée telle quelle (z seule ; bilatéral, doublement ; loi exacte énumérée pour T ≤ `T_MAX_ENUM_PERMUTATION` = 9 ; aucune p non simulée ; ex æquo selon #112, p Monte-Carlo seule).
+- Q-S10-5 (a) : reprise du protocole de #379 (volet B) sur le moteur modifié, avec référence idéalisée, insérée entre les étapes 5 et 8 ; pré-vol, et accord exprès au-delà de 2 h d'horloge (M42 (b)).
+- Q-S10-6 (a) : #386 **retenue** aux conditions du § 2 de l'avis ; consultation Fable de forme (Q-79-4) à l'étape 3a, puis annotation de l'ADR 0014 (3b).
