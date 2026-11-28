@@ -514,4 +514,212 @@ if (requireNamespace("plotly", quietly = TRUE)) {
            })
 } else cat("  note : plotly absent ; branche plotly de plot_spread() non exercee (attendu en CI, issue #53).\n")
 
+# --- Affichage des enveloppes conditionnelles au regime (#386, etape 6b) -------
+# plot_spread() : forme d'architect, par. 3 et par. 5.2, criteres 12 a 14 ;
+# decisions du mainteneur Q-S10-7 (a) et Q-S10-8 (a) ; relance d'app-review
+# (majeur 1, majeur 1 bis : annotations empilees a pas fixe en pixels) et
+# decision du mainteneur du 28/11/2026 (R1 : legende des contours sur une
+# ligne ; R2 : libelle de conditionnement en sous-titre ; sous-titre plotly
+# de quatre lignes au plus a B = 999 et a B < 500). Objets V3b fictifs : la
+# sortie d'engine_enveloppes_regime() sur n lignes finies de z_boot (J1,
+# B = 599 ; er_n() ci-dessus), posee dans plots_data de rB (V1). Releve en
+# base R sur pdf(NULL) de chaque appel de plot.window() (etendue des axes),
+# title(), mtext(), polygon(), lines.default(), points.default() et legend(),
+# avec la valeur de ses arguments fournis. Chaque controle porte une garde
+# contre la comparaison vide et un cas negatif execute (regle Q-79-5).
+# Criteres 15 et 16 (aucun calcul, rapport fige) et QQ-plot :
+# test_enveloppe_qq.R.
+releve_appels386 <- function(trace_fn, pd) {
+  r <- new.env(); r$a <- list(); ns <- asNamespace("graphics")
+  fs <- c("plot.window", "title", "mtext", "polygon", "lines.default", "points.default", "legend")
+  # Arguments formels fournis (non manquants), forces dans le cadre de la
+  # fonction tracee, et ceux de ... par list(...).
+  suppressMessages(for (g in fs) {
+    fo <- setdiff(names(formals(get(g, envir = ns))), "...")
+    dots <- "..." %in% names(formals(get(g, envir = ns)))
+    trace(g, where = ns, print = FALSE, tracer = bquote({
+      .v386 <- list()
+      for (.n386 in .(fo))
+        if (!eval(call("missing", as.name(.n386)))) .v386[[.n386]] <- get(.n386)
+      if (.(dots)) .v386 <- c(.v386, list(...))
+      assign("a", c(get("a", envir = .(r)), list(list(f = .(g), v = .v386))), envir = .(r))
+    }))
+  })
+  on.exit(suppressMessages(for (g in fs) untrace(g, where = ns)))
+  option <- options(usp.graphiques_base = TRUE); grDevices::pdf(NULL)
+  on.exit({ grDevices::dev.off(); options(option) }, add = TRUE)
+  suppressWarnings(trace_fn(pd))
+  r$a
+}
+appels386 <- function(rec, f) Filter(function(a) identical(a$f, f), rec)
+rang386 <- function(rec, f) which(vapply(rec, function(a) identical(a$f, f), logical(1)))
+avec_er386 <- function(pd, er) { pd$enveloppes_regime <- er; pd }
+sans_er386 <- function(pd) { pd$enveloppes_regime <- NULL; pd }
+TITRE386 <- "contours conditionnels au r\u00e9gime int\u00e9rieur de delta estim\u00e9"
+LOI386 <- "(loi de r\u00e9f\u00e9rence des p Monte-Carlo)"
+LEG386 <- "tirets : simultan\u00e9e 90 % ; pointill\u00e9s : ponctuelle 90 %"
+LEG_PONCT386 <- "pointill\u00e9s : ponctuelle 90 %"
+er500 <- er_n(500L); pd500 <- avec_er386(pdB, er500)
+rs_sans <- releve_appels386(plot_spread, sans_er386(pdB))
+rs500 <- releve_appels386(plot_spread, pd500)
+
+verifier("#386 critere 12, plot_spread() base R : V1 (J1 au bord, motif dans l'objet) et variante NA : appels identical() a ceux d'un pd sans enveloppes_regime ; cas negatif : V3b (500 tirages) different",
+         {
+           er1 <- pdB$enveloppes_regime
+           erna <- engine_enveloppes_regime(list(z_boot = rB$bootstrap$z_boot), x, theo386(f1))
+           identical(er1$variante, "V1") && length(er1$motif) == 1L && !is.na(er1$motif) &&
+             identical(erna$variante, NA_character_) &&
+             length(appels386(rs_sans, "polygon")) == 2L && length(appels386(rs_sans, "lines.default")) == 1L &&
+             identical(releve_appels386(plot_spread, pdB), rs_sans) &&
+             identical(releve_appels386(plot_spread, avec_er386(pdB, erna)), rs_sans) &&
+             !identical(rs500, rs_sans)
+         })
+verifier("#386 critere 13, plot_spread() base R, V3b (500 tirages) : deux aplats inchanges, quatre contours (lty 2 puis 3) aux bornes du moteur entre aplats et nuage, sous-titre (libelle, puis k, B_eff et loi), legende des contours sur une ligne a 90 %, etendue des ordonnees avec les contours et reserve de 0,75 (trois lignes de legende)",
+         {
+           s <- er500$spread$bandes; li <- appels386(rs500, "lines.default")
+           cont <- Filter(function(a) !is.null(a$v$lty), li)
+           mt <- appels386(rs500, "mtext")[[1]]$v$text; lg <- appels386(rs500, "legend")
+           yl <- appels386(rs500, "plot.window")[[1]]$v$ylim
+           cb <- c(sim = TRUE, ponct = TRUE)
+           y0 <- range(c(pdB$spread$racine_abs_z, pdB$spread_lisse$y, unlist(pdB$spread_enveloppe$bandes[-1L]),
+                         unlist(s[c("bas", "haut", "sim_bas", "sim_haut")])), na.rm = TRUE)
+           all(is.finite(unlist(s[c("bas", "haut", "sim_bas", "sim_haut")]))) && is.integer(er500$spread$k) &&
+             identical(appels386(rs500, "polygon"), appels386(rs_sans, "polygon")) &&
+             length(li) == 5L && length(cont) == 4L &&
+             identical(vapply(cont, function(a) as.integer(a$v$lty), 1L), c(2L, 2L, 3L, 3L)) &&
+             all(vapply(cont, function(a) identical(a$v$x, s$x), NA)) &&
+             identical(lapply(cont, function(a) a$v$y), list(s$sim_bas, s$sim_haut, s$bas, s$haut)) &&
+             min(rang386(rs500, "lines.default")) > max(rang386(rs500, "polygon")) &&
+             rang386(rs500, "lines.default")[4L] < min(rang386(rs500, "points.default")) &&
+             identical(mt, c(.spread_sous_titre(pdB), TITRE386,
+                             paste(sprintf("k = %d sur 500 tirages retenus", er500$spread$k), LOI386))) &&
+             length(lg) == 2L && identical(lg[[2]]$v$legend, LEG386) && is.null(lg[[2]]$v$lty) &&
+             identical(yl, .spread_ylim(pdB, TRUE, TRUE, er500$spread, cb)) &&
+             isTRUE(all.equal(yl, c(y0[1], y0[2] + 0.75 * diff(y0)))) &&
+             !identical(yl, .spread_ylim(pdB, TRUE, TRUE))
+         })
+verifier("#386 critere 13, cas negatifs : k, B_eff et niveaux forges dans enveloppes_regime$spread (k 5, B_eff 777, 0,80 ; 0,95) restitues ; aucun 90 % dans la legende des contours",
+         {
+           er <- er500; er$spread$k <- 5L; er$spread$B_eff <- 777L
+           er$spread$niveau_ponctuel <- 0.80; er$spread$niveau_simultane <- 0.95
+           r <- releve_appels386(plot_spread, avec_er386(pdB, er))
+           lg <- appels386(r, "legend")[[2]]$v$legend; mt <- appels386(r, "mtext")[[1]]$v$text
+           identical(lg, "tirets : simultan\u00e9e 95 % ; pointill\u00e9s : ponctuelle 80 %") &&
+             !any(grepl("90 %", lg, fixed = TRUE)) &&
+             identical(mt[length(mt)], paste("k = 5 sur 777 tirages retenus", LOI386))
+         })
+verifier("#386 critere 14, plot_spread() base R : 499 tirages retenus (enveloppe inconditionnelle sans motif) -> deux contours pointilles seuls, legende ponctuelle seule, motif du seuil de 500 ecrit ; 19 -> aucun contour, une seule legende, motif du seuil de 20",
+         {
+           r499 <- releve_appels386(plot_spread, avec_er386(pdB, er_n(499L)))
+           r19 <- releve_appels386(plot_spread, avec_er386(pdB, er_n(19L)))
+           c499 <- Filter(function(a) !is.null(a$v$lty), appels386(r499, "lines.default"))
+           m499 <- appels386(r499, "mtext")[[1]]$v$text; m19 <- appels386(r19, "mtext")[[1]]$v$text
+           st <- .spread_sous_titre(pdB)
+           is.na(pdB$spread_enveloppe$motif) &&
+             length(c499) == 2L && identical(vapply(c499, function(a) as.integer(a$v$lty), 1L), c(3L, 3L)) &&
+             identical(appels386(r499, "legend")[[2]]$v$legend, LEG_PONCT386) &&
+             identical(m499, c(st, TITRE386, paste("499 tirages retenus", LOI386),
+                               paste("enveloppe conditionnelle : moins de 500 replications retenues :",
+                                     "bande simultanee non calculee"))) &&
+             length(appels386(r19, "lines.default")) == 1L && length(appels386(r19, "legend")) == 1L &&
+             identical(m19, c(st, TITRE386, "aucun contour (19 tirages retenus)",
+                              paste("enveloppe conditionnelle : moins de 20 replications retenues :",
+                                    "enveloppe non disponible")))
+         })
+
+# Relance d'app-review, majeur 1, et decision du mainteneur du 28/11/2026 :
+# a B < 500 (J2, B = 99, bout en bout), le motif conditionnel est celui de
+# l'enveloppe inconditionnelle (meme seuil de 500) et n'est pas repete ; le
+# sous-titre plotly de plot_spread() (elements replies par .coupe_mots(),
+# comme dans plot_spread()) tient en quatre lignes (inconditionnel : deux ;
+# conditionnel : libelle, puis k, B_eff et loi), comme sur l'objet V3b a 500
+# tirages ; la legende des contours tient sur une ligne. Les trois lignes
+# visees ne sont pas atteignables avec ces textes : le libelle de
+# conditionnement (58 caracteres) et la ligne "k = 7 sur 999 tirages retenus
+# (loi de reference des p Monte-Carlo)" (66) occupent chacun une ligne de 66
+# caracteres. Cas negatif : un champ motif inconditionnel different fait
+# ecrire le motif conditionnel, et le sous-titre passe a six lignes (motif
+# replie en deux) ; le compte ne vient donc pas d'un texte absent.
+b99_386 <- usp_bootstrap(f386, B = 99, seed = GRAINE)
+pd99_386 <- engine_plots_data(f386, b99_386, usp_profil(f386))
+lignes_plotly386 <- function(pd) .nb_lignes(.coupe_mots(c(.spread_sous_titre(pd), .cond_sous_titre(pd, "spread"))))
+verifier("#386 relance (majeur 1), plot_spread() : J2 a B = 99 (V3b) : motif conditionnel egal au motif inconditionnel non repete, sous-titre plotly de 4 lignes ; V3b a 500 tirages : 4 lignes ; legende des contours d'une ligne ; cas negatif : motif inconditionnel force different -> motif conditionnel ecrit (replie en deux lignes), 6 lignes",
+         {
+           e <- pd99_386$enveloppes_regime$spread
+           p_di <- pd99_386; p_di$spread_enveloppe$motif <- "autre motif"
+           identical(pd99_386$enveloppes_regime$variante, "V3b") && identical(e$B_eff, 99L) &&
+             identical(e$motif, pd99_386$spread_enveloppe$motif) && !is.na(e$motif) &&
+             identical(.cond_sous_titre(pd99_386, "spread"), c(TITRE386, paste("99 tirages retenus", LOI386))) &&
+             lignes_plotly386(pd99_386) == 4L && lignes_plotly386(pd500) == 4L &&
+             .nb_lignes(.cond_legende(er500$spread, c(sim = TRUE, ponct = TRUE))) == 1L &&
+             identical(.cond_legende(er500$spread, c(sim = TRUE, ponct = TRUE)), LEG386) &&
+             identical(.cond_legende(e, c(sim = FALSE, ponct = TRUE)), LEG_PONCT386) &&
+             identical(.cond_sous_titre(p_di, "spread"),
+                       c(TITRE386, paste("99 tirages retenus", LOI386),
+                         paste("enveloppe conditionnelle :", e$motif))) &&
+             lignes_plotly386(p_di) == 6L
+         })
+# Majeur 1 bis : .annotation_empilee() pose chaque annotation a y = 0,99 au
+# papier et la decale de 16 px par ligne des precedentes (pas fixe, sans lien
+# avec la hauteur de la zone de trace) ; une annotation de deux lignes
+# (<br>) decale la suivante de 32 px. Cas negatif : l'ancien pas relatif
+# (0,92 au papier) n'est plus produit.
+verifier("#386 relance (majeur 1 bis) : .annotation_empilee() -> y = 0,99 pour toutes, yshift 0, -16, -48 (une annotation de deux lignes entre les deux dernieres) ; aucun y a 0,92",
+         {
+           a <- .annotation_empilee(list(), "un", COUL$env_sim)
+           a <- .annotation_empilee(a, "deux<br>lignes", COUL$env)
+           a <- .annotation_empilee(a, "trois", COUL$fond)
+           identical(vapply(a, function(z) z$y, 1), c(0.99, 0.99, 0.99)) &&
+             identical(vapply(a, function(z) z$yshift, 1), c(0, -16, -48)) &&
+             identical(vapply(a, function(z) z$bgcolor, ""), c(COUL$env_sim, COUL$env, COUL$fond)) &&
+             !any(vapply(a, function(z) identical(z$y, 0.92), NA))
+         })
+if (requireNamespace("plotly", quietly = TRUE)) {
+  construit386 <- function(pd) {
+    op <- options(usp.graphiques_base = FALSE); on.exit(options(op))
+    plotly::plotly_build(plot_spread(pd))$x
+  }
+  proj386 <- function(b) list(
+    data = lapply(b$data, function(t) t[intersect(c("type", "mode", "x", "y", "fill", "fillcolor",
+                                                    "line", "marker", "hoverinfo"), names(t))]),
+    layout = b$layout[intersect(c("title", "margin", "annotations", "xaxis", "yaxis"), names(b$layout))])
+  pointilles386 <- function(b, dash) Filter(function(t) identical(t$line$dash, dash), b$data)
+  plat386 <- function(t) gsub("<br>", " ", gsub("</?sup>", "", t), fixed = TRUE)
+  textes_ann386 <- function(b) vapply(b$layout$annotations, function(a) a$text, character(1))
+  verifier("#386 criteres 12 et 13, plot_spread() plotly : V1 (J1) identique a l'objet sans l'element ; V3b (500 tirages) : memes traces remplies, deux contours dash et deux dot aux bornes du moteur, sous-titre (libelle, puis k, B_eff et loi), annotations (deux aplats, une ligne de contours) a y = 0,99 decalees de 0, 16 et 32 px, etendue des ordonnees de la base R",
+           {
+             b1 <- construit386(pdB); b1s <- construit386(sans_er386(pdB))
+             b5 <- construit386(pd500); s <- er500$spread$bandes
+             remplies <- function(b) Filter(function(t) identical(t$fill, "tonexty"), b$data)
+             an <- b5$layout$annotations
+             length(b1$data) > 0L && identical(proj386(b1), proj386(b1s)) &&
+               !identical(proj386(b5), proj386(b1s)) &&
+               length(remplies(b5)) == 2L && identical(remplies(b5), remplies(b1s)) &&
+               identical(lapply(pointilles386(b5, "dash"), function(t) as.numeric(t$y)), list(s$sim_bas, s$sim_haut)) &&
+               identical(lapply(pointilles386(b5, "dot"), function(t) as.numeric(t$y)), list(s$bas, s$haut)) &&
+               grepl(paste(TITRE386, sprintf("k = %d sur 500 tirages retenus", er500$spread$k), LOI386),
+                     plat386(b5$layout$title$text), fixed = TRUE) &&
+               identical(textes_ann386(b5)[3], LEG386) && length(an) == 3L &&
+               identical(vapply(an, function(a) as.numeric(a$y), 1), rep(0.99, 3L)) &&
+               identical(vapply(an, function(a) as.numeric(a$yshift), 1), c(0, -16, -32)) &&
+               identical(as.numeric(b5$layout$yaxis$range),
+                         .spread_ylim(pdB, TRUE, TRUE, er500$spread, c(sim = TRUE, ponct = TRUE)))
+           })
+  verifier("#386 criteres 13 et 14, relance (majeur 1), plot_spread() plotly : niveaux forges (0,80 ; 0,95) restitues sans 90 % ; 499 tirages : deux contours dot seuls et motif ; 19 : aucun contour, motif ; J2 a B = 99 : quatre lignes de <sup> au titre",
+           {
+             er <- er500; er$spread$niveau_ponctuel <- 0.80; er$spread$niveau_simultane <- 0.95
+             tx <- utils::tail(textes_ann386(construit386(avec_er386(pdB, er))), 1L)
+             b499 <- construit386(avec_er386(pdB, er_n(499L))); b19 <- construit386(avec_er386(pdB, er_n(19L)))
+             t99 <- construit386(pd99_386)$layout$title$text
+             sup <- sub("^[^<]*<br>", "", t99)
+             identical(tx, "tirets : simultan\u00e9e 95 % ; pointill\u00e9s : ponctuelle 80 %") &&
+               length(pointilles386(b499, "dash")) == 0L && length(pointilles386(b499, "dot")) == 2L &&
+               grepl("enveloppe conditionnelle : moins de 500 replications retenues",
+                     plat386(b499$layout$title$text), fixed = TRUE) &&
+               length(pointilles386(b19, "dash")) == 0L && length(pointilles386(b19, "dot")) == 0L &&
+               grepl("aucun contour (19 tirages retenus)", plat386(b19$layout$title$text), fixed = TRUE) &&
+               .nb_lignes(sup) == 4L
+           })
+} else cat("  note : plotly absent ; branche plotly des contours conditionnels de plot_spread() non exercee (#386, attendu en CI).\n")
+
 fin_fichier()
