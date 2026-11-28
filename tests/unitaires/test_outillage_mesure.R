@@ -52,6 +52,18 @@
 #       concluait toujours a l'egalite) ; colonne absente des deux cotes :
 #       ECHEC, jamais "identique" ; z_boot differents par leurs seuls
 #       attributs : ECHEC, jamais "exclusion (boucle)".
+#  Complements de #48 (Q-S10-5 (a), tests/puissance_t8.R, mode --familles,
+#  sans calcul de mesure) :
+#  (v)  code_nature(), releve_s10(), p_famille_sans() (contre un recalcul
+#       brut, avec et sans Bartels), taille_bartels() (contre
+#       bartels_p_exacte() sur les 120 ordres de T = 5, et tailles de l'avis
+#       a T = 8), p_ideal_s10(), tailles_bartels_ok() (garde de longueur) ;
+#       controles C1 (dont le compte rapporte des natures exactes a delta* <
+#       1 - 1e-6), C2 (par jeu), echantillon commun de C2 (identite entre
+#       jeux b par b), C3 (IC a 95 %, effectif), releve et pf0ok
+#       (comparaisons a p finie) sur
+#       des tableaux bruts construits : cas positif, cas negatif, comparaison
+#       vide et colonne absente (Q-79-5).
 #  Les tests qui demandent bash (>= 4.3, wait -n) sont sautes, avec
 #  message, s'il manque.
 ###############################################################################
@@ -785,6 +797,180 @@ tryCatch({
   # ($p_mc_regime, liste du moteur et de la chaine, reste lu : motif borne au nom p_mc)
   verifier("(u) puissance_t8.R : plus aucun acces $p_mc a une ligne de engine_table_tests() dans controle_chaine()",
            { b <- paste(deparse(EU$controle_chaine), collapse = "\n"); !grepl("\\$p_mc([^_[:alnum:]]|$)", b) && grepl("p_mc_lignes(", b, fixed = TRUE) })
+
+  ## --- (v) puissance_t8.R --familles : complements de #48 (Q-S10-5 (a)) --------
+  # Definitions extraites par parse() (jamais executees) ; tableaux bruts et
+  # lignes de usp_tests() construits ; aucune replication de mesure. Chaque
+  # controle : cas positif, cas negatif, comparaison vide et colonne absente.
+  EV <- extraire_defs(file.path(.tests, "puissance_t8.R"),
+                      c("SEUILS_FAM", "CLES_S10", "LIG_S10", "FAM_S10", "RETIRE_S10", "PID_S10", "TAILLE_BARTELS_AVIS",
+                        "num", "ic_cp", "txt_ic", "f17", "champ_tsv", "num_tsv", "fk_champ", "fk_num", "fk_membres",
+                        "code_nature", "releve_s10", "p_famille_sans", "p_ideal_s10", "taille_bartels", "rejets_ligne",
+                        "rejets_pid", "rejets_sans", "tailles_bartels_ok", "controle_c1", "ic_contient", "controle_c2", "controle_pid_communs", "controle_c3",
+                        "controle_releve_s10", "controle_pf0ok"))
+  verifier("(v) code_nature : exacte, V1, V3b (NATURE_MC_REGIME_INTERIEUR), NA ; tout autre libelle : inconnue",
+           identical(vapply(list("exacte", "Monte-Carlo (bootstrap parametrique)", NATURE_MC_REGIME_INTERIEUR, NA_character_,
+                                 "Monte-Carlo (bootstrap de residus)", NULL), EV$code_nature, ""),
+                     c("exacte", "V1", "V3b", "NA", "inconnue", "NA")))
+  # Lignes de usp_tests() construites (champs lus par releve_s10()).
+  lig_v <- function(mc, var = "principale", p = 0.25, nat = "exacte", ver = "OK", inop = FALSE)
+    list(mc_nom = mc, variante = var, p_retenue = p, nature_p = nat, verdict = ver, inoperant = inop)
+  rv <- EV$releve_s10(list(lig_v("DW", p = 0.1 + 1e-17), lig_v("Bartels", p = NA_real_, nat = NA_character_, ver = "INFO", inop = TRUE),
+                           lig_v("Runs", var = "secondaire"), lig_v("LB2"), lig_v("LB2", nat = "Monte-Carlo (bootstrap parametrique)")),
+                      c("DW", "Bartels", "Runs", "LB2"))
+  verifier("(v) releve_s10 : p retenue en %.17g, nature, verdict, inoperant ; ligne non principale : absente ; deux lignes principales : multiple",
+           identical(unname(rv[c("pr:DW", "nat:DW", "ver:DW", "inop:DW")]), c(sprintf("%.17g", 0.1 + 1e-17), "exacte", "OK", "0")) &&
+             identical(unname(rv[c("pr:Bartels", "nat:Bartels", "ver:Bartels", "inop:Bartels")]), c("NA", "NA", "INFO", "1")) &&
+             identical(unname(rv[c("ver:Runs", "pr:Runs")]), c("absente", "NA")) && identical(unname(rv[["ver:LB2"]]), "multiple"))
+
+  # p_famille_sans() contre un recalcul brut (boucles, sans findInterval()) :
+  # famille E. de trois membres (DW, Runs, Bartels, queues lues au catalogue),
+  # 60 replications, plus un membre de la famille F. (hors de E., dans LC).
+  set.seed(4801)
+  mb_v <- c("DW", "Runs", "Bartels", "Smirnov")
+  S_v <- matrix(round(stats::rnorm(60 * 4), 1), 60, 4, dimnames = list(NULL, mb_v))
+  S_v[3, "Bartels"] <- NA_real_; S_v[7, "DW"] <- NA_real_
+  obs_v <- stats::setNames(as.list(c(0.3, -0.4, 1.1, 0.2)), mb_v)
+  boot_v <- list(stats_boot = S_v, stats_obs = obs_v)
+  ligf_v <- function(mc, fam) list(type = "test", variante = "principale", sens = "ne pas rejeter", mc_nom = mc, p_mc = 0.5,
+                                   fonction = "f", famille = fam)
+  lignes_v <- list(ligf_v("DW", "E. x"), ligf_v("Runs", "E. x"), ligf_v("Bartels", "E. x"), ligf_v("Smirnov", "F. x"))
+  fam_v <- c("E.", "F.", PREFIXE_LECTURE_CONJOINTE)
+  brut_v <- function(m) {
+    X <- S_v[stats::complete.cases(S_v[, m, drop = FALSE]), m, drop = FALSE]
+    A <- rbind(unlist(obs_v[m]), X); N <- nrow(A)
+    a <- sapply(seq_along(m), function(j) vapply(A[, j], function(x) {
+      hi <- sum(A[, j] >= x); lo <- sum(A[, j] <= x)
+      switch(USP_CATALOGUE_MC[[m[j]]]$queue, haut = hi, bas = lo, deux = min(2 * min(hi, lo), N))
+    }, 1))
+    mm <- apply(a, 1, min); sum(mm <= mm[1]) / N
+  }
+  verifier("(v) p_famille_sans : sans retrait, avec Bartels retire (E. et LC), egale au recalcul brut ; un seul membre restant ou B effectif < 50 : NA",
+           { pE <- EV$p_famille_sans(lignes_v, boot_v, USP_CATALOGUE_MC, fam_v, "E.", character(0))
+             pE0 <- EV$p_famille_sans(lignes_v, boot_v, USP_CATALOGUE_MC, fam_v, "E.", "Bartels")
+             pL0 <- EV$p_famille_sans(lignes_v, boot_v, USP_CATALOGUE_MC, fam_v, PREFIXE_LECTURE_CONJOINTE, "Bartels")
+             b_court <- list(stats_boot = S_v[1:40, ], stats_obs = obs_v)
+             isTRUE(all.equal(pE, brut_v(c("DW", "Runs", "Bartels")), tolerance = 0)) &&
+               isTRUE(all.equal(pE0, brut_v(c("DW", "Runs")), tolerance = 0)) &&
+               isTRUE(all.equal(pL0, brut_v(c("DW", "Runs", "Smirnov")), tolerance = 0)) && !identical(pE, pE0) &&
+               is.na(EV$p_famille_sans(lignes_v, boot_v, USP_CATALOGUE_MC, fam_v, "E.", c("Bartels", "Runs"))) &&
+               is.na(EV$p_famille_sans(lignes_v, b_court, USP_CATALOGUE_MC, fam_v, "E.", "Bartels")) })
+  verifier("(v) taille_bartels : a T = 5, egale a la frequence de bartels_p_exacte() < alpha sur les 120 ordres ; a T = 8, tailles de l'avis a 5e-6",
+           { perm5 <- function(v) if (length(v) <= 1L) list(v) else do.call(c, lapply(seq_along(v), function(i) lapply(perm5(v[-i]), function(p) c(v[i], p))))
+             pe <- vapply(perm5(1:5), bartels_p_exacte, 1)
+             a5 <- c(0.10, 0.05, 0.2)
+             isTRUE(all.equal(EV$taille_bartels(a5, .bartels_loi(5)), vapply(a5, function(a) mean(pe < a), 1), tolerance = 0)) &&
+               all(abs(EV$taille_bartels(EV$SEUILS_FAM, .bartels_loi(8)) - EV$TAILLE_BARTELS_AVIS) < 5e-6) })
+  verifier("(v) p_ideal_s10 : bartels_p_exacte(), runs_p_exacte(), dw_p_exacte() de la ligne ; DW invariante par transformation affine (a 1e-12)",
+           { e <- c(0.3, -1.2, 0.8, 1.9, -0.4, 0.1, -2.2, 0.7); p <- EV$p_ideal_s10(e)
+             identical(names(p), c("Bartels", "Runs", "DW")) && identical(p[["Bartels"]], bartels_p_exacte(e)) &&
+               identical(p[["Runs"]], runs_p_exacte(e)) && abs(EV$p_ideal_s10(3 + 0.2 * e)[["DW"]] - p[["DW"]]) < 1e-12 })
+
+  # Tableau brut construit pour les controles (colonnes du releve en texte).
+  D_v <- function(n, jeu = "J1", point = "N", delta = "1", nat = "exacte", pr = "0.5", pid = pr, statut = "ok") {
+    d <- data.frame(jeu = rep(jeu, length.out = n), point = rep(point, length.out = n), b = as.character(seq_len(n)),
+                    statut = rep(statut, length.out = n), delta = rep(delta, length.out = n), stringsAsFactors = FALSE)
+    for (k in EV$CLES_S10) {
+      d[[paste0("pr:", k)]] <- rep(pr, length.out = n); d[[paste0("nat:", k)]] <- rep(nat, length.out = n)
+      d[[paste0("ver:", k)]] <- "OK"; d[[paste0("inop:", k)]] <- "0"
+    }
+    for (k in EV$PID_S10) d[[paste0("pid:", k)]] <- rep(pid, length.out = n)
+    d$pf0ok <- "OK"; d$pf0n <- "2"
+    d
+  }
+  # C1
+  d1 <- D_v(4, pr = c("0.1", "0.2", "0.3", "0.4"))
+  d1[["pid:DW"]] <- sprintf("%.17g", c(0.1, 0.2, 0.3, 0.4) + 5e-11)
+  verifier("(v) C1 positif : J1, delta* = 1, nature exacte, Bartels et Runs identiques, DW a 5e-11 : OK",
+           isTRUE(EV$controle_c1(d1)$ok))
+  verifier("(v) C1 negatif : Bartels differente de quelques ulps (0.4 contre 0.4 (1 + eps)) : ECHEC",
+           { d <- d1; d[["pid:Bartels"]][4] <- sprintf("%.17g", 0.4 * (1 + .Machine$double.eps)); !EV$controle_c1(d)$ok })
+  verifier("(v) C1 negatif : Runs differente : ECHEC ; DW a 2e-10 : ECHEC",
+           { d <- d1; d[["pid:Runs"]][1] <- "0.7"; e <- d1; e[["pid:DW"]][2] <- sprintf("%.17g", 0.2 + 2e-10)
+             !EV$controle_c1(d)$ok && !EV$controle_c1(e)$ok })
+  verifier("(v) C1 negatif : p retenue NA en nature exacte face a une p idealisee finie : ECHEC",
+           { d <- d1; d[["pr:Bartels"]][2] <- "NA"; !EV$controle_c1(d)$ok })
+  verifier("(v) C1 comparaison vide : aucune replication a delta* = 1 exactement (bande seule), ou toutes en V1, ou jeu J2 seul, ou une ligne sans aucune nature exacte : ECHEC",
+           { b <- D_v(3, delta = sprintf("%.17g", 1 - 1e-7), pid = "0.9"); v <- D_v(3, nat = "V1"); j2 <- D_v(3, jeu = "J2")
+             u <- d1; u[["nat:DW"]] <- "V3b"
+             !EV$controle_c1(b)$ok && !EV$controle_c1(v)$ok && !EV$controle_c1(j2)$ok && !EV$controle_c1(u)$ok &&
+               grepl("AUCUNE R\u00c9PLICATION COMPAR\u00c9E", EV$controle_c1(u)$txt, fixed = TRUE) })
+  verifier("(v) C1 : J1 en nature exacte a delta* < 1 - 1e-6 comptee et rapportee, sans effet sur le verdict (attendu 0)",
+           { d <- rbind(d1, D_v(1, delta = "0.5", pr = "0.1", pid = "0.7")); r <- EV$controle_c1(d); r0 <- EV$controle_c1(d1)
+             isTRUE(r$ok) && grepl("(attendu 0, rapport\u00e9) : Bartels 1, Runs 1, DW 1", r$txt, fixed = TRUE) &&
+               grepl("(attendu 0, rapport\u00e9) : Bartels 0, Runs 0, DW 0", r0$txt, fixed = TRUE) })
+  verifier("(v) C1 : replications de la bande 1 - 1e-6 <= delta* < 1 ecartees du controle et rapportees (ecart 0,5)",
+           { d <- rbind(d1, D_v(1, delta = sprintf("%.17g", 1 - 1e-7), pr = "0.1", pid = "0.6")); r <- EV$controle_c1(d)
+             isTRUE(r$ok) && grepl("Bartels 1 (\u00e9cart max 0.5)", r$txt, fixed = TRUE) })
+  verifier("(v) C1 : colonne absente (pid:DW) : ECHEC, jamais une comparaison vide qui passe",
+           { d <- d1; d[["pid:DW"]] <- NULL; !EV$controle_c1(d)$ok })
+  # C2 et C3 (tailles de l'avis ; 1000 replications : IC a 99,9 % de largeur ~0,05)
+  p_c2 <- function(k10, k05, n = 1000) sprintf("%.17g", c(rep(0.01, k05), rep(0.07, k10 - k05), rep(0.5, n - k10)))
+  verifier("(v) C2 positif : 96 et 47 rejets sur 1000 par jeu (J1, J2) : OK ; texte : controle par jeu, deux fois le meme echantillon, faux ECHEC declare",
+           { r <- EV$controle_c2(rbind(D_v(1000, pid = p_c2(96, 47)), D_v(1000, jeu = "J2", pid = p_c2(96, 47))), EV$TAILLE_BARTELS_AVIS)
+             isTRUE(r$ok) && grepl("contr\u00f4l\u00e9 par jeu, deux fois le m\u00eame \u00e9chantillon", r$txt, fixed = TRUE) &&
+               grepl("\u2264 0,1 % par seuil, < 0,2 % au total", r$txt, fixed = TRUE) && lengths(regmatches(r$txt, gregexpr("96/1000", r$txt))) == 2L })
+  verifier("(v) C2 negatif : 200 rejets a 0,10 sur 1000 (J2) : ECHEC ; 0 rejet sur 1000 a 0,05 : ECHEC",
+           !EV$controle_c2(rbind(D_v(1000, pid = p_c2(96, 47)), D_v(1000, jeu = "J2", pid = p_c2(200, 47))), EV$TAILLE_BARTELS_AVIS)$ok &&
+             !EV$controle_c2(D_v(1000, pid = p_c2(96, 0)), EV$TAILLE_BARTELS_AVIS)$ok)
+  verifier("(v) echantillon commun : pid:Bartels du point N identique entre J1 et J2 b par b (points autres ignores) : OK",
+           { d <- rbind(D_v(5, pid = p_c2(1, 0, 5)), D_v(5, jeu = "J2", pid = p_c2(1, 0, 5)), D_v(5, jeu = "J2", point = "T2", pid = "0.9"))
+             isTRUE(EV$controle_pid_communs(d)$ok) })
+  verifier("(v) echantillon commun negatif : un b different entre J1 et J2 : ECHEC qui cite le b ; comparaison vide (J1 seul, ou aucun b commun) : ECHEC ; colonne absente : ECHEC",
+           { d2 <- D_v(5, jeu = "J2", pid = p_c2(1, 0, 5)); d2[["pid:Bartels"]][4] <- "0.123"
+             r <- EV$controle_pid_communs(rbind(D_v(5, pid = p_c2(1, 0, 5)), d2))
+             e2 <- D_v(5, jeu = "J2", pid = p_c2(1, 0, 5)); e2$b <- as.character(6:10)
+             dc <- D_v(5); dc[["pid:Bartels"]] <- NULL
+             !r$ok && grepl("b = 4", r$txt, fixed = TRUE) && !EV$controle_pid_communs(D_v(5))$ok &&
+               !EV$controle_pid_communs(rbind(D_v(5), e2))$ok && grepl("AUCUN b COMMUN", EV$controle_pid_communs(D_v(5))$txt, fixed = TRUE) &&
+               !EV$controle_pid_communs(dc)$ok })
+  verifier("(v) C2 comparaison vide : aucun point N, ou p idealisees toutes NA, ou tableau vide : ECHEC ; colonne absente : ECHEC",
+           { d <- D_v(10, pid = p_c2(1, 0, 10)); d0 <- d; d0$point <- "A+0.5"; dn <- d; dn[["pid:Bartels"]] <- "NA"
+             dc <- d; dc[["pid:Bartels"]] <- NULL
+             !EV$controle_c2(d0, EV$TAILLE_BARTELS_AVIS)$ok && !EV$controle_c2(dn, EV$TAILLE_BARTELS_AVIS)$ok &&
+               !EV$controle_c2(d[0, ], EV$TAILLE_BARTELS_AVIS)$ok && !EV$controle_c2(dc, EV$TAILLE_BARTELS_AVIS)$ok })
+  verifier("(v) C3 positif : p retenue de Bartels en nature exacte (96 et 47 sur 1000), lignes V3b ignorees : OK ; effectif, IC a 95 % et phrase de reserve dans le texte",
+           { d <- rbind(D_v(1000, pr = p_c2(96, 47)), D_v(50, nat = "V3b", pr = "0.01")); r <- EV$controle_c3(d, EV$TAILLE_BARTELS_AVIS)
+             isTRUE(r$ok) && grepl("effectif en nature exacte : 1000", r$txt, fixed = TRUE) &&
+               grepl(sprintf("(IC 95 %% %s)", EV$txt_ic(EV$ic_cp(96, 1000))), r$txt, fixed = TRUE) &&
+               grepl("n'\u00e9tablit pas l'absence d'effet de s\u00e9lection", r$txt, fixed = TRUE) })
+  verifier("(v) C3 negatif : 300 rejets sur 1000 en nature exacte : ECHEC ; comparaison vide (aucune nature exacte, ou replications ecartees) : ECHEC",
+           !EV$controle_c3(D_v(1000, pr = p_c2(300, 47)), EV$TAILLE_BARTELS_AVIS)$ok &&
+             !EV$controle_c3(D_v(1000, nat = "V1", pr = p_c2(96, 47)), EV$TAILLE_BARTELS_AVIS)$ok &&
+             !EV$controle_c3(D_v(1000, statut = "ecart", pr = p_c2(96, 47)), EV$TAILLE_BARTELS_AVIS)$ok)
+  # Releve et pf0ok
+  verifier("(v) releve positif : lignes presentes, natures connues (exacte, V1, V3b, NA) : OK",
+           { d <- D_v(4, nat = c("exacte", "V1", "V3b", "NA")); isTRUE(EV$controle_releve_s10(d)$ok) })
+  verifier("(v) releve negatif : Bartels absente, LB2 multiple, nature inconnue : ECHEC chacun ; aucune replication non ecartee : ECHEC",
+           { a <- D_v(3); a[["ver:Bartels"]][2] <- "absente"; m <- D_v(3); m[["ver:LB2"]][1] <- "multiple"
+             i <- D_v(3); i[["nat:DWr"]][3] <- "inconnue"
+             !EV$controle_releve_s10(a)$ok && !EV$controle_releve_s10(m)$ok && !EV$controle_releve_s10(i)$ok &&
+               !EV$controle_releve_s10(D_v(3, statut = "ecart"))$ok })
+  verifier("(v) releve : replication ecartee (ver '-') hors du controle ; colonne absente : ECHEC",
+           { d <- rbind(D_v(2), D_v(1, statut = "ecart")); d[["ver:Bartels"]][3] <- "-"; e <- D_v(2); e[["nat:Runsr"]] <- NULL
+             isTRUE(EV$controle_releve_s10(d)$ok) && !EV$controle_releve_s10(e)$ok })
+  verifier("(v) pf0ok : OK partout : OK ; un ECHEC : ECHEC ; aucune replication non ecartee ou colonne absente (pf0ok, pf0n) : ECHEC",
+           { d <- D_v(3); e <- d; e$pf0ok[2] <- "ECHEC"; c0 <- d; c0$pf0ok <- NULL; c1 <- d; c1$pf0n <- NULL
+             isTRUE(EV$controle_pf0ok(d)$ok) && !EV$controle_pf0ok(e)$ok && !EV$controle_pf0ok(D_v(3, statut = "ecart"))$ok &&
+               !EV$controle_pf0ok(c0)$ok && !EV$controle_pf0ok(c1)$ok })
+  verifier("(v) pf0ok : toutes les egalites en NA = NA (pf0n = 0 partout) : ECHEC (aucune comparaison a p finie) ; une seule finie : OK, comptee dans le texte",
+           { z <- D_v(3); z$pf0n <- "0"; u <- z; u$pf0n[2] <- "1"; ru <- EV$controle_pf0ok(u)
+             !EV$controle_pf0ok(z)$ok && grepl("AUCUNE COMPARAISON", EV$controle_pf0ok(z)$txt, fixed = TRUE) &&
+               isTRUE(ru$ok) && grepl("dont 1 comparaison(s) \u00e0 p finie sur 6", ru$txt, fixed = TRUE) })
+  verifier("(v) tailles_bartels_ok : tailles de l'avis a 5e-6 : vrai ; vecteur vide, longueur differente, NA ou ecart 1e-5 : faux",
+           EV$tailles_bartels_ok(EV$taille_bartels(EV$SEUILS_FAM, .bartels_loi(8)), EV$TAILLE_BARTELS_AVIS) &&
+             !EV$tailles_bartels_ok(numeric(0), EV$TAILLE_BARTELS_AVIS) && !EV$tailles_bartels_ok(numeric(0), numeric(0)) &&
+             !EV$tailles_bartels_ok(EV$TAILLE_BARTELS_AVIS[1], EV$TAILLE_BARTELS_AVIS) &&
+             !EV$tailles_bartels_ok(c(NA_real_, 0.04702), EV$TAILLE_BARTELS_AVIS) &&
+             !EV$tailles_bartels_ok(EV$TAILLE_BARTELS_AVIS + c(1e-5, 0), EV$TAILLE_BARTELS_AVIS))
+  verifier("(v) rejets_ligne : p < alpha strict, ligne inoperante ou sans p comptee en non-rejet, ligne absente hors de pres ; colonne absente : stop()",
+           { d <- D_v(4, pr = c("0.05", "0.0499", "NA", "0.01")); d[["inop:DW"]][3] <- "1"; d[["ver:DW"]][4] <- "absente"
+             r <- EV$rejets_ligne(d, "DW", 0.05); e <- d; e[["inop:DW"]] <- NULL
+             identical(r$pres, c(TRUE, TRUE, TRUE, FALSE)) && identical(r$rej, c(FALSE, TRUE, FALSE, FALSE)) &&
+               identical(r$inop, c(FALSE, FALSE, TRUE, FALSE)) &&
+               inherits(tryCatch(EV$rejets_ligne(e, "DW", 0.05), error = function(x) x), "error") &&
+               inherits(tryCatch(EV$rejets_pid(e[, setdiff(names(e), "pid:DW")], "DW", 0.05), error = function(x) x), "error") &&
+               inherits(tryCatch(EV$rejets_sans(d, "E.", 0.05), error = function(x) x), "error") })
 
 }, finally = nettoyer_tmp())
 
