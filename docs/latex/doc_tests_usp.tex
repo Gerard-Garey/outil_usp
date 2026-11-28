@@ -13360,9 +13360,10 @@ atypique sous $H_0$, et la puissance mesurée sous plan est faible (rubrique~7).
 de l'incertitude sur $\hat\delta$ (section~\ref{sec:base-residus}). La ligne complète
 Durbin--Watson (fiche~\ref{fiche:durbin-watson}), qui porte sur les valeurs et l'ordre~1, et les
 suites (fiche~\ref{fiche:suites-wald-wolfowitz}), qui ne lisent que les signes~: sous les plans
-mesurés, aucune puissance propre n'est établie face à Durbin--Watson, et les suites rejettent plus
-souvent sous une rupture~; son apport tient au niveau, exact sans hypothèse de forme, et à
-l'opérance au seuil $0{,}05$, où les suites sont inopérantes à $\hat\pi_t$ constant. Membre de la p de
+mesurés, aucun gain de puissance sur Durbin--Watson n'est établi (Durbin--Watson rejette plus
+souvent dans deux cellules sur six, sans distinction dans les quatre autres), et les suites
+rejettent plus souvent sous une rupture~; son apport tient au niveau, exact à $\hat\pi_t$ constant
+sans hypothèse sur la loi des $\varepsilon_t$, et à l'opérance au seuil $0{,}05$, où les suites sont inopérantes à $\hat\pi_t$ constant. Membre de la p de
 famille de H4 et de la p globale (fiches~\ref{fiche:p-famille} et~\ref{fiche:p-globale}).
 \Pertinence
 \textbf{p-value minimale à $T = 8$.} $9{,}92\cdot 10^{-5}$, soit $4/T!$ (\code{bartels\_p\_min()},
@@ -13388,7 +13389,10 @@ faible (borne haute de Clopper--Pearson sous $0{,}5$). Au point nul, le taux est
 taille exacte ($0{,}0961$ et $0{,}0470$)~; la p exacte calculée sur les mêmes séries d'innovations
 rejette 37 fois sur 300 à $0{,}10$, et l'écart au nominal vient de l'échantillon des séries. Sur
 J1, quand $\hat\delta^* = 1$ exactement, la p-value retenue est égale à la p exacte calculée sur
-les innovations (467 réplications sur 467). Face à Durbin--Watson, la ligne rejette moins souvent
+les innovations (467 réplications sur 467). Sur J2, la p retenue de Bartels rejette moins
+souvent (McNemar apparié) que la p exacte calculée sur les innovations dans quatre cellules sur
+six (celle de Durbin--Watson dans les six), prix du réajustement, du régime et de $B$ fini, non
+séparés. Face à Durbin--Watson, la ligne rejette moins souvent
 sous AR(1) et sous rupture sur J1 ($0{,}223$ contre $0{,}290$~; $0{,}330$ contre $0{,}380$~;
 McNemar apparié $0{,}0066$ et $0{,}0315$) et n'en est pas distinguée dans les quatre autres
 cellules~; cette absence de distinction ne vaut pas équivalence. Sous rupture, la ligne des suites
@@ -15329,8 +15333,9 @@ est \code{plots\_data\$enveloppes\_regime} (\code{variante}, \code{motif}, \code
 calculée avec un $\hat\delta$ estimé intérieur, où la condition de Kuhn et Tucker en $\delta$
 impose aux $z_t$ une contrainte de plus qu'au bord~; chaque $z^{*}$ retenu vient d'un
 $\hat\delta^{**}$ lui aussi réestimé et intérieur~: même procédure, même événement, et même loi de
-référence que les p-values de la page. \emph{Ce qui n'est pas établi}~: le régime n'est pas
-ancillaire, aucun résultat ne fonde ce conditionnement à $T = 8$, et le niveau de la bande
+référence que les p-values de la page. \emph{Ce qui n'est pas établi}~: le régime n'étant pas
+ancillaire, aucun principe ne fonde à lui seul ce conditionnement, aucun résultat ne le fonde à
+$T = 8$, et le niveau de la bande
 simultanée conditionnelle n'est mesuré par rien, la mesure hors échantillon de la
 fiche~\ref{fiche:qqnorm} portant sur l'enveloppe inconditionnelle d'un seul jeu. \emph{Tracé}
 (\code{plot\_qqnorm()}, \code{plot\_spread()})~: les bandes conditionnelles sont superposées en
@@ -15345,7 +15350,7 @@ p-values~: rien de plus n'est tracé ni écrit, le motif restant dans l'objet
 aucune bande conditionnelle~; de 20 à 499, bande ponctuelle seule~; de 20 à 49, une bande
 ponctuelle existe alors que les p-values de Monte-Carlo manquent (\code{MOTIF\_MC\_REGIME\_RARE})~:
 elle décrit la loi de référence, elle n'atteste pas l'existence d'une p-value. \emph{Mesuré sur
-\code{premium\_interieur}} (constat sur un jeu, non un résultat)~: 999 tirages retenus~; QQ-plot,
+\code{premium\_interieur}} (constat sur un jeu, sans portée générale)~: 999 tirages retenus~; QQ-plot,
 $k^{\star} = 7$ dans les deux enveloppes, taux de~(4.17) $95/999$ contre $90/999$, largeur moyenne
 de la bande simultanée $1{,}24$ contre $1{,}34$, courbe observée dans les deux bandes
 conditionnelles~; graphique dispersion-niveau, $k^{\star} = 7$, taux $91/999$ contre $96/999$,
@@ -15495,7 +15500,7 @@ $\sum_t z_t^2 = T$, fiche~\ref{fiche:variance-unitaire}, contre une loi $\chi^2(
 5 et 95~\% égaux à $2{,}73$ et $15{,}51$ pour huit $\mathcal{N}(0,1)$ indépendantes)~: une telle
 bande serait une aide conservatrice, trop large pour des résidus réestimés. À $\hat\delta$
 intérieur, des contours conditionnels au régime de $\hat\delta$ se superposent aux deux bandes
-(règle commune en tête de la section~\ref{sec:graphiques}).
+(règle commune en tête des fiches détaillées de la section~\ref{sec:graphiques}).
 \end{fiche}
 
 \begin{fiche}{QQ-plot à deux échantillons (faible volume contre fort volume)}
@@ -15713,10 +15718,11 @@ dans la bande simultanée n'est pas une preuve d'adéquation.
 
 \emph{Enveloppe conditionnelle au régime de $\hat\delta$.} L'enveloppe ci-dessus mêle les trois
 régimes de $\hat\delta^{**}$, comme celle du QQ-plot~; à $\hat\delta$ intérieur, des contours
-conditionnels au régime intérieur s'y superposent (règle commune en tête de la
-section~\ref{sec:graphiques}). Sur \code{premium\_interieur}, la courbe observée sort de la bande
+conditionnels au régime intérieur s'y superposent (règle commune en tête des fiches
+détaillées de la section~\ref{sec:graphiques}). Sur \code{premium\_interieur}, la courbe observée sort de la bande
 ponctuelle conditionnelle au plus grand volume ($x = 300$~: $0{,}432$, sous la borne basse
-$0{,}591$, contre $0{,}307$ pour la bande inconditionnelle) et reste dans la bande simultanée
+$0{,}591$ de la bande ponctuelle conditionnelle, au-dessus de celle de la bande ponctuelle
+inconditionnelle, $0{,}307$) et reste dans la bande simultanée
 conditionnelle (borne basse $0{,}291$)~: le régime déplace la courbe observée dans sa loi de
 référence en un point d'un cas de référence, sans changer la lecture de la bande simultanée~;
 constat in-sample sur un jeu, sans valeur probante.
@@ -19807,8 +19813,8 @@ haute de Clopper--Pearson à 95~\% de cette part, qui majore l'écart de puissan
 $0{,}043$ (borne par cellule, non simultanée, calculée sur les comptes discordants $n_{01}$ et
 $n_{10}$ du tableau F6). Les taux de E. et de la ligne globale du fichier
 \code{docs/tableaux/}\allowbreak\code{20261127-}\allowbreak\code{issue379-familles-ln.md}
-décrivent la procédure sans la ligne de Bartels~; les comptes «~sans Bartels~» de la mesure
-courante (tableau F6) leur sont égaux (tableau F1 de ce fichier). En Merz--Wüthrich, sous P1, M1 sous l'ordonnée à l'origine, $0{,}757$ $[0{,}704~;~0{,}804]$,
+décrivent la procédure sans la ligne de Bartels~; les comptes «~sans Bartels~» leur sont
+égaux (tableau F6 de la mesure courante contre tableau F1 du fichier précédent). En Merz--Wüthrich, sous P1, M1 sous l'ordonnée à l'origine, $0{,}757$ $[0{,}704~;~0{,}804]$,
 et sous la dérive calendaire, $0{,}560$, substantielles, de même que la ligne globale sous
 l'ordonnée à l'origine, $0{,}583$~; M3 sous la dérive calendaire, $0{,}267$, et sous la persistance
 AR(1), de $0{,}200$ ($\rho = 0{,}3$) à $0{,}432$ ($\rho = 0{,}5$~; $0{,}418$ sous P2), faibles. Dans
@@ -20062,7 +20068,10 @@ sur le jeu de contrôle)~; loi de permutation du test de Pitman confrontée à u
 indépendante sur les $T!$ appariements, calculant $r$ par \code{stats::cor()} (tests unitaires,
 $T = 4$ et $5$, unilatéral et bilatéral, ex \ae quo compris~; sur le jeu de contrôle, $4\,462$ et
 $8\,515$ appariements au moins aussi extrêmes sur $40\,320$, en unilatéral et en bilatéral,
-identiques aux comptes d'\code{usp\_permutation\_pente()})~; égalité de
+identiques aux comptes d'\code{usp\_permutation\_pente()})~; loi exacte du numérateur $N$ du
+test de Bartels (\code{.bartels\_loi()}, programmation dynamique) confrontée à l'énumération brute
+des $T!$ ordres de $T = 5$ à $8$, et p-value exacte au comptage brut des $8!$ ordres
+(\code{tests/unitaires/}\allowbreak\code{test\_bartels.R})~; égalité de
 $W'$ (Shapiro--Francia) et du carré du coefficient de corrélation du QQ-plot~; recalcul par
 boucle explicite de $A^2$, $W^2$, $D$ et du $S$ de Mann--Kendall~; cohérence de $D$ avec
 \code{ks.test}~; vérification de la borne $G \le (T-1)/\sqrt{T}$ pour Grubbs~; et vérification
