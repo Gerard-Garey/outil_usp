@@ -75,6 +75,33 @@ Branche `claude/bartels-et-enveloppes` (PR brouillon #632), ouverte le 28/11/202
 - `app-review` 6b : M1 (réserve à mesurer en plotly), M4 (« tirages » contre « réplications »), M5 (aplats non qualifiés d'inconditionnels), M7 (coupure du libellé en base R) ; N1 (largeur de la légende d'une ligne en plotly, à mesurer), N2 (sous-titre à 5 lignes si k ≥ 10 ou B_eff ≥ 1 000), N3 (interligne vide en base R), R4 (deux règles d'empilement entre QQ-plot et dispersion-niveau).
 - Lecture de la mesure (`actuary`, § 4) : libellé « (loi de référence des p Monte-Carlo) » affiché entre 20 et 49 tirages retenus alors que les p Monte-Carlo manquent (`MOTIF_MC_REGIME_RARE`) ; la table porte le motif, aide graphique sans p ni verdict (critère « aucun »).
 
+## Étape 7 — Régénération de #386 (28/11)
+
+- Visas : **tous accordés par le mainteneur pour la session du 28/11 au soir**, à vérifier et réaccorder a posteriori à la session suivante (consigne du mainteneur).
+- Essai à blanc local conforme (feuilles ajoutées seulement, écart 0). CI `references.yml`, mode `regeneration`, branche éphémère `claude/regeneration-386` sans commit propre (tête `f357e01`) : exécution **46187630571** retenue, seule exécution. Feuilles ajoutées seulement (5 par cas ; 8 094 sur `premium_interieur`), aucune modifiée : pas de PM-3. Commit `a99d9ba` (cinq `.rds`, tableaux `docs/tableaux/20261128-issue386-*.md`). Branche éphémère supprimée en local ; suppression distante refusée par le proxy, à faire par le mainteneur.
+
+## Étape 8 — `docwriter` (28/11)
+
+- `docwriter` (`high`) : `5d806f7` (#48) et `90c9626` (#386, `\versiondoc` 5.0). Concordance `--strict` 0 écart ; compilation sans erreur ni Overfull (483 → 485 pages).
+
+## Étape 9 — Visa d'`actuary-approfondi` (28/11)
+
+- `actuary-visa-tex-etape-9.md` : **validé avec corrections mineures**. Constats 1 à 4 à corriger, 5 et 6 recommandés, 7 à 11 facultatifs. Borne 0,043 (phrase 10) acceptable dans le `.tex` telle quelle.
+
+## Étape 10 — Revue finale (28/11)
+
+- `audit` (`high`) : **conforme avec réserves**, trois mineurs ; 4 533/4 533 unitaires, reproductibilité 7/7, concordance 0 écart.
+- `app-review` (`opus`) : **non conforme sur un point**, majeur : en plotly à 330 px, quand B ≥ 500 et que moins de 500 tirages sont retenus au régime intérieur (plafond 25 (B + 1) atteint), le sous-titre de `plot_spread()` passe à 6 lignes et la légende des contours recouvre ≈ 15 px de données (estimation, plotly absent). **Accepté au titre du visa de session**, comme R1, à reconfirmer par le mainteneur ; commentaires de `test_enveloppe_spread.R` corrigés (cas atteignable). Mesure sous Chromium **non faite** (plotly et shiny non installables en session) : reportée au poste du mainteneur, avant la fusion, en couvrant aussi ce cas et le chevauchement des annotations du QQ-plot à 420 px.
+- `/code-review` (`high`) : un défaut important (champ `loi` de Bartels « EXACTE … enumeration des T! ordres » à T > 9 ou avec ex aequo, alors que `p_exacte` est NA), aussi relevé par `audit` (mineur 1) : **corrigé**, références patchées (non numérique). Quatre nits écartés (ci-dessous).
+- Test figé de `test_enveloppe_qq.R` (critère 7, taux à 1e-12, fragile sous Windows ; `audit` mineur 2) : tolérance d'un comptage.
+
+## Constats mineurs écartés (ADR 0018), étapes 7 à 10
+
+- `audit` mineur 3 : `CONTEXT.md`, entrée « Test inopérant », ne cite pas `bartels_p_min()` (9,92e-5) ; glossaire, critère « aucun ».
+- `/code-review` : annotations des aplats du QQ-plot plotly à pas relatif 0,07 (même famille que M1, N1, R4) ; pas de marge haute réservée à la légende des contours en base R dans `plot_qqnorm()` ; pas de voie « non applicable » pour Bartels quand tous les z sont ex aequo (D = 0) ; `grille_regime_t8.R` et `p_conditionnelle_regime_t8.R` (J1, J2) non exécutables depuis #48, déjà déclarés par décision du mainteneur.
+- `actuary` (étape 9) : constats facultatifs 7 à 11 non appliqués s'ils ne le sont pas par `docwriter` ; hors périmètre (b) `CONTEXT.md` « V3h » contre `"V3b"`, critère « aucun ».
+- `app-review` constat 2 : précisions chiffrées de M1, N1, R4, sans aggravation.
+
 ## Bartels (1982)
 
 - Session « Accès complet » lancée sur ordre du mainteneur : article **non obtenu, définitif** (défis anti-robot Taylor & Francis et JSTOR ; Unpaywall : aucune copie libre ; le mainteneur n'a pas d'accès). Seules les métadonnées Crossref sont vérifiées : Robert Bartels, « The Rank Version of von Neumann's Ratio Test for Randomness », JASA, vol. 77, n° 377, p. 40-46, mars 1982, DOI 10.1080/01621459.1982.10477764. `docwriter` cite l'article comme non relu sur pièce.
