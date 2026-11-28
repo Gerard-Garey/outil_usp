@@ -161,8 +161,9 @@ rB <- run_engine(xt = x, yt = y, methode = "premium", segment = 1, annexe = "II"
 eB <- rB$plots_data$spread_enveloppe
 LB <- courbes(rB$bootstrap$z_boot)
 verifier("plots_data$spread_enveloppe : suivi des trois champs de #305 en fin de plots_data, champs dans l'ordre du par. 1.5, constantes du QQ-plot, regle DH1997_4.17, motif NA",
-         identical(tail(names(rB$plots_data), 5), c("qq_enveloppe", "spread_enveloppe", "sigma_usp_boot",
-                                                       "regime_boot", "boot_reperes")) &&
+         identical(tail(names(rB$plots_data), 6), c("qq_enveloppe", "spread_enveloppe", "sigma_usp_boot",
+                                                       "regime_boot", "boot_reperes",
+                                                       "enveloppes_regime")) &&
            identical(names(eB), c("bandes", "source", "B_eff", "niveau_ponctuel", "niveau_simultane",
                                     "k", "taux_global_ponctuel", "taux_global_simultane",
                                     "B_min_simultane", "regle_rang", "motif")) &&
@@ -290,6 +291,115 @@ verifier("Volumes constants (usp_volumes_constants()) : bornes NA, k NA, B_eff =
              all(is.na(unlist(e$bandes[c("bas", "haut", "sim_bas", "sim_haut")]))) &&
              identical(e$k, NA_integer_) && isTRUE(rc$ok) &&
              identical(rc$plots_data$spread_enveloppe$motif, motif)
+         })
+
+# --- Enveloppes conditionnelles au regime interieur de delta estime (#386) ------
+# engine_enveloppes_regime() (forme d'architect, par. 5.1, criteres 8 et 9 ;
+# ADR 0014 annote le 28/11/2026) : sous V1 et pour un objet anterieur, ni
+# bande ni calcul, motif restitue ; sous V3b, seuils des deux fonctions
+# d'enveloppe reemployees (ENVELOPPE_QQ_B_MIN = 20, ENVELOPPE_QQ_B_MIN_SIM =
+# 500), par des objets bootstrap fictifs dont z_boot_regime est fait de lignes
+# de z_boot (B = 599) ; bout en bout sur J2 a B = 99. Criteres 1 et 4 a 7 :
+# test_enveloppe_qq.R. Chaque garde d'integrite a un cas negatif execute
+# (regle Q-79-5).
+.racine386 <- if (exists("RACINE", inherits = TRUE)) RACINE else
+              if (file.exists("R/engine.R")) "." else if (file.exists("../R/engine.R")) ".." else "../.."
+J2_386 <- utils::read.csv(file.path(.racine386, "tests", "donnees", "donnees_ln_interieur.csv"))
+x386 <- J2_386$xt; f386 <- usp_ajuster(x386, J2_386$yt)
+theo386 <- function(fit) sort(stats::qqnorm(fit$z, plot.it = FALSE)$x)
+MOTIF_NON_CONSERVE <- "tirages du regime interieur non conserves : enveloppe conditionnelle non disponible"
+sans_bande <- function(er, motif) identical(er$motif, motif) && is.null(er$qq) && is.null(er$spread) &&
+  identical(names(er), c("variante", "motif", "qq", "spread"))
+verifier("#386 critere 8 : V1, J1 au bord (run_engine(), B = 599) : enveloppes_regime en dernier, variante V1, motif = motif_v1 ('delta estime au bord'), qq et spread NULL, enveloppes inconditionnelles presentes",
+         {
+           er <- rB$plots_data$enveloppes_regime
+           identical(utils::tail(names(rB$plots_data), 1L), "enveloppes_regime") &&
+             identical(er$variante, "V1") && is.null(rB$bootstrap$z_boot_regime) &&
+             identical(rB$bootstrap$p_mc_regime$motif_v1, "delta estime au bord") &&
+             sans_bande(er, rB$bootstrap$p_mc_regime$motif_v1) &&
+             all(is.finite(rB$plots_data$spread_enveloppe$bandes$bas))
+         })
+verifier("#386 critere 8 : V1 a volumes constants et sous refit = FALSE (appels directs, B = 20) : variante V1, motif = motif_v1 tel quel, qq et spread NULL",
+         {
+           yc <- J2_386$yt; xc <- rep(100, length(yc)); fc <- usp_ajuster(xc, yc)
+           bc <- usp_bootstrap(fc, B = 20, seed = GRAINE)
+           bf <- usp_bootstrap(f386, B = 20, seed = GRAINE, refit = FALSE)
+           ec <- engine_enveloppes_regime(bc, xc, theo386(fc))
+           ef <- engine_enveloppes_regime(bf, x386, theo386(f386))
+           identical(bc$p_mc_regime$motif_v1, "volumes constants : regime de delta non identifie") &&
+             identical(bf$p_mc_regime$motif_v1, "refit = FALSE : delta** non reestime") &&
+             identical(ec$variante, "V1") && sans_bande(ec, bc$p_mc_regime$motif_v1) &&
+             identical(ef$variante, "V1") && sans_bande(ef, bf$p_mc_regime$motif_v1)
+         })
+verifier("#386 critere 8 : objet sans p_mc_regime (variante NA) ou V3b sans matrice : motif fixe 'regime_non_conserve', qq et spread NULL ; garde : la meme matrice sous V3b donne des bandes",
+         {
+           zb <- rB$bootstrap$z_boot
+           e_sans <- engine_enveloppes_regime(list(z_boot = zb), x, theo386(f1))
+           e_nul <- engine_enveloppes_regime(list(p_mc_regime = list(variante = "V3b"), z_boot_regime = NULL),
+                                             x, theo386(f1))
+           e_ok <- engine_enveloppes_regime(list(p_mc_regime = list(variante = "V3b"), z_boot_regime = zb),
+                                            x, theo386(f1))
+           identical(.engine_motif_enveloppe("regime_non_conserve"), MOTIF_NON_CONSERVE) &&
+             !grepl("[^ -~]", MOTIF_NON_CONSERVE) &&
+             identical(e_sans$variante, NA_character_) && sans_bande(e_sans, MOTIF_NON_CONSERVE) &&
+             identical(e_nul$variante, "V3b") && sans_bande(e_nul, MOTIF_NON_CONSERVE) &&
+             is.list(e_ok$qq) && is.list(e_ok$spread) && identical(e_ok$motif, NA_character_)
+         })
+# Objets fictifs sous V3b : n premieres lignes finies de z_boot (B = 599).
+zf386 <- rB$bootstrap$z_boot[apply(is.finite(rB$bootstrap$z_boot), 1L, all), , drop = FALSE]
+er_n <- function(n) engine_enveloppes_regime(
+  list(p_mc_regime = list(variante = "V3b"), z_boot_regime = zf386[seq_len(n), , drop = FALSE]),
+  x, theo386(f1))
+bandes_qq <- function(er) er$qq$bandes[, c("bas", "haut", "sim_bas", "sim_haut")]
+MOTIF_B_MIN <- "moins de 20 replications retenues : enveloppe non disponible"
+MOTIF_B_MIN_SIM <- "moins de 500 replications retenues : bande simultanee non calculee"
+verifier("#386 critere 9 : regime rare, 0 et 19 tirages retenus : aucune bande (QQ-plot et dispersion-niveau), motif du seuil de 20 dans qq et spread",
+         nrow(zf386) >= 500L &&
+           all(vapply(c(0L, 19L), function(n) {
+             er <- er_n(n)
+             identical(er$motif, NA_character_) && identical(er$qq$B_eff, n) &&
+               all(is.na(unlist(bandes_qq(er)))) &&
+               all(is.na(unlist(er$spread$bandes[c("bas", "haut", "sim_bas", "sim_haut")]))) &&
+               identical(er$qq$motif, MOTIF_B_MIN) && identical(er$spread$motif, MOTIF_B_MIN)
+           }, logical(1))))
+verifier("#386 critere 9 : regime rare, 20, 49 et 499 tirages retenus : bande ponctuelle seule, motif du seuil de 500 ; sorties identical() aux appels directs",
+         all(vapply(c(20L, 49L, 499L), function(n) {
+           er <- er_n(n); Z <- zf386[seq_len(n), , drop = FALSE]
+           b <- bandes_qq(er); s <- er$spread$bandes
+           all(is.finite(b$bas)) && all(is.finite(b$haut)) && all(is.na(b$sim_bas)) && all(is.na(b$sim_haut)) &&
+             all(is.finite(s$bas)) && all(is.na(s$sim_bas)) &&
+             identical(er$qq$k, NA_integer_) && identical(er$spread$k, NA_integer_) &&
+             identical(er$qq$motif, MOTIF_B_MIN_SIM) && identical(er$spread$motif, MOTIF_B_MIN_SIM) &&
+             identical(er$spread, engine_enveloppe_spread(Z, x)) &&
+             identical(unname(as.matrix(b)), unname(engine_enveloppe_qq(Z, T1)$bandes))
+         }, logical(1))))
+verifier("#386 critere 9 : 500 tirages retenus : bandes ponctuelle et simultanee (QQ-plot et dispersion-niveau), k entier, motifs NA",
+         {
+           er <- er_n(500L); b <- bandes_qq(er); s <- er$spread$bandes
+           all(is.finite(unlist(b))) && all(is.finite(unlist(s[c("bas", "haut", "sim_bas", "sim_haut")]))) &&
+             is.integer(er$qq$k) && er$qq$k >= 1L && is.integer(er$spread$k) && er$spread$k >= 1L &&
+             identical(er$qq$motif, NA_character_) && identical(er$spread$motif, NA_character_)
+         })
+verifier("#386 critere 9, bout en bout : J2 a B = 99 (V3b) : 99 tirages retenus, z_boot_regime 99 x 8, bande ponctuelle seule et motif du seuil de 500",
+         {
+           b <- usp_bootstrap(f386, B = 99, seed = GRAINE)
+           pd <- engine_plots_data(f386, b, usp_profil(f386)); er <- pd$enveloppes_regime
+           identical(b$p_mc_regime$variante, "V3b") && identical(b$p_mc_regime$retenus, 99) &&
+             identical(dim(b$z_boot_regime), c(99L, length(x386))) &&
+             identical(er$variante, "V3b") && identical(er$motif, NA_character_) &&
+             identical(er$qq$B_eff, 99L) && identical(er$spread$B_eff, 99L) &&
+             all(is.finite(er$qq$bandes$bas)) && all(is.na(er$qq$bandes$sim_bas)) &&
+             identical(er$qq$motif, MOTIF_B_MIN_SIM) && identical(er$spread$motif, MOTIF_B_MIN_SIM)
+         })
+verifier("#386 gardes d'integrite d'engine_enveloppes_regime() : theorique de longueur differente de x, z_boot_regime d'un nombre de colonnes different -> erreur ; garde : appel conforme sans erreur",
+         {
+           bo <- list(p_mc_regime = list(variante = "V3b"), z_boot_regime = zf386[1:30, ])
+           err <- function(e) tryCatch({ e; FALSE }, error = function(c)
+             grepl("^engine_enveloppes_regime\\(\\) : ", conditionMessage(c)))
+           ok <- tryCatch({ engine_enveloppes_regime(bo, x, theo386(f1)); TRUE }, error = function(c) FALSE)
+           bo2 <- bo; bo2$z_boot_regime <- bo2$z_boot_regime[, -1L]
+           ok && err(engine_enveloppes_regime(bo, x, theo386(f1)[-1L])) &&
+             err(engine_enveloppes_regime(bo2, x, theo386(f1)))
          })
 
 # --- Affichage : plot_spread() (R/display_helpers.R) --------------------------

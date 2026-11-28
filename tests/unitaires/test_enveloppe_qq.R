@@ -60,11 +60,12 @@ taux_417 <- function(S, k) {
 # --- (i) z_boot : dimension B x T, lignes retenues, valeurs ---------------
 b199 <- usp_bootstrap(f1, B = 199, seed = GRAINE)
 # z_boot n'est plus le dernier champ depuis #240 : p_mc_regime le suit.
-verifier("(i) usp_bootstrap() : z_boot matrice B x T, apres n_echec_restreint, suivi de p_mc_regime (#240), p_min_mc (#125) et stats_boot (#297)",
+verifier("(i) usp_bootstrap() : z_boot matrice B x T, apres n_echec_restreint, suivi de p_mc_regime (#240), p_min_mc (#125), stats_boot (#297) et z_boot_regime (#386)",
          is.matrix(b199$z_boot) && identical(dim(b199$z_boot), c(199L, T1)) &&
            is.double(b199$z_boot) &&
-           identical(tail(names(b199), 5),
-                     c("n_echec_restreint", "z_boot", "p_mc_regime", "p_min_mc", "stats_boot")))
+           identical(tail(names(b199), 6),
+                     c("n_echec_restreint", "z_boot", "p_mc_regime", "p_min_mc", "stats_boot",
+                       "z_boot_regime")))
 verifier("(i) z_boot : lignes finies en nombre egal au B effectif de AD (statistique toujours finie)",
          sum(apply(is.finite(b199$z_boot), 1, all)) == b199$B_effectif[["AD"]] &&
            all(apply(is.finite(b199$z_boot), 1, all) | apply(is.na(b199$z_boot), 1, all)))
@@ -150,8 +151,9 @@ verifier("(ii) plots_data$qq_enveloppe : champs, source, B_eff, niveaux fixes, s
              identical(e$B_min_simultane, ENVELOPPE_QQ_B_MIN_SIM) &&
              isTRUE(all.equal(e$taux_global_ponctuel, taux_sortie(S, d$env_bas[o], d$env_haut[o]),
                               tolerance = 0)) &&
-             identical(tail(names(r1$plots_data), 5), c("qq_enveloppe", "spread_enveloppe", "sigma_usp_boot",
-                                                       "regime_boot", "boot_reperes")) &&
+             identical(tail(names(r1$plots_data), 6), c("qq_enveloppe", "spread_enveloppe", "sigma_usp_boot",
+                                                       "regime_boot", "boot_reperes",
+                                                       "enveloppes_regime")) &&
              identical(names(d), c("theorique", "empirique", "env_bas", "env_haut",
                                    "env_sim_bas", "env_sim_haut"))
          })
@@ -426,6 +428,203 @@ if (requireNamespace("plotly", quietly = TRUE)) {
                identical(l199$title$font$size, 12) && identical(l999$title$font$size, 12)
            })
 } else cat("  note : plotly absent ; sous-titre plotly du QQ-plot non exerce (#385).\n")
+
+# --- Enveloppes conditionnelles au regime interieur de delta estime (#386) ------
+# Forme d'architect (docs/revues/20261128-s10-bartels-enveloppes/
+# architect-fable-forme-386.md, par. 5.1, criteres 1 et 4 a 7) ; ADR 0014
+# annote le 28/11/2026. Jeu J2 (delta estime interieur, cas premium_interieur
+# de tests/outils_tests.R), B = 999 : variante V3b, z_boot_regime aligne ligne
+# a ligne sur stats_boot. Chaque controle d'integrite porte une garde contre la
+# comparaison vide et un cas negatif execute (regle Q-79-5). Criteres 8 et 9
+# (V1, objet anterieur, regime rare) : test_enveloppe_spread.R.
+J2_386 <- utils::read.csv(file.path(.racine385, "tests", "donnees", "donnees_ln_interieur.csv"))
+x386 <- J2_386$xt; y386 <- J2_386$yt
+f386 <- usp_ajuster(x386, y386)
+r386 <- run_engine(xt = x386, yt = y386, methode = "premium", segment = 1, annexe = "II",
+                   B = 999, seed = GRAINE, nature_donnees = "brutes",
+                   date_reference = DATE_REFERENCE_TESTS)
+b386 <- r386$bootstrap; pd386 <- r386$plots_data
+Z386 <- b386$z_boot_regime; SB386 <- b386$stats_boot; er386 <- pd386$enveloppes_regime
+# Noms d'avant #386, ecrits en dur : 17 champs du bootstrap, 24 elements de
+# plots_data (cas lognormal de run_engine()).
+NOMS_BOOT_17 <- c("stats_obs", "p_mc", "err_mc", "B_effectif", "granularite", "sigma_boot",
+                  "delta_boot", "gamma_boot", "B", "granularite_stat", "motif_mc",
+                  "sigma_boot_restreint", "n_echec_restreint", "z_boot", "p_mc_regime",
+                  "p_min_mc", "stats_boot")
+NOMS_PD_24 <- c("ajustement", "beta", "ratio", "qqnorm", "qqline", "qq2ech", "spread",
+                "spread_lisse", "residus", "profil_delta", "profil_gamma", "surface",
+                "influence", "contours_cook", "delta_estime", "gamma_estime", "sigma_boot",
+                "delta_boot", "lr_delta", "qq_enveloppe", "spread_enveloppe",
+                "sigma_usp_boot", "regime_boot", "boot_reperes")
+verifier("#386 J2, B = 999 : bootstrap = 17 champs d'avant (ecrits en dur) puis z_boot_regime ; plots_data = 24 elements d'avant puis enveloppes_regime ; variante V3b",
+         identical(names(b386), c(NOMS_BOOT_17, "z_boot_regime")) &&
+           identical(names(pd386), c(NOMS_PD_24, "enveloppes_regime")) &&
+           identical(b386$p_mc_regime$variante, "V3b"))
+
+# Critere 1 : les 17 champs ne dependent pas de la conservation des z*. Copie
+# de usp_bootstrap() dont les deux ecritures dans Zc sont neutralisees (texte
+# remplace par NULL) : memes 17 champs au bit pres. Garde : deux lignes
+# remplacees exactement, z_boot_regime de la copie entierement NA. Cas
+# negatif : une valeur de stats_boot alteree dans une copie fait echouer le
+# controle. J2, B = 199 (flux pose). Sous V1 (J1), usp_bootstrap() n'ecrit
+# pas dans Zc (z_boot_regime NULL) : ce cas est couvert par la comparaison
+# des sept cas de CAS entre le moteur d'avant #386 et celui-ci (preuve
+# d'audit de l'etape 6a), non par ce controle.
+local({
+  txt <- deparse(body(usp_bootstrap), width.cutoff = 500L)
+  cibles <- c("Zc[n, ] <- f$z", "Zc[seq_len(a), ] <- zb[int_v1, , drop = FALSE]")
+  k <- which(trimws(txt) %in% cibles)
+  txt[k] <- "NULL"
+  sans_zc <- usp_bootstrap
+  body(sans_zc) <- parse(text = paste(txt, collapse = "\n"))[[1]]
+  b <- usp_bootstrap(f386, B = 199, seed = GRAINE)
+  b0 <- sans_zc(f386, B = 199, seed = GRAINE)
+  ctrl <- function(a, c) identical(a[NOMS_BOOT_17], c[NOMS_BOOT_17])
+  b_alt <- b; b_alt$stats_boot[1L, "AD"] <- b_alt$stats_boot[1L, "AD"] + 1e-12
+  verifier("#386 critere 1 : 17 champs identical() avec et sans conservation des z* (copie neutralisee, J2, B = 199) ; cas negatif : stats_boot altere",
+           length(k) == 2L && b$p_mc_regime$tirages > 199 &&
+             all(is.na(b0$z_boot_regime)) && all(is.finite(b$z_boot_regime)) &&
+             ctrl(b, b0) && !ctrl(b_alt, b0))
+})
+
+# Critere 4 : alignement de z_boot_regime sur stats_boot (J2, B = 999).
+# Colonnes lues par leur nom ; DW et AD continues. DW, AD, Runs et Bartels
+# sont invariantes par renversement de l'ordre des annees (mesure : un
+# mutant qui range rev(f$z) passe ces quatre controles) ; BP (regression de
+# z^2 sur x, continue) lie chaque z_t a son volume x_t et detecte un ordre
+# des colonnes faux.
+stat_ligne386 <- function(Z, f) vapply(seq_len(nrow(Z)), function(i) f(Z[i, ]), numeric(1))
+aligne386 <- function(Z, S)
+  identical(stat_ligne386(Z, stat_dw), unname(S[, "DW"])) &&
+    identical(stat_ligne386(Z, stat_ad), unname(S[, "AD"])) &&
+    identical(stat_ligne386(Z, function(z) test_runs(z)$stat), unname(S[, "Runs"])) &&
+    identical(stat_ligne386(Z, stat_bartels), unname(S[, "Bartels"])) &&
+    identical(stat_ligne386(Z, function(z) test_breusch_pagan(z^2, x386)$stat), unname(S[, "BP"]))
+verifier("#386 critere 4 : stat_dw(), stat_ad(), test_runs()$stat, stat_bartels() et test_breusch_pagan(z^2, x)$stat de chaque ligne de z_boot_regime identical() aux colonnes DW, AD, Runs, Bartels, BP de stats_boot (J2, B = 999)",
+         is.matrix(Z386) && nrow(Z386) > 0L && nrow(Z386) == nrow(SB386) &&
+           ncol(Z386) == length(x386) &&
+           all(c("DW", "AD", "Runs", "Bartels", "BP") %in% colnames(SB386)) &&
+           aligne386(Z386, SB386))
+verifier("#386 critere 4 : lignes 1 a retenus_v1 de z_boot_regime = lignes de z_boot retenues a delta** interieur (b croissant) ; precondition length(delta_boot) = lignes finies de z_boot",
+         {
+           fin <- apply(is.finite(b386$z_boot), 1L, all)
+           int <- vapply(b386$delta_boot, function(d) is.finite(d) && !usp_regime(d, x386)$delta_au_bord,
+                         logical(1))
+           a <- b386$p_mc_regime$retenus_v1
+           length(b386$delta_boot) == sum(fin) && a > 0 && a < nrow(Z386) && sum(int) == a &&
+             identical(Z386[seq_len(a), , drop = FALSE], b386$z_boot[fin, , drop = FALSE][int, , drop = FALSE])
+         })
+verifier("#386 critere 4, cas negatif : deux lignes distinctes de z_boot_regime permutees (une de V1, une du flux) -> controle d'alignement en echec",
+         {
+           i <- 1L; j <- nrow(Z386)
+           Zp <- Z386; Zp[c(i, j), ] <- Zp[c(j, i), ]
+           !identical(Z386[i, ], Z386[j, ]) && !aligne386(Zp, SB386) &&
+             (!identical(stat_ligne386(Zp, stat_dw), unname(SB386[, "DW"])) ||
+                !identical(stat_ligne386(Zp, stat_ad), unname(SB386[, "AD"])))
+         })
+
+# Critere 5 : aucun tirage nouveau. Copie de usp_bootstrap() dont
+# l'environnement compte les appels de usp_simuler() : nombre = tirages, objet
+# identical() a celui du moteur ; engine_enveloppes_regime() et
+# engine_plots_data() laissent .Random.seed intact et n'appellent pas
+# engine_sous_graine().
+local({
+  env <- new.env(parent = environment(usp_bootstrap)); env$n <- 0L
+  sim0 <- get("usp_simuler", envir = environment(usp_bootstrap))
+  env$usp_simuler <- function(...) { env$n <- env$n + 1L; sim0(...) }
+  f <- usp_bootstrap; environment(f) <- env
+  b <- f(f386, B = 199, seed = GRAINE)
+  set.seed(386); avant <- .Random.seed
+  er <- engine_enveloppes_regime(b386, x386, sort(pd386$qqnorm$theorique))
+  pd <- engine_plots_data(f386, b, r386$profil)
+  apres <- .Random.seed
+  verifier("#386 critere 5 : appels de usp_simuler() = p_mc_regime$tirages (J2, B = 199, flux pose), copie comptee identical() au moteur ; .Random.seed intact, pas d'engine_sous_graine()",
+           env$n > 199L && identical(as.numeric(env$n), b$p_mc_regime$tirages) &&
+             identical(b, usp_bootstrap(f386, B = 199, seed = GRAINE)) &&
+             identical(avant, apres) && identical(er, er386) &&
+             !("engine_sous_graine" %in% all.names(body(engine_enveloppes_regime))) &&
+             !("engine_sous_graine" %in% all.names(body(engine_plots_data))))
+})
+
+# Critere 6 : plots_data. Elements existants inchanges : engine_plots_data()
+# et une copie dont engine_enveloppes_regime() rend NULL (element non pose)
+# donnent les memes autres elements au bit pres ; cas negatif : un element
+# altere. Puis enveloppes_regime : forme, sorties directes des deux fonctions
+# sur z_boot_regime, recalcul independant.
+local({
+  env <- new.env(parent = environment(engine_plots_data))
+  env$engine_enveloppes_regime <- function(...) NULL
+  epd <- engine_plots_data; environment(epd) <- env
+  pd <- engine_plots_data(f386, b386, r386$profil)
+  pd0 <- epd(f386, b386, r386$profil)
+  pd_alt <- pd0; pd_alt$qqnorm$env_bas[1L] <- pd_alt$qqnorm$env_bas[1L] + 1e-12
+  avant <- function(p) p[setdiff(names(p), "enveloppes_regime")]
+  verifier("#386 critere 6 : elements de plots_data autres qu'enveloppes_regime identical() avec et sans engine_enveloppes_regime() (appel direct) ; enveloppes_regime en dernier ; cas negatif : qqnorm altere",
+           length(pd0) > 0L && identical(names(pd), c(names(pd0), "enveloppes_regime")) &&
+             identical(avant(pd), pd0) && !identical(avant(pd), pd_alt) &&
+             identical(pd$enveloppes_regime, er386))
+})
+verifier("#386 critere 6 : enveloppes_regime = (variante, motif, qq, spread) ; V3b, motif NA ; qq = bandes (theorique, bas, haut, sim_bas, sim_haut) puis les dix champs d'engine_enveloppe_qq()$info ; spread = engine_enveloppe_spread(z_boot_regime, x) telle quelle",
+         {
+           eq <- engine_enveloppe_qq(Z386, length(x386))
+           identical(names(er386), c("variante", "motif", "qq", "spread")) &&
+             identical(er386$variante, "V3b") && identical(er386$motif, NA_character_) &&
+             identical(names(er386$qq), c("bandes", names(eq$info))) && length(eq$info) == 10L &&
+             identical(er386$qq[names(eq$info)], eq$info) &&
+             identical(names(er386$qq$bandes), c("theorique", "bas", "haut", "sim_bas", "sim_haut")) &&
+             identical(unname(as.matrix(er386$qq$bandes[, -1L])), unname(eq$bandes)) &&
+             identical(er386$spread, engine_enveloppe_spread(Z386, x386)) &&
+             identical(er386$qq$bandes$theorique, sort(pd386$qqnorm$theorique))
+         })
+verifier("#386 critere 6 : bandes conditionnelles du QQ-plot recalculees (quantiles de type 7 des statistiques d'ordre, taux par les rangs, k* maximal, bornes Sc[k*, ] et Sc[B + 1 - k*, ])",
+         {
+           S <- ordres(Z386); Sc <- apply(S, 2, sort); n <- nrow(S); q <- er386$qq; k <- q$k
+           qq7 <- apply(S, 2, stats::quantile, probs = c(0.05, 0.95), type = 7, names = FALSE)
+           n == nrow(Z386) && is.integer(k) && k >= 1L &&
+             identical(q$bandes$bas, qq7[1, ]) && identical(q$bandes$haut, qq7[2, ]) &&
+             isTRUE(all.equal(q$taux_global_ponctuel, taux_sortie(S, qq7[1, ], qq7[2, ]), tolerance = 0)) &&
+             taux_417(S, k) <= 0.10 && taux_417(S, k + 1L) > 0.10 &&
+             isTRUE(all.equal(q$taux_global_simultane, taux_417(S, k), tolerance = 0)) &&
+             identical(q$bandes$sim_bas, Sc[k, ]) && identical(q$bandes$sim_haut, Sc[n + 1L - k, ])
+         })
+verifier("#386 critere 6 : bandes conditionnelles dispersion-niveau recalculees (courbes lowess de sqrt|z*|, quantiles de type 7, taux (4.17) par les rangs, k* maximal)",
+         {
+           L <- t(apply(Z386, 1L, function(z) stats::lowess(x386, sqrt(abs(z)), f = 2/3, iter = 3L)$y))
+           Lc <- apply(L, 2, sort); n <- nrow(L); s <- er386$spread; k <- s$k
+           q7 <- apply(L, 2, stats::quantile, probs = c(0.05, 0.95), type = 7, names = FALSE)
+           n == nrow(Z386) && identical(s$B_eff, n) && is.integer(k) && k >= 1L &&
+             identical(s$bandes$x, as.double(sort(x386))) &&
+             identical(s$bandes$bas, q7[1, ]) && identical(s$bandes$haut, q7[2, ]) &&
+             taux_417(L, k) <= 0.10 && taux_417(L, k + 1L) > 0.10 &&
+             isTRUE(all.equal(s$taux_global_simultane, taux_417(L, k), tolerance = 0)) &&
+             identical(s$bandes$sim_bas, Lc[k, ]) && identical(s$bandes$sim_haut, Lc[n + 1L - k, ])
+         })
+
+# Critere 7 : valeurs sur premium_interieur (B = 999), mesurees au prototype
+# d'architect (par. 2.4) : QQ-plot k = 7, taux 95/999, largeur moyenne de la
+# bande simultanee 1,2394 ; dispersion-niveau k = 7, taux 91/999. Constat sur
+# un jeu, non un resultat. Cas negatif contre le repli silencieux sur
+# l'enveloppe inconditionnelle : bornes conditionnelles finies (garde) et
+# differentes des inconditionnelles.
+verifier("#386 critere 7 : premium_interieur (B = 999) : QQ B_eff 999, k 7, taux 95/999, largeur simultanee 1,2394 (1e-4) ; dispersion-niveau B_eff 999, k 7, taux 91/999",
+         {
+           q <- er386$qq; s <- er386$spread
+           identical(q$B_eff, 999L) && identical(q$k, 7L) &&
+             isTRUE(all.equal(q$taux_global_simultane, 95 / 999, tolerance = 1e-12)) &&
+             abs(mean(q$bandes$sim_haut - q$bandes$sim_bas) - 1.2394) < 1e-4 &&
+             identical(s$B_eff, 999L) && identical(s$k, 7L) &&
+             isTRUE(all.equal(s$taux_global_simultane, 91 / 999, tolerance = 1e-12))
+         })
+verifier("#386 critere 7, cas negatif : bandes conditionnelles finies et non identical() aux inconditionnelles (QQ-plot et dispersion-niveau)",
+         {
+           q <- er386$qq$bandes; s <- er386$spread$bandes; d <- pd386$qqnorm[order(pd386$qqnorm$theorique), ]
+           u <- pd386$spread_enveloppe$bandes
+           all(is.finite(unlist(q[, -1L]))) && all(is.finite(unlist(s[, -1L]))) &&
+             all(is.finite(unlist(d[, c("env_bas", "env_haut", "env_sim_bas", "env_sim_haut")]))) &&
+             !identical(q$bas, d$env_bas) && !identical(q$sim_bas, d$env_sim_bas) &&
+             !identical(q$sim_haut, d$env_sim_haut) &&
+             !identical(s$bas, u$bas) && !identical(s$sim_bas, u$sim_bas)
+         })
 
 # --- (vi) graine de l'enveloppe retiree ---------------------------------------
 r_res1 <- run_engine(xt = x, yt = y, methode = "reserve1", segment = 1, annexe = "II",

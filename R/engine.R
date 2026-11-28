@@ -5964,14 +5964,24 @@ usp_bootstrap <- function(fit, B = 999, seed = 20260831, refit = TRUE,
       rejets_flux = c(reajustement = NA_real_, hors_regime = NA_real_,
                       statistiques = NA_real_),
       arret = NA_character_)
+    # Sous V1, aucun z* conditionnel au regime (issue #386, ADR 0014 annote
+    # le 28/11/2026) : NULL, le motif etant p_mc_regime$motif_v1.
+    z_boot_regime <- NULL
   } else {
     # V3b. Tirages de V1 retenus dans le regime interieur, par b croissant.
     int_v1 <- retenu_v1 & vapply(del, interieur, logical(1))
     B_cible <- as.numeric(B)
     B_max <- FACTEUR_B_MAX_REGIME * (as.numeric(B) + 1)
     S <- matrix(NA_real_, B_cible, length(noms), dimnames = list(NULL, noms))
+    # Residus reajustes z* des tirages retenus au regime interieur (issue
+    # #386) : ligne i = z* dont la ligne i de S porte les statistiques. Lignes
+    # de V1 : celles de zb (remplies pour tout tirage retenu par V1).
+    Zc <- matrix(NA_real_, B_cible, length(fit$x))
     a <- sum(int_v1)
-    if (a > 0) S[seq_len(a), ] <- sim[int_v1, , drop = FALSE]
+    if (a > 0) {
+      S[seq_len(a), ] <- sim[int_v1, , drop = FALSE]
+      Zc[seq_len(a), ] <- zb[int_v1, , drop = FALSE]
+    }
     n <- a; tir <- as.numeric(B)
     rej <- c(reajustement = 0, hors_regime = 0, statistiques = 0)
     # Complement sur le flux distinct, apres la sortie de la graine de V1,
@@ -5980,7 +5990,10 @@ usp_bootstrap <- function(fit, B = 999, seed = 20260831, refit = TRUE,
     # cible (n = B) ou a B_max tirages. Levier P1 : un tirage dont le
     # reajustement echoue ou dont delta** n'est pas interieur ne donne lieu a
     # aucun calcul de statistique. Le flux ne calcule que les statistiques
-    # du catalogue (ni bootstrap restreint, ni sigma*, ni z*). Sous
+    # du catalogue (ni bootstrap restreint, ni sigma*) ; les z* de
+    # usp_ajuster_rapide(), produits du reajustement et arguments des
+    # statistiques, sont gardes pour les seuls tirages acceptes (Zc, issue
+    # #386 ; aucun tirage ni calcul ajoute, la boucle ne lit pas Zc). Sous
     # progres = TRUE, il imprime un point tous les 1 000 tirages du flux
     # (tir - B, rejets compris) et un saut de ligne a la fin s'il en a
     # imprime au moins un (issue #255) ; cat() ne consomme aucun alea.
@@ -6002,10 +6015,12 @@ usp_bootstrap <- function(fit, B = 999, seed = 20260831, refit = TRUE,
         }
         n <- n + 1
         S[n, ] <- sb[noms]
+        Zc[n, ] <- f$z
       }
       if (progres && tir - B >= 1000) cat("\n")
     })
     stats_boot <- S[seq_len(n), , drop = FALSE]
+    z_boot_regime <- Zc[seq_len(n), , drop = FALSE]
     mc <- .mc_p_values(stats_boot, stats_obs, USP_CATALOGUE_MC, e_obs)
     arret <- if (n == B_cible) "cible" else "B_max"
     # Regime interieur rare (specification par. 4.1) : B_max atteint avec
@@ -6063,16 +6078,27 @@ usp_bootstrap <- function(fit, B = 999, seed = 20260831, refit = TRUE,
        # (loi conditionnelle au regime, ADR 0014).
        p_min_mc = mc$p_min_mc,
        # Matrice des replications passee a .mc_p_values() (#297, Q-D1-Fk-7 ;
-       # specification D1-Fk, par. 9), dernier element : colonnes dans l'ordre
-       # du catalogue, noms des statistiques. V1 : B lignes, ligne b remplie
+       # specification D1-Fk, par. 9), avant-dernier element : colonnes dans
+       # l'ordre du catalogue, noms des statistiques. V1 : B lignes, ligne b remplie
        # si et seulement si la replication b est retenue (alignee sur z_boot),
        # NA sinon. V3b : les n tirages retenus au regime interieur, ceux de V1
        # d'abord (b croissant) puis ceux du flux complementaire ; elle n'est
-       # PAS alignee sur z_boot. Pour chaque statistique j,
+       # PAS alignee sur z_boot, mais ligne a ligne sur z_boot_regime. Pour
+       # chaque statistique j,
        # engine_p_mc(stats_boot[, j], stats_obs[[j]], queue, extremes) redonne
        # p_mc, err_mc, B_effectif et p_min_mc (hors condition `degenere` du
        # catalogue). Lue par engine_p_famille() (p de famille, #297).
-       stats_boot = stats_boot)
+       stats_boot = stats_boot,
+       # Residus reajustes z* des tirages retenus au regime interieur (issue
+       # #386, ADR 0014 annote le 28/11/2026), dernier element. V3b : matrice
+       # n x T, n = p_mc_regime$retenus = nrow(stats_boot), alignee ligne a
+       # ligne sur stats_boot (lignes de z_boot des tirages de V1 retenus a
+       # delta** interieur, par b croissant, puis z* des tirages acceptes du
+       # flux, dans l'ordre d'acceptation), colonnes dans l'ordre des annees ;
+       # matrice 0 x T si aucun tirage n'est retenu. V1 : NULL, nom present
+       # (motif : p_mc_regime$motif_v1). Source des enveloppes conditionnelles
+       # au regime (engine_enveloppes_regime()).
+       z_boot_regime = z_boot_regime)
 }
 
 # Reajustement rapide des replications bootstrap (usp_bootstrap()), unique
@@ -12756,8 +12782,11 @@ engine_contours_cook <- function(T, k = 1L, niveaux = c(0.5, 1), n = 200) {
 # Construction d'Atkinson (1981) : bootstrap parametrique sous le modele
 # ajuste, chaque echantillon simule etant reestime ; les z* sont les residus
 # reajustes de usp_bootstrap() (champ z_boot, B x T, lignes NA pour les
-# replications ecartees). S = statistiques d'ordre des B_eff lignes
-# entierement finies.
+# replications ecartees ; enveloppe inconditionnelle au regime de delta**,
+# appel de engine_plots_data()), ou, pour l'enveloppe conditionnelle au
+# regime interieur (engine_enveloppes_regime(), #386), ceux du champ
+# z_boot_regime. S = statistiques d'ordre des B_eff lignes entierement
+# finies.
 #  - bande ponctuelle : quantiles 5 % et 95 % (type 7) de chaque colonne de S ;
 #  - bande simultanee (Davison et Hinkley 1997, par. 4.2.4, eq. (4.17),
 #    p. 153-154 ; enveloppe globale de boot::envelope()) : bande des
@@ -12846,8 +12875,11 @@ ENVELOPPE_QQ_B_MIN_SIM <- 500L
 # (engine_enveloppe_qq()) et au graphique dispersion-niveau
 # (engine_enveloppe_spread()) : B_eff < ENVELOPPE_QQ_B_MIN (aucune bande),
 # B_eff < ENVELOPPE_QQ_B_MIN_SIM (bande ponctuelle seule), aucun rang k
-# admissible pour l'eq. (4.17) (bande ponctuelle seule), et, pour le seul
-# graphique dispersion-niveau, volumes constants (#399). Chaine ASCII
+# admissible pour l'eq. (4.17) (bande ponctuelle seule), pour le seul
+# graphique dispersion-niveau, volumes constants (#399), et, pour les seules
+# enveloppes conditionnelles au regime (engine_enveloppes_regime(), #386),
+# objet bootstrap sans p_mc_regime, V3b sans z_boot_regime ou V1 sans
+# motif_v1. Chaine ASCII
 # restituee telle quelle par l'affichage (issue #385).
 .engine_motif_enveloppe <- function(cas) {
   switch(cas,
@@ -12862,6 +12894,10 @@ ENVELOPPE_QQ_B_MIN_SIM <- 500L
     # Graphique dispersion-niveau seul (engine_enveloppe_spread()) : a volumes
     # constants, aucune courbe n'est calculee (#399).
     volumes_constants = "volumes constants : graphique dispersion-niveau sans objet",
+    # Enveloppes conditionnelles au regime seules (engine_enveloppes_regime(),
+    # #386) : objet bootstrap anterieur, sans les z* du regime interieur.
+    regime_non_conserve = paste("tirages du regime interieur non conserves :",
+                                "enveloppe conditionnelle non disponible"),
     stop("motif d'enveloppe inconnu : ", cas))
 }
 # Bande ponctuelle d'une matrice M (B_eff x T, toutes valeurs finies), commune
@@ -12984,8 +13020,10 @@ engine_rang_simultane_dh <- function(L) {
 #    QQ-plot) ;
 #  - bande simultanee : rang k* de l'eq. (4.17) de Davison et Hinkley
 #    (engine_rang_simultane_dh()), regle du QQ-plot depuis l'issue #385.
-# Bande inconditionnelle au regime de delta* (decision Q-D1-Fn-3) : toutes
-# les lignes finies de z_boot, comme le QQ-plot. Degenerescences, bornes NA
+# Appelee sur z_boot par engine_plots_data() : bande inconditionnelle au
+# regime de delta* (decision Q-D1-Fn-3), toutes les lignes finies de z_boot,
+# comme le QQ-plot ; sur z_boot_regime par engine_enveloppes_regime() : bande
+# conditionnelle au regime interieur (#386). Degenerescences, bornes NA
 # et motif : volumes constants (usp_volumes_constants(), courbe sans objet) ;
 # B_eff < ENVELOPPE_QQ_B_MIN (quatre bornes NA) ; B_eff <
 # ENVELOPPE_QQ_B_MIN_SIM (bande ponctuelle seule) ; aucun k admissible
@@ -13035,6 +13073,63 @@ engine_enveloppe_spread <- function(z_boot, x) {
   }
   res$bandes$sim_bas <- r$sim_bas; res$bandes$sim_haut <- r$sim_haut
   res$k <- r$k; res$taux_global_simultane <- r$taux
+  res
+}
+
+# Enveloppes conditionnelles au regime interieur de delta estime (issue #386 ;
+# avis d'actuary du 28/11/2026, par. 2 ; forme d'architect, Q-S10-6 (a) ;
+# ADR 0014 annote le 28/11/2026). Pendant, a delta estime interieur, des
+# enveloppes du QQ-plot (engine_enveloppe_qq()) et du graphique
+# dispersion-niveau (engine_enveloppe_spread()), calcule par ces deux
+# fonctions inchangees sur boot$z_boot_regime, les z* des tirages retenus au
+# regime interieur (ceux qui fondent les p-values Monte-Carlo sous V3b) :
+# memes niveaux, memes seuils (ENVELOPPE_QQ_B_MIN, ENVELOPPE_QQ_B_MIN_SIM),
+# meme regle (4.17), memes motifs de bande, aucune constante nouvelle, aucun
+# tirage. Seul lieu de la regle "une enveloppe conditionnelle existe" :
+# variante "V3b" et z_boot_regime matrice. theorique : quantiles theoriques
+# tries du QQ-plot observe (sort(qqnorm(z)$x), passe par
+# engine_plots_data()), abscisse de qq$bandes. Rend list(variante, motif,
+# qq, spread) :
+#  - variante : p_mc_regime$variante ("V3b" ou "V1"), NA sans p_mc_regime ;
+#  - motif : NA sous V3b avec matrice ; sous V1, p_mc_regime$motif_v1 tel
+#    quel ; sinon (objet sans p_mc_regime, V3b sans matrice, motif de V1
+#    absent) le motif fixe "regime_non_conserve" de .engine_motif_enveloppe() ;
+#  - qq : sous V3b, list(bandes = data.frame(theorique, bas, haut, sim_bas,
+#    sim_haut) dans l'ordre des statistiques d'ordre, puis les dix champs de
+#    engine_enveloppe_qq()$info) ; NULL sinon ;
+#  - spread : sous V3b, la liste rendue par engine_enveloppe_spread()
+#    telle quelle ; NULL sinon.
+# Les motifs de bande (moins de 20 tirages retenus : aucune bande ; moins
+# de 500 : bande ponctuelle seule ; aucun rang admissible) sont dans
+# qq$motif et spread$motif. Garde d'integrite : une matrice dont le nombre
+# de colonnes differe de length(x), ou un theorique de longueur differente,
+# leve une erreur (objet incoherent, inatteignable depuis run_engine()).
+# Aucune p-value ni verdict (aide graphique, ADR 0001).
+engine_enveloppes_regime <- function(boot, x, theorique) {
+  T <- length(x)
+  if (length(theorique) != T)
+    stop("engine_enveloppes_regime() : theorique de longueur ", length(theorique),
+         " au lieu de ", T)
+  pmr <- boot$p_mc_regime
+  variante <- if (is.null(pmr$variante)) NA_character_ else as.character(pmr$variante)
+  Z <- boot$z_boot_regime
+  res <- list(variante = variante, motif = NA_character_, qq = NULL, spread = NULL)
+  if (identical(variante, "V3b") && is.matrix(Z)) {
+    if (ncol(Z) != T)
+      stop("engine_enveloppes_regime() : z_boot_regime a ", ncol(Z),
+           " colonnes au lieu de ", T)
+    e <- engine_enveloppe_qq(Z, T)
+    bandes <- data.frame(theorique = as.double(theorique),
+                         bas = e$bandes[, "bas"], haut = e$bandes[, "haut"],
+                         sim_bas = e$bandes[, "sim_bas"], sim_haut = e$bandes[, "sim_haut"])
+    res["qq"] <- list(c(list(bandes = bandes), e$info))
+    res["spread"] <- list(engine_enveloppe_spread(Z, x))
+    return(res)
+  }
+  mv <- pmr$motif_v1
+  res$motif <- if (identical(variante, "V1") && is.character(mv) && length(mv) == 1L &&
+                   !is.na(mv)) mv
+               else .engine_motif_enveloppe("regime_non_conserve")
   res
 }
 
@@ -13257,6 +13352,11 @@ engine_plots_data <- function(fit, boot, profil, jackknife = NULL,
   if (!is.null(sigma_usp_boot))
     pd$boot_reperes <- .engine_boot_reperes(sigma_usp_boot, ic, sigma_usp, sigma_standard,
                                             ic_basic_log, lognormal = TRUE)
+  # Enveloppes conditionnelles au regime interieur de delta estime (issue
+  # #386), dernier element, toujours present : lues dans boot$z_boot_regime,
+  # sans nouveau tirage (engine_enveloppes_regime()) ; abscisse du QQ-plot =
+  # quantiles theoriques tries, au bit ceux de qqnorm$theorique.
+  pd$enveloppes_regime <- engine_enveloppes_regime(boot, x, sort(qq$x))
   pd
 }
 

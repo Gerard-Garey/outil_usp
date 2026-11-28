@@ -386,11 +386,13 @@ verifier("#297 / #76 : champs test des membres et textes des lignes de famille i
            }
            un(res297_p, res297_p2) && un(res297_r2, res297_r22)
          })
-verifier("#297 bootstrap$stats_boot dernier element ; engine_p_mc() sur chaque colonne redonne p_mc, err_mc, B_effectif ; .mc_p_values() redonne p_min_mc",
+verifier("#297 bootstrap$stats_boot dernier element (Merz-Wuthrich), avant-dernier suivi de z_boot_regime (lognormal, #386) ; engine_p_mc() sur chaque colonne redonne p_mc, err_mc, B_effectif ; .mc_p_values() redonne p_min_mc",
          {
            ok1 <- function(b, catalogue) {
              S <- b$stats_boot
-             identical(utils::tail(names(b), 1L), "stats_boot") && identical(colnames(S), names(b$p_mc)) &&
+             fin <- if (identical(catalogue, USP_CATALOGUE_MC)) c("stats_boot", "z_boot_regime")
+                    else "stats_boot"
+             identical(utils::tail(names(b), length(fin)), fin) && identical(colnames(S), names(b$p_mc)) &&
                all(vapply(colnames(S), function(j) {
                  if (!is.na(b$motif_mc[[j]])) return(TRUE)
                  o <- engine_p_mc(S[, j], b$stats_obs[[j]], catalogue[[j]]$queue)

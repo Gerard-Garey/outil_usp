@@ -127,8 +127,19 @@ formules_ok <- function(bt) {
   identical(unname(bt$err_mc), unname(e)) && identical(unname(bt$granularite_stat), unname(g))
 }
 
-# Invariants I1 a I7 sous V3b (specification, par. 3.2).
+# Invariants I1 a I7 sous V3b (specification, par. 3.2), et I8 (#386,
+# forme d'architect, par. 1.1) : z_boot_regime NULL (nom present) si et
+# seulement si la variante est V1 ; sous V3b, matrice de retenus lignes,
+# autant que stats_boot, et de length(x) colonnes. isTRUE() : un champ
+# manquant ou NA (retenus NA) rend FALSE, jamais NA ni erreur.
 interieur <- function(d, x) is.finite(d) && !usp_regime(d, x)$delta_au_bord
+i8_ok <- function(bt, x) {
+  z <- bt$z_boot_regime; r <- bt$p_mc_regime
+  if (!("z_boot_regime" %in% names(bt))) return(FALSE)
+  if (identical(r$variante, "V1")) return(is.null(z))
+  isTRUE(identical(r$variante, "V3b") && is.matrix(z) && is.double(z) &&
+           nrow(z) == r$retenus && nrow(z) == nrow(bt$stats_boot) && ncol(z) == length(x))
+}
 invariants_ok <- function(bt, x) {
   r <- bt$p_mc_regime; B <- bt$B
   i6 <- sum(vapply(bt$delta_boot, interieur, logical(1), x = x))
@@ -138,18 +149,21 @@ invariants_ok <- function(bt, x) {
     I4 = r$arret != "B_max" || r$tirages == r$B_max,
     I5 = all(bt$B_effectif <= r$retenus),
     I6 = r$retenus_v1 == i6,
-    I7 = r$retenus_v1 != r$B_cible || r$tirages == B)
+    I7 = r$retenus_v1 != r$B_cible || r$tirages == B,
+    I8 = i8_ok(bt, x))
 }
 verifier_invariants <- function(nom, bt, x) {
   inv <- invariants_ok(bt, x)
-  verifier(paste(nom, ": invariants I1 a I7"),
+  verifier(paste(nom, ": invariants I1 a I8"),
            if (all(inv)) TRUE else paste("invariants faux :", paste(names(inv)[!inv], collapse = ", ")))
 }
 
-# Contrat de p_mc_regime (onze elements, ordre, types).
+# Contrat de p_mc_regime (onze elements, ordre, types) ; sous V1,
+# z_boot_regime NULL, nom present (#386, invariant I8).
 NOMS_REGIME <- c("regime_obs", "variante", "motif_v1", "graine_flux", "B_cible", "B_max",
                  "tirages", "retenus_v1", "retenus", "rejets_flux", "arret")
 contrat_v1 <- function(bt, regime_obs, motif_v1, seed, B) {
+  "z_boot_regime" %in% names(bt) && is.null(bt$z_boot_regime) &&
   identical(bt$p_mc_regime, list(
     regime_obs = regime_obs, variante = "V1", motif_v1 = motif_v1,
     graine_flux = usp_graine_flux_regime(seed), B_cible = NA_real_, B_max = NA_real_,

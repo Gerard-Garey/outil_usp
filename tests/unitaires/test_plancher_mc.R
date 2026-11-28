@@ -501,10 +501,12 @@ verifier("U125-4 p exacte retenue : detail de Cox-Stuart de premium identique a 
          })
 
 ## --- U125-9 : bootstrap$p_min_mc ---------------------------------------------------
-verifier("U125-9 bootstrap$p_min_mc : avant-dernier element (suivi de stats_boot depuis #297), noms du catalogue, NA sur les statistiques continues",
+verifier("U125-9 bootstrap$p_min_mc : suivi de stats_boot depuis #297 (Merz-Wuthrich : avant-dernier element ; lognormal : puis z_boot_regime depuis #386), noms du catalogue, NA sur les statistiques continues",
          {
            ok <- function(b, cat_, disc) {
-             identical(utils::tail(names(b), 2), c("p_min_mc", "stats_boot")) &&
+             fin <- c("p_min_mc", "stats_boot",
+                      if (identical(cat_, USP_CATALOGUE_MC)) "z_boot_regime")
+             identical(utils::tail(names(b), length(fin)), fin) &&
                identical(names(b$p_min_mc), names(cat_)) &&
                all(is.na(b$p_min_mc[setdiff(names(cat_), disc)])) && all(is.finite(b$p_min_mc[disc]))
            }

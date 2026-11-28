@@ -191,6 +191,22 @@ local({
                identical(r$arret, "B_max") && identical(r$graine_flux, 20800000 + 1455)
            })
   verifier_invariants("U3 J1 b = 1455", bt, cc$x)
+  # Cas negatifs de I8 (#386, regle Q-79-5) : objet forge, une ligne de
+  # z_boot_regime retiree, une colonne retiree, champ retire ; I1 a I7
+  # inchanges ; p_mc_regime$retenus NA : i8_ok() rend FALSE (ni NA ni
+  # erreur). Garde : I8 vrai sur l'objet non altere, matrice non vide.
+  verifier("U3 J1 b = 1455 : I8 faux sur un objet forge (ligne ou colonne de z_boot_regime retiree, champ absent, retenus NA), I1 a I7 inchanges",
+           {
+             inv0 <- invariants_ok(bt, cc$x)
+             forge <- function(f) { b2 <- bt; f(b2) }
+             i_l <- invariants_ok(forge(function(b) { b$z_boot_regime <- b$z_boot_regime[-1L, , drop = FALSE]; b }), cc$x)
+             i_c <- invariants_ok(forge(function(b) { b$z_boot_regime <- b$z_boot_regime[, -1L, drop = FALSE]; b }), cc$x)
+             i_a <- invariants_ok(forge(function(b) { b["z_boot_regime"] <- NULL; b }), cc$x)
+             i8_na <- i8_ok(forge(function(b) { b$p_mc_regime$retenus <- NA_real_; b }), cc$x)
+             nrow(bt$z_boot_regime) > 0L && isTRUE(inv0[["I8"]]) && identical(i8_na, FALSE) &&
+               identical(c(i_l[["I8"]], i_c[["I8"]], i_a[["I8"]]), c(FALSE, FALSE, FALSE)) &&
+               identical(i_l[paste0("I", 1:7)], inv0[paste0("I", 1:7)])
+           })
 })
 
 # =============================================================================
@@ -221,6 +237,19 @@ local({
   verifier("U4 J1 observe, B = 99 : contrat V1 (bord1, delta estime au bord), usp_ajuster_rapide() appelee 99 fois, copie enveloppee identique au moteur",
            contrat_v1(bt, "bord1", "delta estime au bord", 20260831, 99) && identical(cpt$n, 99L) &&
              identical(bt, b0))
+  # Cas negatifs du volet z_boot_regime de contrat_v1() (#386, invariant I8,
+  # regle Q-79-5) : une matrice a la place de NULL, ou le champ retire, font
+  # echouer le contrat ; garde : contrat vrai sur l'objet non altere.
+  verifier("U4 J1 observe, B = 99 : contrat_v1() faux si z_boot_regime n'est pas NULL ou si le champ manque",
+           {
+             b_m <- bt; b_m$z_boot_regime <- matrix(0, 0L, length(x1))
+             b_a <- bt; b_a["z_boot_regime"] <- NULL
+             contrat_v1(bt, "bord1", "delta estime au bord", 20260831, 99) &&
+               "z_boot_regime" %in% names(bt) && !("z_boot_regime" %in% names(b_a)) &&
+               !contrat_v1(b_m, "bord1", "delta estime au bord", 20260831, 99) &&
+               !contrat_v1(b_a, "bord1", "delta estime au bord", 20260831, 99) &&
+               isTRUE(i8_ok(bt, x1)) && !i8_ok(b_m, x1) && !i8_ok(b_a, x1)
+           })
 })
 
 # =============================================================================
@@ -289,12 +318,14 @@ rejouer_v1_u7 <- function(fit, graine, B, cat_ = USP_CATALOGUE_MC) {
                    gamma_boot = gam[is.finite(gam)], sigma_boot_restreint = sig_r[is.finite(sig_r)],
                    n_echec_restreint = n_echec_r, z_boot = zb))
 }
-completer_v3b_u7 <- function(fit, r_b, S_A, graine, B, cat_ = USP_CATALOGUE_MC) {
+# Z_A : z* des tirages de V1 retenus au regime (#386), lignes de S_A.
+completer_v3b_u7 <- function(fit, r_b, S_A, Z_A, graine, B, cat_ = USP_CATALOGUE_MC) {
   B_CIBLE <- B; B_MAX <- 25L * (B + 1L)
   nm <- names(cat_)
   S <- matrix(NA_real_, B_CIBLE, length(nm), dimnames = list(NULL, nm))
+  Z <- matrix(NA_real_, B_CIBLE, length(fit$x))
   nA0 <- nrow(S_A); nA <- nA0
-  if (nA) S[seq_len(nA), ] <- S_A[, nm]
+  if (nA) { S[seq_len(nA), ] <- S_A[, nm]; Z[seq_len(nA), ] <- Z_A }
   tir <- B; cpt <- c(rapide = 0L, hors = 0L, stats = 0L)
   if (nA < B_CIBLE) engine_sous_graine(graine, {
     while (nA < B_CIBLE && tir < B_MAX) {
@@ -306,10 +337,11 @@ completer_v3b_u7 <- function(fit, r_b, S_A, graine, B, cat_ = USP_CATALOGUE_MC) 
       sb <- try(.mc_evaluer(cat_, .usp_contexte_mc(fit$x, yb, f$z, f$pi)), silent = TRUE)
       if (inherits(sb, "try-error")) { cpt[["stats"]] <- cpt[["stats"]] + 1L; next }
       nA <- nA + 1L
-      S[nA, ] <- sb[nm]
+      S[nA, ] <- sb[nm]; Z[nA, ] <- f$z
     }
   })
-  list(S = S[seq_len(nA), , drop = FALSE], nA0 = nA0, nA = nA, tir = tir, cpt = cpt,
+  list(S = S[seq_len(nA), , drop = FALSE], Z = Z[seq_len(nA), , drop = FALSE],
+       nA0 = nA0, nA = nA, tir = tir, cpt = cpt,
        arret = if (nA == B_CIBLE) "cible" else "B_max", B_max = B_MAX)
 }
 attendu_u7 <- function(fit, B, seed) {
@@ -317,7 +349,8 @@ attendu_u7 <- function(fit, B, seed) {
   rv <- rejouer_v1_u7(fit, seed, B)
   rd <- vapply(rv$delta, function(d) if (is.finite(d)) regime_tirage(d) else NA_character_, "")
   A <- rv$ok & !is.na(rd) & rd == r_b
-  v3 <- completer_v3b_u7(fit, r_b, rv$sim[A, , drop = FALSE], usp_graine_flux_regime(seed), B)
+  v3 <- completer_v3b_u7(fit, r_b, rv$sim[A, , drop = FALSE], rv$boot$z_boot[A, , drop = FALSE],
+                         usp_graine_flux_regime(seed), B)
   mc <- .mc_p_values(v3$S, rv$stats_obs, USP_CATALOGUE_MC, rv$e_obs)
   c(list(stats_obs = as.list(rv$stats_obs), p_mc = mc$p_mc, err_mc = mc$err_mc,
          B_effectif = mc$B_effectif, granularite = 1 / (B + 1),
@@ -336,22 +369,47 @@ attendu_u7 <- function(fit, B, seed) {
                       statistiques = as.numeric(v3$cpt[["stats"]])),
       arret = v3$arret)),
     # Plancher Monte-Carlo (#125), sur la meme matrice V3b, puis la matrice
-    # V3b elle-meme (#297, bootstrap$stats_boot, dernier element).
-    list(p_min_mc = mc$p_min_mc, stats_boot = v3$S))
+    # V3b elle-meme (#297, bootstrap$stats_boot), puis les z* des memes
+    # tirages (#386, bootstrap$z_boot_regime, dernier element).
+    list(p_min_mc = mc$p_min_mc, stats_boot = v3$S, z_boot_regime = v3$Z))
 }
 for (cc in list(list(nom = "J2 observe, B = 199", x = x2, y = y2, B = 199, seed = 20260831),
                 list(nom = "J3 b = 3, B = 99", x = YB$J3_3$x, y = YB$J3_3$y, B = 99, seed = 20260831 + 3))) {
   fit <- usp_ajuster(cc$x, cc$y)
   bt <- usp_bootstrap(fit, B = cc$B, seed = cc$seed)
   att <- attendu_u7(fit, cc$B, cc$seed)
-  verifier(sprintf("U7 %s : identical() a la contre-implementation (p_mc, err_mc, B_effectif, granularite_stat, motif_mc, p_mc_regime, p_min_mc, stats_boot, champs de V1)",
+  verifier(sprintf("U7 %s : identical() a la contre-implementation (p_mc, err_mc, B_effectif, granularite_stat, motif_mc, p_mc_regime, p_min_mc, stats_boot, z_boot_regime, champs de V1)",
                    cc$nom),
            {
              diff <- names(att)[!vapply(names(att), function(n) identical(bt[[n]], att[[n]]), logical(1))]
              if (length(diff)) paste("champs differents :", paste(diff, collapse = ", "))
-             else identical(names(bt), names(att)) && identical(bt$granularite, 1 / (cc$B + 1))
+             else identical(names(bt), names(att)) && identical(bt$granularite, 1 / (cc$B + 1)) &&
+               identical(utils::tail(names(bt), 1L), "z_boot_regime") &&
+               nrow(bt$z_boot_regime) > bt$p_mc_regime$retenus_v1
            })
 }
+# U7, cas negatif (#386, forme d'architect, par. 5.1, point 2) : une enveloppe
+# de usp_ajuster_rapide() qui consomme runif(1) a chaque appel du flux (rang
+# > B) decale les tirages du flux ; la contre-implementation n'est plus
+# identical() sur stats_boot ni sur z_boot_regime. Garde : flux pose et
+# champs de V1 identiques (le decalage ne touche que le flux).
+local({
+  cc <- list(x = YB$J3_3$x, y = YB$J3_3$y, B = 99, seed = 20260831 + 3)
+  fit <- usp_ajuster(cc$x, cc$y)
+  e <- new.env(); e$n <- 0L
+  rap <- function(...) {
+    e$n <- e$n + 1L
+    if (e$n > cc$B) stats::runif(1)
+    orig("usp_ajuster_rapide")(...)
+  }
+  bm <- boot_enveloppe(list(usp_ajuster_rapide = rap))(fit, B = cc$B, seed = cc$seed)
+  att <- attendu_u7(fit, cc$B, cc$seed)
+  diff <- names(att)[!vapply(names(att), function(n) identical(bm[[n]], att[[n]]), logical(1))]
+  verifier("U7 cas negatif J3 b = 3, B = 99 : runif(1) consomme dans le flux -> stats_boot et z_boot_regime differents de la contre-implementation, champs de V1 identiques",
+           bm$p_mc_regime$tirages > cc$B && e$n > cc$B &&
+             all(c("stats_boot", "z_boot_regime") %in% diff) &&
+             identical(bm$z_boot, att$z_boot) && identical(bm$sigma_boot, att$sigma_boot))
+})
 
 # =============================================================================
 # U8 -- levier P1 et perimetre du flux (journal d'appels)
