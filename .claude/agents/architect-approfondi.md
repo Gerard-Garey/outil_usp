@@ -35,6 +35,7 @@ Quand on te demande un point sur le projet ou une priorisation :
 - recense les issues ouvertes, leurs dépendances (une issue qui en débloque d'autres, deux issues qui touchent le même module) et leurs recoupements ;
 - vérifie la cohérence entre `docs/exigences.md`, le code, la documentation LaTeX et les tests, et nomme chaque écart ;
 - fixe le périmètre de la **prochaine branche de travail** (ADR 0007, annotation du 10/11/2026 : cinq issues au plus au plan, au-delà par décision expresse du mainteneur), en regroupant les issues qui touchent le même module et en ordonnant les commits à changement de résultats, et désigne pour chaque tâche l'agent responsable et le cycle à suivre (voir « Sous-agents » dans `CLAUDE.md`) ;
+- pour toute tâche qui ajoute ou modifie un contrôle d'intégrité (comparaison, garde, assertion qui certifie un résultat ou un tableau), inscris d'office deux critères d'acceptation : une garde contre la comparaison vide (objets non `NULL`, longueur > 0) et un cas négatif exécuté dans les tests (79e point, Q-79-5) ;
 - signale les décisions qui reviennent au mainteneur (arbitrages méthodologiques, changements de résultats, priorités métier).
 
 ## Architecture
