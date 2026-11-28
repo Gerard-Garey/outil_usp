@@ -44,3 +44,35 @@ Branche `claude/bartels-et-enveloppes` (PR brouillon #632), ouverte le 28/11/202
 - Commits : `8013faf` (`claude:`), `1c07f68` (`moteur:`), `a5f94f9` (`docs:` M32), `6c780f8` (`tests:` M32). Concordance `--strict` : 0 écart.
 - Résultats (tableau `tableau-avant-apres-etape-4.md`) : σ_USP et verdicts existants identiques ; `reserve2` et `reserve2_trapeze` identiques ; ligne nouvelle OK sur les cinq cas lognormaux ; p de famille E. 0,316 → 0,350 et 0,423 → 0,460 ; p globale LC 0,131 → 0,136 et 0,650 → 0,653. Références à régénérer par la CI (étape 5, sur ordre du mainteneur) ; PM-2 : visa des verdicts ajoutés.
 - Questions ouvertes pour `actuary` (protocole, hors étape 4) : `tests/p_conditionnelle_regime_t8.R` ne tourne plus sur J1 et J2 (TSV de #221 sans colonne Bartels) ; Bartels absente de `LOI_STAT` des scripts de calibration (comparaison à α nominal au lieu d'une taille lissée) ; à trancher avant toute relance, en particulier avant la mesure de Q-S10-5 (a).
+
+## Étape 5 — Régénération de #48 (28/11)
+
+- **PM-2** : visa du mainteneur sur les verdicts ajoutés et ordre de régénérer (questionnaire de la session, 28/11).
+- `actuary-approfondi` : p de famille E. et p globale LC **validées** (`actuary-etape-5-validation-protocole.md`, § 1) ; trois questions de protocole tranchées (§ 2 : `p_conditionnelle_regime_t8.R` hors mesure avec arrêt daté ; Bartels dans `LOI_STAT` de `calibration_mc_t8.R` seulement ; mode `--familles` de `puissance_t8.R` complété).
+- CI (`references.yml`, mode `regeneration`, branche éphémère `claude/regeneration-48`) : trois exécutions. 46161629903 annulée (`test_application.R` et `test_concordance_doc_moteur.R` figeaient 53 lignes et 38 fiches : défauts de l'étape 4, shiny absent de la session, corrigés en `4826b49`) ; 46164316422 refusée (`test_p_famille.R` figeait les numérateurs de E. et LC, corrigé en `927aadd`) ; **46170486823 retenue**. Commit `4d7e0b2` (cinq `.rds`, tableaux `docs/tableaux/20261128-issue48-*.md`, trois correctifs de tests ; écart à M30 : code déjà sur la branche, comme pour #612).
+- Écart de forme : le commit `4826b49` a été fait avec `git -c user.name=…` (auteur correct, `Claude <noreply@anthropic.com>`), ce que `CLAUDE.md` exclut ; non réécrit (Q-43-13).
+- Retouche des mineurs de l'étape 4 et protocole (`coder-approfondi` high → audit léger « conforme avec réserves », M1 à M6 → une relance) : commit `bdac903`. `grille_regime_t8.R` et `--prevol` sur J3 aussi non exécutables depuis #48 : **déclarés seulement** (décision du mainteneur, 28/11).
+
+## Mesure de Q-S10-5 (a)
+
+- Accord du mainteneur jusqu'à **3 h** d'horloge (28/11). Préparation du mode `--familles` (`coder-approfondi` high → audit léger, m1 à m3 → relance, avec les amendements (a) à (e) d'`actuary` → audit léger de la relance, deux mineurs écartés) : commit `89177c7`. Avis d'`actuary` sur le protocole : `actuary-protocole-mesure-q-s10-5.md` (valide pour lancer).
+- Pré-vol sur machine libre : 1,75 h. Campagne lancée à 18 h 27 UTC dans un worktree figé sur `89177c7` (`--arret-apres 110`, dossier de travail dans le scratchpad de la session) ; durée réelle allongée par la charge des agents (~2,3 min par tranche ; J1 fini à 19 h 37). Sortie attendue : `docs/tableaux/<date>-issue48-familles-ln.md` et `-brut.tsv`, puis lecture par `actuary`.
+
+## Étape 6a — #386, moteur (28/11)
+
+- `coder-approfondi` (high), préparé en worktree → audit léger « conforme avec réserves » (trois mineurs, réserve R1 sur des tests fusionnés non exécutés) → une relance (273/273 sur les fichiers en cause). Commit `684759b`. Moteur de `2fbedf1` contre celui-ci, sept cas : tout `identical()` hors `bootstrap$z_boot_regime` et `plots_data$enveloppes_regime`. Références à régénérer à l'étape 7 (motifs `^bootstrap\$z_boot_regime` et `^plots_data\$enveloppes_regime`, cinq cas lognormaux).
+
+## Étape 6b — #386, affichage (28/11)
+
+- `coder-approfondi` (high) → `app-review` (opus) : un majeur (sous-titre plotly de 7 lignes à 330 px, annotations empilées au pas relatif) → une relance → `app-review` : R1 majeur (≈ 60 px de données à B = 999) et R2 (« conditionnel » disparu) → **reprise accordée par le mainteneur** (légende des contours sur une ligne, libellé de conditionnement en sous-titre) → `app-review` : conforme avec réserves, R1 levé. Commit `c9cfcc7`.
+- **Q-S10-7 (a) amendée par le mainteneur (28/11)** pour la seule position des annotations plotly de `plot_spread()`, désormais à pas fixe de 16 px, sous V1 compris.
+- Coût accepté : ≈ 66 px de données à B = 999 (≈ 77 px à B = 199) en plotly à 330 px, contre ≈ 120 px sur `main` (estimations, à mesurer sous Chromium avant la sortie du brouillon). Branche plotly non exécutée en session (plotly absent) : la CI doit la confirmer.
+
+## Constats mineurs écartés (ADR 0018), étapes 5 à 6b
+
+- Audit de la relance de `puissance_t8.R` : b en double masquant une différence dans `controle_pid_communs()` (sans effet : `lire_tranche_fam()` impose des b uniques) ; lignes trop longues l. 476 et 2271.
+- `app-review` 6b : M1 (réserve à mesurer en plotly), M4 (« tirages » contre « réplications »), M5 (aplats non qualifiés d'inconditionnels), M7 (coupure du libellé en base R) ; N1 (largeur de la légende d'une ligne en plotly, à mesurer), N2 (sous-titre à 5 lignes si k ≥ 10 ou B_eff ≥ 1 000), N3 (interligne vide en base R), R4 (deux règles d'empilement entre QQ-plot et dispersion-niveau).
+
+## Bartels (1982)
+
+- Session « Accès complet » lancée sur ordre du mainteneur : article **non obtenu, définitif** (défis anti-robot Taylor & Francis et JSTOR ; Unpaywall : aucune copie libre ; le mainteneur n'a pas d'accès). Seules les métadonnées Crossref sont vérifiées : Robert Bartels, « The Rank Version of von Neumann's Ratio Test for Randomness », JASA, vol. 77, n° 377, p. 40-46, mars 1982, DOI 10.1080/01621459.1982.10477764. `docwriter` cite l'article comme non relu sur pièce.
