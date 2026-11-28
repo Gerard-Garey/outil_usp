@@ -603,17 +603,45 @@ verifier("#386 critere 6 : bandes conditionnelles dispersion-niveau recalculees 
 # Critere 7 : valeurs sur premium_interieur (B = 999), mesurees au prototype
 # d'architect (par. 2.4) : QQ-plot k = 7, taux 95/999, largeur moyenne de la
 # bande simultanee 1,2394 ; dispersion-niveau k = 7, taux 91/999. Constat sur
-# un jeu, non un resultat. Cas negatif contre le repli silencieux sur
+# un jeu, non un resultat. Tolerances (revue finale S10) : sous Windows,
+# stats_boot de premium_interieur derive jusqu'a 1,8e-6 (ADR 0006 annote le
+# 14/11/2026) ; une sortie de bande peut alors basculer, d'ou une tolerance
+# d'un comptage (1/999) sur chaque taux (hypothese non mesuree sous Windows :
+# si la derive en faisait basculer deux, le test echouerait a tort, sans rien
+# laisser passer). k reste fige : mesure sur la CI et en session Linux, les
+# comptages de sortie (4.17) aux rangs 7 et 8 valent 95 et 109 (QQ-plot), 91
+# et 103 (dispersion-niveau) ; k* = 7 tant que le comptage au rang 7 reste
+# <= 99 et celui du rang 8 > 99 (seuil 0,10 x 999 ; marges mesurees : 4 et 10
+# pour le QQ-plot, 8 et 4 pour dispersion-niveau) : un comptage de derive ne
+# deplace pas k*. La
+# largeur est une moyenne de statistiques d'ordre, continue dans les donnees :
+# a k fixe, la derive la deplace de l'ordre de 1e-6, la tolerance 1e-4 reste
+# large (largeur mesuree 1,23941). Cas negatif contre le repli silencieux sur
 # l'enveloppe inconditionnelle : bornes conditionnelles finies (garde) et
 # differentes des inconditionnelles.
-verifier("#386 critere 7 : premium_interieur (B = 999) : QQ B_eff 999, k 7, taux 95/999, largeur simultanee 1,2394 (1e-4) ; dispersion-niveau B_eff 999, k 7, taux 91/999",
+crit7_386 <- function(B_q, k_q, taux_q, larg_q, B_s, k_s, taux_s)
+  identical(B_q, 999L) && identical(k_q, 7L) &&
+    abs(taux_q * 999 - 95) <= 1 + 1e-9 && abs(larg_q - 1.2394) < 1e-4 &&
+    identical(B_s, 999L) && identical(k_s, 7L) && abs(taux_s * 999 - 91) <= 1 + 1e-9
+verifier("#386 critere 7 : premium_interieur (B = 999) : QQ B_eff 999, k 7, taux 95/999 (+/- 1/999), largeur simultanee 1,2394 (1e-4) ; dispersion-niveau B_eff 999, k 7, taux 91/999 (+/- 1/999)",
          {
            q <- er386$qq; s <- er386$spread
-           identical(q$B_eff, 999L) && identical(q$k, 7L) &&
-             isTRUE(all.equal(q$taux_global_simultane, 95 / 999, tolerance = 1e-12)) &&
-             abs(mean(q$bandes$sim_haut - q$bandes$sim_bas) - 1.2394) < 1e-4 &&
-             identical(s$B_eff, 999L) && identical(s$k, 7L) &&
-             isTRUE(all.equal(s$taux_global_simultane, 91 / 999, tolerance = 1e-12))
+           crit7_386(q$B_eff, q$k, q$taux_global_simultane, mean(q$bandes$sim_haut - q$bandes$sim_bas),
+                     s$B_eff, s$k, s$taux_global_simultane)
+         })
+verifier("#386 critere 7, tolerances : un comptage d'ecart (94/999, 96/999, 90/999, 92/999) accepte ; deux comptages, un rang de plus ou une largeur decalee de 2e-4 refuses",
+         {
+           l <- 1.2394
+           crit7_386(999L, 7L, 94 / 999, l, 999L, 7L, 92 / 999) &&
+             crit7_386(999L, 7L, 96 / 999, l, 999L, 7L, 90 / 999) &&
+             !crit7_386(999L, 7L, 97 / 999, l, 999L, 7L, 91 / 999) &&
+             !crit7_386(999L, 7L, 93 / 999, l, 999L, 7L, 91 / 999) &&
+             !crit7_386(999L, 7L, 95 / 999, l, 999L, 7L, 89 / 999) &&
+             !crit7_386(999L, 7L, 95 / 999, l, 999L, 7L, 93 / 999) &&
+             !crit7_386(999L, 8L, 95 / 999, l, 999L, 7L, 91 / 999) &&
+             !crit7_386(999L, 7L, 95 / 999, l, 999L, 6L, 91 / 999) &&
+             !crit7_386(999L, 7L, 95 / 999, l + 2e-4, 999L, 7L, 91 / 999) &&
+             !crit7_386(998L, 7L, 95 / 999, l, 999L, 7L, 91 / 999)
          })
 verifier("#386 critere 7, cas negatif : bandes conditionnelles finies et non identical() aux inconditionnelles (QQ-plot et dispersion-niveau)",
          {

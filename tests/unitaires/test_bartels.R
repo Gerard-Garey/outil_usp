@@ -427,4 +427,53 @@ verifier("M21b a T = 10 (B = 99) : mention en tete du texte propre, p exacte et 
              length(d8) == 5L && !any(grepl(MENTIONS$M21b, d8, perl = TRUE))
          })
 
+## --- Champ loi : qualifie par les conditions de l'enumeration ---------------------
+# Revue finale de S10 (regle 10) : a pi_t constant, le champ loi de la ligne
+# ne qualifie la loi d'exacte que sous les conditions de son enumeration
+# (T <= T_MAX_ENUM_PERMUTATION, sans ex aequo dans z), comme les lignes
+# Spearman ; hors de ces conditions, p_exacte vaut NA et le libelle ne doit
+# pas dire une loi exacte sans condition. Cas a pi_t constant : delta estime
+# a 1 (ex aequo, jeu ci-dessus) et volumes constants a T = 10. Cas negatif :
+# l'ancien libelle, sans condition, pose sur ces lignes, fait echouer le
+# controle de coherence.
+LOI_CST_48 <- "loi de permutation EXACTE de RVN (T <= 9, sans ex aequo ; enumeration des T! ordres)"
+LOI_ANCIENNE_48 <- "loi de permutation EXACTE de RVN (enumeration des T! ordres)"
+# Coherent : un libelle qui dit la loi exacte sans la condition "(T <= 9, sans
+# ex aequo" n'est admis que si la p exacte est attribuee.
+loi_coherente_48 <- function(l)
+  !grepl("EXACTE", l$loi, fixed = TRUE) ||
+    grepl("(T <= 9, sans ex aequo", l$loi, fixed = TRUE) || is.finite(l$p_exacte)
+verifier("Champ loi a pi_t constant : libelle qualifie (T <= 9, sans ex aequo) a T = 8 (p exacte attribuee), a T = 10 et avec ex aequo (p exacte NA) ; cas negatif : l'ancien libelle sans condition est incoherent a T = 10 et avec ex aequo, coherent a T = 8",
+         {
+           ligne_tests <- function(x, y) {
+             f <- usp_ajuster(x, y)
+             list(f = f, l = Filter(function(t) identical(t$test, NOM_48),
+                                    usp_tests(f, usp_bootstrap(f, B = B_MIN_USAGE),
+                                              methode = "premium"))[[1]])
+           }
+           xa <- c(1000, 700, 820, 950, 2000, 1200, 1500, 1800)
+           ea <- ligne_tests(xa, xa * c(0.75, 0.70, 0.85, 0.65, 0.75, 0.90, 0.62, 0.95))
+           x10 <- rep(100, 10)
+           t10 <- ligne_tests(x10, x10 * c(0.68, 0.77, 0.81, 0.93, 0.85, 0.66, 0.74, 1.05, 0.71, 0.79))
+           l8 <- ligne_48(RES_48$premium)
+           anc <- function(l) { l$loi <- LOI_ANCIENNE_48; l }
+           T_MAX_ENUM_PERMUTATION == 9L &&
+             isTRUE(usp_regime(ea$f$delta, ea$f$x)$pi_constant) && engine_ex_aequo(ea$f$z) &&
+             isTRUE(usp_regime(t10$f$delta, t10$f$x)$pi_constant) && !engine_ex_aequo(t10$f$z) &&
+             length(t10$f$z) == 10L &&
+             identical(ea$l$loi, LOI_CST_48) && is.na(ea$l$p_exacte) &&
+             identical(t10$l$loi, LOI_CST_48) && is.na(t10$l$p_exacte) &&
+             identical(l8$loi, LOI_CST_48) && is.finite(l8$p_exacte) &&
+             loi_coherente_48(ea$l) && loi_coherente_48(t10$l) && loi_coherente_48(l8) &&
+             !loi_coherente_48(anc(ea$l)) && !loi_coherente_48(anc(t10$l)) &&
+             loi_coherente_48(anc(l8))
+         })
+verifier("Champ loi a pi_t variable (premium_interieur) : libelle de la regle R7 avec la condition (T <= 9, sans ex aequo), sans le mot EXACTE",
+         {
+           l <- ligne_48(RES_48$premium_interieur)
+           identical(l$loi, paste0("loi de permutation de RVN (T <= 9, sans ex aequo), ",
+                                   "exacte a pi_t constant seulement (regle R7)")) &&
+             !grepl("EXACTE", l$loi, fixed = TRUE) && is.na(l$p_exacte)
+         })
+
 fin_fichier()

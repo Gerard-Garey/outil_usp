@@ -520,7 +520,10 @@ if (requireNamespace("plotly", quietly = TRUE)) {
 # (majeur 1, majeur 1 bis : annotations empilees a pas fixe en pixels) et
 # decision du mainteneur du 28/11/2026 (R1 : legende des contours sur une
 # ligne ; R2 : libelle de conditionnement en sous-titre ; sous-titre plotly
-# de quatre lignes au plus a B = 999 et a B < 500). Objets V3b fictifs : la
+# de quatre lignes quand le motif conditionnel est absent (B_eff >= 500) ou
+# egal au motif inconditionnel (B < 500) ; six lignes quand B >= 500 et que
+# moins de 500 tirages sont retenus au regime interieur, cas atteignable
+# decrit avant le controle de la relance, majeur 1). Objets V3b fictifs : la
 # sortie d'engine_enveloppes_regime() sur n lignes finies de z_boot (J1,
 # B = 599 ; er_n() ci-dessus), posee dans plots_data de rB (V1). Releve en
 # base R sur pdf(NULL) de chaque appel de plot.window() (etendue des axes),
@@ -640,6 +643,16 @@ verifier("#386 critere 14, plot_spread() base R : 499 tirages retenus (enveloppe
 # caracteres. Cas negatif : un champ motif inconditionnel different fait
 # ecrire le motif conditionnel, et le sous-titre passe a six lignes (motif
 # replie en deux) ; le compte ne vient donc pas d'un texte absent.
+# Ce cas n'est pas seulement forge : il est atteignable par le mecanisme de
+# usp_bootstrap() (V3b). A B >= 500, l'enveloppe inconditionnelle peut
+# porter B_eff >= 500 (motif NA) alors que le flux du regime interieur
+# s'arrete au plafond B_max = FACTEUR_B_MAX_REGIME (B + 1) = 25 (B + 1)
+# tirages avec moins de 500 tirages retenus (probabilite du regime interieur
+# sous le modele ajuste inferieure a 500 / (25 (B + 1)), environ 2 % a
+# B = 999) : le motif conditionnel du seuil de 500 est alors ecrit et le
+# sous-titre plotly de plot_spread() tient en six lignes (hauteur du
+# graphique 330 px). Sous-titre de six lignes accepte par le mainteneur le
+# 28/11/2026 au titre du visa de session, a reconfirmer.
 b99_386 <- usp_bootstrap(f386, B = 99, seed = GRAINE)
 pd99_386 <- engine_plots_data(f386, b99_386, usp_profil(f386))
 lignes_plotly386 <- function(pd) .nb_lignes(.coupe_mots(c(.spread_sous_titre(pd), .cond_sous_titre(pd, "spread"))))
