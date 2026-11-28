@@ -46,7 +46,7 @@
 % Date d'établissement du document, figée au jour où la version est établie
 % (seule la page de garde s'y ancre) ; ne se recalcule pas.
 \newcommand{\datedoc}{28~novembre 2026}
-\newcommand{\versiondoc}{4.9}
+\newcommand{\versiondoc}{5.0}
 % Date de la dernière consultation consignée des sources dont le document
 % constate l'état (introduction de la partie III, sec:biblio), distincte de
 % \datedoc ; ne se recalcule pas.
@@ -1674,7 +1674,7 @@ d'\code{usp\_graine\_flux\_regime()} jusqu'à $B$ retenus ou $25\,(B+1)$ tirages
 réplications quand ce plafond est atteint avec moins de \code{B\_MIN\_DEGENERESCENCE} tirages
 retenus, à $B \ge$ \code{B\_MIN\_DEGENERESCENCE} seulement (fiche~\ref{fiche:procedure-mc})~;
 \code{p\_min\_mc}, plancher Monte-Carlo par statistique
-(\code{NA} pour les statistiques continues), calculé sur les tirages retenus~; en dernier élément,
+(\code{NA} pour les statistiques continues), calculé sur les tirages retenus~;
 \code{stats\_boot}, matrice des
 réplications passée à \code{.mc\_p\_values()}, colonnes dans l'ordre du catalogue~: sous la
 variante marginale, $B$ lignes alignées sur \code{z\_boot}, \code{NA} pour une réplication
@@ -1682,7 +1682,12 @@ variante marginale, $B$ lignes alignées sur \code{z\_boot}, \code{NA} pour une 
 d'abord puis ceux du flux complémentaire, \emph{non} alignés sur \code{z\_boot}~; pour chaque
 statistique, \code{engine\_p\_mc()} appliquée à sa colonne redonne \code{p\_mc} (mesuré sur les
 trois cas \code{premium}, \code{premium\_interieur} et \code{reserve2}, matrices $999 \times 32$
-et $999 \times 13$)~; lue par \code{engine\_p\_famille()} (fiche~\ref{fiche:p-famille}) \\
+et $999 \times 13$)~; lue par \code{engine\_p\_famille()} (fiche~\ref{fiche:p-famille})~; en
+dernier élément, \code{z\_boot\_regime}, résidus réajustés $z^{*}$ des tirages retenus sous la
+variante conditionnelle au régime, matrice alignée ligne à ligne sur \code{stats\_boot} (ceux des
+$B$ réplications d'abord, puis ceux du flux complémentaire, déjà calculés pour les statistiques,
+sans tirage ni réajustement de plus), \code{NULL} sous la variante marginale, nom présent
+(section~\ref{sec:graphiques}) \\
 \code{mw\_bootstrap()} & \code{aj}, $B$ (999), \code{seed} (20260831), \code{figes}
 (\code{NULL}~: objet des ensembles figés construit sur \code{aj} par
 \code{.mw\_ensembles\_figes()}, même calcul) &
@@ -2305,6 +2310,8 @@ reçue de \code{run\_engine()} et passée telle quelle à \code{engine\_influenc
 du profil, et leur niveau \code{plots\_data\$lr\_delta\$niveau}, valeur de la
 constante \code{LR\_DELTA\_NIVEAU\_REPERES} $= 0{,}90$), \code{plots\_data\$qq\_enveloppe} (description de l'enveloppe du QQ-plot),
 \code{plots\_data\$spread\_enveloppe} (enveloppe du graphique dispersion-niveau),
+\code{plots\_data\$enveloppes\_regime} (enveloppes conditionnelles au régime de $\hat\delta$, dernier
+élément, section~\ref{sec:graphiques}),
 \code{plots\_data\$sigma\_usp\_boot}, \code{plots\_data\$regime\_boot} (ou, s'il est \code{NULL},
 \code{plots\_data\$regime\_boot\_motif}) et \code{plots\_data\$boot\_reperes} (distribution
 bootstrap de $\sigma_{\mathrm{USP}}$, fiche~\ref{fiche:ic-bootstrap})
@@ -2330,7 +2337,10 @@ graphique dispersion-niveau~; aucune bande sous 20
 réplications, pas de bande simultanée sous 500 ni faute de rang $k$ admissible, chaque cas avec
 son motif, chaîne de \code{.engine\_motif\_enveloppe()}, commune au graphique dispersion-niveau,
 qui porte en outre le cas \code{volumes\_constants}, propre à ce graphique («~\code{volumes
-constants : graphique dispersion-niveau sans objet}~»)
+constants : graphique dispersion-niveau sans objet}~»), et le cas \code{regime\_non\_conserve},
+propre aux enveloppes conditionnelles («~\code{tirages du regime interieur non conserves :
+enveloppe conditionnelle non disponible}~», objet \code{bootstrap} sans les $z^{*}$ du régime
+intérieur)
 (fiche~\ref{fiche:qqnorm}) \\
 \code{engine\_enveloppe\_}\allowbreak\code{spread()},\newline
 \code{engine\_rang\_}\allowbreak\code{simultane\_dh()},\newline
@@ -2345,6 +2355,14 @@ $k^{\star}$ de la bande simultanée selon l'éq.~(4.17) de Davison et Hinkley (1
 \code{engine\_rang\_simultane\_dh()}~; motif de dégénérescence, chaîne de
 \code{.engine\_motif\_enveloppe()}, cas \code{volumes\_constants} compris
 (fiche~\ref{fiche:spread-location}) \\
+\code{engine\_enveloppes\_}\allowbreak\code{regime()} & \code{boot}, $x$, quantiles théoriques
+triés du QQ-plot observé & \code{plots\_data\$enveloppes\_regime}~: \code{variante},
+\code{motif} et, sous la variante conditionnelle au régime seulement, \code{qq} (bandes, avec leur
+abscisse, et description d'\code{engine\_enveloppe\_qq()}) et \code{spread} (sortie
+d'\code{engine\_enveloppe\_spread()}), calculés par ces deux fonctions inchangées sur
+\code{bootstrap\$z\_boot\_regime}, sans tirage ni constante nouvelle~; hors de cette variante,
+\code{qq} et \code{spread} valent \code{NULL} et \code{motif} reprend le motif de la variante
+marginale, à défaut le cas \code{regime\_non\_conserve} (section~\ref{sec:graphiques}) \\
 \code{usp\_ic\_basic\_log()} & \code{sigma\_boot}, $\hat\sigma$, $c$,
 $\sqrt{(T+1)/(T-1)}$, $\sigma_{\text{std}}$ & intervalle «~basic~» sur l'échelle logarithmique,
 $\hat\sigma^2/\hat q$ sur l'échelle de $\sigma$ (quantiles de type~7 de \code{sigma\_boot}), reporté
@@ -3059,9 +3077,12 @@ l'état du générateur (l'objet \code{.Random.seed} de l'environnement global) 
   \emph{après} la sortie du bloc de ces $B$ réplications, sans imbrication. À chaque tirage,
   \code{usp\_simuler()} tire les pertes sous le modèle ajusté, et les statistiques du catalogue ne
   sont calculées que si le réajustement aboutit et que son $\hat\delta^{**}$ est intérieur~; le
-  flux ne calcule ni le réajustement à $\delta$ fixé, ni $\sigma^{*}$, ni les résidus réajustés,
-  de sorte que \code{sigma\_boot}, \code{delta\_boot}, \code{gamma\_boot}, \code{z\_boot} et
-  \code{sigma\_boot\_restreint} restent ceux des $B$ réplications de la première source.
+  flux ne calcule ni le réajustement à $\delta$ fixé, ni $\sigma^{*}$, de sorte que
+  \code{sigma\_boot}, \code{delta\_boot}, \code{gamma\_boot}, \code{z\_boot} et
+  \code{sigma\_boot\_restreint} restent ceux des $B$ réplications de la première source~; les
+  résidus réajustés $z^{*}$ d'un tirage, que produit le réajustement et sur lesquels se calculent
+  les statistiques, sont conservés pour les seuls tirages retenus, dans
+  \code{bootstrap\$z\_boot\_regime}, sans tirage de plus.
   \emph{Graine}~: $g$ = \code{usp\_graine\_flux\_regime(seed)}, soit
   $g = \mathtt{seed} + D$ si $\mathtt{seed} + D \le M$ et $g = \mathtt{seed} + D - (2M + 1)$
   sinon, avec $D$ = \code{DECALAGE\_GRAINE\_FLUX\_REGIME} $= 539\,169$ et
@@ -3098,7 +3119,12 @@ elle dépend de la graine \code{seed} par ces réplications seulement. L'envelop
 (\code{engine\_enveloppe\_spread()}, fiche~\ref{fiche:spread-location}) est lue de
 même dans \code{bootstrap\$z\_boot}, sans aucun tirage~: elle dépend de \code{seed} et de $B$ par
 ces réplications seulement, et son calcul laisse \code{.Random.seed} inchangé (mesure sur les
-références \code{premium} et \code{premium\_interieur}). De même, la distribution bootstrap de
+références \code{premium} et \code{premium\_interieur}). À $\hat\delta$ intérieur, les enveloppes
+conditionnelles au régime de $\hat\delta$ (\code{engine\_enveloppes\_regime()},
+section~\ref{sec:graphiques}) sont lues dans \code{bootstrap\$z\_boot\_regime}, sans aucun tirage~:
+elles dépendent de \code{seed} par les réplications de la première source et de la graine du flux
+complémentaire par les tirages qu'il retient, et leur calcul laisse \code{.Random.seed} inchangé
+(mesure sur \code{premium\_interieur}). De même, la distribution bootstrap de
 $\sigma_{\mathrm{USP}}$ et l'intervalle «~basic~» sur l'échelle logarithmique (\code{plots\_data\$sigma\_usp\_boot}, \code{\$regime\_boot}, \code{\$boot\_reperes},
 \code{res\$ic\_bootstrap\_}\allowbreak\code{basic\_log}, fiche~\ref{fiche:ic-bootstrap}) sont lus dans
 \code{bootstrap\$sigma\_boot} et \code{bootstrap\$delta\_boot}, sans tirage~: \code{.Random.seed}
@@ -6480,7 +6506,10 @@ la p-value marginale n'est prévu. Le déroulement est restitué dans
 \code{bootstrap\$p\_mc\_regime}~: régime observé (bord~0, intérieur, bord~1), variante,
 motif de la variante marginale, graine du flux, $B_{\text{cible}}$ et $B_{\max}$, nombre de
 tirages, nombre de tirages retenus parmi les $B$ réplications et au total, rejets du flux par
-cause (réajustement, hors régime, statistiques) et cause de l'arrêt (cible ou plafond). Mesuré
+cause (réajustement, hors régime, statistiques) et cause de l'arrêt (cible ou plafond)~; les
+résidus réajustés $z^{*}$ des tirages retenus, dans le même ordre que les lignes de
+\code{stats\_boot}, sont gardés dans \code{bootstrap\$z\_boot\_regime}, qui fonde les enveloppes
+conditionnelles au régime (section~\ref{sec:graphiques}). Mesuré
 sur le cas \code{premium\_interieur} ($\hat\delta = 0{,}664$, $B = 999$)~: $4\,490$ tirages,
 dont 203 retenus parmi les 999 réplications, $2\,695$ tirages du flux écartés hors régime, aucun
 échec, arrêt à la cible de 999 tirages retenus. À volumes constants, l'ajustement rend en
@@ -15283,6 +15312,47 @@ retenu~: situe $\sigma_{\mathrm{USP}}$ entre le standard et l'estimé seul. \\
 
 \subsection{Fiches détaillées}
 
+\noindent\emph{Enveloppes conditionnelles au régime de $\hat\delta$} (règle commune au QQ-plot et au
+graphique dispersion-niveau, fiches~\ref{fiche:qqnorm} et~\ref{fiche:spread-location}). Les
+enveloppes de ces deux graphiques, lues dans \code{bootstrap\$z\_boot}, sont
+\emph{inconditionnelles} au régime de $\hat\delta^{**}$~: elles mêlent les réplications au bord~0,
+intérieures et au bord~1, alors qu'à $\hat\delta$ intérieur les p-values de Monte-Carlo de la même
+page sont conditionnelles au régime intérieur (fiche~\ref{fiche:procedure-mc}). Dans ce cas
+seulement (variante conditionnelle au régime), le moteur calcule aussi des \emph{enveloppes
+conditionnelles au régime intérieur de $\hat\delta$}~: \code{engine\_enveloppes\_regime()} applique
+\code{engine\_enveloppe\_qq()} et \code{engine\_enveloppe\_spread()}, inchangées --- mêmes niveaux,
+mêmes seuils, même règle~(4.17), mêmes motifs, aucune constante nouvelle ---, à
+\code{bootstrap\$z\_boot\_regime}, résidus réajustés $z^{*}$ des tirages retenus, ceux qui fondent
+les p-values de Monte-Carlo de la page, sans aucun tirage (section~\ref{sec:graines})~; le résultat
+est \code{plots\_data\$enveloppes\_regime} (\code{variante}, \code{motif}, \code{qq},
+\code{spread}). \emph{Raison} (raisonnement, sans théorème à $T = 8$)~: la courbe observée est
+calculée avec un $\hat\delta$ estimé intérieur, où la condition de Kuhn et Tucker en $\delta$
+impose aux $z_t$ une contrainte de plus qu'au bord~; chaque $z^{*}$ retenu vient d'un
+$\hat\delta^{**}$ lui aussi réestimé et intérieur~: même procédure, même événement, et même loi de
+référence que les p-values de la page. \emph{Ce qui n'est pas établi}~: le régime n'est pas
+ancillaire, aucun résultat ne fonde ce conditionnement à $T = 8$, et le niveau de la bande
+simultanée conditionnelle n'est mesuré par rien, la mesure hors échantillon de la
+fiche~\ref{fiche:qqnorm} portant sur l'enveloppe inconditionnelle d'un seul jeu. \emph{Tracé}
+(\code{plot\_qqnorm()}, \code{plot\_spread()})~: les bandes conditionnelles sont superposées en
+contours --- tirets pour la bande simultanée, pointillés pour la bande ponctuelle --- aux aplats
+inconditionnels, inchangés~; un sous-titre «~contours conditionnels au régime intérieur de delta
+estimé~» donne $k^{\star}$ et le nombre de tirages retenus, lus dans le moteur, une légende d'une
+ligne les niveaux, et un motif de bande du moteur y est restitué, précédé de «~enveloppe
+conditionnelle~:~». Sous la variante marginale (au bord, à volumes constants, sous
+\code{refit = FALSE}), l'enveloppe inconditionnelle est déjà celle de la loi de référence des
+p-values~: rien de plus n'est tracé ni écrit, le motif restant dans l'objet
+(\code{plots\_data\$enveloppes\_regime\$motif}). \emph{Régime rare}~: moins de 20 tirages retenus,
+aucune bande conditionnelle~; de 20 à 499, bande ponctuelle seule~; de 20 à 49, une bande
+ponctuelle existe alors que les p-values de Monte-Carlo manquent (\code{MOTIF\_MC\_REGIME\_RARE})~:
+elle décrit la loi de référence, elle n'atteste pas l'existence d'une p-value. \emph{Mesuré sur
+\code{premium\_interieur}} (constat sur un jeu, non un résultat)~: 999 tirages retenus~; QQ-plot,
+$k^{\star} = 7$ dans les deux enveloppes, taux de~(4.17) $95/999$ contre $90/999$, largeur moyenne
+de la bande simultanée $1{,}24$ contre $1{,}34$, courbe observée dans les deux bandes
+conditionnelles~; graphique dispersion-niveau, $k^{\star} = 7$, taux $91/999$ contre $96/999$,
+courbe observée dans la bande simultanée conditionnelle, hors de la bande ponctuelle
+conditionnelle au plus grand volume seulement (fiche~\ref{fiche:spread-location}). Ni p-value ni
+verdict (aide graphique, règle de sortie, section~\ref{sec:nature}).
+
 \begin{fiche}{QQ-plot normal}\label{fiche:qqnorm}
 \refl{M.\,B. Wilk, R.~Gnanadesikan, \emph{Probability plotting methods for the analysis of data},
 \emph{Biometrika}, 55(1), 1968, p.~1--17.}
@@ -15335,9 +15405,7 @@ d'ordre des $B_{\text{eff}}$ lignes finies. Deux bandes, de niveau
 La règle de l'éq.~(4.17) (p.~153--154) compare chaque ligne à l'enveloppe tirée des \emph{autres}~;
 sans ex æquo dans $S$, sortir de la bande de rang $k$ au sens ci-dessus équivaut à sortir
 strictement de la bande de même rang construite sans la ligne (équivalence de l'ouvrage, p.~154)~: le taux est un taux \emph{par retrait d'une ligne}, qui estime le taux de sortie d'une
-courbe \emph{nouvelle}, comme l'observée (sur \code{premium} et
-\code{premium\_interieur}, égal au rang $k^{\star}$ au taux recalculé par retrait de chaque ligne,
-$0{,}0921$ et $0{,}0901$). Avec des ex æquo, une ligne égale à une borne sort, là où \emph{envelope},
+courbe \emph{nouvelle}, comme l'observée. Avec des ex æquo, une ligne égale à une borne sort, là où \emph{envelope},
 qui travaille sur les rangs moyens, peut ne pas la compter~: à rang égal, le taux du moteur est au
 moins égal, son $k^{\star}$ au plus égal et sa bande au moins aussi large (règle plus
 conservatrice~; le taux restitué à son propre $k^{\star}$ peut être inférieur). Aucun ex æquo
@@ -15406,7 +15474,7 @@ proportion des lignes ayant au moins une valeur \emph{strictement} hors de la ba
 sur \code{premium}, mesure). Sous \code{refit = FALSE} (appel direct de \code{usp\_bootstrap()}), les
 résidus sont à paramètres fixes et l'enveloppe n'est plus celle d'Atkinson.
 
-\emph{Mesures sur le jeu de contrôle} (méthode prime, $B = 999$, graine 20260831)~:
+\emph{Mesures sur le jeu de contrôle}~:
 $B_{\text{eff}} = 999$, $k^{\star} = 7$~; largeur de la bande ponctuelle de $0{,}83$ à $1{,}12$ selon
 la statistique d'ordre, de la bande simultanée de $1{,}15$ à $1{,}56$~; taux de~(4.17) de $9{,}2~\%$
 et taux in-sample de $47{,}6~\%$~; un résidu observé sort de la bande ponctuelle, aucun de la bande
@@ -15425,7 +15493,9 @@ $\mathcal{N}(0,1)$ indépendants ne conviendrait pas~: les résidus d'un modèle
 estimés sur $T = 8$ observations sont nettement moins dispersés (à $\hat\pi_t$ constant,
 $\sum_t z_t^2 = T$, fiche~\ref{fiche:variance-unitaire}, contre une loi $\chi^2(8)$ de quantiles à
 5 et 95~\% égaux à $2{,}73$ et $15{,}51$ pour huit $\mathcal{N}(0,1)$ indépendantes)~: une telle
-bande serait une aide conservatrice, trop large pour des résidus réestimés.
+bande serait une aide conservatrice, trop large pour des résidus réestimés. À $\hat\delta$
+intérieur, des contours conditionnels au régime de $\hat\delta$ se superposent aux deux bandes
+(règle commune en tête de la section~\ref{sec:graphiques}).
 \end{fiche}
 
 \begin{fiche}{QQ-plot à deux échantillons (faible volume contre fort volume)}
@@ -15641,23 +15711,15 @@ L'enveloppe n'a ni p-value ni verdict (règle de sortie, section~\ref{sec:nature
 cette lecture contre une hétéroscédasticité résiduelle n'est pas mesurée, et une courbe contenue
 dans la bande simultanée n'est pas une preuve d'adéquation.
 
-\emph{Bande inconditionnelle au régime de $\hat\delta^{**}$.} L'enveloppe mêle les trois régimes de
-$\hat\delta^{**}$, comme celle du QQ-plot~: la courbe observée est calculée avec $\hat\delta$
-estimé, et sa loi de référence est celle de la même courbe sous le modèle ajusté, réestimation
-comprise~; le flux complémentaire de la p-value conditionnelle au régime ne conserve pas les
-$z^{*}$, et une bande conditionnelle se limiterait aux réplications à $\hat\delta^{**}$ intérieur
-(46 sur le jeu de contrôle, 203 sur \code{premium\_interieur}), sous le seuil de 500.
-\emph{Limite}~: sur \code{premium\_interieur}, la courbe observée est, au plus grand volume
-($x = 300$), au rang $0{,}005$ de la loi des 203 courbes à $\hat\delta^{**}$ intérieur, contre
-$0{,}107$ dans la loi inconditionnelle~; la bande simultanée de ces 203 courbes l'exclut avec une
-règle de rang stricte ($k^{\star} = 2$), la contient avec la règle~(4.17) ($k^{\star} = 1$, bande
-$[\min, \max]$ de chaque colonne). Le régime déplace donc fortement la courbe observée dans sa loi
-de référence en un point d'un cas de référence~; la lecture de la bande simultanée n'en change
-qu'avec la règle stricte, non avec la règle~(4.17) que suivent les deux graphiques~; constat
-in-sample, à granularité minimale ($k^{\star}$ de 1 ou 2 sur 203 courbes), sans valeur probante.
-Des enveloppes conditionnelles au régime de $\hat\delta^{**}$, pour ce graphique et pour le
-QQ-plot, qui supposent de conserver les $z^{*}$ du flux complémentaire, sont un travail postérieur
-à la remise.
+\emph{Enveloppe conditionnelle au régime de $\hat\delta$.} L'enveloppe ci-dessus mêle les trois
+régimes de $\hat\delta^{**}$, comme celle du QQ-plot~; à $\hat\delta$ intérieur, des contours
+conditionnels au régime intérieur s'y superposent (règle commune en tête de la
+section~\ref{sec:graphiques}). Sur \code{premium\_interieur}, la courbe observée sort de la bande
+ponctuelle conditionnelle au plus grand volume ($x = 300$~: $0{,}432$, sous la borne basse
+$0{,}591$, contre $0{,}307$ pour la bande inconditionnelle) et reste dans la bande simultanée
+conditionnelle (borne basse $0{,}291$)~: le régime déplace la courbe observée dans sa loi de
+référence en un point d'un cas de référence, sans changer la lecture de la bande simultanée~;
+constat in-sample sur un jeu, sans valeur probante.
 \end{fiche}
 
 \begin{fiche}{Visualisation de la régression chain-ladder (Merz--Wüthrich)}
@@ -19811,8 +19873,7 @@ bootstrap~; il peut en revanche dépendre de la \emph{disponibilité} d'une p-va
 Monte-Carlo (condition \code{p\_mc} finie, événement discret).
 \Loi
 \emph{Loi simulée, plug-in~; aucune loi exacte ni asymptotique.} On restreint la matrice des
-réplications qui fondent les p-values des membres (\code{bootstrap\$stats\_boot}, dernier élément
-de l'objet bootstrap) aux colonnes des membres et aux $n$ réplications où toutes ces colonnes sont
+réplications qui fondent les p-values des membres (\code{bootstrap\$stats\_boot}) aux colonnes des membres et aux $n$ réplications où toutes ces colonnes sont
 finies ($n$, \emph{B effectif de famille}). L'observé est l'item~0 (\code{bootstrap\$stats\_obs}),
 les réplications sont les items $1, \dots, n$. Pour chaque membre $j$, de sens de rejet lu au
 catalogue de la méthode, et chaque item $i$~:
