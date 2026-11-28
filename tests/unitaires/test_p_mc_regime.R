@@ -46,6 +46,57 @@ debut_fichier("test_p_mc_regime.R")
 source(file.path(.racine, "tests", "unitaires", "outils_p_mc_regime.R"), local = TRUE)
 
 # =============================================================================
+# Garde de chargement de l'oracle de #229 (outils_p_mc_regime.R) : cas
+# negatifs executes (regle Q-79-5). Le fichier d'aides est recharge dans un
+# environnement ou USP_CATALOGUE_MC ou .racine (TSV) sont alteres ; la garde
+# doit arreter le chargement par son message, et seulement dans ces cas.
+# =============================================================================
+local({
+  MSG_GARDE <- "TSV de #229 : colonnes incoherentes avec NOMS et STATS_APRES_229"
+  charger_outils <- function(catalogue = USP_CATALOGUE_MC, racine = .racine) {
+    e <- new.env(parent = environment(egal_oracle))
+    e$USP_CATALOGUE_MC <- catalogue; e$.racine <- racine
+    tryCatch({
+      source(file.path(.racine, "tests", "unitaires", "outils_p_mc_regime.R"), local = e)
+      TRUE
+    }, error = function(err) conditionMessage(err))
+  }
+  # Copie de la racine reduite aux fichiers lus avant la garde (jeux J1, J2
+  # et TSV), le TSV transforme par alterer().
+  racine_tsv <- function(dir, alterer) {
+    dir.create(file.path(dir, "tests", "donnees"), recursive = TRUE)
+    dir.create(file.path(dir, "docs", "tableaux"), recursive = TRUE)
+    for (f in c("donnees_ln.csv", "donnees_ln_interieur.csv"))
+      file.copy(file.path(.racine, "tests", "donnees", f), file.path(dir, "tests", "donnees", f))
+    f_tsv <- file.path("docs", "tableaux", "20261010-issue229-p-conditionnelle-regime-brut.tsv")
+    utils::write.table(alterer(TSV), file.path(dir, f_tsv), sep = "\t", quote = FALSE,
+                       row.names = FALSE, na = "NA")
+    dir
+  }
+  tmp <- tempfile("garde229_"); on.exit(unlink(tmp, recursive = TRUE), add = TRUE)
+  cols_bartels <- paste0(rep(c("p_", "B_", "m_"), each = 2L), c("V1", "V3b"), ":", "Bartels")
+  avec_bartels <- function(d) { for (k in cols_bartels) d[[k]] <- "-"; d }
+  cat_nouv <- c(USP_CATALOGUE_MC, list(Nouvelle = USP_CATALOGUE_MC$Bartels))
+  verifier("Oracle #229 : garde de chargement muette sur le catalogue et le TSV verses (rechargement sans erreur)",
+           charger_outils())
+  verifier("Oracle #229 : garde de chargement : le TSV recopie tel quel ne la declenche pas (temoin de la copie)",
+           charger_outils(racine = racine_tsv(file.path(tmp, "temoin"), identity)))
+  verifier("Oracle #229 : garde de chargement : arret si une entree ajoutee au catalogue n'est pas declaree (Nouvelle, sans colonne au TSV)",
+           identical(charger_outils(catalogue = cat_nouv), MSG_GARDE))
+  verifier("Oracle #229 : garde de chargement : arret si une statistique de STATS_APRES_229 manque au catalogue (Bartels retiree)",
+           identical(charger_outils(catalogue = USP_CATALOGUE_MC[names(USP_CATALOGUE_MC) != "Bartels"]), MSG_GARDE))
+  # NOMS vide : seul !length(NOMS) arrete le chargement (cols(character(0))
+  # rend character(0), recycle0 = TRUE ; aucune colonne exigee).
+  verifier("Oracle #229 : garde de chargement : arret si NOMS est vide (comparaison vide ; catalogue reduit a Bartels ; garde !length(NOMS))",
+           identical(charger_outils(catalogue = USP_CATALOGUE_MC["Bartels"]), MSG_GARDE))
+  verifier("Oracle #229 : garde de chargement : arret si le TSV porte les colonnes d'une statistique de STATS_APRES_229 (Bartels)",
+           identical(charger_outils(racine = racine_tsv(file.path(tmp, "bartels"), avec_bartels)), MSG_GARDE))
+  verifier("Oracle #229 : garde de chargement : arret si le TSV n'a aucune ligne (comparaison vide)",
+           identical(charger_outils(racine = racine_tsv(file.path(tmp, "vide"), function(d) d[0, , drop = FALSE])),
+                     MSG_GARDE))
+})
+
+# =============================================================================
 # U1 -- graine du flux
 # =============================================================================
 graines <- c(20260831, 0, -1, -M, M - D, M - D + 1, M)
@@ -95,20 +146,39 @@ local({
   verifier("U3 J1 b = 1455 : p_mc, B_effectif, motif_mc identical() a p_V3b, B_V3b, m_V3b de #229 (motifs NA)",
            isTRUE(egal_oracle(bt, o)) && all(is.na(bt$motif_mc)) && all(is.finite(bt$p_mc)))
   # Cas negatifs du controle des noms d'egal_oracle() (constat C2 de l'audit
-  # leger de #48) : copie de la fonction, NOMS ou STATS_APRES_229 alteres
-  # dans son environnement. Entree du catalogue non declaree
-  # (STATS_APRES_229 vide) ou statistique retiree de NOMS (comparaison a
-  # l'oracle omise) : le controle echoue.
-  verifier("U3 J1 b = 1455 : egal_oracle() echoue si une entree ajoutee au catalogue n'est pas declaree ou si NOMS perd une statistique",
+  # leger de #48 ; regle Q-79-5) : copie de la fonction, liaisons alterees
+  # dans son environnement, NOMS recalcule comme au chargement quand le
+  # catalogue ou STATS_APRES_229 changent. Entree ajoutee au catalogue sans
+  # declaration, declaration retiree, statistique omise de NOMS, NOMS vide
+  # (comparaison vide ; catalogue complet, puis catalogue reduit a Bartels,
+  # ou seul !length(NOMS) echoue), noms du bootstrap hors catalogue : le
+  # controle echoue, par son propre message.
+  verifier("U3 J1 b = 1455 : egal_oracle() echoue si une entree ajoutee au catalogue n'est pas declaree, si la declaration manque, si NOMS perd une statistique ou est vide, si les noms du bootstrap different du catalogue",
            {
-             avec <- function(noms, apres) {
+             avec <- function(lie = list(), bt_ = bt) {
                f <- egal_oracle
-               environment(f) <- list2env(list(NOMS = noms, STATS_APRES_229 = apres),
-                                          parent = environment(egal_oracle))
-               f(bt, o)
+               environment(f) <- list2env(lie, parent = environment(egal_oracle))
+               f(bt_, o)
              }
-             isTRUE(avec(NOMS, STATS_APRES_229)) && identical(avec(NOMS, character(0)), FALSE) &&
-               identical(avec(setdiff(NOMS, "AD"), STATS_APRES_229), FALSE)
+             echoue <- function(r, motif) is.character(r) && length(r) == 1L && grepl(motif, r, fixed = TRUE)
+             cat_nouv <- c(USP_CATALOGUE_MC, list(Nouvelle = USP_CATALOGUE_MC$Bartels))
+             bt_nouv <- bt
+             for (ch in c("p_mc", "B_effectif", "motif_mc"))
+               bt_nouv[[ch]] <- c(bt[[ch]], Nouvelle = unname(bt[[ch]][["Bartels"]]))
+             bt_perm <- bt; bt_perm$B_effectif <- rev(bt$B_effectif)
+             bt_seul <- bt
+             for (ch in c("p_mc", "B_effectif", "motif_mc")) bt_seul[[ch]] <- bt[[ch]]["Bartels"]
+             isTRUE(avec()) &&
+               echoue(avec(list(USP_CATALOGUE_MC = cat_nouv,
+                                NOMS = setdiff(names(cat_nouv), STATS_APRES_229)), bt_nouv),
+                      "sans colonne dans le TSV de #229 : Bartels, Nouvelle ;") &&
+               echoue(avec(list(STATS_APRES_229 = character(0), NOMS = names(USP_CATALOGUE_MC))),
+                      "sans colonne dans le TSV de #229 : Bartels ;") &&
+               echoue(avec(list(NOMS = setdiff(NOMS, "AD"))), "NOMS vide ou different") &&
+               echoue(avec(list(NOMS = character(0))), "NOMS vide ou different") &&
+               echoue(avec(list(USP_CATALOGUE_MC = USP_CATALOGUE_MC["Bartels"], NOMS = character(0)), bt_seul),
+                      "NOMS vide ou different") &&
+               echoue(avec(bt_ = bt_perm), "names(B_effectif) different")
            })
   verifier("U3 J1 b = 1455 : err_mc et granularite_stat = leur formule", formules_ok(bt))
   verifier("U3 J1 b = 1455 : p_mc_regime (tirages 25000, retenus_v1 34, retenus 930, rejets (0, 23105, 0), arret B_max)",

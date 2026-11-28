@@ -40,14 +40,17 @@
 #  reconstruction, aucune transcription.
 #
 #  Tableaux (lus sur engine_table_tests() et res$bootstrap) :
-#    T1     : les 31 statistiques de USP_CATALOGUE_MC ; frequence de
-#             p_mc < 0,10 et de p_mc < 0,05, que la p_mc soit retenue ou non,
-#             parmi les replications ou elle est calculee ;
+#    T1     : les 32 statistiques de USP_CATALOGUE_MC (N_STATS ; 31 dans
+#             les mesures versionnees, avant l'entree Bartels de #48) ;
+#             frequence de p_mc < 0,10 et de p_mc < 0,05, que la p_mc soit
+#             retenue ou non, parmi les replications ou elle est calculee ;
 #    T1 bis : la meme mesure par regime de delta chapeau* du reajustement
 #             (bord 1 : pi chapeau* constant ; bord 0 ; interieur) ;
-#    T2     : niveau des verdicts des 47 lignes : frequence de p retenue
-#             < alpha et < alpha/2 parmi les replications ou la ligne a une p
-#             retenue (niveau conditionnel ; regles R1, R3, R4, R7 et R13
+#    T2     : niveau des verdicts des 48 lignes (N_LIGNES ; 47 dans les
+#             mesures versionnees, avant la ligne de Bartels de #48) :
+#             frequence de p retenue < alpha et < alpha/2 parmi les
+#             replications ou la ligne a une p retenue (niveau
+#             conditionnel ; regles R1, R3, R4, R7 et R13
 #             comprises) ; ligne ESD (diagnostic par decision depuis #304,
 #             sans p-value ni verdict) : frequence de k chapeau >= 1 et de
 #             k chapeau = 2 (colonne estimation) sur les replications
@@ -74,10 +77,11 @@
 #      queue simple, 2 (ceil(a(B+1)/2) - 1)/(B+1) = 0,098 et 0,048 en
 #      bilateral (niveau_mc_continu()), ecart negligeable devant l'IC ;
 #    - loi de reference discrete (suites, Mann-Kendall, Smirnov, Spearman,
-#      Cox-Stuart), par lois_discretes(), enumeration a T = 8 sans ex aequo
-#      avec les fonctions du moteur (statistiques du catalogue, p exactes des
-#      lignes) : taille ATTEIGNABLE P(p exacte < a) et taille LISSEE
-#      P(p_mc < a) a B = 999, calculee exactement :
+#      Cox-Stuart, Bartels depuis #48 ; LOI_STAT), par lois_discretes(),
+#      enumeration a T = 8 sans ex aequo avec les fonctions du moteur
+#      (statistiques du catalogue, p exactes des lignes) : taille
+#      ATTEIGNABLE P(p exacte < a) et taille LISSEE P(p_mc < a) a B = 999,
+#      calculee exactement :
 #        sens "deux" : P(Bin(B, pi_hi) <= c_a) + P(Bin(B, pi_lo) <= c_a),
 #                      c_a = ceil(a(B+1)/2) - 2 (48 et 23) ;
 #        sens "haut" : P(Bin(B, pi_hi) <= c'_a), c'_a = ceil(a(B+1)) - 2
@@ -90,6 +94,14 @@
 #      regime) ; une p retenue d'une autre nature (repli asymptotique nomme,
 #      regle R3 : attendu 0 a T = 8 sans ex aequo) compte dans np et dans les
 #      rejets, non dans la reference, alors suivie de "(n hors ref. = k)" ;
+#      Bartels (#48) : loi de .bartels_loi(8) (147 atomes), p exacte par
+#      bartels_p_exacte(), ajoutee a LOI_STAT et a lois_discretes() de ce
+#      script seulement (avis d'actuary du 28/11/2026, S10, par. 2.2) ; les
+#      copies de LOI_STAT et de LIB_LOI de tests/p_conditionnelle_regime_t8.R
+#      et de tests/grille_regime_t8.R restent sans Bartels (sa reference y
+#      serait le seuil ; grille_regime_t8.R, et J1 et J2 de
+#      p_conditionnelle_regime_t8.R, ne sont plus executables depuis #48,
+#      faute de colonne p_mc:Bartels dans les valeurs brutes de #221) ;
 #    - lignes sans niveau : test de Pitman sur la pente (H0
 #      d'echangeabilite, y independant de x, fausse sous le modele
 #      reglementaire a volumes variables, #169), TOST (H0 |a| >= Delta fausse
@@ -112,8 +124,9 @@
 #  elle est "non applicable" si la reference est inferieure a 2/n (n :
 #  denominateur du taux, np en T2), sa demi-largeur etant alors sous la
 #  resolution 1/n du taux ; une reference nulle n'est pas ramenee a {0}.
-#  Multiplicite : 124 intervalles en T1 sur J1 et J2 (31 statistiques x 2
-#  seuils x 2 jeux), environ 6 exclusions attendues par hasard.
+#  Multiplicite : 128 intervalles en T1 sur J1 et J2 (32 statistiques x 2
+#  seuils x 2 jeux ; 124 sur 31 statistiques avant #48), environ 6
+#  exclusions attendues par hasard.
 #
 #  Controles d'integrite (code de sortie 1 si l'un echoue) :
 #    (a)  J1 observe par run_engine(seed = 20260831) (executer_cas("premium")
@@ -121,16 +134,16 @@
 #         comparer_objets(), apres neutraliser_instables() (meme comparaison
 #         que tests/test_reproductibilite.R) ;
 #    (b)  les noms de res$bootstrap$p_mc et de res$bootstrap$motif_mc sont
-#         exactement les 31 de USP_CATALOGUE_MC, dans son ordre, a chaque
-#         replication ; toute p_mc absente porte un motif ;
-#    (c)  47 lignes par replication, de memes libelles et dans le meme ordre
-#         que sur J1 observe (libelles distincts). Critere strict : le
-#         jackknife (deterministe) et l'IC bootstrap (graine 20260831 + b) de
-#         chaque replication sont ceux de #72, dont les tableaux les
-#         restituent 2 000 fois sur 2 000 ; l'IC a delta fixe, hors perimetre
-#         de #72, en depend aussi. Si les graines changeaient, (c) devrait
-#         tolerer l'absence de ces trois lignes conditionnelles et les lister
-#         en T3 ;
+#         exactement les 32 de USP_CATALOGUE_MC (N_STATS), dans son ordre,
+#         a chaque replication ; toute p_mc absente porte un motif ;
+#    (c)  48 lignes (N_LIGNES) par replication, de memes libelles et dans le
+#         meme ordre que sur J1 observe (libelles distincts). Critere
+#         strict : le jackknife (deterministe) et l'IC bootstrap (graine
+#         20260831 + b) de chaque replication sont ceux de #72, dont les
+#         tableaux les restituent 2 000 fois sur 2 000 ; l'IC a delta fixe,
+#         hors perimetre de #72, en depend aussi. Si les graines changeaient,
+#         (c) devrait tolerer l'absence de ces trois lignes conditionnelles et
+#         les lister en T3 ;
 #    (d)  toute replication ecartee (erreur de run_engine() ou ok = FALSE) est
 #         listee en T3 avec son motif (motif non vide) ;
 #    (e)  replications identiques a celles de #72
@@ -155,11 +168,15 @@
 #              #72 absent, illisible ou d'un autre jeu, R ou graine est un
 #              echec ; non applicables a un autre R (dit dans la sortie) ;
 #    (f)  references ancrees au moteur : sur J1 observe (pi chapeau constant,
-#         p exactes attribuees), la p exacte de chacune des sept lignes a loi
-#         discrete appartient a l'ensemble des p des atomes enumeres par
-#         lois_discretes() (a 1e-9 pres) ; tailles des suites : atteignable
-#         4/70 et 0, lissee 0,05713 et 0,00968 (a 5e-6 pres) ;
-#  plus des controles de coherence du script : 31 statistiques au catalogue ;
+#         p exactes attribuees), la p exacte de chacune des huit lignes a loi
+#         discrete de LOI_STAT (sept, plus Bartels depuis #48) appartient a
+#         l'ensemble des p des atomes enumeres par lois_discretes() (a 1e-9
+#         pres) ; tailles des suites : atteignable 4/70 et 0, lissee 0,05713
+#         et 0,00968 (a 5e-6 pres) ; tailles de Bartels : atteignable 0,09613
+#         et 0,04702, lissee 0,09320 et 0,04474 (a 5e-6 pres ; valeurs
+#         d'actuary, 28/11/2026) ;
+#  plus des controles de coherence du script : 32 statistiques au catalogue
+#  (N_STATS) ;
 #  correspondance statistique -> ligne (STAT_LIGNE) verifiee sur J1 observe
 #  (p_mc de la ligne identique a celle du bootstrap) ; lignes nommees par les
 #  constantes presentes ; volumes du jeu non constants (pi chapeau* constant
@@ -189,9 +206,9 @@
 #  famille d'au moins deux tests (B. a G.) et une ligne globale (LC)
 #  (engine_p_famille()) ; leur presence depend des donnees (exception a
 #  l'invariant I5). Le script les traite a part :
-#    - LIGNES (T2, controle (c)) : les 47 lignes hors lecture conjointe et
-#      hors LIGNES_HORS_POPULATION (ci-dessous), de memes libelles et dans le
-#      meme ordre a chaque replication ;
+#    - LIGNES (T2, controle (c)) : les 48 lignes (N_LIGNES) hors lecture
+#      conjointe et hors LIGNES_HORS_POPULATION (ci-dessous), de memes
+#      libelles et dans le meme ordre a chaque replication ;
 #    - par replication et par cle de famille (B. a G., LC) : etat (1 : ligne
 #      et p ; 2 : ligne sans p, B effectif de famille < 50, texte T-3b ; 0 :
 #      pas de ligne, k <= 1 ; -1 : incoherence ; -2 : bootstrap$stats_boot
@@ -276,7 +293,7 @@
 #  la tranche, dont la plateforme de calcul et les empreintes md5 du code),
 #  STATS, LIGNES, REPCOLS (colonnes des lignes REP), DUREE, INTEGRITE (OK ou
 #  ECHEC), NCOMPTES, les comptes bruts (COMPTE), NREP, une ligne REP par
-#  replication (b, regime ou "ecartee", 31 p_mc dans l'ordre de STATS, 47 p
+#  replication (b, regime ou "ecartee", 32 p_mc dans l'ordre de STATS, 48 p
 #  retenues dans l'ordre de LIGNES ; NA si absente) et, en derniere ligne,
 #  FIN (nombre de COMPTE). Rediriger la sortie de chaque tranche vers un
 #  fichier HORS du depot, puis --combiner additionne les comptes et imprime
@@ -293,9 +310,9 @@
 #  celles qu'il recalcule ; des tranches qui ne couvrent pas 1..R exactement
 #  une fois ; un invariant du corps d'une tranche faux (invariants_tranche() :
 #  rep = fin - debut + 1, ok + ecartees = rep, somme des reg = ok, somme des
-#  reg72 = rep, l|ligne|n = ok pour les 47 lignes, n + absentes = ok pour les
-#  31 p_mc, lignes REP = rep, b des REP = debut..fin, regimes et ecartees des
-#  REP = comptes, n, k1 et k2 des 31 p_mc (par regime) et des 47 p retenues
+#  reg72 = rep, l|ligne|n = ok pour les 48 lignes, n + absentes = ok pour les
+#  32 p_mc, lignes REP = rep, b des REP = debut..fin, regimes et ecartees des
+#  REP = comptes, n, k1 et k2 des 32 p_mc (par regime) et des 48 p retenues
 #  recomptes sur les lignes REP = comptes ; au total, somme des rep = R) ;
 #  les controles (e3) ou (e4) en echec.
 #  --ecrire (--combiner seulement) : ecrit
@@ -859,13 +876,20 @@ STAT_LIGNE <- c(
   # Entree ajoutee en fin de catalogue par #48 (apres les mesures versionnees).
   Bartels = "Test de Bartels (rangs de von Neumann)")
 # Statistiques a loi de reference discrete -> loi (references : tailles
-# atteignable et lissee, lois_discretes()).
+# atteignable et lissee, lois_discretes()). Bartels depuis #48 (avis
+# d'actuary du 28/11/2026, S10), dans ce script seulement : les copies de
+# tests/p_conditionnelle_regime_t8.R et de tests/grille_regime_t8.R restent
+# sans elle (leur lissees() lit les tailles du T0 de #221, sans Bartels ;
+# grille_regime_t8.R, et J1 et J2 de p_conditionnelle_regime_t8.R, ne sont
+# plus executables depuis #48).
 LOI_STAT <- c(Runs = "suites", Runsr = "suites", MK = "mk", Smirnov = "smirnov",
-              SpearVol = "spearman", SpearTps = "spearman", CoxStuart = "coxstuart")
+              SpearVol = "spearman", SpearTps = "spearman", CoxStuart = "coxstuart",
+              Bartels = "bartels")
 LOI_LIGNE <- stats::setNames(unname(LOI_STAT), unname(STAT_LIGNE[names(LOI_STAT)]))
 LIB_LOI <- c(suites = "suites (Swed-Eisenhart, 4 et 4)", mk = "Mann-Kendall (loi mahonienne)",
              smirnov = "Smirnov (4 et 4)", spearman = "Spearman (loi de permutation)",
-             coxstuart = "Cox-Stuart (Binomiale(4, 1/2))")
+             coxstuart = "Cox-Stuart (Binomiale(4, 1/2))",
+             bartels = "Bartels (rangs de von Neumann, loi de permutation)")
 # Lignes sans niveau (sens "rejeter", H0 fausse sous le modele ajuste). La
 # ligne Fisher, diagnostic sans sens ni p retenue depuis #169, n'y figure
 # plus.
@@ -965,13 +989,31 @@ lois_discretes <- function(n = T_, B = B_BOOT) {
   d <- .mk_loi_exacte(n)
   if (!isTRUE(all.equal(f_mk, d$prob[match(r_mk$u, d$S)]))) stop("lois_discretes() : loi de S de Kendall != .mk_loi_exacte()")
   mk <- completer(list(v = r_mk$u, f = f_mk, pe = pe_mk), "MK")
+  # Bartels (#48) : N = somme (R_t - R_{t+1})^2 sur les permutations ;
+  # statistique du catalogue RVN = N / D (D constant sans ex aequo),
+  # strictement croissante en N (verifie) ; p exacte de la ligne,
+  # bartels_p_exacte(), fonction de N seule (verifie) ; effectifs egaux a
+  # ceux de .bartels_loi() du moteur (verifie, comme .mk_loi_exacte()).
+  S_bt <- rowSums((P[, -1L, drop = FALSE] - P[, -n, drop = FALSE])^2)
+  r_bt <- rep_de(S_bt)
+  z_bt <- vapply(r_bt$i, function(i) USP_CATALOGUE_MC$Bartels$calc(list(z = P[i, ])), numeric(1))
+  if (any(diff(z_bt) <= 0)) stop("lois_discretes() : RVN de Bartels non strictement croissant en N")
+  pe_bt <- vapply(r_bt$i, function(i) bartels_p_exacte(P[i, ]), numeric(1))
+  if (!identical(pe_bt, vapply(r_bt$i2, function(i) bartels_p_exacte(P[i, ]), numeric(1))))
+    stop("lois_discretes() : p de Bartels non fonction de N seule")
+  n_bt <- tabulate(match(S_bt, r_bt$u), length(r_bt$u))
+  d_bt <- .bartels_loi(n)
+  if (!identical(as.numeric(r_bt$u), as.numeric(d_bt$N)) || !identical(as.numeric(n_bt), as.numeric(d_bt$n)))
+    stop("lois_discretes() : loi de N de Bartels != .bartels_loi()")
+  bartels <- completer(list(v = z_bt, f = n_bt / nrow(P), pe = pe_bt), "Bartels")
   # Cox-Stuart : 2^4 signes equiprobables des differences ; statistique du
   # catalogue |K - 2|, p de test_cox_stuart().
   sg <- as.matrix(expand.grid(rep(list(c(-0.5, 0.5)), n / 2)))
   vc <- lapply(seq_len(nrow(sg)), function(i) c(seq_len(n / 2), seq_len(n / 2) + sg[i, ]))
   coxstuart <- completer(atomes(vapply(vc, function(v) USP_CATALOGUE_MC$CoxStuart$calc(list(r = v)), numeric(1)),
                                 vapply(vc, function(v) test_cox_stuart(v)$p, numeric(1))), "CoxStuart")
-  L <- list(suites = suites, mk = mk, smirnov = smirnov, spearman = spearman, coxstuart = coxstuart)
+  L <- list(suites = suites, mk = mk, smirnov = smirnov, spearman = spearman, coxstuart = coxstuart,
+            bartels = bartels)
   for (s in names(LOI_STAT)) if (!identical(USP_CATALOGUE_MC[[s]]$queue, L[[LOI_STAT[[s]]]]$queue))
     stop("lois_discretes() : sens de rejet de ", s, " different de celui de sa loi")
   L
@@ -1070,7 +1112,7 @@ controles_72 <- function(cpt, R, jeu) {
 #  TABLEAUX A PARTIR DES COMPTES (execution directe, tranche, --combiner)
 ###############################################################################
 # cpt : vecteur nomme de comptes ; stats : nom -> queue ; lignes : libelles
-# des 47 lignes dans l'ordre de la table. Cles :
+# des N_LIGNES (48) lignes dans l'ordre de la table. Cles :
 #   rep, ok ; ecart|b|motif ; reg|r et reg72|r (r : bord1, bord0, interieur,
 #   erreur) ; mc|s|r|n, mc|s|r|k1, mc|s|r|k2 ; mmc|s|motif ;
 #   l|ligne|n, np, k1, k2, t|type, inop, nat|classe, v|verdict ;
@@ -1563,7 +1605,7 @@ invariants_tranche <- function(p) {
   if (!identical(sort(be), sort(b[rg == "ecartee"]))) err <- c(err, "replications ecartees des REP differentes de celles des comptes")
   # Recoupement des lignes REP avec les comptes (constat R3 d'audit) : n, k1
   # et k2 recomptes sur les valeurs brutes (ecrites en %.17g, relues sans
-  # perte) pour les 31 p_mc, par regime, et pour les 47 p retenues.
+  # perte) pour les N_STATS p_mc, par regime, et pour les N_LIGNES p retenues.
   if (length(p$rep) && identical(length(p$repcols), unique(lengths(p$rep)))) {
     M <- do.call(rbind, p$rep); colnames(M) <- p$repcols
     tr <- M[, "regime"] != "ecartee"
@@ -2096,6 +2138,13 @@ controle(isTRUE(all.equal(TAILLES$suites$atteignable, c(4 / 70, 0), tolerance = 
          sprintf("(f) taille des suites \u00e0 T = 8 : atteignable %s et %s (4/70 et 0), liss\u00e9e %s et %s (0,05713 et 0,00968)",
                  num(TAILLES$suites$atteignable[1], 6), num(TAILLES$suites$atteignable[2], 6),
                  num(TAILLES$suites$lissee[1], 6), num(TAILLES$suites$lissee[2], 6)))
+# Garde contre la comparaison vide : deux tailles de chaque sorte.
+controle(length(TAILLES$bartels$atteignable) == 2L && length(TAILLES$bartels$lissee) == 2L &&
+           all(abs(TAILLES$bartels$atteignable - c(0.09613, 0.04702)) < 5e-6) &&
+           all(abs(TAILLES$bartels$lissee - c(0.09320, 0.04474)) < 5e-6),
+         sprintf("(f) taille de Bartels \u00e0 T = 8 (#48) : atteignable %s et %s (0,09613 et 0,04702), liss\u00e9e %s et %s (0,09320 et 0,04474)",
+                 num(TAILLES$bartels$atteignable[1], 6), num(TAILLES$bartels$atteignable[2], 6),
+                 num(TAILLES$bartels$lissee[1], 6), num(TAILLES$bartels$lissee[2], 6)))
 # (t297) texte du critere de Fk (specification de Fk, par. 5.3), reporte
 # sans modification.
 TXT_SPEC_FK <- if (file.exists(file.path(RACINE, SPEC_FK))) readLines(file.path(RACINE, SPEC_FK), warn = FALSE, encoding = "UTF-8") else character(0)
