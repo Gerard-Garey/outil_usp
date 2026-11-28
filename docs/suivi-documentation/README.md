@@ -117,6 +117,7 @@ Une ligne par entrée, dans l'ordre du `.tex`.
 | `fiche:durbin-watson` | `III-H.md` | Test de Durbin–Watson | III |
 | `fiche:ljung-box` | `III-H.md` | Test portemanteau de Ljung–Box (retard 2) | III |
 | `fiche:suites-wald-wolfowitz` | `III-H.md` | Test des suites de Wald–Wolfowitz | III |
+| `fiche:bartels` | `III-H.md` | Test de Bartels (rangs de von Neumann) | III |
 | `fiche:foc` | `III-H.md` | Condition du premier ordre (gradient projeté, KKT) | III |
 | `fiche:centrage` | `III-H.md` | Centrage des résidus standardisés (diagnostic) | III |
 | `fiche:variance-unitaire` | `III-H.md` | Variance unitaire des résidus standardisés (diagnostic) | III |

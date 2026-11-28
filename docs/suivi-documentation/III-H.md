@@ -465,6 +465,12 @@ Résidus constants (K3b, #534, décision 4 du mainteneur du 12/11/2026, `docs/re
 - Cas construit de `tests/unitaires/test_ex_aequo.R` (deux ratios centraux distants de 2·10⁻¹³) : Z = −1,826 sur u_t contre −2,291 sur z_t, valeurs retirées du guide à l'étape 8 de JF (08/11/2026) pour tenir la fiche sous 10 500 caractères après l'ajout de « (recommandation d'usage) » ; elles restent dans les commentaires du test (l. 373 et 399).
 **Correspondance SHA.** `e7509f5` : voir l'entrée transversale.
 
+## `fiche:bartels` — Test de Bartels (rangs de von Neumann) (partie III, § Hypothèse H4)
+
+**Historique.** Fiche créée le 28/11/2026 sur la branche S10 (#48), en fiche minimale, par le correctif documentaire M32 qui ramène `tests/concordance_doc_moteur.R --strict` à 0 écart après le commit `moteur:` de la ligne (`1c07f68`) ; le même correctif met à jour les décomptes de `sec:index-fonctions` (catalogue USP 31 → 32), `sec:base-residus` (lignes à p exacte attribuée 7 → 8, dont 4 → 5 retenues sur le jeu de contrôle et 4 → 5 p Monte-Carlo retenues sur le jeu à δ̂ intérieur), `fiche:suites-wald-wolfowitz` (limite commune à huit → neuf p-values), `sec:calibration-mc` et `sec:synthese` (53 → 54 lignes, 5 → 6 p exactes retenues, 4 → 5 avec `p_mc`). Fiche de fond complète, tableaux 1 et 2, index des fonctions (colonne « Clé MC ») et autres décomptes : passage de `docwriter` en fin de branche (étape 8 de S10).
+**Décisions.** Ligne retenue en complément de la ligne des suites, sur z seule, bilatérale par doublement, loi exacte à T ≤ `T_MAX_ENUM_PERMUTATION`, sans p non simulée : Q-S10-1 à Q-S10-4 en (a) (PM-1 de S10), spécification `docs/revues/20261128-s10-bartels-enveloppes/actuary-specification-etape-2.md`, § 1. Rubrique 7 : « puissance non étudiée à T = 8 » en attendant la mesure dans le moteur retenue par Q-S10-5 (a) (protocole de #379, volet B) ; la mesure du 15/10/2026 (`docs/revues/20261015-pertinence-tests-graphiques/`, sortie `sim_bloc3.out` non versionnée) n'est pas citée (règle de #164).
+**Renvois.** #48 ; spécification d'`actuary` ci-dessus, § 1.14 pour la bibliographie (Bartels, 1982, non vérifiée sur pièce, `www.tandfonline.com` hors du réseau autorisé de la session) ; `docs/references/inventaire-non-relu.md`.
+
 ## `fiche:foc` — Condition du premier ordre (gradient projeté, KKT) (partie III, § Hypothèse H4)
 
 **Historique.**
