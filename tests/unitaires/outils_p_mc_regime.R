@@ -13,7 +13,13 @@
 
 M <- .Machine$integer.max
 D <- DECALAGE_GRAINE_FLUX_REGIME
-NOMS <- names(USP_CATALOGUE_MC)
+# Statistiques du catalogue comparees a l'oracle de #229 : celles que le TSV
+# verse porte, c'est-a-dire le catalogue moins les entrees ajoutees apres
+# #229 (STATS_APRES_229, liste fermee : Bartels, #48), le TSV n'etant pas
+# modifie. Controle a la lecture du TSV plus bas : chaque statistique de
+# NOMS y a ses colonnes, aucune de STATS_APRES_229 ne les a.
+STATS_APRES_229 <- "Bartels"
+NOMS <- setdiff(names(USP_CATALOGUE_MC), STATS_APRES_229)
 NATURE_V1 <- "Monte-Carlo (bootstrap parametrique)"
 NATURE_V3B <- "Monte-Carlo (bootstrap parametrique, conditionnel au regime interieur de delta estime)"
 
@@ -43,6 +49,12 @@ YB <- list(
 TSV <- utils::read.delim(file.path(.racine, "docs", "tableaux",
                                    "20261010-issue229-p-conditionnelle-regime-brut.tsv"),
                          colClasses = "character", check.names = FALSE)
+local({
+  cols <- function(s) paste0(rep(c("p_", "B_", "m_"), each = 2L), c("V1", "V3b"), ":", s)
+  if (!all(STATS_APRES_229 %in% names(USP_CATALOGUE_MC)) ||
+      !all(cols(NOMS) %in% names(TSV)) || any(cols(STATS_APRES_229) %in% names(TSV)))
+    stop("TSV de #229 : colonnes incoherentes avec NOMS et STATS_APRES_229")
+})
 ligne_tsv <- function(jeu, b) {
   r <- TSV[TSV$jeu == jeu & TSV$b == as.character(b), , drop = FALSE]
   if (nrow(r) != 1L) stop("TSV de #229 : ligne ", jeu, " b = ", b, " introuvable ou multiple")
@@ -69,8 +81,12 @@ egal_oracle <- function(bt, o) {
     if (!identical(unname(bt$motif_mc[[s]]), unname(o$m[[s]])))
       return(sprintf("motif_mc[%s] : obtenu %s, oracle %s", s, bt$motif_mc[[s]], o$m[[s]]))
   }
-  identical(names(bt$p_mc), NOMS) && identical(names(bt$B_effectif), NOMS) &&
-    identical(names(bt$motif_mc), NOMS)
+  # Noms lus du bootstrap : catalogue complet, dans son ordre ; les
+  # statistiques non comparees a l'oracle sont exactement STATS_APRES_229
+  # (une entree ajoutee au catalogue sans etre declaree fait echouer).
+  cat_ <- names(USP_CATALOGUE_MC)
+  identical(names(bt$p_mc), cat_) && identical(names(bt$B_effectif), cat_) &&
+    identical(names(bt$motif_mc), cat_) && identical(setdiff(cat_, NOMS), STATS_APRES_229)
 }
 
 # err_mc et granularite_stat recalcules par leur formule (engine_p_mc()).

@@ -479,8 +479,8 @@ verifier("add() : motif_mc present mais NA pour une p_mc absente -> erreur ; p_m
 
 ## --- 4. usp_tests() : constante, TOST, pente, Fisher, AD, CvM ---------------
 tt <- usp_tests(fit, boot_fictif(fit), methode = "premium")
-verifier("usp_tests : 43 lignes sans jackknife, IC ni LR sur delta (48 par run_engine() ; LB1r retiree, #303 ; trois lignes retirees, #302 ; ligne Student ajoutee, #423) ; toute ligne non-test sort INFO (M7)",
-         length(tt) == 43L &&
+verifier("usp_tests : 44 lignes sans jackknife, IC ni LR sur delta (49 par run_engine() ; LB1r retiree, #303 ; trois lignes retirees, #302 ; ligne Student ajoutee, #423 ; ligne de Bartels ajoutee, #48) ; toute ligne non-test sort INFO (M7)",
+         length(tt) == 44L &&
          all(vapply(Filter(function(l) !identical(l$type, "test"), tt),
                     function(l) identical(l$verdict, "INFO") && is.na(l$sens), logical(1))))
 verifier("usp_tests : chaque ligne porte un champ p_min (NA pour une loi continue)",
@@ -1569,9 +1569,9 @@ verifier("engine_table_tests : colonne p_min presente, une valeur par ligne",
 # ligne de largeur d'IC presente (48 lignes avant #45) ; sous 21 tirages, que
 # run_engine() n'admet plus, elle manquait (47 lignes). Depuis #45 : plus la
 # ligne de l'IC restreint (meme regle) et les deux lignes LR sur delta.
-verifier("run_engine : 48 lignes hors lecture conjointe sur les donnees de test a B = B_MIN_USAGE (lignes de largeur d'IC et de LR sur delta comprises ; LB1r retiree, #303 ; trois lignes retirees, #302 ; ligne Student ajoutee, #423 ; lignes de famille de #297 en fin)",
-         sum(vapply(res_ln$tests, function(l) !identical(l$fonction, "engine_p_famille"), NA)) == 48L &&
-           all(vapply(res_ln$tests[-(1:48)], function(l) identical(l$fonction, "engine_p_famille"), NA)) &&
+verifier("run_engine : 49 lignes hors lecture conjointe sur les donnees de test a B = B_MIN_USAGE (lignes de largeur d'IC et de LR sur delta comprises ; LB1r retiree, #303 ; trois lignes retirees, #302 ; ligne Student ajoutee, #423 ; ligne de Bartels ajoutee, #48 ; lignes de famille de #297 en fin)",
+         sum(vapply(res_ln$tests, function(l) !identical(l$fonction, "engine_p_famille"), NA)) == 49L &&
+           all(vapply(res_ln$tests[-(1:49)], function(l) identical(l$fonction, "engine_p_famille"), NA)) &&
            !is.null(res_ln$ic_bootstrap) &&
            any(vapply(res_ln$tests, function(l) identical(l$test, "Largeur relative de l'IC bootstrap 90%"),
                       logical(1))))

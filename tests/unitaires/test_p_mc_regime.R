@@ -94,6 +94,22 @@ local({
   bt <- usp_bootstrap(fit, B = 999, seed = 20260831 + 1455)
   verifier("U3 J1 b = 1455 : p_mc, B_effectif, motif_mc identical() a p_V3b, B_V3b, m_V3b de #229 (motifs NA)",
            isTRUE(egal_oracle(bt, o)) && all(is.na(bt$motif_mc)) && all(is.finite(bt$p_mc)))
+  # Cas negatifs du controle des noms d'egal_oracle() (constat C2 de l'audit
+  # leger de #48) : copie de la fonction, NOMS ou STATS_APRES_229 alteres
+  # dans son environnement. Entree du catalogue non declaree
+  # (STATS_APRES_229 vide) ou statistique retiree de NOMS (comparaison a
+  # l'oracle omise) : le controle echoue.
+  verifier("U3 J1 b = 1455 : egal_oracle() echoue si une entree ajoutee au catalogue n'est pas declaree ou si NOMS perd une statistique",
+           {
+             avec <- function(noms, apres) {
+               f <- egal_oracle
+               environment(f) <- list2env(list(NOMS = noms, STATS_APRES_229 = apres),
+                                          parent = environment(egal_oracle))
+               f(bt, o)
+             }
+             isTRUE(avec(NOMS, STATS_APRES_229)) && identical(avec(NOMS, character(0)), FALSE) &&
+               identical(avec(setdiff(NOMS, "AD"), STATS_APRES_229), FALSE)
+           })
   verifier("U3 J1 b = 1455 : err_mc et granularite_stat = leur formule", formules_ok(bt))
   verifier("U3 J1 b = 1455 : p_mc_regime (tirages 25000, retenus_v1 34, retenus 930, rejets (0, 23105, 0), arret B_max)",
            {

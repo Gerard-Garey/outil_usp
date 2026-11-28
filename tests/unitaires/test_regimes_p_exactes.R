@@ -423,10 +423,10 @@ verifier("Cox-Stuart, alpha = 0,29 : donnees de test -> 'exacte', p_retenue = cx
 # nombre inchange par #70 ; 42 a T >= 8 depuis #302 (Shapiro-Wilk a loi
 # nulle simulee, Ljung-Box (1) et Box-Pierce (2) retirees ; Box-Pierce (2)
 # n'existait qu'a T >= 8). Ligne Student ajoutee par #423, a tout T : 43 et
-# 41.
-verifier("Invariants : 43 lignes usp_tests() a T >= 8 dans tous les regimes testes, 41 a T = 5 (LB1r retiree, #303 ; trois lignes retirees, #302 ; ligne Student ajoutee, #423)",
-         all(vapply(list(tt, t8, tb, t2, t3, t10), length, integer(1)) == 43L) &&
-           length(t5) == 41L)
+# 41. Ligne de Bartels ajoutee par #48, a tout T : 44 et 42.
+verifier("Invariants : 44 lignes usp_tests() a T >= 8 dans tous les regimes testes, 42 a T = 5 (LB1r retiree, #303 ; trois lignes retirees, #302 ; ligne Student ajoutee, #423 ; ligne de Bartels ajoutee, #48)",
+         all(vapply(list(tt, t8, tb, t2, t3, t10), length, integer(1)) == 44L) &&
+           length(t5) == 42L)
 verifier("Invariant M7 : hors test, verdict INFO et sens NA",
          all(vapply(c(tt, t5, t8, tb), function(l)
            identical(l$type, "test") ||
@@ -434,9 +434,9 @@ verifier("Invariant M7 : hors test, verdict INFO et sens NA",
            logical(1))))
 res8 <- run_engine(xt = x8, yt = y8, methode = "premium", segment = 1, annexe = "II",
                    nature_donnees = "brutes", B = 99, seed = 20260831, date_reference = DATE_REFERENCE_TESTS)
-verifier("run_engine, pi_t variable, B = 99 : 48 lignes hors lecture conjointe (#45 ; LB1r retiree, #303 ; trois lignes retirees, #302 ; ligne Student ajoutee, #423 ; lignes de famille de #297 en fin), catalogue complet, aucune nature 'exacte' sur les sept",
+verifier("run_engine, pi_t variable, B = 99 : 49 lignes hors lecture conjointe (#45 ; LB1r retiree, #303 ; trois lignes retirees, #302 ; ligne Student ajoutee, #423 ; ligne de Bartels ajoutee, #48 ; lignes de famille de #297 en fin), catalogue complet, aucune nature 'exacte' sur les sept",
          isTRUE(res8$ok) &&
-           sum(vapply(res8$tests, function(l) !identical(l$fonction, "engine_p_famille"), NA)) == 48L &&
+           sum(vapply(res8$tests, function(l) !identical(l$fonction, "engine_p_famille"), NA)) == 49L &&
            identical(names(res8$bootstrap$p_mc), names(USP_CATALOGUE_MC)) &&
            !any(vapply(res8$tests, function(l)
              l$test %in% NOM && identical(l$nature_p, "exacte"), logical(1))))

@@ -7,7 +7,7 @@
 #  specification-actuary.md, par. 8) et decisions du mainteneur du 09/11/2026
 #  (Q-1 a Q-8 ; docs/revues/20261109-detail-deux-phrases.md). Le texte propre
 #  d'une ligne (detail prive des mentions conditionnelles M1 a M22, dont les
-#  mentions de regime M17 a M22) compte au plus PHRASES_MAX = 2 phrases
+#  mentions de regime M17 a M22 et M21b, #48) compte au plus PHRASES_MAX = 2 phrases
 #  (regle (P)) et PLAFOND_TEXTE_PROPRE = 400 caracteres. Outils
 #  (compter_phrases(), MENTIONS, texte_propre(), verifier_detail()) dans
 #  outils_unitaires.R, partages avec les fichiers qui appellent
@@ -154,8 +154,9 @@ REGIME514 <- c(M17a = MENTION_PI_VARIABLE_TEST, M17a_sans_mc = MENTION_PI_VARIAB
                              "1 - delta = 5e-07, etendue relative des volumes = 3e-07"),
                M19 = MENTION_H3_PI_VARIABLE, M20a = MENTION_DELTA_BORNE_1,
                M20b = MENTION_VOLUMES_CONSTANTS, M21 = MENTION_EDGEWORTH,
+               M21b = MENTION_BARTELS_HORS_ENUMERATION,
                M22 = MENTION_PERMUTATIONS_ALEATOIRES)
-verifier("A1 mentions de regime M17 a M22 : une phrase chacune, reconnues en entier, ASCII",
+verifier("A1 mentions de regime M17 a M22 et M21b : une phrase chacune, reconnues en entier, ASCII",
          all(vapply(names(REGIME514), function(k)
            identical(compter_phrases(REGIME514[[k]]), 1L) &&
              .rx_entier(MENTIONS[[k]], REGIME514[[k]]) && !grepl("[^ -~]", REGIME514[[k]]),
@@ -204,10 +205,12 @@ plus_de_deux <- unlist(lapply(names(res514), function(cas)
 # 09/11/2026), d'ou 38. Cas reserve2_trapeze (#567, etape 6 de S6, C3 ;
 # mesure du 21/11/2026) : 4 lignes de plus, les deux de reserve2 et
 # l'homogeneite de f_j (M11, verdict proche du seuil), et l'extrapolation de
-# sigma (M23, mention du trapeze), d'ou 42.
+# sigma (M23, mention du trapeze), d'ou 42. Ligne de Bartels (#48, R7, deux
+# phrases propres, mention M20a a delta = 1 et M17a sur premium_interieur) :
+# une ligne de plus par cas lognormal, d'ou 47.
 r7_514 <- c("Independance ratio S/P vs volume", "Tendance monotone du ratio S/P",
             "Tendance par signes du ratio S/P", "Autocorrelation d'ordre 1 (Durbin-Watson)",
-            "Test des suites (aleatoire des signes)")
+            "Test des suites (aleatoire des signes)", "Test de Bartels (rangs de von Neumann)")
 attendu514 <- c(
   unlist(lapply(c("premium", "premium_ii6", "premium_net", "reserve1"),
                 function(cas) paste(cas, r7_514, sep = " x "))),
@@ -223,8 +226,8 @@ attendu514 <- c(
                               "Nullite de l'ordonnee a l'origine, colonne par colonne",
                               "Homogeneite de f_j entre annees de survenance",
                               "Extrapolation de sigma pour la derniere annee de developpement"), sep = " x "))
-verifier("A2 lignes a plus de deux phrases mentions comprises : exactement les 42 lignes attendues",
-         if (setequal(plus_de_deux, attendu514) && length(attendu514) == 42L) TRUE
+verifier("A2 lignes a plus de deux phrases mentions comprises : exactement les 47 lignes attendues (Bartels, #48)",
+         if (setequal(plus_de_deux, attendu514) && length(attendu514) == 47L) TRUE
          else paste("en trop :", paste(setdiff(plus_de_deux, attendu514), collapse = " | "),
                     "; manquantes :", paste(setdiff(attendu514, plus_de_deux), collapse = " | ")))
 # Phrases du detail = phrases du texte propre + phrases des mentions
@@ -444,7 +447,7 @@ verifier("S17 phrases d'exclusion de colonnes (K fini et NA) : une phrase chacun
 # Pose des mentions de regime (specification finale, par. 2 et 8, A4).
 nom_r7 <- c("Independance ratio S/P vs volume", "Tendance monotone du ratio S/P",
             "Tendance par signes du ratio S/P", "Autocorrelation d'ordre 1 (Durbin-Watson)",
-            "Test des suites (aleatoire des signes)")
+            "Test des suites (aleatoire des signes)", "Test de Bartels (rangs de von Neumann)")
 nom_diag_r7 <- c("Correlation ratio S/P vs temps", "Egalite des lois petits vs gros volumes (2 ech.)")
 nom_r15 <- c("Autocorrelation d'ordre 1 (Durbin-Watson) sur ratios bruts",
              "Test des suites sur ratios bruts", "Rupture de niveau (sup-F) sur ratios bruts",
@@ -509,6 +512,23 @@ verifier("A4 M21 sur les deux lignes Spearman a T = 10",
 verifier("A4 M22 sur la ligne de Pitman en permutations aleatoires (T = 10), jamais a T = 8",
          identical(lignes_avec(t_10, "M22"), "Test de Pitman sur la pente (lien positif pertes / volume)") &&
            !length(lignes_avec(t_d1, "M22")))
+# M21b (#48) : ligne de Bartels a T > T_MAX_ENUM_PERMUTATION, sans condition
+# de regime (pi_t variable : apres M17a ; pi_t constant : seule mention, la p
+# exacte n'etant pas attribuee) ; jamais a T = 8 (objets de ce fichier et
+# cas de reference).
+t_10c <- ut514(force514(x10, y10, 1))
+nom_bart514 <- "Test de Bartels (rangs de von Neumann)"
+verifier("A4 M21b sur la seule ligne de Bartels a T = 10 (pi_t variable et constant), jamais a T = 8",
+         identical(lignes_avec(t_10, "M21b"), nom_bart514) &&
+           identical(lignes_avec(t_10c, "M21b"), nom_bart514) &&
+           identical(mentions_presentes(Filter(function(l) identical(l$test, nom_bart514),
+                                               t_10)[[1]]$detail), c("M17a", "M21b")) &&
+           identical(mentions_presentes(Filter(function(l) identical(l$test, nom_bart514),
+                                               t_10c)[[1]]$detail), "M21b") &&
+           !length(lignes_avec(t_d1, "M21b")) && !length(lignes_avec(t_v, "M21b")) &&
+           !any(vapply(res514, function(r) length(lignes_avec(r$tests, "M21b")) > 0L,
+                       logical(1))))
+verifier_detail(t_10c, "S6 T = 10, pi_t constant, ligne de Bartels avec M21b")
 
 ## --- A5 : controle de source -------------------------------------------------------
 verifier("A5 .mw_detail_extrapolation() sans argument sens",
@@ -516,12 +536,33 @@ verifier("A5 .mw_detail_extrapolation() sans argument sens",
 interdits514 <- c("rangs", "residus declares", "Valeurs : j = ", "k = 1 (",
                   "Sensibilite indicative", "loi de reference exacte seulement a pi_t constant",
                   "que z = P epsilon ne verifie pas", "est nommee par nature_p")
+# "rangs" vise les enumerations de rangs de Rosner et de Cook retirees par
+# Q-3 ; la ligne de Bartels (#48), statistique de rangs, nomme "les rangs des
+# residus standardises" sans enumeration (texte de la specification
+# d'actuary, par. 1.9) : sur cette ligne, seule cette locution est
+# neutralisee, puis la liste entiere s'applique (avis d'actuary, Q3 de
+# l'etape 4 de S10) ; toute autre occurrence de "rangs" y est detectee.
+interdit514 <- function(s, bart)
+  any(vapply(interdits514, grepl, logical(1),
+             if (bart) gsub("rangs des residus standardises", "", s, fixed = TRUE) else s,
+             fixed = TRUE))
 verifier("A5 aucun detail des cas de reference ne contient les valeurs retirees par Q-3, les anciens textes de regime ni le renvoi a nature_p",
          {
+           bart <- unlist(lapply(res514, function(r) vapply(r$tests, function(l)
+             identical(l$test, "Test de Bartels (rangs de von Neumann)"), logical(1))))
            d <- unlist(lapply(res514, function(r) vapply(r$tests, `[[`, character(1), "detail")))
-           tr <- d[vapply(d, function(s) any(vapply(interdits514, grepl, logical(1), s,
-                                                    fixed = TRUE)), logical(1))]
+           tr <- d[vapply(seq_along(d), function(i) interdit514(d[i], bart[i]), logical(1))]
+           if (sum(bart) != 5L) tr <- c(tr, "ligne de Bartels")
            if (!length(tr)) TRUE else paste(tr, collapse = " | ")
+         })
+# Cas negatif : une enumeration de rangs ajoutee au detail de Bartels est
+# detectee ; la locution seule ne l'est pas.
+verifier("A5 cas negatif : enumeration \"rangs 3, 4, 6\" ajoutee au detail de Bartels detectee",
+         {
+           d_b <- Filter(function(l) identical(l$test, "Test de Bartels (rangs de von Neumann)"),
+                         res514$premium$tests)[[1]]$detail
+           !interdit514(d_b, TRUE) && interdit514(paste(d_b, "Extremes aux rangs 3, 4, 6."), TRUE) &&
+             interdit514(d_b, FALSE)
          })
 
 fin_fichier()

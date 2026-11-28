@@ -225,7 +225,7 @@
 #  T2 et des deux cotes du controle (c) (J1 observe et chaque replication) ;
 #  le controle (c) verifie qu'elle figure exactement une fois, de type
 #  diagnostic ou non applicable, de verdict INFO, sans p retenue, sur J1
-#  observe et a chaque replication. N_LIGNES (47) la laisse de cote. Texte
+#  observe et a chaque replication. N_LIGNES (48 depuis #48) la laisse de cote. Texte
 #  en T0 et sous T2.
 #  --combiner ... --campagne 297 [--niveau Lk] [--journal JOURNAL.md] : J1 et
 #  J2 dans une meme combinaison (comptes et controles par jeu), puis
@@ -440,9 +440,15 @@ GRAINE_BOOT <- 20260831
 T_ <- 8L
 # 31 statistiques et 47 lignes depuis les retraits de Ljung-Box (1) sur
 # ratios bruts (entree LB1r, #303), de Shapiro-Wilk a loi nulle simulee, de
-# Ljung-Box (1) et de Box-Pierce (2) (entrees LB1 et BP2, #302).
-N_STATS <- 31L
-N_LIGNES <- 47L
+# Ljung-Box (1) et de Box-Pierce (2) (entrees LB1 et BP2, #302) ; 32 et 48
+# depuis le test de Bartels (#48) : entree Bartels en fin de
+# USP_CATALOGUE_MC (length() = 32) et ligne "Test de Bartels (rangs de von
+# Neumann)" (J1 observe : 54 lignes de run_engine(), moins 5 de lecture
+# conjointe et la ligne hors population de #423, = 48 ; mesure du
+# 28/11/2026). Les mesures versionnees restent sur 31 et 47 : une
+# reexecution est une mesure nouvelle.
+N_STATS <- 32L
+N_LIGNES <- 48L
 # Lignes de usp_tests() hors population (#423, Q-46-17 (a) ; voir l'en-tete),
 # reperees par leur libelle exact, et raison ecrite de l'exclusion.
 LIGNES_HORS_POPULATION <- "Test de Student sur la pente (modele auxiliaire MCO)"
@@ -849,7 +855,9 @@ STAT_LIGNE <- c(
   Runsr = "Test des suites sur ratios bruts",
   supFr = "Rupture de niveau (sup-F) sur ratios bruts",
   CUSUMr = "Stabilite cumulee (OLS-CUSUM) sur ratios bruts",
-  Grubbsr = "Valeur aberrante isolee (Grubbs) sur ratios bruts")
+  Grubbsr = "Valeur aberrante isolee (Grubbs) sur ratios bruts",
+  # Entree ajoutee en fin de catalogue par #48 (apres les mesures versionnees).
+  Bartels = "Test de Bartels (rangs de von Neumann)")
 # Statistiques a loi de reference discrete -> loi (references : tailles
 # atteignable et lissee, lois_discretes()).
 LOI_STAT <- c(Runs = "suites", Runsr = "suites", MK = "mk", Smirnov = "smirnov",

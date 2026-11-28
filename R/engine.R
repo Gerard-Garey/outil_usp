@@ -3279,6 +3279,123 @@ test_mann_kendall <- function(v, plancher = 1) {
   if (S > 0) (S - 1) / sqrt(V) else if (S < 0) (S + 1) / sqrt(V) else 0
 }
 
+# --- Test de Bartels : rapport de von Neumann sur les rangs (#48) -----------
+# Specification d'actuary du 28/11/2026 (S10, etape 2, par. 1), decisions du
+# mainteneur a PM-1 (Q-S10-1 a Q-S10-4 en (a)). Source citee par la ligne :
+# Bartels (1982), JASA 77 (non verifiee sur piece ; seule la definition de
+# RVN est utilisee, la loi exacte est calculee ici).
+#   RVN = sum_{t=1}^{T-1} (R_t - R_{t+1})^2 / sum_t (R_t - (T+1)/2)^2,
+# R_t rangs de v aplati a TOL_EX_AEQUO (plancher 1, comme test_runs()),
+# rank(ties.method = "average") : aucun alea (jamais "random"). Sans ex
+# aequo, le denominateur vaut D = T (T^2 - 1) / 12 et le numerateur N est un
+# entier. Rangs moyens avec ex aequo : la statistique reste definie (p
+# Monte-Carlo seule, #112 option (i)).
+.bartels_rangs <- function(v) rank(engine_aplatir_ex_aequo(v), ties.method = "average")
+# RVN de v. NA si le denominateur est nul (toutes les valeurs ex aequo, ou
+# moins de deux valeurs) ; aucune erreur sur une entree finie (une entree
+# non finie fait echouer engine_aplatir_ex_aequo(), comme test_runs() sur le
+# meme vecteur : dans le bootstrap, l'ensemble des replications ecartees est
+# inchange, par. 1.11 de la specification).
+stat_bartels <- function(v) {
+  R <- .bartels_rangs(v)
+  D <- sum((R - (length(R) + 1) / 2)^2)
+  if (!(D > 0)) return(NA_real_)
+  sum(diff(R)^2) / D
+}
+# Loi EXACTE du numerateur N = sum (R_t - R_{t+1})^2 sous H0 (les T! ordres
+# des rangs equiprobables, vecteur echangeable de loi continue), par
+# programmation dynamique sur (ensemble des rangs places, dernier rang
+# place) : etat m (masque binaire des rangs places), matrice des effectifs
+# de N par dernier rang l ; ajout d'un rang k absent de m : N augmente de
+# (k - l)^2. Masques parcourus par valeur croissante (tout predecesseur d'un
+# masque lui est inferieur), etat libere apres usage. Aucun tirage ; ni
+# engine_permutations(T) ni matrice T! x T formees. Effectifs entiers en
+# double (T! <= 9! exact). Mise en cache par T (.cache_bartels, cle "T<n>"),
+# pour 2 <= T <= T_MAX_ENUM_PERMUTATION (domaine de la loi exacte, Q-S10-4
+# (a)). Rend list(T, N (support, entiers croissants), n (effectifs),
+# total = T!, D = T (T^2 - 1) / 12). Controle : somme des effectifs = T!.
+.cache_bartels <- new.env(parent = emptyenv())
+.bartels_loi <- function(T) {
+  if (length(T) != 1L || !is.numeric(T) || !is.finite(T) || T != round(T) ||
+      T < 2 || T > T_MAX_ENUM_PERMUTATION)
+    stop(".bartels_loi() : T entier de 2 a T_MAX_ENUM_PERMUTATION attendu (T = ",
+         paste(format(T, decimal.mark = "."), collapse = ", "), ")")
+  T <- as.integer(T)
+  cle <- paste0("T", T)
+  if (!is.null(.cache_bartels[[cle]])) return(.cache_bartels[[cle]])
+  M <- (T - 1L)^3                              # majorant de N : T - 1 termes <= (T - 1)^2
+  plein <- bitwShiftL(1L, T) - 1L
+  st <- vector("list", plein)
+  for (l in seq_len(T)) {
+    v <- matrix(0, M + 1L, T); v[1L, l] <- 1
+    st[[bitwShiftL(1L, l - 1L)]] <- v
+  }
+  for (m in seq_len(plein - 1L)) {
+    a <- st[[m]]
+    if (is.null(a)) next
+    for (l in seq_len(T)) {
+      if (!any(a[, l] > 0)) next
+      for (k in seq_len(T)) {
+        bit <- bitwShiftL(1L, k - 1L)
+        if (bitwAnd(m, bit) != 0L) next
+        m2 <- bitwOr(m, bit); d <- (k - l)^2
+        w <- st[[m2]]
+        if (is.null(w)) w <- matrix(0, M + 1L, T)
+        w[(1L + d):(M + 1L), k] <- w[(1L + d):(M + 1L), k] + a[1L:(M + 1L - d), l]
+        st[[m2]] <- w
+      }
+    }
+    st[m] <- list(NULL)
+  }
+  tot <- rowSums(st[[plein]])
+  N <- which(tot > 0) - 1L
+  loi <- list(T = T, N = N, n = tot[N + 1L], total = factorial(T), D = T * (T^2 - 1) / 12)
+  if (!identical(sum(loi$n), loi$total))
+    stop(".bartels_loi() : somme des effectifs differente de T! (T = ", T, ")")
+  .cache_bartels[[cle]] <- loi
+  loi
+}
+# p-value bilaterale EXACTE du test de Bartels, convention du DOUBLEMENT
+# (M8, comme runs_p_exacte() et dw_p_exacte()), calculee sur les entiers N :
+#     p = min(1, 2 min(P(N <= n_obs), P(N >= n_obs))).
+# C'est la queue "deux" d'engine_p_mc() : la p exacte et la p Monte-Carlo de
+# la ligne estiment la meme quantite. NA avec ex aequo (#112, option (i)) ou
+# hors de 2 <= T <= T_MAX_ENUM_PERMUTATION. La loi n'est pas symetrique (a
+# T = 8, P(RVN <= 1) = 0,06235 et P(RVN >= 3) = 0,06186, par. 1.3 de la
+# specification) : le doublement est une convention.
+bartels_p_exacte <- function(v) {
+  R <- .bartels_rangs(v)
+  T <- length(R)
+  if (T < 2L || T > T_MAX_ENUM_PERMUTATION || anyDuplicated(R) > 0) return(NA_real_)
+  n_obs <- sum(diff(R)^2)
+  L <- .bartels_loi(T)
+  .p_borne(2 * min(sum(L$n[L$N <= n_obs]), sum(L$n[L$N >= n_obs])) / L$total)
+}
+# p_min (#44, regle R1) : min(1, 4 / T!), sans ex aequo (NA avec ex aequo,
+# pose par l'appelant). N >= sum |R_t - R_{t+1}| >= T - 1, avec egalite pour
+# les deux ordres monotones seulement ; d'ou P(N <= N_min) = 2 / T! et
+# p_min = 2 x 2 / T! (par. 1.7 de la specification ; verifie sur la loi
+# exacte de T = 4 a 9 par les tests unitaires). Formule valable a tout T,
+# hors du domaine de la loi exacte compris.
+bartels_p_min <- function(T) {
+  if (!is.finite(T) || T < 2) return(NA_real_)
+  .p_borne(4 / factorial(T))
+}
+# Extremites du support de RVN a la configuration observee (champ extremes
+# du catalogue, #125) : c(N_min, N_max) / D lus sur la loi exacte en cache,
+# sans ex aequo et pour 2 <= T <= T_MAX_ENUM_PERMUTATION ; c(NA, NA) sinon
+# (p_min_mc non attribue). Memes operandes que stat_bartels() (N et D
+# entiers ou demi-entiers exacts en double) : valeurs egales au bit pres a
+# la statistique des ordres extremes.
+.bartels_extremes <- function(v) {
+  R <- .bartels_rangs(v)
+  T <- length(R)
+  if (T < 2L || T > T_MAX_ENUM_PERMUTATION || anyDuplicated(R) > 0)
+    return(c(NA_real_, NA_real_))
+  L <- .bartels_loi(T)
+  c(min(L$N), max(L$N)) / L$D
+}
+
 # --- Hétéroscédasticité / structure de variance ------------------------------
 
 # --- Moindres carres par QR (#237) ------------------------------------------
@@ -4299,10 +4416,11 @@ usp_simuler <- function(fit) {
 # au sens de rejet, NA des deux cotes quand la p_min de la ligne n'est pas
 # attribuee. Evaluee une fois, sur l'observe, par .mc_p_values(), qui la
 # passe a engine_p_mc() pour le plancher Monte-Carlo p_min_mc. Renseignee
-# pour les treize statistiques discretes ou la ligne recoit une p_min, et la
+# pour les quatorze statistiques discretes ou la ligne recoit une p_min, et la
 # seulement (domaine de la regle R1 inchange) : CoxStuart, Runs, Runsr, MK,
-# SpearTps, SpearVol, Smirnov (USP_CATALOGUE_MC) ; Runs, Calendrier,
-# CorrDev, HomogF, ExpVar, KruskalAcc (MW_CATALOGUE_MC).
+# SpearTps, SpearVol, Smirnov, Bartels (USP_CATALOGUE_MC ; Bartels depuis
+# #48) ; Runs, Calendrier, CorrDev, HomogF, ExpVar, KruskalAcc
+# (MW_CATALOGUE_MC).
 # L'ordre des entrees fixe celui des statistiques dans l'objet bootstrap.
 .mc_entree <- function(calc, queue, degenere = NULL, non_definie = NULL, extremes = NULL) {
   if (length(queue) != 1L || !queue %in% c("haut", "bas", "deux"))
@@ -4550,7 +4668,18 @@ USP_CATALOGUE_MC <- list(
     extremes = function(e) .runs_extremes(e$u, plancher = .usp_plancher_u(e$r))),
   supFr  = .mc_entree(function(e) stat_supF(e$u), "haut"),
   CUSUMr = .mc_entree(function(e) stat_cusum(e$u), "haut"),
-  Grubbsr = .mc_entree(function(e) test_grubbs(e$u)$stat, "haut")
+  Grubbsr = .mc_entree(function(e) test_grubbs(e$u)$stat, "haut"),
+  # Test de Bartels (#48) : RVN sur les rangs de z (stat_bartels()),
+  # bilateral (doublement, M8) ; entree ajoutee EN FIN de catalogue (par. 1.8
+  # de la specification d'actuary) pour que les statistiques existantes
+  # gardent leur position dans l'objet bootstrap. Statistique discrete
+  # (#125) : extremites du support lues sur la loi exacte en cache
+  # (.bartels_extremes()), NA avec ex aequo ou hors du domaine de la loi
+  # exacte. Ne leve aucune erreur sur un z fini et ne consomme aucun alea :
+  # l'ensemble des replications retenues par usp_bootstrap() (V1 et flux
+  # V3b) est inchange.
+  Bartels = .mc_entree(function(e) stat_bartels(e$z), "deux",
+                       extremes = function(e) .bartels_extremes(e$z))
 )
 
 # Evalue toutes les statistiques d'un catalogue sur un contexte. do.call(base::c, .)
@@ -4910,7 +5039,7 @@ PHRASE_VERDICT_SENSIBLE_MC <- paste(
   "(p a moins de 2 erreurs de Monte-Carlo du seuil).")
 
 # Mentions de regime M17 a M22 (#514, decision Q-6 du mainteneur du
-# 09/11/2026 ; specification finale d'actuary, par. 2) : phrases
+# 09/11/2026 ; specification finale d'actuary, par. 2), et M21b (#48) : phrases
 # pedagogiques posees par usp_tests() en tete du texte de la ligne, quand la
 # nature de la p-value change pour une raison propre aux donnees. Hors du
 # compte des deux phrases et des 400 caracteres du texte propre. Elles ne
@@ -4970,6 +5099,10 @@ MENTION_PERMUTATIONS_ALEATOIRES <- sprintf(paste(
   "T > %d : les T! appariements ne sont plus enumeres, la p-value est celle de B",
   "permutations aleatoires (Monte-Carlo, p = (1 + k)/(B + 1)) et non une p exacte."),
   T_MAX_ENUM_PERMUTATION)
+# M21b : test de Bartels a T > T_MAX_ENUM_PERMUTATION (#48).
+MENTION_BARTELS_HORS_ENUMERATION <- sprintf(paste(
+  "T > %d : la loi de permutation de RVN n'est plus enumeree, la p exacte n'est",
+  "donc pas attribuee."), T_MAX_ENUM_PERMUTATION)
 
 # Jonction de deux textes de detail (#264) : fonction unique, appelee par
 # add() (regle R1, restitution d'effectifs, plancher Monte-Carlo, phrase de
@@ -5306,7 +5439,7 @@ engine_registre_tests <- function(boot, catalogue, alpha, nature_mc) {
     inoperant <- FALSE
     # Refus explicite (#181, avis d'actuary) : p_min associee a une p non
     # simulee seule (ni p exacte, ni p Monte-Carlo). Aucun appel d'add() du
-    # moteur ne le fait (treize appels a p_min portent mc_nom ; la pente de
+    # moteur ne le fait (quatorze appels a p_min portent mc_nom ; la pente de
     # Pitman n'en passe que si sa p de permutation est finie) ; la branche de
     # R1 qui le traitait est retiree.
     if (type == "test" && is.finite(p_min) && !is.finite(p_ex) && !is.finite(p_mc) &&
@@ -6331,10 +6464,11 @@ usp_tests <- function(fit, boot, alpha = 0.10,
                         diff(range(fit$x)) / mean(fit$x)))
     paste(e, collapse = ", ")
   })
-  # Regle R7 (#70, ADR 0002) : les lois de reference exactes des sept lignes
-  # Durbin-Watson, suites, Smirnov, Spearman (volume, temps), Mann-Kendall et
-  # Cox-Stuart (Shapiro-Wilk a loi nulle simulee, huitieme, retiree par #302)
-  # supposent des observations echangeables (z_t, ou r_t, i.i.d. sous H0).
+  # Regle R7 (#70, ADR 0002) : les lois de reference exactes des huit lignes
+  # Durbin-Watson, suites, Smirnov, Spearman (volume, temps), Mann-Kendall,
+  # Cox-Stuart et Bartels (#48) (Shapiro-Wilk a loi nulle simulee, retiree
+  # par #302) supposent des observations echangeables (z_t, ou r_t, i.i.d.
+  # sous H0).
   # C'est le cas a
   # pi_t constant ; a pi_t variable, z = P epsilon n'est pas echangeable et
   # les r_t ne sont pas identiquement distribues : aucune p exacte n'est
@@ -6342,10 +6476,10 @@ usp_tests <- function(fit, boot, alpha = 0.10,
   # paresseuse : ni Imhof ni enumeration a pi_t variable), et la valeur est
   # alors celle d'avant #70 au bit pres.
   p_ex_si_pi_constant <- function(p) if (isTRUE(pi_constant)) p else NA_real_
-  # Regle R8 (#70) : libelles des sept lignes selon le regime. Jonction de
-  # deux textes par la fonction unique .engine_joindre() (#264), celle
-  # d'add() : " " apres un point final, " ; " sinon, rien si l'un des deux
-  # est vide.
+  # Regle R8 (#70) : libelles des huit lignes (Bartels depuis #48) selon le
+  # regime. Jonction de deux textes par la fonction unique .engine_joindre()
+  # (#264), celle d'add() : " " apres un point final, " ; " sinon, rien si
+  # l'un des deux est vide.
   joindre <- .engine_joindre
   # Textes propres en deux phrases au plus et 400 caracteres au plus (#514,
   # specification finale d'actuary : phrase 1, usage et lecture de la ligne ;
@@ -7503,6 +7637,45 @@ usp_tests <- function(fit, boot, alpha = 0.10,
         if (is.na(ru$cause))
           stop("usp_tests() : test des suites non defini sur z, cause inconnue", call. = FALSE)
         else paste0(ru$cause, ", test non applicable"))
+  # Test de Bartels (#48 ; specification d'actuary du 28/11/2026, par. 1.1
+  # a 1.9 ; decisions du mainteneur a PM-1, Q-S10-1 a Q-S10-4 en (a)) :
+  # complement de la ligne des suites, sur z seule, bilateral (doublement sur
+  # les entiers N). Loi de permutation exacte (bartels_p_exacte()),
+  # attribuee a pi_t constant seulement (regle R7) : a pi_t constant, z_t est
+  # une fonction croissante de r_t, i.i.d. sous le modele, et les T! ordres
+  # des rangs sont equiprobables ; T <= T_MAX_ENUM_PERMUTATION (au-dela,
+  # mention de regime M21b en tete, apres celle de la regle R7, comme M21
+  # sur les lignes Spearman, sans condition de regime ni d'ex aequo). Ex aequo dans
+  # z (#112, option (i)) : ni p exacte ni p_min, p Monte-Carlo retenue, motif
+  # porte par effectifs. Aucune p non simulee (par. 1.6) : la ligne a
+  # toujours une p Monte-Carlo prevue (#181) et l'approximation normale est
+  # mauvaise dans les queues a T = 8 ; si la p Monte-Carlo manque sans motif
+  # de degenerescence, la ligne devient un test sans p-value (#181). Detail
+  # des lignes existantes inchange (pas de renvoi croise ajoute, par. 1.9).
+  ea_bartels <- engine_ex_aequo(z)
+  p_bartels <- p_ex_si_pi_constant(bartels_p_exacte(z))
+  add(fam, "Test de Bartels (rangs de von Neumann)", "Bartels (1982), JASA 77",
+      fonction = "stat_bartels",
+      base = "z",
+      H0 = "l'ordre chronologique des rangs des residus est aleatoire",
+      H1 = "tendance ou autocorrelation positive (RVN petit) ou alternance (RVN grand)",
+      stat_nom = "RVN", stat = boot$stats_obs$Bartels,
+      loi = loi_r7("loi de permutation EXACTE de RVN (enumeration des T! ordres)",
+                   "loi de permutation de RVN"),
+      p_ex = p_bartels, mc_nom = "Bartels",
+      p_min = if (ea_bartels) NA_real_ else bartels_p_min(T),
+      effectifs = if (ea_bartels)
+        sprintf(paste("T = %d, ex aequo dans z : loi conditionnelle non tabulee,",
+                      "p_min et p exacte non attribuees"), T)
+        else sprintf("T = %d, sans ex aequo", T),
+      detail = joindre(mention_r7(p_bartels, mc = "Bartels"),
+                       joindre(if (T > T_MAX_ENUM_PERMUTATION)
+                                 MENTION_BARTELS_HORS_ENUMERATION else "",
+                               paste(
+        "Un ECHEC ou une ALERTE signale une tendance ou une autocorrelation positive (RVN",
+        "petit) ou une alternance (RVN grand) des rangs des residus standardises, contraire",
+        "a l'independance. A lire avec \"Autocorrelation d'ordre 1 (Durbin-Watson)\" et",
+        "\"Test des suites (aleatoire des signes)\"."))))
   # Centrage et variance unitaire : DIAGNOSTICS, sans verdict ni p-value
   # retenue (ADR 0001 ; issues #3 et #5). La condition du premier ordre en
   # ln(beta) impose TOUJOURS somme(sqrt(pi_t) z_t) = 0 (identite) et rive la
@@ -16683,7 +16856,7 @@ MW_CATALOGUE_MC <- list(
   # docs/tableaux/20261021-issue309-puissance-mw.md), pour que la p
   # Monte-Carlo de la ligne se lise sous le nom de la statistique mesuree
   # (controle (i2') : --cle-moteur MinP4 --candidat MinP4). Statistique
-  # continue : pas d'extremes (hors des treize statistiques discretes). Le
+  # continue : pas d'extremes (hors des quatorze statistiques discretes). Le
   # contexte distingue l'observe (e$replique absent) des replications
   # (e$replique = TRUE, .mw_stats(replique = TRUE) dans la boucle de
   # mw_bootstrap()) pour la cellule a influence

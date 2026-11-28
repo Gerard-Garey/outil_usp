@@ -109,14 +109,14 @@
 #    (a)  J1 observe par run_engine(seed = 20260831) (executer_cas("premium"))
 #         conforme a tests/reference/premium.rds (regenere par P2) par
 #         comparer_objets() apres neutraliser_instables() ;
-#    (b)  noms et sens de rejet lus dans USP_CATALOGUE_MC (31) ; F_T et F_R
-#         en partition des 31 ; F_8 et les ensembles cibles dans F_R ; noms
+#    (b)  noms et sens de rejet lus dans USP_CATALOGUE_MC (32 depuis #48) ; F_T et F_R
+#         en partition des 32 ; F_8 et les ensembles cibles dans F_R ; noms
 #         des p de chaque variante = catalogue, dans son ordre ; motifs
 #         d'absence connus (codes de CODES_MOTIF) ; p de V3a ou de V3b
 #         absente alors que celle de V1 existe (cellules comptees par C3) :
-#         motif ni o, ni c, ni x (motifs communs a V1) ; 48 lignes de usp_tests()
-#         sur J1 observe hors les 5 lignes de lecture conjointe de #297 (53 au
-#         total), libelles distincts, 44 lignes du perimetre de T2 (ligne
+#         motif ni o, ni c, ni x (motifs communs a V1) ; 49 lignes de usp_tests()
+#         sur J1 observe hors les 5 lignes de lecture conjointe de #297 (54 au
+#         total, Bartels compris, #48), libelles distincts, 45 lignes du perimetre de T2 (ligne
 #         Student de #423 exclue, presente une fois, INFO sans p retenue) ;
 #    (b2) (#541) les 13 marqueurs de LIGNES_DIAG_DECISION (classe D de (t2), code
 #         D de diag_) se retrouvent dans les detail de usp_tests() sur J1
@@ -831,7 +831,9 @@ STAT_LIGNE <- c(
   Runsr = "Test des suites sur ratios bruts",
   supFr = "Rupture de niveau (sup-F) sur ratios bruts",
   CUSUMr = "Stabilite cumulee (OLS-CUSUM) sur ratios bruts",
-  Grubbsr = "Valeur aberrante isolee (Grubbs) sur ratios bruts")
+  Grubbsr = "Valeur aberrante isolee (Grubbs) sur ratios bruts",
+  # Entree ajoutee en fin de catalogue par #48 (apres les mesures versionnees).
+  Bartels = "Test de Bartels (rangs de von Neumann)")
 # Ligne de usp_tests() d'equivalence de la constante (TOST), qui sature
 # les agregats de T2 de J1 (#242, D-c ; exclue des agregats des lignes
 # Monte-Carlo) : nommee dans le texte de T2 seulement si elle figure parmi
@@ -2924,8 +2926,10 @@ if (OPT_PREVOL) {
 
 # --- Controles generaux --------------------------------------------------------
 # (b) catalogue et familles (31 statistiques, F_T de 11 et F_R de 20 depuis
-# les retraits de LB1r, #303, et de LB1 et BP2, #302)
-controle(NS == 31L && all(F_T %in% STATS) && length(F_T) == 11L && length(F_R) == 20L &&
+# les retraits de LB1r, #303, et de LB1 et BP2, #302 ; 32 et F_R de 21
+# depuis l'entree Bartels, #48 : F_T, liste fermee du protocole de #229,
+# inchange, et F_R = catalogue moins F_T par construction)
+controle(NS == 32L && all(F_T %in% STATS) && length(F_T) == 11L && length(F_R) == 21L &&
            !length(intersect(F_T, F_R)) &&
            setequal(union(F_T, F_R), STATS) && all(F_8 %in% F_R) && all(unlist(CIBLES) %in% F_R) && all(STATS_P2 %in% STATS),
          sprintf("(b) %d statistiques au catalogue USP_CATALOGUE_MC (sens lus au catalogue) ; F_T (%d) et F_R (%d) en partition ; F_8 et ensembles cibles dans F_R",
@@ -3002,14 +3006,16 @@ controle(cmp_a$conforme && identical(unlist(RES_A$metadata[c("B", "alpha", "seed
 # Shapiro-Wilk a loi nulle simulee, Ljung-Box (1) et Box-Pierce (2) (#302),
 # et l'ajout de la ligne Student (#423), hors les 5 lignes de lecture
 # conjointe ajoutees par #297 (4 p de famille de meme libelle, 1 p globale :
-# 53 lignes de run_engine() sur J1 observe) ; nom de variable conserve. La
+# 53 lignes de run_engine() sur J1 observe) ; 49, et 45 au perimetre de T2,
+# depuis la ligne de Bartels (#48 ; 54 lignes de run_engine(), mesure du
+# 28/11/2026) ; nom de variable conserve. La
 # ligne Student, hors du perimetre de T2 (hors_t2()), y figure une fois, de
 # verdict INFO sans p retenue (diagnostic par construction).
 LC_A <- est_lecture_conjointe(RES_A$tests)
 LIGNES_51 <- vapply(RES_A$tests[!LC_A], `[[`, "", "test")
 LIGNES_T2 <- lignes_perimetre_t2(RES_A$tests)
 ST_A <- RES_A$tests[!LC_A][LIGNES_51 == LIGNE_STUDENT_423]
-controle(length(LIGNES_51) == 48L && !anyDuplicated(LIGNES_51) && length(LIGNES_T2) == 44L &&
+controle(length(LIGNES_51) == 49L && !anyDuplicated(LIGNES_51) && length(LIGNES_T2) == 45L &&
            sum(LC_A) == 5L && all(vapply(RES_A$tests[LC_A], `[[`, "", "type") == "diagnostic") &&
            length(ST_A) == 1L && !(LIGNE_STUDENT_423 %in% LIGNES_T2) &&
            ST_A[[1]]$type %in% c("diagnostic", "non applicable") && identical(ST_A[[1]]$verdict, "INFO") &&

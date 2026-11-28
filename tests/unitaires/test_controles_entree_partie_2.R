@@ -1400,8 +1400,8 @@ verifier("run_engine : filet transparent sans erreur (identique avec et sans int
 # NaN avec "Pente identifiable", R2 NaN au motif R12. Predicat unique
 # usp_pertes_constantes() (tolerance TOL_DELTA_BORD) ; les six lignes de
 # la regression de y sur x (ligne Student comprise, #423) sont non
-# applicables au motif propre ; les 41 autres lignes hors lecture
-# conjointe et sigma_USP sont inchanges (comparaison a l'execution ou le
+# applicables au motif propre ; les 42 autres lignes hors lecture
+# conjointe (41 avant la ligne de Bartels, #48) et sigma_USP sont inchanges (comparaison a l'execution ou le
 # predicat est neutralise). Libelles ecrits en dur (specification
 # d'actuary).
 x189 <- c(100, 150, 200, 300, 400, 500, 600, 700)
@@ -1461,7 +1461,7 @@ res189 <- list(premium = lancer189(x189, y189, "premium"),
 neutre189 <- avec_injection("usp_pertes_constantes", function(...) FALSE,
                             list(premium = lancer189(x189, y189, "premium"),
                                  reserve1 = lancer189(x189, y189, "reserve1")))
-verifier("run_engine, jeu de l'issue (y = 70 x 8), premium et reserve1 : constante, TOST, pente (Pitman et Student, #423), Fisher et R2 non applicables au motif pertes constantes (INFO, p, stat, estim NA, inoperant FALSE) ; 41 autres lignes (LB1r retiree, #303 ; trois lignes retirees, #302), parametre_final et sigma_USP identical a l'execution au predicat neutralise, Spearman ratio / volume identique hors detail et sans renvoi (#189, U2 ; #215)",
+verifier("run_engine, jeu de l'issue (y = 70 x 8), premium et reserve1 : constante, TOST, pente (Pitman et Student, #423), Fisher et R2 non applicables au motif pertes constantes (INFO, p, stat, estim NA, inoperant FALSE) ; 42 autres lignes (LB1r retiree, #303 ; trois lignes retirees, #302 ; ligne de Bartels ajoutee, #48), parametre_final et sigma_USP identical a l'execution au predicat neutralise, Spearman ratio / volume identique hors detail et sans renvoi (#189, U2 ; #215)",
          {
            pb <- character(0)
            for (m in names(res189)) {
@@ -1472,7 +1472,7 @@ verifier("run_engine, jeu de l'issue (y = 70 x 8), premium et reserve1 : constan
              if (length(p)) pb <- c(pb, paste(m, p))
              noms <- vapply(r$tests, function(l) l$test, ""); noms0 <- vapply(r0$tests, function(l) l$test, "")
              autres <- !noms %in% c(LIGNES_REG189, NOM_SV215)
-             if (!identical(noms, noms0) || sum(autres) != 41L) pb <- c(pb, paste(m, "liste des lignes"))
+             if (!identical(noms, noms0) || sum(autres) != 42L) pb <- c(pb, paste(m, "liste des lignes"))
              else if (!identical(r$tests[autres], r0$tests[autres])) pb <- c(pb, paste(m, "autres lignes"))
              else if (!sv_sans_renvoi215(ligne153(r$tests, NOM_SV215), ligne153(r0$tests, NOM_SV215)))
                pb <- c(pb, paste(m, "ligne Spearman ratio / volume"))

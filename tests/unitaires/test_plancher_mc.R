@@ -5,8 +5,9 @@
 #  Specification commune d'E2b (docs/specifications/e2b-doctrine-p-monte-carlo.md,
 #  section 7, tests U125-1 a U125-10 ; decisions D1-7 a D1-10 ; ADR 0003
 #  annote le 12/10/2026, point 5) :
-#    - champ `extremes` de .mc_entree(), extremites du support des treize
-#      statistiques discretes a la configuration observee ;
+#    - champ `extremes` de .mc_entree(), extremites du support des quatorze
+#      statistiques discretes a la configuration observee (Bartels depuis
+#      #48) ;
 #    - engine_p_mc(sim, obs, queue, extremes) rend p_min_mc =
 #      (1 + N_haut)/(B_eff + 1), (1 + N_bas)/(B_eff + 1) ou
 #      min(1, 2 (1 + min(N_haut, N_bas))/(B_eff + 1)) ;
@@ -25,7 +26,7 @@ if (!exists("verifier", mode = "function")) {
 debut_fichier("test_plancher_mc.R")
 
 ligne125 <- function(tt, nom) Filter(function(l) identical(l$test, nom), tt)[[1]]
-STAT_DISCRETES_USP <- c("Smirnov", "Runs", "MK", "SpearVol", "SpearTps", "CoxStuart", "Runsr")
+STAT_DISCRETES_USP <- c("Smirnov", "Runs", "MK", "SpearVol", "SpearTps", "CoxStuart", "Runsr", "Bartels")
 STAT_DISCRETES_MW <- c("Calendrier", "CorrDev", "Runs", "HomogF", "ExpVar", "KruskalAcc")
 PRE_MC <- paste("TEST INOPERANT au seuil alpha = %g : plus petite p-value Monte-Carlo",
                 "atteignable sur ces replications >= alpha%s, aucun verdict.")
@@ -179,9 +180,9 @@ verifier("U125-3 conditions : extremes NA avec ex aequo (MK, Spearman, Smirnov, 
              na2(USP_CATALOGUE_MC$SpearVol$extremes(e_vc)) && na2(USP_CATALOGUE_MC$Smirnov$extremes(e_vc)) &&
              !anyNA(USP_CATALOGUE_MC$SpearVol$extremes(e)) && !is.na(USP_CATALOGUE_MC$Smirnov$extremes(e)[2])
          })
-verifier("U125-3 catalogues : extremes renseignees pour les treize statistiques discretes, et elles seules",
+verifier("U125-3 catalogues : extremes renseignees pour les quatorze statistiques discretes (Bartels depuis #48), et elles seules",
          identical(names(Filter(function(x) !is.null(x$extremes), USP_CATALOGUE_MC)),
-                   c("Smirnov", "Runs", "MK", "SpearVol", "SpearTps", "CoxStuart", "Runsr")) &&
+                   c("Smirnov", "Runs", "MK", "SpearVol", "SpearTps", "CoxStuart", "Runsr", "Bartels")) &&
            identical(names(Filter(function(x) !is.null(x$extremes), MW_CATALOGUE_MC)),
                      c("Calendrier", "CorrDev", "Runs", "HomogF", "ExpVar", "KruskalAcc")))
 verifier("U125-3 Kruskal-Wallis : H maximal en blocs de rangs contigus (tailles 3, 2, 2 : enumeration des 210 affectations)",
