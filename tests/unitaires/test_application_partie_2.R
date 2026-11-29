@@ -1105,6 +1105,95 @@ testServer(app, {
     is.null(resultat()) && length(m) == 1L && grepl("i = 0, annee de developpement j = 0", m, fixed = TRUE))
 })
 )---"
+  # Declaration d'activite soumise a un systeme de perequation (issue #634,
+  # ADR 0022, point 6) : choix sans preselection, dans un panneau conditionnel
+  # lu sur output$perequation_requise, lui-meme lu au moteur
+  # (engine_valider_declarations()$perequation_requise) ; masque : NULL
+  # transmis, meme si un choix y est reste ; refus du moteur relaye ;
+  # restitution par engine_parametre_standard() (onglet Calibration, rapport
+  # fige), sans code propre.
+  .bloc_634 <- r"---(
+## Declaration de perequation (issue #634, ADR 0022)
+ui634 <- paste(as.character(ea$ui), collapse = "")
+radios634 <- regmatches(ui634, gregexpr('<input type="radio" name="activite_perequation"[^>]*>',
+                                        ui634))[[1]]
+a("panneau : declaration activite_perequation, deux choix, sans preselection, dans un panneau conditionnel lu sur output.perequation_requise (#634)",
+  length(radios634) == 2L && !any(grepl("checked", radios634, fixed = TRUE)) &&
+    grepl('data-display-if="output.perequation_requise"', ui634, fixed = TRUE))
+lib634 <- "Activite soumise a un systeme de perequation (art. 149)"
+txt634 <- function(r) { d <- engine_parametre_standard(r); d$texte[d$grandeur == lib634] }
+saisie634 <- c(setNames(as.list(ea$DONNEES_DEFAUT$xt), paste0("x_", 1:8)),
+               setNames(as.list(ea$DONNEES_DEFAUT$yt), paste0("y_", 1:8)))
+testServer(app, {
+  do.call(session$setInputs, c(base, list(reinit = 1)))
+  do.call(session$setInputs, saisie634)
+  # II-1, un choix reste dans le panneau masque : non transmis.
+  session$setInputs(activite_perequation = "oui")
+  a("II-1 : question masquee (output$perequation_requise FALSE, comme le moteur), choix reste non transmis (NULL), aucun motif d'avant clic (#634)",
+    identical(output$perequation_requise, FALSE) &&
+      identical(perequation_requise(),
+                engine_valider_declarations("premium", 1L, "II")$perequation_requise) &&
+      is.null(declaration_saisie("activite_perequation")) &&
+      identical(motifs_declarations(), character(0)))
+  session$setInputs(go = 1)
+  a("II-1, clic : calcul abouti, declaration non transmise (metadata NA), ligne de restitution \"sans effet hors du segment 1 de l'annexe XIV\" (#634)",
+    isTRUE(resultat()$ok) && identical(resultat()$metadata$activite_perequation, NA) &&
+      identical(txt634(resultat()), "non declaree ; sans effet hors du segment 1 de l'annexe XIV"))
+})
+testServer(app, {
+  do.call(session$setInputs, c(base, list(reinit = 1)))
+  do.call(session$setInputs, saisie634)
+  session$setInputs(annexe = "XIV", segment = "1")
+  dv <- engine_valider_declarations("premium", 1L, "XIV", "brutes", DATE_REFERENCE_TESTS)$erreurs
+  ap <- apercu(output)
+  a("XIV-1 : question montree (output$perequation_requise TRUE, lu au moteur), aucun choix : non declaree (NULL) ; motif d'absence du moteur avant le clic, dans l'apercu (#634)",
+    identical(output$perequation_requise, TRUE) && is.null(declaration_saisie("activite_perequation")) &&
+      length(dv) == 1L && grepl("(activite_perequation absente)", dv, fixed = TRUE) &&
+      identical(motifs_declarations(), dv) && is.character(ap) &&
+      grepl(as.character(tags$li(dv)), ap, fixed = TRUE))
+  session$setInputs(go = 1)
+  ref <- dernier_refus()
+  a("XIV-1, aucun choix, clic : refus du moteur relaye (titre des refus, motif d'absence en tete), aucun resultat, sans erreur R (#634)",
+    is.null(resultat()) && identical(ref$titre, ea$TITRE_REFUSE) &&
+      grepl("(activite_perequation absente)", ref$motifs[1], fixed = TRUE))
+  session$setInputs(activite_perequation = "oui", go = 2)
+  ref <- dernier_refus()
+  a("XIV-1, \"Oui\" : transmis TRUE ; refus du moteur relaye (hors du domaine, art. 149, 2015/2013), aucun resultat (#634)",
+    identical(declaration_saisie("activite_perequation"), TRUE) && is.null(resultat()) &&
+      identical(ref$titre, ea$TITRE_REFUSE) &&
+      grepl("(activite_perequation = TRUE) : calcul hors du domaine", ref$motifs[1], fixed = TRUE) &&
+      grepl("2015/2013", ref$motifs[1], fixed = TRUE))
+  session$setInputs(activite_perequation = "non", go = 3)
+  r <- resultat()
+  f <- tempfile(fileext = ".html")
+  rapport_html(r, NULL, f, interactif = FALSE)
+  h <- paste(readLines(f, warn = FALSE, encoding = "UTF-8"), collapse = "\n")
+  a("XIV-1, \"Non\" : transmis FALSE, calcul abouti, sigma standard de l'annexe XIV ; ligne restituee dans l'onglet Calibration et le rapport fige (#634)",
+    isTRUE(r$ok) && identical(r$metadata$activite_perequation, FALSE) &&
+      identical(r$parametre_final$sigma_standard, ANNEXE_XIV$sigma_prime_brut[1]) &&
+      identical(txt634(r), "declaree non soumise ; exigee pour ce segment : sigma de l'annexe XIV") &&
+      grepl(txt634(r), as.character(output$tab_param_std), fixed = TRUE) &&
+      grepl(txt634(r), h, fixed = TRUE))
+  session$setInputs(segment = "2")
+  a("XIV-2, \"Non\" reste dans le panneau masque : question masquee, non transmise (NULL), aucun motif (#634)",
+    identical(output$perequation_requise, FALSE) && is.null(declaration_saisie("activite_perequation")) &&
+      identical(motifs_declarations(), character(0)))
+  # Reserve no 2 (premier appel de run_engine()), XIV-1.
+  session$setInputs(segment = "1", methode = "reserve2", reinit = 2)
+  tri <- ea$triangle_defaut(8); k <- which(mw_cellules_observees(tri), arr.ind = TRUE)
+  do.call(session$setInputs, setNames(as.list(tri[k]), sprintf("c_%d_%d", k[, 1] - 1L, k[, 2] - 1L)))
+  session$setInputs(activite_perequation = "oui", go = 4)
+  ref <- dernier_refus()
+  a("reserve no 2, XIV-1, \"Oui\" : question montree, refus du moteur relaye par le premier appel de run_engine() (#634)",
+    identical(output$perequation_requise, TRUE) && is.null(resultat()) &&
+      identical(ref$titre, ea$TITRE_REFUSE) &&
+      grepl("(activite_perequation = TRUE) : calcul hors du domaine", ref$motifs[1], fixed = TRUE))
+  session$setInputs(activite_perequation = "non", go = 5)
+  a("reserve no 2, XIV-1, \"Non\" : calcul abouti, declaration transmise FALSE, sigma(res,s) de l'annexe XIV (#634)",
+    isTRUE(resultat()$ok) && identical(resultat()$metadata$activite_perequation, FALSE) &&
+      identical(resultat()$parametre_final$sigma_standard, ANNEXE_XIV$sigma_reserve[1]))
+})
+)---"
   # Champ cache de version de la grille (issue #637). Mesure avant correction
   # (testServer, app.R de main 46d4972, 29/11/2026), reserve no 2, grille
   # 8 x 8 liee, import d'un triangle dont les colonnes j >= 1 sont
@@ -1292,7 +1381,7 @@ liaison_auto <- TRUE
     '             seed = 20260831, delta_apriori = FALSE, theta_equiv = 0.10,',
     '             methode = "premium", nature_donnees = "brutes", profondeur = 8,',
     '             date_reference = DATE_REFERENCE_TESTS)',
-    .bloc_155, .bloc_212, .bloc_199, .bloc_240, .bloc_498, .bloc_236, .bloc_412, .bloc_483, .bloc_499, .bloc_497, .bloc_518, .bloc_556, .bloc_569, .bloc_567, .bloc_636, .bloc_637), .script)
+    .bloc_155, .bloc_212, .bloc_199, .bloc_240, .bloc_498, .bloc_236, .bloc_412, .bloc_483, .bloc_499, .bloc_497, .bloc_518, .bloc_556, .bloc_569, .bloc_567, .bloc_636, .bloc_634, .bloc_637), .script)
   # Processus fils lance depuis la racine du depot : app.R y source
   # R/engine.R par chemin relatif. --vanilla ignore .Renviron et .Rprofile :
   # les bibliotheques de ce processus (.libPaths()) lui sont transmises par
@@ -1309,8 +1398,8 @@ liaison_auto <- TRUE
                         setwd(.ici)
                       })
   .lignes <- grep("^ASSERT\t", .sortie, value = TRUE)
-  verifier("processus Shiny (partie 2 sur 2) : 134 assertions rendues", length(.lignes) == 134L)
-  if (length(.lignes) != 134L) cat(utils::tail(.sortie, 10), sep = "\n")
+  verifier("processus Shiny (partie 2 sur 2) : 144 assertions rendues", length(.lignes) == 144L)
+  if (length(.lignes) != 144L) cat(utils::tail(.sortie, 10), sep = "\n")
   for (.l in strsplit(.lignes, "\t", fixed = TRUE))
     verifier(paste("Application :", .l[2]), identical(.l[3], "TRUE"))
 } else {
