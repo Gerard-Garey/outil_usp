@@ -945,6 +945,23 @@ ui <- fluidPage(
                                     "leur version modifiee par le reglement delegue (UE)",
                                     "2026/269. Le moteur dit si elle est exigee pour ce calcul ;",
                                     "ailleurs, elle est consignee sans effet.")),
+          # Activite soumise a un systeme de perequation (issue #634, ADR
+          # 0022, point 6) : choix sans preselection (NULL tant qu'aucun choix
+          # n'est fait), montre seulement quand le moteur dit la declaration
+          # exigee pour la methode, le segment et l'annexe saisis
+          # (output.perequation_requise, lu dans engine_valider_declarations()
+          # par le serveur) ; aucun segment n'est compare ici. Masque : NULL
+          # transmis (declaration_saisie()).
+          conditionalPanel("output.perequation_requise",
+                           radioButtons("activite_perequation",
+                                        paste("Activite soumise a un systeme de perequation",
+                                              "(declaration, art. 149)"),
+                                        choices = c("Oui" = "oui", "Non" = "non"),
+                                        selected = character(0), inline = TRUE),
+                           helpText(paste0(toupper(substr(LIBELLE_ACTIVITE_PEREQUATION, 1L, 1L)),
+                                           substring(LIBELLE_ACTIVITE_PEREQUATION, 2L), "."),
+                                    "Question posee quand le moteur l'exige pour ce calcul,",
+                                    "sans valeur par defaut.")),
           # Nature des donnees (issue #55, decision M13) : declaration
           # obligatoire pour la methode du risque de primes, SANS
           # preselection (selected = character(0) : aucune case cochee,
@@ -1217,8 +1234,11 @@ server <- function(input, output, session) {
   # qu'aucun choix n'est fait ("non declaree") et pour la declaration non
   # affichee. "oui" / "non" deviennent TRUE / FALSE ; toute autre valeur est
   # transmise telle quelle, et le moteur la refuse sans conversion.
+  # "activite_perequation" (issue #634, ADR 0022, point 6) : affichee, et
+  # transmise, quand le moteur la dit exigee (perequation_requise()).
   declaration_saisie <- function(nom) {
     affichee <- if (identical(nom, "reassurance_np")) identical(input$methode, "premium")
+                else if (identical(nom, "activite_perequation")) perequation_requise()
                 else !identical(input$methode, "premium")
     v <- input[[nom]]
     if (!affichee || is.null(v)) NULL
@@ -1241,8 +1261,29 @@ server <- function(input, output, session) {
                                 nature_donnees = nature_saisie(),
                                 date_reference = date_saisie(),
                                 reassurance_np = declaration_saisie("reassurance_np"),
-                                cdd_qualifiante = declaration_saisie("cdd_qualifiante"))$erreurs
+                                cdd_qualifiante = declaration_saisie("cdd_qualifiante"),
+                                activite_perequation =
+                                  declaration_saisie("activite_perequation"))$erreurs
   }
+  # Declaration de perequation exigee pour la methode, le segment et l'annexe
+  # saisis (issue #634, ADR 0022, point 6) : lue dans
+  # engine_valider_declarations()$perequation_requise, appelee avec les seuls
+  # arguments dont la regle depend ; aucune regle ici. Gardes de l'apercu
+  # (methode_recevable(), segment_apercu(), annexe_apercu()) : methode non
+  # recevable ou segment hors de l'annexe : FALSE (question masquee).
+  # output$perequation_requise pilote l'affichage du choix (conditionalPanel
+  # du panneau), evalue meme masque (suspendWhenHidden = FALSE) ; valeur
+  # logique (true / false cote navigateur). Fonction a arguments (...) : la
+  # session reelle l'appelle avec name et shinysession, la session simulee
+  # de testServer() avec (session, name), comme une fonction render*().
+  perequation_requise <- reactive({
+    m <- methode_recevable(input$methode)
+    if (is.null(m)) return(FALSE)
+    isTRUE(engine_valider_declarations(m, segment = segment_apercu(),
+                                       annexe = annexe_apercu())$perequation_requise)
+  })
+  output$perequation_requise <- function(...) perequation_requise()
+  outputOptions(output, "perequation_requise", suspendWhenHidden = FALSE)
 
   # Retour anticipe de observeEvent(input$go) : on retire le resultat du
   # calcul precedent (il ne correspond plus aux donnees affichees, et il ne
@@ -1798,9 +1839,9 @@ server <- function(input, output, session) {
                          type = "error", duration = 10); return()
       }
       abouti <- withProgress(message = "Merz-Wuthrich : chain-ladder, MSEP et bootstrap", value = 0.4, {
-        # Date de reference et declarations (issue #504) transmises telles
-        # que collectees (date_saisie(), declaration_saisie()), dans les deux
-        # appels : leur refus par le moteur (ok = FALSE, motifs en tete de
+        # Date de reference et declarations (issues #504 et #634) transmises
+        # telles que collectees (date_saisie(), declaration_saisie()), dans
+        # les deux appels : leur refus par le moteur (ok = FALSE, motifs en tete de
         # validation$erreurs) est restitue par conserver(), sans regle ici.
         res <- try(run_engine(methode = "reserve2", triangle = m,
                               segment = as.integer(input$segment), annexe = input$annexe,
@@ -1808,7 +1849,8 @@ server <- function(input, output, session) {
                               B = input$B, alpha = input$alpha, seed = input$seed,
                               date_reference = date_saisie(),
                               reassurance_np = declaration_saisie("reassurance_np"),
-                              cdd_qualifiante = declaration_saisie("cdd_qualifiante")),
+                              cdd_qualifiante = declaration_saisie("cdd_qualifiante"),
+                              activite_perequation = declaration_saisie("activite_perequation")),
                    silent = TRUE)
         # Le moteur peut refuser le calcul APRES l'ajustement (reserve
         # chain-ladder totale <= 0, MSEP non finie) : le motif vient de lui,
@@ -1859,7 +1901,8 @@ server <- function(input, output, session) {
                               nature_donnees = nature_saisie(),
                               date_reference = date_saisie(),
                               reassurance_np = declaration_saisie("reassurance_np"),
-                              cdd_qualifiante = declaration_saisie("cdd_qualifiante")),
+                              cdd_qualifiante = declaration_saisie("cdd_qualifiante"),
+                              activite_perequation = declaration_saisie("activite_perequation")),
                    silent = TRUE)
         conserver(res)
       })
