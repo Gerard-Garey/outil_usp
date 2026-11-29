@@ -13,6 +13,8 @@ Branche `claude/references-et-cloture` (PR brouillon #633), étape 2 du plan (fi
 - **Décision du mainteneur (29/11)** : pas de P1′ ; mineurs de l'avis écartés (ADR 0018, ci-dessous) ; revue intégrale d'`app-review` en `opus` lancée (étape 2).
 - `app-review-integral-s11.md` : revue intégrale d'`app-review` (`opus`, accord du mainteneur du 29/11), sur la tête `366ff1d`. **Conforme avec réserves** : valeurs affichées concordantes avec le moteur (verdicts et p retenues 54/54, 54/54, 25/25 ; σ_USP), constats du 14/11 soldés, batterie ciblée de l'application 629/629. Un **majeur hors périmètre**, antérieur à S11 (critères G et E1) : calcul Merz-Wüthrich refusé à tort quand la grille du triangle n'a jamais été affichée (`app.R` l. 1451-1464, sortie d'onglet masqué non rendue) ; cinq mineurs, une observation.
 - **Décisions du mainteneur (29/11)** : M1 → **issue #636** créée et **rattachée à S11** (au-delà du plafond de cinq issues), correction sur la branche ; m1 à m5 et l'observation écartés (ADR 0018, ci-dessous).
+- `app-review-diff-636.md` : deux revues d'`app-review` (`opus`) sur le diff de #636 (étape 2b). Première version de `coder` **non conforme** (majeur E1 : σ_USP mêlé et silencieux après un import terminé onglet masqué) → relance ciblée unique ; reprise (`suspendWhenHidden = FALSE`, lecture NA d'un champ absent) **conforme avec réserves**, mesurée au navigateur sur onze scénarios. Commits `efda31c` (`app:`), `0918c40` (`tests:`).
+- **Décisions du mainteneur (29/11)** : reprise commitée telle quelle, mineurs de forme du diff laissés (plafond atteint) ; course préexistante de l'import (clic dans les 0,3 s, σ_USP sur l'ancien triangle, E1, probabilité faible) → **issue #637**, hors S11, créneau d'absorption avec #634.
 
 ## Verdicts
 
