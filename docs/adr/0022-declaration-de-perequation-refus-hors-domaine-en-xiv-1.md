@@ -132,6 +132,8 @@ Inchangé par rapport à l'ADR 0019, point 4 : `run_engine()` appelle `engine_va
 - **P-5** : patch non numérique des sept références (recommandé) ou régénération par la CI.
 - **P-6** : absence de déclaration sans segment désigné acceptée comme limite documentée (recommandé), ou refus de toute saisie libre de σ en annexe XIV sans segment.
 
+*[29/11/2026 : **forme confirmée** par le mainteneur, P-1 à P-6 toutes conformes à la recommandation : « en tout ou en partie » ; nom `activite_perequation` et libellé du point 1 ; table `SYSTEMES_PEREQUATION` ; affichage piloté par `perequation_requise` ; patch non numérique des sept références dans le commit `moteur:` ; limite P-6 documentée. L'ADR est accepté pour le fond et pour la forme.]*
+
 ## Renvois
 
 - Issue #634 (commentaire 7262432866) ; PR #638 ; fiche « Créneau d'absorption A5 » de `docs/feuille-de-route.md` (préalable PL, étape 2) ; ligne E-29/11 (PL, P3, PA-2) du § 4.
