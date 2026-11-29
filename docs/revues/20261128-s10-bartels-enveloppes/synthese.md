@@ -107,3 +107,11 @@ Branche `claude/bartels-et-enveloppes` (PR brouillon #632), ouverte le 28/11/202
 ## Bartels (1982)
 
 - Session « Accès complet » lancée sur ordre du mainteneur : article **non obtenu, définitif** (défis anti-robot Taylor & Francis et JSTOR ; Unpaywall : aucune copie libre ; le mainteneur n'a pas d'accès). Seules les métadonnées Crossref sont vérifiées : Robert Bartels, « The Rank Version of von Neumann's Ratio Test for Randomness », JASA, vol. 77, n° 377, p. 40-46, mars 1982, DOI 10.1080/01621459.1982.10477764. `docwriter` cite l'article comme non relu sur pièce.
+
+## Étape 11 — Décisions du mainteneur et fin de branche (29/11)
+
+- CI de la tête `1b9cf27` : verte sur tous les contrôles (tests unitaires en trois lots, reproductibilité et concordance, compilation LaTeX, témoin openxlsx, fiches d'agents, mots-clés de fermeture, CodeQL).
+- **Visas de la session du 28/11 au soir reconfirmés par le mainteneur**, en bloc : étape 7, patch de références de `0881e33`, tris ADR 0018 des étapes 5 à 10, acceptation du majeur 1 d'`app-review` (revue finale) et de R1 (6b), écart comme mineur du libellé « (loi de référence des p Monte-Carlo) » entre 20 et 49 tirages retenus, phrase 10 (borne 0,043) laissée dans le `.tex`.
+- **Mesure sous Chromium** : condition « avant la sortie du brouillon » (étape 6b) levée par le mainteneur ; la mesure reste à faire à son poste **avant la fusion** (g_spread à 330 px, B = 999 et 199, cas du majeur 1, annotations du QQ-plot à 420 px).
+- **`fiche:spread-location`** : laissée en l'état sur décision du mainteneur. Le verdict « à vérifier » (3 pages, 346-348) vient de la mise en page : la source, 9 416 caractères, tient dans le budget de 2 pages (10 500). Ce verdict n'est pas bloquant et 20 autres fiches l'ont aussi. Ni exception ni condensation.
+- PDF de fin de branche (M37), puis sortie du brouillon.
