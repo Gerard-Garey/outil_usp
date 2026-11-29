@@ -77,3 +77,14 @@ Aucune issue n'est proposée : R-1 relève de #634, qui est ouverte et dans le p
 - `docs/adr/0022-declaration-de-perequation-refus-hors-domaine-en-xiv-1.md` ; `docs/revues/20261129-a5-pl-634/regulatory-lecture-634.md`.
 
 Source externe : [Règlement d'exécution (UE) 2015/2013, Cellar, xhtml FR](https://publications.europa.eu/resource/celex/32015R2013) (consulté le 29/11/2026).
+
+## 5. Contrôle de la correction R-1 (29/11/2026, sur le diff de la relance ciblée, commité en `0e0005a`)
+
+*Complément de l'agent `regulatory` (IA), lecture seule, versé par la session principale.*
+
+- **Message d'absence d'`engine_valider_declarations()` : conforme.** Juste dans les deux cas de l'art. 149, § 3 et § 4 (JOUE L 12, p. 95-96) : activité entièrement soumise, écart-type de l'acte (règlement d'exécution (UE) 2015/2013, art. 1er) ; activité soumise en partie seulement, σ′, moyenne pondérée par les volumes des activités soumises et non soumises. Ne pas dire que la composante des activités soumises vaut la valeur de l'acte est correct, et même préférable : le texte dit seulement que σ(·,s,HRES) est « calculé conformément au paragraphe 2 » (sous-question b3, que la lecture (a″) n'a pas à trancher). « Non la seule valeur de l'annexe XIV » est exact.
+- **Commentaire de `SYSTEMES_PEREQUATION`, l. ~219-220 : conforme**, pas de reprise nécessaire (il ne dit pas ce qui compose la moyenne).
+- **Commentaire des l. 224-226 : exact.**
+- Les fragments testés restent dans le message.
+
+**Verdict : conforme. R-1 est levé ; le verdict global du présent rapport devient « conforme », sans réserve.**
