@@ -8,6 +8,7 @@ Branche `claude/references-et-cloture` (PR brouillon #633), étape 2 du plan (fi
 - `actuary-revue-cloture-s11.md` : rapport de fond d'`actuary-approfondi` (modèle de la fiche, sans Fable), 29/11/2026, sur la liste des tests changée par #48.
 - `mesures/regulatory/` (`verif.R`, `verifD.R`) et `mesures/actuary/` (`q2a.R`, `q2b.R`, `q2b2.R`, `q2c.R`, `tab.R`) : scripts exécutés hors dépôt pendant les revues, versés pour traçabilité. Aucun chiffre de ces scripts n'entre au `.tex` sans passer par `tests/` (règle de #164). Les scripts gardent leur `setwd()` d'origine, comme ceux de S10.
 - `app-review` intégral : **non fait** ; il attend la mesure sous Chromium au poste du mainteneur (P1, point d'arrêt non levable).
+- `mesures/p1-chromium/` (`mesure_p1.R`, `mesures_p1.tsv`, `README.md`) : mesure sous Chromium (P1), faite le 29/11/2026 au poste du mainteneur (Edge 158 headless, plotly.js 2.25.2) ; relevés validés par le mainteneur le 29/11. Titre sans recouvrement de la zone de données, annotations sans chevauchement ; à 330 px, une annotation de `g_spread` (B = 999) et le titre à B = 199 débordent de la figure. Suite (revue d'`app-review` ou P1′) : décision du mainteneur.
 
 ## Verdicts
 
