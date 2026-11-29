@@ -1,0 +1,9 @@
+II-1 (demarrage) : question visible = false ; coche = null
+XIV-1 : question visible = true ; coche = null
+I1. XIV-1 "Oui", import 10 ans, clic a la fin du transfert : appels = 0 ; bandeau = "Calcul non lance : la grille de saisie est en cours de mise a jour ; aucun resultat n'est produit. La grille de saisie est en cours de mise a jour ; relancer les calculs. Aucun resultat n'est affiche. Le resultat du calcul precedent a ete retire de l'ecran et "
+I2. clic apres liaison, "Oui" : appels = 1 RUN_ENGINE	22:59:40.629	premium	xt somme=1340.61	ok=FALSE	sigma_usp=refus ; bandeau = "Calcul refuse par le moteur : les donnees ou les parametres transmis ne sont pas recevables. Activite soumise a un systeme de perequation declaree (activite_perequation = TRUE) : calcul hors du domaine de l'outil pour le segment 1 de l'annexe XIV. Pour ces act"
+I3. "Non", clic :  RUN_ENGINE	22:59:45.300	premium	xt somme=1340.61	ok=TRUE	sigma_usp=0.1038046502 ; bandeau = ""
+I4. reinitialisation et clic dans le meme tour : appels = 0 ; bandeau = "Calcul non lance : la grille de saisie est en cours de mise a jour ; aucun resultat n'est produit. La grille de saisie est en cours de mise a jour ; relancer les calculs. Aucun resultat n'est affiche. Le resultat du calcul precedent a ete retire de l'ecran et "
+I5. "Ajouter une annee" a la fin du transfert : lignes de la grille = 10 (10 attendu : refus) ; notifications = ["Calcul refuse : aucun resultat n'est produit (voir le bandeau).","Calcul non lance : grille en cours de mise a jour, relancer les calculs.","Donnees importees.","Grille en cours de mise a jour : action non effectuee, la recommencer."]
+XIV-2 : question visible = false ; coche (masque) = non
+erreurs navigateur : []

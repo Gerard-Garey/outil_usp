@@ -1,0 +1,20 @@
+R2 #1 (tri_x13.csv) : appels run_engine = 0 ; bandeau = "Calcul non lance : la grille de saisie est en cours de mise a jour ; aucun " ; c_0_1 affiche = 1251.52
+   trace : 0ms envoi fichier_import=objet ; 48ms ACTION $('#go').click()= ; 48ms envoi go=1 ; 158ms rendu grille_donnees=v1 triangle ; 163ms envoi version_grille_liee=1 ; 163ms envoi c_0_1=1251.52
+H1 #1 (tri_x16.csv) : appels = 0 ; retour a la reserve no 2, c_0_1 affiche = 1540.34
+   trace : 0ms envoi fichier_import=objet ; 46ms ACTION $('#methode')[0].selectize.setValue('premium')= ; 50ms envoi methode=premium ; 196ms rendu grille_donnees=v2 triangle ; 199ms envoi version_grille_liee=2 ; 199ms envoi c_0_1=1540.34 ; 255ms rendu grille_donnees=v2 series ; 257ms envoi version_grille_liee=2
+   clic apres liaison : RUN_ENGINE	22:57:09.501	reserve2	triangle somme=91419.73 c_0_1=1540.34 dim=8x8	ok=TRUE	sigma_usp=0.0495791301
+R2 #2 (tri_x16.csv) : appels run_engine = 0 ; bandeau = "Calcul non lance : la grille de saisie est en cours de mise a jour ; aucun " ; c_0_1 affiche = 1540.34
+   trace : 0ms envoi fichier_import=objet ; 51ms ACTION $('#go').click()= ; 51ms envoi go=3 ; 116ms rendu grille_donnees=v3 triangle ; 119ms envoi version_grille_liee=3 ; 119ms envoi c_0_1=1540.34
+H1 #2 (tri_x13.csv) : appels = 0 ; retour a la reserve no 2, c_0_1 affiche = 1251.52
+   trace : 0ms envoi fichier_import=objet ; 49ms ACTION $('#methode')[0].selectize.setValue('premium')= ; 51ms envoi methode=premium ; 147ms rendu grille_donnees=v4 triangle ; 150ms envoi version_grille_liee=4 ; 150ms envoi c_0_1=1251.52 ; 222ms rendu grille_donnees=v4 series ; 226ms envoi version_grille_liee=4
+   clic apres liaison : RUN_ENGINE	22:57:23.019	reserve2	triangle somme=74788.55 c_0_1=1251.52 dim=8x8	ok=TRUE	sigma_usp=0.0496542011
+R2 #3 (tri_x13.csv) : appels run_engine = 0 ; bandeau = "Calcul non lance : la grille de saisie est en cours de mise a jour ; aucun " ; c_0_1 affiche = 1251.52
+   trace : 0ms envoi fichier_import=objet ; 49ms ACTION $('#go').click()= ; 49ms envoi go=5 ; 147ms rendu grille_donnees=v5 triangle ; 157ms envoi version_grille_liee=5 ; 157ms envoi c_0_1=1251.52
+H1 #3 (tri_x16.csv) : appels = 0 ; retour a la reserve no 2, c_0_1 affiche = 1540.34
+   trace : 0ms envoi fichier_import=objet ; 54ms ACTION $('#methode')[0].selectize.setValue('premium')= ; 57ms envoi methode=premium ; 168ms rendu grille_donnees=v6 triangle ; 172ms envoi version_grille_liee=6 ; 172ms envoi c_0_1=1540.34 ; 234ms rendu grille_donnees=v6 series ; 236ms envoi version_grille_liee=6
+   clic apres liaison : RUN_ENGINE	22:57:36.268	reserve2	triangle somme=91419.73 c_0_1=1540.34 dim=8x8	ok=TRUE	sigma_usp=0.0495791301
+R2 #4 (tri_x16.csv) : appels run_engine = 0 ; bandeau = "Calcul non lance : la grille de saisie est en cours de mise a jour ; aucun " ; c_0_1 affiche = 1540.34
+   trace : 0ms envoi fichier_import=objet ; 54ms ACTION $('#go').click()= ; 54ms envoi go=7 ; 135ms rendu grille_donnees=v7 triangle ; 143ms envoi version_grille_liee=7 ; 143ms envoi c_0_1=1540.34
+H1 #4 (tri_x13.csv) : appels = 0 ; retour a la reserve no 2, c_0_1 affiche = 1251.52
+   trace : 0ms envoi fichier_import=objet ; 47ms ACTION $('#methode')[0].selectize.setValue('premium')= ; 49ms envoi methode=premium ; 177ms rendu grille_donnees=v8 triangle ; 181ms envoi version_grille_liee=8 ; 181ms envoi c_0_1=1251.52 ; 243ms rendu grille_donnees=v8 series ; 245ms envoi version_grille_liee=8
+   clic apres liaison : RUN_ENGINE	22:57:49.806	reserve2	triangle somme=74788.55 c_0_1=1251.52 dim=8x8	ok=TRUE	sigma_usp=0.0496542011
