@@ -5145,7 +5145,7 @@ Une issue gardée créée pendant S11, en particulier par les revues de l'étape
 - **Ce que fait la session** : étapes 0, 2 (versement des rapports), 4 et 7 ; versements ; trace des escalades ; P3 sur ordre. **Ce que fait le mainteneur** : P1, P2, P5 ; acceptation de l'ADR 0021 annoté ; suite des constats marquants (A4) ; fermetures « mention gardée » ; sortie du brouillon et fusion.
 - **Durée** (*hypothèse*) : un à deux jours, hors attente des relevés.
 
-- [ ] 0 (29/11 : branche créée depuis `b8e79d4` ; cette consignation en premier commit `docs:` ; push, PR brouillon et libellé de #630 par la session) — [ ] 1 — [ ] 2 — [ ] 3 — [ ] 4 — [ ] 5 — [ ] 6 — [ ] 7 — *(plan proposé le 29/11/2026, quatre-vingtième point, hors branche ; **adopté le 29/11**, Q-80-9 (a), E-29/11 (ouverture de S11))*
+- [x] 0 (29/11 : branche créée depuis `b8e79d4` ; cette consignation en premier commit `docs:` `e77c72b` ; push, PR brouillon **#633** (cinq lignes de fermeture, une par ligne) et libellé `ready-for-human` posé sur #630 (`needs-triage` retiré) par la session ; branche assignée de la session supprimée en local) — [ ] 1 — [ ] 2 — [ ] 3 — [ ] 4 — [ ] 5 — [ ] 6 — [ ] 7 — *(plan proposé le 29/11/2026, quatre-vingtième point, hors branche ; **adopté le 29/11**, Q-80-9 (a), E-29/11 (ouverture de S11))*
 
 *Esquisse d'A4 et de JS3* (quatre-vingtième point ; *propositions*, plans à fixer à leur point d'étape) :
 - **A4** (créneau conditionnel) : n'existe que si l'étape 2 de S11 produit des issues gardées. *Nom repris du compte rendu ; homonyme de la branche A4 fusionnée le 12/10 (PR #249) : à lever au plan du créneau s'il existe.*
