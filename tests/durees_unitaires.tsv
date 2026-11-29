@@ -75,3 +75,4 @@ test_comparateur.R	1.8
 test_patcher_reference.R	1.2
 test_regle_verdicts.R	0.8
 test_jonction_detail.R	0.7
+test_garde_etiquettes.R	0.6
