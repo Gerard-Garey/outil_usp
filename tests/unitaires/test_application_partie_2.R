@@ -1288,8 +1288,12 @@ testServer(app, {
   session$setInputs(go = 1)
   a("reserve no 2, clic apres import, grille non liee : refus motive, aucun appel de run_engine(), aucun resultat (#637)",
     import_pris && is.null(resultat()) && perime637(dernier_refus()) && n_run637 == n0)
-  a("reserve no 2, apercu apres import, grille non liee : rendu precedent garde, champs perimes non evalues (#637)",
-    is.character(av) && garde(av, ap))
+  # Assertion discriminante : l'ancien triangle et le triangle importe donnent
+  # le meme apercu, de sorte qu'un rendu identique au precedent (garde()) ne
+  # prouve pas la garde ; seule l'annulation du rendu (req(grille_a_jour(),
+  # cancelOutput = TRUE), condition de classe shiny.output.cancel) la prouve.
+  a("reserve no 2, apercu apres import, grille non liee : rendu annule (shiny.output.cancel), champs perimes non evalues (#637)",
+    is.character(av) && inherits(ap, "shiny.output.cancel"))
   do.call(session$setInputs, champs637(t637_imp)); lier637(session, version_grille())
   session$setInputs(go = 2)
   a("reserve no 2, grille importee liee : clic, un appel de run_engine(), calcul sur le triangle importe (#637)",
