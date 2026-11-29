@@ -125,7 +125,10 @@ for (id in ids) {
          paste0(lot_k[pas_reussis], "/", n_lots, " : ", conclusions[pas_reussis], collapse = ", "),
          "). Une execution n'est acceptee que si ses ", n_lots, " lots ont reussi.")
   for (j in jobs) {
-    journal <- gh(sprintf("repos/%s/actions/jobs/%s/logs", depot, j))
+    # --allow-escape-sequences : depuis gh 2.101, gh api refuse d'ecrire une
+    # reponse contenant des sequences d'echappement de terminal (journaux de la
+    # CI colores) ; la regex RX_FICHIER ne lit que des lignes sans couleur.
+    journal <- gh(sprintf("repos/%s/actions/jobs/%s/logs", depot, j), "--allow-escape-sequences")
     m <- regmatches(journal, regexec(RX_FICHIER, journal, useBytes = TRUE))
     m <- Filter(length, m)
     if (!length(m)) stop("Execution ", id, ", job ", j, " : aucune ligne de fichier dans le journal.")
