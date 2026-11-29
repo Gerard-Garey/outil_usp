@@ -480,10 +480,14 @@ verifier("Donnees nettes : II-4 = 0,8 x 8 %, II-5 = 0,8 x 14 %, II-2 = 8 % (NP 1
                                             date_reference = DATE_REFERENCE_TESTS)$sigma_standard, 0.08) &&
            identical(usp_parametre_standard("premium", 6, "II", "nettes",
                                             date_reference = DATE_REFERENCE_TESTS)$sigma_standard, 0.19))
+# XIV-1 : declaration de perequation exigee (issue #634, ADR 0022), declaree
+# non soumise.
 verifier("Annexe XIV : nettes = brutes (NP 100 %), points c) i) / c) ii)",
          {
-           a <- usp_parametre_standard("premium", 1, "XIV", "brutes", date_reference = DATE_REFERENCE_TESTS)
-           b <- usp_parametre_standard("premium", 1, "XIV", "nettes", date_reference = DATE_REFERENCE_TESTS)
+           a <- usp_parametre_standard("premium", 1, "XIV", "brutes", date_reference = DATE_REFERENCE_TESTS,
+                                       activite_perequation = FALSE)
+           b <- usp_parametre_standard("premium", 1, "XIV", "nettes", date_reference = DATE_REFERENCE_TESTS,
+                                       activite_perequation = FALSE)
            identical(a$sigma_standard, 0.05) && identical(b$sigma_standard, 0.05) &&
              identical(a$point_art218, "art. 218, paragraphe 1, point c) ii)") &&
              identical(b$point_art218, "art. 218, paragraphe 1, point c) i)")
@@ -639,7 +643,7 @@ verifier("Methodes de reserve : donnees \"brutes\" refusees (ok = FALSE, motif C
 # bareme_saisi (#93), puis de n_fournies (#104), dernier avant les champs
 # d'execution ; les champs ajoutes le sont en fin de metadata (patch des
 # references, feuille ajoutee en fin de conteneur).
-verifier("Drapeau explicite sigma_standard_saisi (FALSE sans saisie) pour les trois methodes, suivi des seuls champs de #37, de bareme_saisi (#93), de n_fournies (#104), de permutation_pente (#169, lognormale), de seed_flux_regime (#240, lognormale), des quatre champs de la date de reference (#504) puis de horodatage",
+verifier("Drapeau explicite sigma_standard_saisi (FALSE sans saisie) pour les trois methodes, suivi des seuls champs de #37, de bareme_saisi (#93), de n_fournies (#104), de permutation_pente (#169, lognormale), de seed_flux_regime (#240, lognormale), des quatre champs de la date de reference (#504), de activite_perequation (#634) puis de horodatage",
          identical(r_b$metadata$sigma_standard_saisi, FALSE) &&
            identical(r1_sans$metadata$sigma_standard_saisi, FALSE) &&
            identical(r2_sans$metadata$sigma_standard_saisi, FALSE) &&
@@ -651,13 +655,14 @@ verifier("Drapeau explicite sigma_standard_saisi (FALSE sans saisie) pour les tr
              # permutation_pente (#169) et seed_flux_regime (#240) : methodes
              # lognormales seulement ; seed_loi_nulle_sw : reserve2 seulement
              # (#351). Date de reference du calcul, texte applicable et
-             # declarations (#504, ADR 0019, point 5) : trois methodes,
+             # declarations (#504, ADR 0019, point 5), puis declaration de
+             # perequation (#634, ADR 0022, point 5) : trois methodes,
              # derniers avant les champs d'execution.
              mw <- identical(r$metadata$methode, "reserve2")
              attendu <- c("generateur", if (mw) "seed_loi_nulle_sw", "bareme_saisi", "n_fournies",
                           if (!mw) c("permutation_pente", "seed_flux_regime"),
                           "date_reference", "texte_applicable", "reassurance_np",
-                          "cdd_qualifiante")
+                          "cdd_qualifiante", "activite_perequation")
              identical(entre, attendu)
            }, logical(1))))
 verifier("Saisie EGALE a la table : derogation pour les trois methodes (drapeau TRUE, origine \"saisi\")",

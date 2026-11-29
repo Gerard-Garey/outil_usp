@@ -207,8 +207,10 @@ verifier("#504 : date et donnees refusees ensemble : motif de date en tete, moti
          })
 
 ## --- engine_valider_declarations() : forme de la valeur, facteur NP --------
-verifier("#504 engine_valider_declarations() : liste des neuf champs de l'ADR 0019, point 3",
-         identical(names(engine_valider_declarations("premium", 1, "II", "nettes", DATE_REFERENCE_TESTS)),
+# Les neuf champs de l'ADR 0019 en tete, dans leur ordre ; les deux champs
+# de l'issue #634 (ADR 0022, point 3) suivent (test_perequation.R).
+verifier("#504 engine_valider_declarations() : les neuf champs de l'ADR 0019, point 3, en tete de la liste, dans leur ordre",
+         identical(names(engine_valider_declarations("premium", 1, "II", "nettes", DATE_REFERENCE_TESTS))[1:9],
                    c("ok", "erreurs", "date_reference", "texte_applicable", "reassurance_np",
                      "cdd_qualifiante", "np_requise", "cdd_requise", "facteur_np")))
 verifier("#504 engine_valider_declarations() : facteur_np = np_standard de la table (nettes, segment designe), NA sinon ; aucune declaration exigee sous \"2019/981\"",
@@ -245,7 +247,10 @@ verifier("#504 usp_parametre_standard() : seize segments, trois methodes, brutes
                attendu <- if (m != "premium") inf$sigma_reserve else
                  if (identical(n, "nettes")) inf$np_standard * inf$sigma_prime_brut else
                    inf$sigma_prime_brut
-               p1 <- usp_parametre_standard(m, s, a, n, date_reference = DATE_REFERENCE_TESTS)
+               # XIV-1 : declaration de perequation exigee (issue #634,
+               # ADR 0022), declaree non soumise ; NULL ailleurs.
+               p1 <- usp_parametre_standard(m, s, a, n, date_reference = DATE_REFERENCE_TESTS,
+                                            activite_perequation = if (a == "XIV" && s == 1L) FALSE)
                ok <- ok && leve_erreur(usp_parametre_standard(m, s, a, n)) &&
                  identical(p1$sigma_standard, attendu) &&
                  identical(p1$sigma_reglementaire, attendu) &&
