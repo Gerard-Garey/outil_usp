@@ -5,9 +5,9 @@
 #  Seconde moitie de la partie Shiny de test_application.R (voir son en-tete
 #  pour les proprietes verifiees), coupee en deux fichiers (issue #561, etape 4
 #  de S8) pour raccourcir le chemin critique d'un lot de la CI : ce fichier
-#  lance un second processus R, qui rejoue quinze des vingt et un blocs
+#  lance un second processus R, qui rejoue seize des vingt-deux blocs
 #  testServer (#155, #212, #199, #240, #498, #236, #412, #483, #499, #497,
-#  #518, #556, #569, #567, #636) ; les six autres (#212 garde, #236 base,
+#  #518, #556, #569, #567, #636, #637) ; les six autres (#212 garde, #236 base,
 #  #226, #380, #488, #504)
 #  et les assertions hors processus sont dans test_application.R. Chaque bloc
 #  garde son texte et son ordre relatif ; les aides communes de la grille
@@ -1105,11 +1105,168 @@ testServer(app, {
     is.null(resultat()) && length(m) == 1L && grepl("i = 0, annee de developpement j = 0", m, fixed = TRUE))
 })
 )---"
+  # Champ cache de version de la grille (issue #637). Mesure avant correction
+  # (testServer, app.R de main 46d4972, 29/11/2026), reserve no 2, grille
+  # 8 x 8 liee, import d'un triangle dont les colonnes j >= 1 sont
+  # multipliees par 1,3, la nouvelle grille n'etant pas encore liee : clic,
+  # un appel de run_engine(), sigma_USP = 0,04977646 calcule sur l'ancien
+  # triangle (triangle importe : 0,0496542 par run_engine() direct) ;
+  # changement de methode, recopie : triangle() remis a l'ancien triangle,
+  # import perdu sans message (variante H1). Correction : grille_a_jour(),
+  # consultee par le clic, la recopie, l'apercu, les boutons de lignes et
+  # l'export. Appels de run_engine() comptes par une substitution de
+  # .engine_point_decimal(), sa premiere instruction, posee dans
+  # environment(run_engine) (ADR 0016) puis restauree ; seuls les appels dont
+  # l'appelant est run_engine sont comptes.
+  .bloc_637 <- r"---(
+## Champ cache de version de la grille (issue #637)
+liaison_auto <- FALSE
+champ637 <- ea$CHAMP_VERSION_GRILLE
+lier637 <- function(session, v) do.call(session$setInputs, setNames(list(v), champ637))
+n_run637 <- 0L; env637 <- environment(run_engine)
+orig637 <- get(".engine_point_decimal", envir = env637)
+assign(".engine_point_decimal", function(envir = parent.frame()) {
+  if (identical(sys.call(-1)[[1]], quote(run_engine))) n_run637 <<- n_run637 + 1L
+  orig637(envir)
+}, envir = env637)
+notifs637 <- character(0)
+assign("showNotification", function(ui, ...) {
+  notifs637 <<- c(notifs637, paste(as.character(ui), collapse = "")); invisible("id")
+}, envir = ea)
+t637 <- ea$triangle_defaut(8); t637_imp <- t637; t637_imp[, -1] <- round(t637_imp[, -1] * 1.3, 2)
+champs637 <- function(tr) { k <- which(mw_cellules_observees(tr), arr.ind = TRUE)
+  setNames(as.list(tr[k]), sprintf("c_%d_%d", k[, 1] - 1L, k[, 2] - 1L)) }
+perime637 <- function(r) identical(r$titre, ea$TITRE_GRILLE_PERIMEE) && identical(r$motifs, ea$MOTIF_GRILLE_PERIMEE)
+a_version637 <- function(h, v) grepl(sprintf('id="%s" type="number" class="shiny-input-number form-control" value="%s"',
+                                             champ637, v), h, fixed = TRUE)
+# Controle d'integrite (Q-79-5) : champ absent, de longueur 0 ou 2, NA, non
+# numerique ou different : grille non a jour ; seul le champ egal a
+# version_grille() la dit a jour.
+testServer(app, {
+  do.call(session$setInputs, modifyList(base, list(methode = "reserve2", reinit = 1)))
+  v <- version_grille()
+  absent <- !grille_a_jour()
+  do.call(session$setInputs, champs637(triangle()))
+  n0 <- n_run637; notifs637 <<- character(0)
+  session$setInputs(go = 1)
+  a("version de grille : champ absent, clic refuse (titre et motif de grille perimee), aucun appel de run_engine(), notification au texte fixe (#637, Q-79-5)",
+    absent && is.null(resultat()) && perime637(dernier_refus()) && n_run637 == n0 &&
+      identical(notifs637, "Calcul non lance : grille en cours de mise a jour, relancer les calculs."))
+  essais <- list(numeric(0), NA_real_, c(v, v), as.character(v), v - 1L)
+  refus <- vapply(essais, function(x) { lier637(session, x); !grille_a_jour() }, NA)
+  lier637(session, v)
+  a("version de grille : longueur 0, NA, longueur 2, chaine ou version precedente refusees ; version egale acceptee ; version_grille() entier unique non NULL (#637, Q-79-5)",
+    all(refus) && length(refus) == 5L && grille_a_jour() && is.integer(v) && length(v) == 1L)
+  session$setInputs(go = 2)
+  a("version de grille a jour : clic, un appel de run_engine(), calcul sur le triangle affiche (#637)",
+    isTRUE(resultat()$ok) && is.null(dernier_refus()) && n_run637 == n0 + 1L &&
+      isTRUE(all.equal(resultat()$triangle, t637, check.attributes = FALSE)))
+  h <- grille_html(output)
+  a("grille du triangle : champ cache de version rendu avec la valeur de version_grille() (#637)",
+    a_version637(h, v) && grepl("display:none", h, fixed = TRUE))
+})
+# Clic pendant la fenetre de l'import : refus, aucun appel ; grille liee : calcul
+# sur le triangle importe.
+testServer(app, {
+  do.call(session$setInputs, modifyList(base, list(methode = "reserve2", reinit = 1)))
+  do.call(session$setInputs, champs637(triangle())); lier637(session, version_grille())
+  av <- apercu(output)
+  session$setInputs(fichier_import = fichier_tri(t637_imp))
+  ap <- apercu(output)
+  import_pris <- isTRUE(all.equal(triangle(), t637_imp, check.attributes = FALSE))
+  n0 <- n_run637
+  session$setInputs(go = 1)
+  a("reserve no 2, clic apres import, grille non liee : refus motive, aucun appel de run_engine(), aucun resultat (#637)",
+    import_pris && is.null(resultat()) && perime637(dernier_refus()) && n_run637 == n0)
+  a("reserve no 2, apercu apres import, grille non liee : rendu precedent garde, champs perimes non evalues (#637)",
+    is.character(av) && garde(av, ap))
+  do.call(session$setInputs, champs637(t637_imp)); lier637(session, version_grille())
+  session$setInputs(go = 2)
+  a("reserve no 2, grille importee liee : clic, un appel de run_engine(), calcul sur le triangle importe (#637)",
+    isTRUE(resultat()$ok) && n_run637 == n0 + 1L &&
+      isTRUE(all.equal(resultat()$triangle, t637_imp, check.attributes = FALSE)))
+})
+# Variante H1 : changement de methode pendant la fenetre de l'import, la
+# recopie ne remet pas l'ancien triangle ; retour a la reserve no 2, grille
+# liee : calcul sur le triangle importe.
+testServer(app, {
+  do.call(session$setInputs, modifyList(base, list(methode = "reserve2", reinit = 1)))
+  do.call(session$setInputs, champs637(triangle())); lier637(session, version_grille())
+  session$setInputs(fichier_import = fichier_tri(t637_imp))
+  session$setInputs(methode = "premium")
+  a("recopie au changement de methode, grille non liee apres import : import conserve, ancien triangle non recopie (#637, H1)",
+    isTRUE(all.equal(triangle(), t637_imp, check.attributes = FALSE)) &&
+      !isTRUE(all.equal(triangle(), t637, check.attributes = FALSE)))
+  session$setInputs(methode = "reserve2")
+  do.call(session$setInputs, champs637(t637_imp)); lier637(session, version_grille())
+  n0 <- n_run637
+  session$setInputs(go = 1)
+  a("retour a la reserve no 2, grille liee : clic, calcul sur le triangle importe (#637, H1)",
+    isTRUE(resultat()$ok) && n_run637 == n0 + 1L &&
+      isTRUE(all.equal(resultat()$triangle, t637_imp, check.attributes = FALSE)))
+})
+# Reinitialisation, boutons de lignes et export pendant la fenetre (series).
+testServer(app, {
+  do.call(session$setInputs, modifyList(base, list(reinit = 1)))
+  d0 <- donnees()
+  do.call(session$setInputs, c(setNames(as.list(rep(999, 8)), paste0("x_", 1:8)),
+                               setNames(as.list(d0$yt), paste0("y_", 1:8))))
+  lier637(session, version_grille())
+  session$setInputs(reinit = 2)
+  n0 <- n_run637
+  session$setInputs(go = 1)
+  a("series, clic apres reinitialisation, grille non liee : refus motive, aucun appel de run_engine(), jeu par defaut garde (#637)",
+    is.null(resultat()) && perime637(dernier_refus()) && n_run637 == n0 &&
+      identical(donnees(), ea$DONNEES_DEFAUT))
+  notifs637 <<- character(0)
+  session$setInputs(ajouter_annee = 1)
+  session$setInputs(retirer_annee = 1)
+  a("series, \"Ajouter une annee\" et \"Retirer la derniere ligne\", grille non liee : refuses avec notification, champs perimes non recopies (#637)",
+    identical(donnees(), ea$DONNEES_DEFAUT) && identical(notifs637, rep(ea$NOTIFICATION_GRILLE_PERIMEE, 2L)))
+  notifs637 <<- character(0)
+  e <- suppressMessages(tryCatch(output$dl_donnees, error = function(e) e))
+  a("series, export des donnees, grille non liee : refuse, aucun fichier, notification \"Export impossible : grille de saisie en cours de mise a jour...\" (#637)",
+    inherits(e, "error") && length(notifs637) == 1L &&
+      startsWith(notifs637, "Export impossible : grille de saisie en cours de mise a jour"))
+  h <- grille_html(output)
+  a("grille des series : champ cache de version rendu avec la valeur de version_grille() (#637)",
+    a_version637(h, version_grille()))
+  do.call(session$setInputs, c(setNames(as.list(d0$xt), paste0("x_", 1:8)),
+                               setNames(as.list(d0$yt), paste0("y_", 1:8))))
+  lier637(session, version_grille())
+  session$setInputs(go = 2)
+  a("series, grille reinitialisee liee : clic, un appel de run_engine(), calcul sur le jeu par defaut (#637)",
+    isTRUE(resultat()$ok) && n_run637 == n0 + 1L && identical(resultat()$donnees$xt, d0$xt))
+})
+assign(".engine_point_decimal", orig637, envir = env637)
+rm("showNotification", envir = ea)
+liaison_auto <- TRUE
+)---"
   .script <- tempfile(fileext = ".R")
   writeLines(c(
     'suppressMessages(library(shiny))',
     sprintf('DATE_REFERENCE_TESTS <- %s', deparse(DATE_REFERENCE_TESTS)),
     'ea <- new.env(); app <- source("app.R", local = ea)$value',
+    '# Navigateur simule (issue #637) : apres chaque setInputs() qui ne fixe pas',
+    '# lui-meme le champ cache de version, la grille courante est tenue pour',
+    '# liee (champ de version mis a version_grille(), puis un cycle), comme le',
+    '# supposaient les blocs anterieurs a #637, ou la grille etait relue',
+    '# aussitot. Les blocs de #637 posent liaison_auto <- FALSE pour exercer la',
+    '# fenetre ou la grille n\'est pas encore liee.',
+    'liaison_auto <- TRUE',
+    'shiny:::MockShinySession$set("public", "setInputs_brut",',
+    '                             shiny:::MockShinySession$public_methods$setInputs, overwrite = TRUE)',
+    'shiny:::MockShinySession$set("public", "setInputs", overwrite = TRUE, function(...) {',
+    '  noms <- names(rlang::dots_list(..., .homonyms = "error"))',
+    '  self$setInputs_brut(...)',
+    '  champ <- get("ea", envir = globalenv())$CHAMP_VERSION_GRILLE',
+    '  if (isTRUE(get("liaison_auto", envir = globalenv())) && is.character(champ) && !(champ %in% noms) &&',
+    '      is.function(self$env$version_grille)) {',
+    '    v <- shiny::isolate(self$env$version_grille())',
+    '    if (!identical(shiny::isolate(self$input[[champ]]), v)) do.call(self$setInputs_brut, setNames(list(v), champ))',
+    '  }',
+    '  invisible()',
+    '})',
     'a <- function(nom, ok) cat(sprintf("ASSERT\\t%s\\t%s\\n", nom, isTRUE(ok)))',
     'xt <- c(98.10, 101.30, 104.20, 102.25, 109.34, 114.64, 118.41, 121.28, 132.40, 131.22)',
     'yt <- c(71.05,  66.40,  68.97,  76.76,  83.49,  95.38,  88.96,  70.22,  78.89, 117.37)',
@@ -1135,7 +1292,7 @@ testServer(app, {
     '             seed = 20260831, delta_apriori = FALSE, theta_equiv = 0.10,',
     '             methode = "premium", nature_donnees = "brutes", profondeur = 8,',
     '             date_reference = DATE_REFERENCE_TESTS)',
-    .bloc_155, .bloc_212, .bloc_199, .bloc_240, .bloc_498, .bloc_236, .bloc_412, .bloc_483, .bloc_499, .bloc_497, .bloc_518, .bloc_556, .bloc_569, .bloc_567, .bloc_636), .script)
+    .bloc_155, .bloc_212, .bloc_199, .bloc_240, .bloc_498, .bloc_236, .bloc_412, .bloc_483, .bloc_499, .bloc_497, .bloc_518, .bloc_556, .bloc_569, .bloc_567, .bloc_636, .bloc_637), .script)
   # Processus fils lance depuis la racine du depot : app.R y source
   # R/engine.R par chemin relatif. --vanilla ignore .Renviron et .Rprofile :
   # les bibliotheques de ce processus (.libPaths()) lui sont transmises par
@@ -1152,8 +1309,8 @@ testServer(app, {
                         setwd(.ici)
                       })
   .lignes <- grep("^ASSERT\t", .sortie, value = TRUE)
-  verifier("processus Shiny (partie 2 sur 2) : 120 assertions rendues", length(.lignes) == 120L)
-  if (length(.lignes) != 120L) cat(utils::tail(.sortie, 10), sep = "\n")
+  verifier("processus Shiny (partie 2 sur 2) : 134 assertions rendues", length(.lignes) == 134L)
+  if (length(.lignes) != 134L) cat(utils::tail(.sortie, 10), sep = "\n")
   for (.l in strsplit(.lignes, "\t", fixed = TRUE))
     verifier(paste("Application :", .l[2]), identical(.l[3], "TRUE"))
 } else {
