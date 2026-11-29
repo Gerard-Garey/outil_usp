@@ -34,4 +34,6 @@ Les chiffres sont identiques aux deux largeurs pour la hauteur ; seules les posi
 4. À 330 px de large, la troisième annotation de `g_spread` à B = 999 (276 px) se termine à 339,5 px, au-delà de la figure ; le titre à B = 199 (336,8 px) déborde d'environ 3 px de chaque côté.
 5. Les estimations de S10 (environ 66 et 77 px de « zone de données ») ne correspondent à aucune grandeur relevée ici ; si elles désignaient la hauteur sous les annotations, la mesure donne 106,5 et 122,5 px.
 
+*Correction du constat 5 (29/11/2026, avis d'`app-review`, `../../app-review-avis-p1.md`) : les estimations de S10 désignent la hauteur occupée par les données, soit la zone de tracé divisée par (1 + réserve de légende) de `.spread_ylim()` ; mesurée : 89,1 px à B = 999, 104,0 px à B = 199, 66,3 px dans le cas à 499 retenus. L'hypothèse « hauteur sous les annotations » était fausse.*
+
 La conclusion (défaut confirmé ou non, et donc P1′) relève du mainteneur et d'`app-review`.

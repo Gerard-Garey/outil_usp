@@ -9,6 +9,8 @@ Branche `claude/references-et-cloture` (PR brouillon #633), étape 2 du plan (fi
 - `mesures/regulatory/` (`verif.R`, `verifD.R`) et `mesures/actuary/` (`q2a.R`, `q2b.R`, `q2b2.R`, `q2c.R`, `tab.R`) : scripts exécutés hors dépôt pendant les revues, versés pour traçabilité. Aucun chiffre de ces scripts n'entre au `.tex` sans passer par `tests/` (règle de #164). Les scripts gardent leur `setwd()` d'origine, comme ceux de S10.
 - `app-review` intégral : **non fait** ; il attend la mesure sous Chromium au poste du mainteneur (P1, point d'arrêt non levable).
 - `mesures/p1-chromium/` (`mesure_p1.R`, `mesures_p1.tsv`, `README.md`) : mesure sous Chromium (P1), faite le 29/11/2026 au poste du mainteneur (Edge 158 headless, plotly.js 2.25.2) ; relevés validés par le mainteneur le 29/11. Titre sans recouvrement de la zone de données, annotations sans chevauchement ; à 330 px, une annotation de `g_spread` (B = 999) et le titre à B = 199 débordent de la figure. Suite (revue d'`app-review` ou P1′) : décision du mainteneur.
+- `app-review-avis-p1.md` : avis d'`app-review` (`opus`, sur décision du mainteneur du 29/11 : avis avant de trancher) sur la mesure P1, avec ses scripts et captures dans `mesures/app-review/`. **Défaut non confirmé** : le majeur 1 de S10 est infirmé (cas à 499 retenus : aucun recouvrement, marge de 1,2 px) ; les estimations de S10 (66 et 77 px) désignaient la hauteur occupée par les données, mesurée à 89,1 et 104,0 px dans les cas réels. Quatre mineurs, critère « aucun ».
+- **Décision du mainteneur (29/11)** : pas de P1′ ; mineurs de l'avis écartés (ADR 0018, ci-dessous) ; revue intégrale d'`app-review` en `opus` lancée (étape 2).
 
 ## Verdicts
 
@@ -43,3 +45,8 @@ Branche `claude/references-et-cloture` (PR brouillon #633), étape 2 du plan (fi
 - `actuary` 4 — effet de sélection conservateur des suites à π̂ constant (0,0504 contre 0,0571) — 29/11 — aucun critère.
 - `actuary` 5 — piste Kruskal-Wallis ou Durbin-Watson par diagonale calendaire (Merz-Wüthrich) — 29/11 — aucun critère (amélioration possible).
 - `actuary` 6 — tableau 2, l. 9023 : « z échangeable (π̂_t constant) » lisible comme une implication — 29/11 — aucun critère.
+- `app-review` (avis P1) a — `R/display_helpers.R` l. 1163-1166 et 1223-1226 : légende des contours de `g_spread` (276 px) qui dépasse de 9,5 px à 330 px de large, « % » final coupé (texte sur une ligne : décision R1 du 28/11) — 29/11 — aucun critère.
+- `app-review` (avis P1) b — `R/display_helpers.R` l. 1427 : `.coupe_mots()` à 66 caractères sous un titre de 14 px ; ligne de 336,8 px qui dépasse d'environ 3 px de chaque côté à B < 500, à 330 px de large (antérieur à S10, #500) — 29/11 — aucun critère.
+- `app-review` (avis P1) c — `R/display_helpers.R` l. 1372 : réserve de 0,3 sans contour ; une annotation masque environ 5,5 px d'un point dans le seul cas forgé à moins de 20 tirages retenus avec B ≥ 500, non atteint sur les données de test ; corrigé à 420 px de haut (P1′ non retenu) — 29/11 — aucun critère.
+- `app-review` (avis P1) d — `R/display_helpers.R` l. 1367-1370 et 1432 : pas de marge basse quand une bande est tracée ; point le plus bas coupé à moitié à B = 199 (antérieur à S10) — 29/11 — aucun critère.
+- `app-review` (avis P1) e — `R/display_helpers.R` l. 1298 : pas relatif de 0,07 du QQ-plot, cadres d'annotations chevauchants de 1 px avec un titre de 7 lignes (cas forgés), déjà écarté en S10 — 29/11 — aucun critère.
