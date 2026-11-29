@@ -1,4 +1,8 @@
-setwd("/home/user/outil_usp")
+# Script de mesure archive (PL de #634, 29/11/2026), ecrit pour 46d4972, anterieur
+# a la declaration activite_perequation (ADR 0022). A la tete de la branche, un appel
+# en annexe XIV, segment 1, est refuse sans activite_perequation = FALSE : l'ajouter
+# pour rejouer la mesure. Lancer depuis la racine du depot.
+# setwd() retire : lancer depuis la racine du depot
 source("R/charger_moteur.R"); m <- charger_moteur()
 d <- read.csv("tests/donnees/donnees_ln.csv")
 run <- function(meth, sig=NULL) {
