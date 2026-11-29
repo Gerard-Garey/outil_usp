@@ -1,0 +1,44 @@
+# S11 — Revues périodiques de clôture de la phase S : synthèse
+
+Branche `claude/references-et-cloture` (PR brouillon #633), étape 2 du plan (fiche « Branche S11 », § 3 de `docs/feuille-de-route.md` ; décision Q-80-8 (a) du mainteneur, 29/11/2026). Revues en lecture seule, sur la tête `5c96890` ; rapports versés intégralement par la session (Q-54-10).
+
+## Rapports versés
+
+- `regulatory-matrice-cloture-s11.md` : matrice de conformité de `regulatory`, effort `high` (décision de la session, tracée dans la PR, routage § 10), 29/11/2026.
+- `actuary-revue-cloture-s11.md` : rapport de fond d'`actuary-approfondi` (modèle de la fiche, sans Fable), 29/11/2026, sur la liste des tests changée par #48.
+- `mesures/regulatory/` (`verif.R`, `verifD.R`) et `mesures/actuary/` (`q2a.R`, `q2b.R`, `q2b2.R`, `q2c.R`, `tab.R`) : scripts exécutés hors dépôt pendant les revues, versés pour traçabilité. Aucun chiffre de ces scripts n'entre au `.tex` sans passer par `tests/` (règle de #164). Les scripts gardent leur `setwd()` d'origine, comme ceux de S10.
+- `app-review` intégral : **non fait** ; il attend la mesure sous Chromium au poste du mainteneur (P1, point d'arrêt non levable).
+
+## Verdicts
+
+- **`regulatory`** : aucun écart bloquant ni majeur.
+  - σ_USP égal à une transcription indépendante du texte : à 3e-8 près pour les méthodes lognormales (deux jeux, sous les deux textes applicables) ; au bit pour la méthode n° 2 (carré et trapèze).
+  - Corrections de S3 (#504) et de S6 (#567, #610) conformes ; S10 (#48, #386) sans effet réglementaire.
+  - Écarts mineurs de la revue complète de KR (14/11/2026, lots 1 à 3) : tous soldés, sauf la vigilance V1 (toujours ouverte, sans écart démontré).
+- **`actuary-approfondi`** : aucun constat bloquant ni majeur ; aucun constat ne mérite d'issue.
+  - Liste des tests cohérente ; hiérarchie exacte > Monte-Carlo > p non simulée respectée (ADR 0001, ADR 0003).
+  - (a) Bartels contre les suites à taille égale (référence idéalisée, tests randomisés, constat de simulation) : avantage sous AR(1) ρ = 0,5 ; pas d'avantage robuste sous tendance ; désavantage net sous rupture. Aucune modification.
+  - (b) Effet de sélection par le régime : aucune distorsion libérale détectée sur la p exacte de Bartels (deux modèles, R = 20 000) ; effet conservateur détecté pour les suites. Calibrations conditionnelles V3b de Bartels et des enveloppes non mesurées, déjà déclarées au `.tex`.
+  - (c) Durbin-Watson en ordre calendaire (Merz-Wüthrich, oracle) : avantage dépendant d'une convention d'ordre arbitraire ; Kruskal-Wallis par diagonale meilleur candidat ; piste après la phase, critère « aucun ».
+  - Bartels (1982) : classe A de l'inventaire de #388, statut [P].
+
+## Décisions du mainteneur (29/11/2026, questionnaire de la session)
+
+- **C-1 de `regulatory`** (art. 149, systèmes de péréquation, segments 1 à 3 de l'annexe XIV ; critère E4 possible selon la lecture) : **issue créée**, #634 (`bug`, `needs-triage`), corps rédigé par `regulatory` ; avis d'`actuary` sur les deux lectures, puis décision du mainteneur ; traitée dans le créneau d'absorption entre S11 et JS3 (Q-80-8 (a)), S11 étant au plafond. Le nom « A4 » de ce créneau est déjà pris (PR #249) : à fixer au plan du créneau.
+- **Statut de Bartels (1982) dans l'inventaire** : **[P], classe A** (« [P] (notice Crossref, 28/11/2026) ; texte entier non lu ; tentative du 28/11 échouée »). Q-80-6 (a) est amendée sur ce seul point ([NV] → [P]), conformément à la convention de l'inventaire (`docs/references/inventaire-non-relu.md`, l. 29-31). Porté à l'étape 3 (`docwriter`).
+
+## Constats mineurs écartés (ADR 0018)
+
+- `regulatory` C-2 — `.tex` `sec:segments` : barèmes G(1) et G(2) non transcrits (valeurs citées exactes) — 29/11 — aucun critère.
+- `regulatory` C-3 — `R/engine.R` l. 5-6 : en-tête annonçant les sections B et C seulement — 29/11 — aucun critère.
+- `regulatory` C-4 — `R/engine.R` l. 46 : « version en vigueur » devant la consolidation du 14.11.2024 (qualifiée ensuite) — 29/11 — aucun critère.
+- `regulatory` C-5 — `R/engine.R` l. 13682-13683 : « point (2)(d) » au lieu de « D(2)(d) » — 29/11 — aucun critère.
+- `regulatory` C-6 — `.tex` l. 2560-2561 : caractère de « seul » rectificatif français de 2019/981 non vérifié — 29/11 — information.
+- `regulatory` V1 — `usp_valider_ajustement()` : vigilance sur γ̂ en borne et KKT d'un autre démarrage, atteignabilité non mesurée — 29/11 — aucun critère en l'état.
+- `regulatory` O-1 — `.tex` l. 6039-6040 : appuis possibles de la positivité des cumuls — 29/11 — aucun critère.
+- `actuary` 1 — `tests/calibration_mc_t8.R` : calibration de la ligne Bartels non exécutée (déclarée au `.tex`) — 29/11 — aucun critère ; à inclure à la prochaine relance de la campagne.
+- `actuary` 2 — `docs/references/inventaire-non-relu.md` l. 127 : ligne Bartels périmée — 29/11 — aucun critère ; déjà prévu à l'étape 3.
+- `actuary` 3 — statut [NV] de Q-80-6 (a) incohérent avec la convention — 29/11 — aucun critère ; tranché ci-dessus ([P]).
+- `actuary` 4 — effet de sélection conservateur des suites à π̂ constant (0,0504 contre 0,0571) — 29/11 — aucun critère.
+- `actuary` 5 — piste Kruskal-Wallis ou Durbin-Watson par diagonale calendaire (Merz-Wüthrich) — 29/11 — aucun critère (amélioration possible).
+- `actuary` 6 — tableau 2, l. 9023 : « z échangeable (π̂_t constant) » lisible comme une implication — 29/11 — aucun critère.
