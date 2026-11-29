@@ -5036,8 +5036,13 @@ tête)~; calcul refusé par le moteur (\code{ok = FALSE} sans
 \code{validation\$erreur\_r}, dont le refus de la seule date de référence ou des seules
 déclarations)~; défaut de calcul (\code{ok = FALSE} avec
 \code{validation\$erreur\_r})~; erreur d'usage (\code{run\_engine()} a levé une erreur R, dont le
-texte, écrit par le moteur, nomme l'argument rejeté). Le motif affiché vient toujours du
-moteur~; le diagnostic d'un défaut de calcul (message R, appel, origine, pile) n'est écrit que
+texte, écrit par le moteur, nomme l'argument rejeté). Un cinquième titre, propre à l'interface,
+refuse le clic quand la grille de saisie affichée n'a pas encore été relue par l'application
+après un import ou une réinitialisation (champ caché de version de la grille, comparé à la
+version courante), avant toute lecture des données et sans appel de \code{run\_engine()}~: son
+motif, «~\code{La grille de saisie est en cours de mise a jour ; relancer les calculs.}~», est
+écrit par l'interface, et les données importées sont conservées. Hors ce cas, le motif affiché
+vient toujours du moteur~; le diagnostic d'un défaut de calcul (message R, appel, origine, pile) n'est écrit que
 dans le journal de la session R, jamais à l'écran. Un champ $\alpha$, graine ou $\sigma$ standard (saisie libre
 cochée) laissé vide est transmis comme \code{NA} et s'affiche en erreur d'usage~; un champ $T$ vide
 reste refusé par le moteur, sans profondeur implicite, et l'interface ajoute seulement au motif
