@@ -15,6 +15,8 @@ Branche `claude/references-et-cloture` (PR brouillon #633), étape 2 du plan (fi
 - **Décisions du mainteneur (29/11)** : M1 → **issue #636** créée et **rattachée à S11** (au-delà du plafond de cinq issues), correction sur la branche ; m1 à m5 et l'observation écartés (ADR 0018, ci-dessous).
 - `app-review-diff-636.md` : deux revues d'`app-review` (`opus`) sur le diff de #636 (étape 2b). Première version de `coder` **non conforme** (majeur E1 : σ_USP mêlé et silencieux après un import terminé onglet masqué) → relance ciblée unique ; reprise (`suspendWhenHidden = FALSE`, lecture NA d'un champ absent) **conforme avec réserves**, mesurée au navigateur sur onze scénarios. Commits `efda31c` (`app:`), `0918c40` (`tests:`).
 - **Décisions du mainteneur (29/11)** : reprise commitée telle quelle, mineurs de forme du diff laissés (plafond atteint) ; course préexistante de l'import (clic dans les 0,3 s, σ_USP sur l'ancien triangle, E1, probabilité faible) → **issue #637**, hors S11, créneau d'absorption avec #634.
+- `revue-finale-s11.md` : revue finale complète de `git diff main...HEAD` (règle 10) à la tête `f70c183`, PR remise en brouillon le 29/11 : `audit` (`high`), `app-review` (`opus`, `app.R` touché), `/code-review` (session, `high`) ; scripts dans `mesures/revue-finale/`. **Conforme avec réserves** des trois côtés, aucun bloquant ni majeur ; batteries : garde 39/39, reproductibilité 7/7 à écart 0, concordance stricte 0 écart, unitaires 4571/4571 (lot de l'application rejoué : 309/309). Hors périmètre : **H1** (`app-review`), variante de la course de #637 dans la recopie au changement de méthode (E1, probabilité faible).
+- **Décisions du mainteneur (29/11)** : H1 versé en commentaire de #637 (pas d'issue nouvelle) ; cinq mineurs écartés (ADR 0018, ci-dessous).
 
 ## Verdicts
 
@@ -60,3 +62,8 @@ Branche `claude/references-et-cloture` (PR brouillon #633), étape 2 du plan (fi
 - `app-review` (intégrale) m4 — `R/display_helpers.R` l. 164-166 : sous-titre du groupe ROB sans les deux lignes du rapport de vraisemblance sur δ — 29/11 — aucun critère.
 - `app-review` (intégrale) m5 — `R/display_helpers.R` l. 3507, 3516 : message R brut possible dans le bandeau « Graphique indisponible » du rapport figé (chemin non atteint) — 29/11 — aucun critère.
 - `app-review` (intégrale) observation — bloc État : méthode du panneau différente de celle du résultat non signalée (α l'est) — 29/11 — aucun critère.
+- `audit` (revue finale) m1 — `.github/scripts/garde_etiquette.sh` l. 73 et 80 : chemin `.github/workflows/` relatif au répertoire courant ; appel hors de la racine → code 2 « comparaison vide » trompeur (échec sûr) — 29/11 — aucun critère.
+- `audit` (revue finale) m2 — `tests/unitaires/test_application_partie_2.R`, `option636` : appel `outputOptions` reconnu quelle que soit sa place (tête de fichier, `if (FALSE)`) — 29/11 — aucun critère.
+- `audit` (revue finale) m3 — `garde_etiquette.sh` l. 73 : code de git (128) au lieu du code 2 documenté si `git ls-tree` échouait (inatteignable après `rev-parse --verify`) — 29/11 — aucun critère.
+- `/code-review` (revue finale) a — `.github/workflows/etiquettes.yml` l. 63 : un échec de la garde arrête la boucle, les étiquettes suivantes de la même fusion ne sont pas posées (voie de repli) — 29/11 — aucun critère.
+- `/code-review` et `audit` (revue finale) b — `etiquettes.yml` l. 63 : garde comparée au `HEAD` de l'événement, non à la tête de `main` au push ; exclu par la règle d'ordre de l'ADR 0021 (point 5), échec bruyant sinon — 29/11 — aucun critère.
