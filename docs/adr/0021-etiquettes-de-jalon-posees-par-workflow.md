@@ -127,3 +127,61 @@ Le principe 2 de l'ADR 0010 vise les **workflows d'agents** de `.claude/workflow
 2. `v3.1.1` : la PR #628 est fusionnée (`9f9efc2`), mais l'exécution 45975575165 échoue. Le push de l'étiquette est refusé (workflow `ci.yml`, permission `workflows` absente ; cause à établir par #630). L'étiquette est abandonnée et n'a jamais été posée.
 3. Dérogation au § 1, point 5 : le fichier d'une étiquette jamais posée puis abandonnée est retiré (`7180bd5`), faute de quoi le workflow la retenterait. Son message reste lisible à `ac205aa`. Une étiquette posée garde son fichier, inchangé.
 4. La procédure de l'étiquette finale, et toute vérification préalable sur `.github/workflows/`, sera écrite par une annotation faite avec #630 (S11, cinquième numéro, Q-S9-4 (a)).
+
+## Annotation du 29/11/2026 — procédure de l'étiquette finale : garde des workflows dans `etiquettes.yml`, repli ordinaire, règle d'ordre (#630)
+
+> *Rédigée par l'agent architect (IA), fiche `architect-approfondi` (ADR d'organisation : jugement, `docs/agents/routage.md`, § 3 ; modèle annoncé par l'environnement de la consultation : `claude-opus-5-5`), le 29/11/2026, étape 1 (a) de S11, sur la branche de travail `claude/references-et-cloture` (PR brouillon #633, tête `9470a6a`, `main` `b8e79d4`). Rédigée sur la décision Q-80-7 (a) du mainteneur du 29/11/2026 (`docs/feuille-de-route.md`, § 4, E-29/11 (ouverture de S11)). **Statut : acceptée le 29/11/2026** par le mainteneur, telle que proposée, sans amendement (réponse par questionnaire à la session principale ; critère de l'étape 1 de S11 ; d'abord proposée). Aucun fichier de code, de test ni de workflow n'est modifié par cette annotation.*
+
+**Origine.** L'annotation du 27/11/2026 (point 4) renvoie à #630 la procédure de l'étiquette finale. Les faits sont ceux de #630. `v3.1.1` (PR #628, fusion `9f9efc2`, cible `b084e13`) n'a pas été posée : l'exécution 45975575165 a créé l'étiquette dans le job, puis GitHub a refusé le push (« refusing to allow a GitHub App to create or update workflow `.github/workflows/ci.yml` without `workflows` permission »). Entre la cible et la fusion, `ci.yml` avait changé : trois commits `repo:` de #561, fusionnés par S8 (*vérifié*, `git log --oneline b084e13..9f9efc2 -- .github/workflows/`). Le mainteneur retient la piste (a) de #630, repli ordinaire avec détection (Q-80-7 (a)). Le jeton dédié n'est pas retenu : l'option « Jeton personnel » reste écartée (« Options écartées »). La contrainte d'ordre seule n'est pas retenue non plus, car rien ne la contrôle ; elle est gardée en complément de la garde (point 5).
+
+1. **Garde des workflows.** Avant `git tag -a`, `etiquettes.yml` compare `.github/workflows/` de la cible et du commit de `main` qui a déclenché l'exécution. Toute différence (fichier ajouté, retiré ou modifié) fait échouer l'exécution, sans étiquette créée ni poussée. Le message nomme les fichiers en écart et renvoie au § 2 du présent ADR.
+   - La garde échoue aussi, jamais en silence, si la comparaison ne peut pas être faite : ligne `cible` absente ou mal formée, SHA introuvable dans le dépôt, aucun fichier sous `.github/workflows/` d'un côté ou de l'autre, erreur de `git`.
+   - Elle ne s'applique qu'à une étiquette absente d'`origin` : le contrôle d'existence la précède. Une étiquette déjà posée reste ainsi « laissée telle quelle » sans faire échouer l'exécution. C'est le cas de `v3.1.0`, dont le fichier reste versionné et dont la cible `3dae8bb` diffère aujourd'hui de `main` sur `ci.yml` et `etiquettes.yml` (*vérifié*, `git diff --stat 3dae8bb 9470a6a -- .github/workflows/`).
+   - La garde est plus stricte que l'hypothèse du point 7 : elle aurait aussi refusé `v3.1.0`, dont la cible ne différait de `main` que par l'absence d'`etiquettes.yml`. Ce prix est accepté : la garde ne repose sur aucune lecture des règles internes de GitHub.
+   - Elle s'ajoute aux garde-fous du § 3, avec sa place après le contrôle d'existence ; elle n'en remplace aucun.
+
+2. **Vérification préalable.** Avant d'ouvrir la PR d'étiquette (§ 1, point 2), puis de nouveau juste avant d'en demander la fusion, la session exécute :
+
+   ```
+   git fetch origin main
+   git diff --stat <cible> origin/main -- .github/workflows/
+   ```
+
+   La sortie attendue est vide ; la session la colle, avec l'heure, dans le corps de la PR d'étiquette. Si la sortie n'est pas vide, la PR d'étiquette est ouverte pour la seule relecture du message et n'est fusionnée qu'après la pose par la voie de repli (point 4) ; le workflow trouve alors l'étiquette présente et la laisse telle quelle (§ 2, second cas).
+
+3. **Procédure de l'étiquette finale** (JS3), dans l'ordre :
+   1. préalables du § 1, point 1 ; la présente annotation acceptée et la garde fusionnée sur `main` (S11) ;
+   2. fusion de JS3 par le mainteneur ; son commit de fusion est la cible (Q-67-2 (a)) ;
+   3. vérification préalable (point 2) : sortie vide ;
+   4. PR d'étiquette selon le § 1, point 2, sans autre changement ; relecture du message par le mainteneur ; vérification préalable refaite ;
+   5. fusion de la PR d'étiquette par le mainteneur, aussitôt ; exécution « Étiquettes annotées » : la garde passe, l'étiquette est posée ;
+   6. vérifications du § 1, point 4 ; consignation au § 6 de la feuille de route (PR, commit de fusion, exécution, objet).
+
+4. **Échec de la garde : voie de repli du § 2.** L'exécution est rouge et rien n'est posé ; le fichier de message, relu et fusionné, est sur `main`.
+   - Le mainteneur, ou une session locale sur son ordre exprès, pose l'étiquette sur la cible avec ce message (lignes 3 et suivantes du fichier), puis la pousse (§ 2). Une session cloud ne pousse jamais d'étiquette (#621).
+   - Le fichier reste versionné et inchangé. À toute exécution suivante, l'étiquette est trouvée présente, avant la garde, et laissée telle quelle.
+   - Si le mainteneur renonce à l'étiquette, le fichier est retiré, comme celui de `v3.1.1` (annotation du 27/11/2026, point 3) ; sinon chaque exécution suivante échouerait à la même garde.
+   - La cible ne change pas : une PR d'étiquette qui viserait un autre commit que la fusion du jalon n'est pas une voie de repli.
+   - Le push local passe par les identifiants git du mainteneur, non par `GITHUB_TOKEN`. Si l'hypothèse du point 7 vaut aussi pour eux, il leur faut le droit `workflow` (*non vérifié* ; `v2.1.0` et `v3.0.0` ont été poussées en local sans incident consigné).
+
+5. **Règle d'ordre**, reportée dans la fiche JS3 de la feuille de route. La cible d'une étiquette est postérieure à toute modification de `.github/workflows/` sur `main`, et aucune PR qui touche `.github/workflows/` ne fusionne entre la cible et la PR d'étiquette. Pour JS3 : S11, qui modifie `etiquettes.yml`, fusionne avant JS3 ; la PR d'étiquette fusionne juste après JS3. La règle évite l'échec ; la garde le rend visible et sans dommage s'il survient malgré elle.
+
+6. **Faisabilité à l'ouverture du jalon (§ 7), complétée.** À « workflow présent sur `main`, dernière exécution `success` » s'ajoutent : la garde présente dans `etiquettes.yml`, et aucune PR touchant `.github/workflows/` prévue entre la fusion du jalon et celle de la PR d'étiquette. La fusion de S11 ne déclenche pas `etiquettes.yml`, que seuls les fichiers `.github/etiquettes/*.txt` déclenchent. La garde ne s'exécutera donc sur `main` qu'à la PR d'étiquette de JS3 ; elle est éprouvée avant par le test de `tests/` (« Conséquences »).
+
+7. **Cause de l'échec de `v3.1.1` : hypothèse non infirmée, rendue sans effet par la garde.**
+   - Hypothèse de #630 : GitHub traite la création d'une référence dont les fichiers de workflow diffèrent de ceux de `main` comme une création ou une mise à jour de workflow, ce qui exige la permission `workflows`, que `GITHUB_TOKEN` ne peut pas recevoir.
+   - Elle est compatible avec les deux exécutions observées (`v3.1.0` posée, `v3.1.1` refusée), sans être prouvée. Aucun essai n'a été fait : il faudrait pousser une étiquette d'essai, acte d'écriture sur le dépôt sans gain pour le dossier.
+   - La garde n'autorise le push que si les workflows de la cible et de `main` sont identiques : la condition supposée de l'échec ne peut plus se produire.
+   - Ce statut remplace le critère « cause confirmée, ou infirmée avec la vraie cause » de #630 (Q-80-7 (a)).
+   - Si la garde passe et que le push est néanmoins refusé, l'hypothèse est infirmée : voie de repli (point 4), incident consigné au § 6 de la feuille de route, issue nouvelle (ADR 0018).
+
+8. **Fichier de message : § 1, point 5, tel qu'annoté.** Le fichier d'une étiquette posée, par le workflow ou par la voie de repli, reste versionné et n'est plus modifié. Celui d'une étiquette jamais posée puis abandonnée est retiré (annotation du 27/11/2026, point 3). L'en-tête d'`etiquettes.yml` (« Le fichier reste versionné : il trace le message exact de l'étiquette ») est accordé à cette règle et décrit la garde ; c'est le commit `repo:` de la garde qui le modifie.
+
+**Conséquences.**
+- `etiquettes.yml` : garde posée par un commit `repo:` de S11 (étape 1 (b), `coder`, circuit 3). Sa logique est dans un script de `.github/scripts/` appelé par le job, comme `controle_mots_cles_fermeture.sh` pour `mots-cles-fermeture.yml`, afin d'être testable hors du workflow. Le § 3 (« aucun script de `tests/` ni de `R/` ») est respecté.
+- `tests/` : un test unitaire exécute la garde sur des dépôts git temporaires (workflows identiques, différents, comparaison vide, entrée invalide) dans la batterie unitaire de la CI.
+- Feuille de route : la fiche JS3 porte la procédure (point 3) et la règle d'ordre (point 5).
+- Aucune permission ni aucun jeton ne changent : `etiquettes.yml` reste le seul workflow en `contents: write` (§ 5).
+- Aucun résultat ni aucune référence ne sont touchés.
+
+**Renvois.** #630 ; PR #628 (fusion `9f9efc2`) ; exécution 45975575165 ; #621 ; #561 (S8) ; `docs/feuille-de-route.md` : § 3, fiche « Branche S11 », étape 1 ; § 4, E-27/11 (étiquettes) et E-29/11 (ouverture de S11) ; § 5, quatre-vingtième point (Q-80-7) ; § 6, incident de `v3.1.1`.

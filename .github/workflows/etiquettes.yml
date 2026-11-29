@@ -8,8 +8,13 @@ name: Étiquettes annotées
 #   lignes suivantes : message de l'étiquette.
 # À la fusion sur main (par le mainteneur seul), ce workflow pose chaque
 # étiquette absente du dépôt, puis s'arrête ; une étiquette déjà présente
-# n'est jamais déplacée ni réécrite. Le fichier reste versionné : il trace le
-# message exact de l'étiquette.
+# n'est jamais déplacée ni réécrite. Le fichier d'une étiquette posée reste
+# versionné, inchangé : il trace le message exact. Celui d'une étiquette
+# jamais posée puis abandonnée est retiré, faute de quoi ce workflow la
+# retenterait (ADR 0021, annotation du 27/11/2026, point 3).
+# Avant la pose d'une étiquette absente, les workflows de la cible et de main
+# doivent être identiques (garde_etiquette.sh, #630) ; sinon échec, et pose par
+# la voie de repli de l'ADR 0021, § 2.
 on:
   push:
     branches: [main]
@@ -45,9 +50,8 @@ jobs:
             if ! [[ "$nom" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
               echo "::error file=$f::nom d'étiquette invalide : $nom"; exit 1
             fi
-            cible=$(sed -n '1s/^cible[[:space:]]\{1,\}\([0-9a-f]\{40\}\)[[:space:]]*$/\1/p' "$f")
-            if [ -z "$cible" ] || [ -n "$(sed -n '2p' "$f")" ]; then
-              echo "::error file=$f::ligne 1 « cible <SHA de 40 caractères> » et ligne 2 vide attendues"; exit 1
+            if ! cible=$(bash .github/scripts/garde_etiquette.sh entete "$f"); then
+              exit 1
             fi
             if git ls-remote --exit-code --tags origin "refs/tags/$nom" > /dev/null; then
               echo "$nom existe déjà : laissée telle quelle."
@@ -56,6 +60,7 @@ jobs:
             if ! git merge-base --is-ancestor "$cible" HEAD; then
               echo "::error file=$f::$cible n'est pas un ancêtre de main"; exit 1
             fi
+            bash .github/scripts/garde_etiquette.sh workflows "$cible" HEAD || exit 1
             tail -n +3 "$f" > "$RUNNER_TEMP/message.txt"
             git tag -a "$nom" "$cible" -F "$RUNNER_TEMP/message.txt"
             git push origin "refs/tags/$nom"

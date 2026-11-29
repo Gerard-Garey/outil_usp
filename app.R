@@ -1428,7 +1428,17 @@ server <- function(input, output, session) {
       }))
     }
   })
-
+  # La grille est rendue meme quand l'onglet Donnees est masque (issue #636) :
+  # Shiny suspend par defaut la sortie d'un onglet masque, de sorte que les
+  # champs c_i_j du triangle n'existaient pas quand "Relancer les calculs"
+  # etait cliquee depuis un autre onglet (reserve no 2 choisie sans avoir
+  # affiche les donnees : 36 motifs "Cellule observee manquante", mesure au
+  # navigateur), et qu'un import ou une reinitialisation termine onglet masque
+  # laissait dans le navigateur les champs de l'ancienne grille, relus au clic
+  # a la place du triangle() courant. Rendue en permanence, la grille suit
+  # triangle() et donnees() ; la lecture d'un champ absent reste NA (refus
+  # visible du moteur), jamais une valeur stockee substituee en silence.
+  outputOptions(output, "grille_donnees", suspendWhenHidden = FALSE)
 
   # Lecture des champs de saisie : aucune transformation quantitative ici.
   lire_saisie <- function() {
@@ -1474,10 +1484,12 @@ server <- function(input, output, session) {
   # "premium" a "reserve1", ou est_mw() ne change pas). Au changement,
   # les champs de la grille quittee sont recopies dans donnees() ou
   # triangle(), comme le font deja "Ajouter une annee" et "Retirer la derniere
-  # ligne" (saisie_courante()). Recopie sans calcul. Un champ jamais rendu
-  # (entree absente) garde la valeur stockee, au lieu d'etre vide (pour le
-  # triangle, champs_triangle(), sur les cellules observees de tout
-  # triangle I >= J, #567). Import et
+  # ligne" (saisie_courante()). Recopie sans calcul. Un champ absent (entree
+  # non encore liee par le navigateur) garde la valeur stockee a la recopie,
+  # au lieu d'etre vide (pour le triangle, champs_triangle(base = triangle()),
+  # sur les cellules observees de tout triangle I >= J, #567) ; la lecture au
+  # clic, elle, lit un champ absent NA, la grille etant rendue meme masquee
+  # (outputOptions de grille_donnees, #636). Import et
   # reinitialisation ecrivent donnees() ou triangle() puis redessinent la
   # grille : ils remplacent toujours la saisie, la recopie ne s'executant
   # qu'au changement de methode.
