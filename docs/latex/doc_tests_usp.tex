@@ -2747,9 +2747,9 @@ L'outil ne calcule pas $\mathrm{Adjust}_{(\mathrm{NP},s)}$ et ne vérifie aucune
 (article~149).} \emph{Texte} (version consolidée, $\blacktriangledown$\,B~; \emph{Journal
 officiel}, L~12, p.~94--96~; article que le règlement délégué (UE)~2026/269 ne modifie pas)~:
 lorsque l'acte d'exécution adopté en vertu de l'article~109~bis, paragraphe~4, de la directive
-2009/138/CE définit un écart-type du risque de primes, ou de réserve, en santé non-SLT pour les
-activités soumises à un système de péréquation, les entreprises «~utilisent cet écart type en
-lieu et place~» de celui du segment figurant à l'annexe~XIV (paragraphes~3 et~4, premier
+2009/138/CE définit, pour les activités soumises à un système de péréquation, un écart-type du
+risque de primes, ou de réserve, en santé non-SLT qui répond aux exigences du paragraphe~2, les
+entreprises d'assurance «~utilisent cet écart type en lieu et place~» de celui du segment figurant à l'annexe~XIV (paragraphes~3 et~4, premier
 alinéa)~; si une partie seulement des activités du segment y est soumise, l'écart-type du segment
 est la moyenne, pondérée par leurs mesures de volume, de la valeur de l'annexe~XIV pour les
 activités non soumises et de l'écart-type des activités soumises (second alinéa,
@@ -2763,10 +2763,10 @@ enquête de l'AEAPP (considérant~2)~: pour «~l'assurance frais médicaux et la
 proportionnelle y afférente~» qui y sont soumises, c'est-à-dire pour le segment~1 de
 l'annexe~XIV et lui seul, $2{,}7~\%$ pour le risque de primes et $5~\%$ pour le risque de réserve
 (article~1\textsuperscript{er})~; il est entré en vigueur le 2.12.2015, vingtième jour suivant sa
-publication (article~2). Ni l'article~220 ni l'annexe~XVII n'attribuent de méthode standardisée à
-ce paramètre propre~: l'article~220, paragraphe~1, ne vise que des points de l'article~218, et
-l'annexe~XVII, section~A, paragraphe~2, définit le segment~$s$ comme un segment des annexes~II
-ou~XIV, sans sous-périmètre d'activités soumises. \emph{Lecture retenue par l'outil}~: pour ces
+publication (article~2). L'article~220, paragraphe~1, n'attribue de méthode standardisée qu'à des
+points de l'article~218, qui ne mentionne pas l'article~149~; l'annexe~XVII, section~A,
+paragraphe~2, définit le segment~$s$ comme un segment des annexes~II ou~XIV et ne mentionne pas
+les activités soumises à un système de péréquation. \emph{Lecture retenue par l'outil}~: pour ces
 activités, le terme standard du mélange de B(4), C(4) et D(4) n'est pas la valeur de l'annexe~XIV,
 et aucune méthode n'est attribuée à leur paramètre propre~; l'outil les tient hors de son domaine.
 Pour un segment couvert par un système désigné (table \code{SYSTEMES\_PEREQUATION} de
@@ -2935,7 +2935,7 @@ désigné l'est aussi (paragraphe «~Activités soumises à un système de pér�
 pour une telle activité, ni la valeur réglementaire du $\sigma$ standard que restitue l'outil
 (annexe~XIV) ni la conformité d'un $\sigma$ saisi jugée par rapport à elle ne valent, le
 paramètre standard étant celui de l'article~149. L'outil ne vérifie pas la déclaration~; sans
-segment désigné ($\sigma$ standard saisi seul), elle est sans objet, et un $\sigma$ saisi, à la
+segment saisi ($\sigma$ standard saisi seul), elle est sans objet, et un $\sigma$ saisi, à la
 valeur de l'acte par exemple, est accepté comme toute saisie libre, en dérogation déclarée au
 paramètre réglementaire, sans valeur réglementaire ni conformité restituées.
 
@@ -5117,7 +5117,8 @@ Date de référence et déclarations & date \code{AAAA-MM-JJ} déclarée, sans d
 proportionnelle déclarée (primes, données nettes, segments 1, 4 et~5 de l'annexe~II) et
 couverture qualifiante déclarée absente (réserve n\textsuperscript{o}~1)~; au segment~1 de
 l'annexe~XIV, quelle que soit la date, activité déclarée non soumise à un système de péréquation &
-Fixe le texte applicable au paramètre standard et borne le domaine (§\ref{sec:segments})~; contrôle
+Fixe le texte applicable au paramètre standard et borne le domaine (art.~149, paragraphes~3 à~5~;
+§\ref{sec:segments})~; contrôle
 d'\code{engine\_valider\_}\allowbreak\code{declarations()}, commun aux trois méthodes. Bloquant. \\
 Valeurs manquantes & aucun \code{NA} & Art.~219, paragraphe~1, point~a), renvoyant à l'art.~19, paragraphe~1~: exhaustivité~; annexe~XVII, B/C(1) et B/C(2)(b). Bloquant. \\
 Valeurs finies & aucune valeur infinie & Art.~219, paragraphe~1, point~a), renvoyant à l'art.~19, paragraphe~2~: exactitude~; refus explicite au lieu
@@ -6106,7 +6107,7 @@ Date de référence et déclarations & date \code{AAAA-MM-JJ} déclarée, sans d
 1\textsuperscript{er}~janvier 2020 ou après~; à partir du 30.1.2027, couverture qualifiante
 déclarée absente~; au segment~1 de l'annexe~XIV, quelle que soit la date, activité déclarée non
 soumise à un système de péréquation & Fixe le texte applicable au paramètre standard et borne le
-domaine (§\ref{sec:segments})~;
+domaine (art.~149, paragraphes~3 à~5~; §\ref{sec:segments})~;
 contrôle d'\code{engine\_valider\_}\allowbreak\code{declarations()}, commun aux trois méthodes. Bloquant. \\
 Années de survenance & $I + 1 \ge 5$ & D(2)(b). Bloquant. \\
 Années de développement & $J + 1 \ge 5$ & D(2)(c). Bloquant. \\
@@ -22125,8 +22126,9 @@ partie~III).
   article~1\textsuperscript{er} (assurance frais médicaux et réassurance proportionnelle y
   afférente soumises à ce système~: $2{,}7~\%$ pour le risque de primes et $5~\%$ pour le risque
   de réserve en santé non-SLT) et article~2 (entrée en vigueur le vingtième jour suivant la
-  publication)~; acte d'exécution auquel renvoie l'article~149, paragraphes~3 et~4, du règlement
-  délégué (UE)~2015/35, qui fonde la table \code{SYSTEMES\_PEREQUATION} et la déclaration d'activité
+  publication)~; acte d'exécution adopté en vertu de l'article~109~bis, paragraphe~4, de la
+  directive 2009/138/CE, visé à l'article~149, paragraphes~3 et~4, du règlement délégué
+  (UE)~2015/35, qui fonde la table \code{SYSTEMES\_PEREQUATION} et la déclaration d'activité
   soumise à un système de péréquation (section~\ref{sec:segments}). Relu sur la manifestation
   XHTML de l'Office des publications (CELEX 32015R2013).
 
