@@ -5,9 +5,10 @@
 #  Seconde moitie de la partie Shiny de test_application.R (voir son en-tete
 #  pour les proprietes verifiees), coupee en deux fichiers (issue #561, etape 4
 #  de S8) pour raccourcir le chemin critique d'un lot de la CI : ce fichier
-#  lance un second processus R, qui rejoue quatorze des vingt blocs testServer
-#  (#155, #212, #199, #240, #498, #236, #412, #483, #499, #497, #518, #556,
-#  #569, #567) ; les six autres (#212 garde, #236 base, #226, #380, #488, #504)
+#  lance un second processus R, qui rejoue quinze des vingt et un blocs
+#  testServer (#155, #212, #199, #240, #498, #236, #412, #483, #499, #497,
+#  #518, #556, #569, #567, #636) ; les six autres (#212 garde, #236 base,
+#  #226, #380, #488, #504)
 #  et les assertions hors processus sont dans test_application.R. Chaque bloc
 #  garde son texte et son ordre relatif ; les aides communes de la grille
 #  (fichier, grille, apercu, garde, base) et l'en-tete du processus sont
@@ -1019,6 +1020,91 @@ testServer(app, {
 })
 rm("showNotification", envir = ea)
 )---"
+  # Lecture du triangle et rendu permanent de la grille (issue #636).
+  # Mesure avant correction (navigateur, Edge headless, 29/11/2026) :
+  # "reserve2" choisie depuis l'onglet Calibration, sans avoir affiche
+  # l'onglet Donnees : aucun champ c_i_j dans le DOM, clic refuse avec 36
+  # motifs "Cellule observee manquante" ; un import termine onglet masque
+  # laissait les champs de l'ancienne grille, relus au clic a la place du
+  # triangle courant (T = 10 importe sur une grille 8 x 8 : 19 refus avec la
+  # lecture d'origine, calcul sur un triangle mele avec une lecture a la valeur
+  # stockee ; a dimension egale, sigma_USP de l'ancienne grille). Correction :
+  # outputOptions(output, "grille_donnees", suspendWhenHidden = FALSE), la
+  # lecture d'un champ absent restant NA (refus visible). testServer ne rend
+  # pas l'interface et n'enregistre pas les options de sortie (son
+  # outputOptions() rend NULL) : l'option est controlee sur l'arbre syntaxique
+  # d'app.R (appel present, puis deux variantes alteree et supprimee refusees) ;
+  # la lecture est controlee par testServer, un champ absent y simulant une
+  # grille non rendue ou non liee.
+  .bloc_636 <- r"---(
+## Rendu permanent de la grille et lecture d'un champ absent (issue #636)
+t636 <- ea$triangle_defaut(8); t636_10 <- ea$triangle_defaut(10)
+motifs636 <- function(m) sum(grepl("^Cellule observee manquante", m))
+option636 <- function(e) {
+  if (!is.call(e)) return(FALSE)
+  if (identical(e[[1L]], as.name("outputOptions")) && length(e) >= 4L &&
+      identical(e[[2L]], as.name("output")) && identical(e[[3L]], "grille_donnees") &&
+      identical(e[["suspendWhenHidden"]], FALSE)) return(TRUE)
+  any(vapply(seq_along(e), function(k) tryCatch(option636(e[[k]]), error = function(err) FALSE), NA))
+}
+src636 <- readLines("app.R", encoding = "UTF-8")
+option636_src <- function(txt) any(vapply(parse(text = txt, keep.source = FALSE), option636, NA))
+a("app.R : outputOptions(output, \"grille_donnees\", suspendWhenHidden = FALSE) present, la grille est rendue meme onglet Donnees masque (#636)",
+  length(src636) > 1000L && option636_src(src636))
+a("app.R, cas negatifs : suspendWhenHidden = TRUE ou appel supprime, l'option n'est plus reconnue (#636)",
+  !option636_src(sub("suspendWhenHidden = FALSE", "suspendWhenHidden = TRUE", src636, fixed = TRUE)) &&
+    !option636_src(src636[!grepl("outputOptions(output, \"grille_donnees\"", src636, fixed = TRUE)]))
+testServer(app, {
+  do.call(session$setInputs, modifyList(base, list(methode = "reserve2", reinit = 1)))
+  tri <- triangle(); obs <- mw_cellules_observees(tri)
+  lu <- lire_triangle()
+  a("reserve no 2, grille non liee (aucun champ c_i_j) : 36 cellules observees lues NA, aucune valeur stockee substituee (garde : 36 observees) (#636)",
+    sum(obs) == 36L && identical(tri, t636) && sum(is.na(lu) & obs) == 36L && !any(!is.na(lu)))
+  session$setInputs(go = 1)
+  a("reserve no 2, grille non liee : clic refuse, 36 motifs \"Cellule observee manquante\", aucun resultat (#636)",
+    is.null(resultat()) && motifs636(dernier_refus()$motifs) == 36L)
+  # Grille liee : les 36 champs c_i_j sont lus tels quels, calcul accepte.
+  k <- which(obs, arr.ind = TRUE)
+  do.call(session$setInputs, setNames(as.list(tri[k]), sprintf("c_%d_%d", k[, 1] - 1L, k[, 2] - 1L)))
+  a("reserve no 2, 36 champs lus : lecture identique au triangle (#636)", identical(lire_triangle(), tri))
+  session$setInputs(go = 2)
+  a("reserve no 2, 36 champs lus : clic, calcul accepte, aucun refus (#636)",
+    isTRUE(resultat()$ok) && is.null(dernier_refus()))
+})
+# Triangle plus grand que la grille liee (import termine onglet masque, la
+# grille n'a pas encore ete rendue par le navigateur) : les cellules sans
+# champ sont lues NA, le clic est refuse (19 motifs : 55 - 36 cellules), il
+# n'est jamais calcule sur un triangle mele de champs perimes et de valeurs
+# stockees.
+testServer(app, {
+  do.call(session$setInputs, modifyList(base, list(methode = "reserve2", reinit = 1)))
+  obs8 <- mw_cellules_observees(triangle()); k <- which(obs8, arr.ind = TRUE)
+  do.call(session$setInputs, setNames(as.list(triangle()[k]), sprintf("c_%d_%d", k[, 1] - 1L, k[, 2] - 1L)))
+  triangle(t636_10)
+  obs10 <- mw_cellules_observees(triangle()); lu <- lire_triangle()
+  sans_champ <- obs10 & !(row(obs10) <= 8L & col(obs10) <= 8L & row(obs10) + col(obs10) - 2L <= 7L)
+  a("reserve no 2, triangle 10 x 10 sur une grille liee 8 x 8 : 19 cellules sans champ lues NA, non remplacees par la valeur stockee (garde : 55 observees) (#636)",
+    sum(obs10) == 55L && sum(sans_champ) == 19L && all(is.na(lu[sans_champ])) && sum(is.na(lu) & obs10) == 19L)
+  session$setInputs(go = 1)
+  a("reserve no 2, triangle 10 x 10 sur une grille liee 8 x 8 : clic refuse avec 19 motifs, aucun resultat calcule (#636)",
+    is.null(resultat()) && motifs636(dernier_refus()$motifs) == 19L)
+})
+# Cas negatif d'origine : cellule observee videe dans la grille (entree NA, non
+# NULL) = un seul refus, comme avant.
+testServer(app, {
+  do.call(session$setInputs, modifyList(base, list(methode = "reserve2", reinit = 1)))
+  tri <- triangle(); k <- which(mw_cellules_observees(tri), arr.ind = TRUE)
+  do.call(session$setInputs, setNames(as.list(tri[k]), sprintf("c_%d_%d", k[, 1] - 1L, k[, 2] - 1L)))
+  session$setInputs(c_0_0 = NA_real_)
+  lu <- lire_triangle()
+  a("reserve no 2, c_0_0 rendu puis vide (NA) : une seule cellule lue NA, les 35 autres a leur valeur (#636)",
+    is.na(lu[1, 1]) && sum(is.na(lu) & mw_cellules_observees(lu)) == 1L && identical(lu[-1, ], tri[-1, ]))
+  session$setInputs(go = 1)
+  m <- dernier_refus()$motifs
+  a("reserve no 2, c_0_0 videe : clic refuse, un seul motif (i = 0, j = 0), aucun resultat (#636)",
+    is.null(resultat()) && length(m) == 1L && grepl("i = 0, annee de developpement j = 0", m, fixed = TRUE))
+})
+)---"
   .script <- tempfile(fileext = ".R")
   writeLines(c(
     'suppressMessages(library(shiny))',
@@ -1049,7 +1135,7 @@ rm("showNotification", envir = ea)
     '             seed = 20260831, delta_apriori = FALSE, theta_equiv = 0.10,',
     '             methode = "premium", nature_donnees = "brutes", profondeur = 8,',
     '             date_reference = DATE_REFERENCE_TESTS)',
-    .bloc_155, .bloc_212, .bloc_199, .bloc_240, .bloc_498, .bloc_236, .bloc_412, .bloc_483, .bloc_499, .bloc_497, .bloc_518, .bloc_556, .bloc_569, .bloc_567), .script)
+    .bloc_155, .bloc_212, .bloc_199, .bloc_240, .bloc_498, .bloc_236, .bloc_412, .bloc_483, .bloc_499, .bloc_497, .bloc_518, .bloc_556, .bloc_569, .bloc_567, .bloc_636), .script)
   # Processus fils lance depuis la racine du depot : app.R y source
   # R/engine.R par chemin relatif. --vanilla ignore .Renviron et .Rprofile :
   # les bibliotheques de ce processus (.libPaths()) lui sont transmises par
@@ -1066,8 +1152,8 @@ rm("showNotification", envir = ea)
                         setwd(.ici)
                       })
   .lignes <- grep("^ASSERT\t", .sortie, value = TRUE)
-  verifier("processus Shiny (partie 2 sur 2) : 110 assertions rendues", length(.lignes) == 110L)
-  if (length(.lignes) != 110L) cat(utils::tail(.sortie, 10), sep = "\n")
+  verifier("processus Shiny (partie 2 sur 2) : 120 assertions rendues", length(.lignes) == 120L)
+  if (length(.lignes) != 120L) cat(utils::tail(.sortie, 10), sep = "\n")
   for (.l in strsplit(.lignes, "\t", fixed = TRUE))
     verifier(paste("Application :", .l[2]), identical(.l[3], "TRUE"))
 } else {

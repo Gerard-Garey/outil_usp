@@ -155,10 +155,11 @@
 #  toucher les fichiers de tests suivants.
 #
 #  Coupe en deux fichiers (issue #561, etape 4 de S8), sans perte : le processus
-#  Shiny de ce fichier ne rejoue plus que six des vingt blocs testServer (#212
-#  garde, #236 base, #226, #380, #488 et #504, avec l'en-tete et les assertions
-#  de depart) ; les quatorze autres (#155, #212, #199, #240, #498, #236, #412,
-#  #483, #499, #497, #518, #556, #569 et #567) sont dans
+#  Shiny de ce fichier ne rejoue plus que six des vingt et un blocs
+#  testServer (#212 garde, #236 base, #226, #380, #488 et #504, avec
+#  l'en-tete et les assertions de depart) ; les quinze autres (#155, #212,
+#  #199, #240, #498, #236, #412, #483, #499, #497, #518, #556, #569, #567
+#  et #636) sont dans
 #  test_application_partie_2.R, qui lance son propre processus. Les assertions
 #  hors processus restent ici. L'en-tete du processus et les aides (fichier,
 #  grille, apercu, garde, base) sont recopiees dans le second fichier : a tenir
