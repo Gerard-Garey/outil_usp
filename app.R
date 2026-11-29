@@ -114,6 +114,10 @@ FICHIER_MW <- "usp_donnees_MW.csv"     # methode Merz-Wuthrich (reserve 2)
 #    TITRE_DEFAUT ;
 #  - run_engine() leve une erreur R (branche try-error) : erreur d'usage,
 #    argument rejete par le moteur : TITRE_ERREUR.
+# Un cinquieme libelle, TITRE_GRILLE_PERIMEE (issue #637), ne vient pas du
+# moteur : le clic est refuse avant toute lecture des donnees, la grille du
+# navigateur n'etant pas encore liee a la derniere version (voir
+# grille_a_jour() dans le serveur).
 # Le motif detaille vient toujours du moteur ; ces libelles ne font que le
 # presenter. Une pile d'appels n'est jamais affichee : elle va au journal.
 TITRE_NON_LANCE <- paste("Calcul non lance : les donnees saisies n'ont pas passe",
@@ -125,6 +129,24 @@ TITRE_DEFAUT    <- paste("Defaut de calcul : le moteur a accepte les donnees, ma
                          "par le moteur ; aucun resultat n'est produit.")
 TITRE_ERREUR    <- paste("Erreur d'usage : le moteur a rejete un parametre transmis ;",
                          "aucun resultat n'est produit.")
+TITRE_GRILLE_PERIMEE <- paste("Calcul non lance : la grille de saisie est en cours de",
+                              "mise a jour ; aucun resultat n'est produit.")
+MOTIF_GRILLE_PERIMEE <- paste("La grille affichee n'a pas encore ete relue apres le dernier",
+                              "import ou la derniere reinitialisation (champ de version",
+                              "absent ou different de la version courante) : relancer",
+                              "les calculs.")
+
+# Champ cache de version de la grille (issue #637) : rendu dans la grille de
+# saisie avec la valeur de version_grille(), il est lie par le navigateur dans
+# le meme lot que les champs c_i_j ou x_i / y_i de la meme grille. Tant que sa
+# valeur recue differe de version_grille(), les champs recus sont ceux d'une
+# grille precedente.
+CHAMP_VERSION_GRILLE <- "version_grille_liee"
+champ_version_grille <- function(version)
+  tags$div(style = "display:none",
+           numericInput(CHAMP_VERSION_GRILLE, NULL, value = version))
+NOTIFICATION_GRILLE_PERIMEE <-
+  "Grille en cours de mise a jour : action non effectuee, la recommencer."
 
 # Lignes ajoutees au motif du moteur, sans rien decider : elles disent ou
 # trouver le diagnostic, ou quel champ de l'interface corriger.
@@ -1359,11 +1381,19 @@ server <- function(input, output, session) {
     sa <- lire_saisie()
     data.frame(t = seq_along(sa$xt), xt = sa$xt, yt = sa$yt)
   }
+  # Grille non encore liee (issue #637) : action refusee, donnees() gardee,
+  # sans quoi les champs d'une grille precedente y seraient recopies.
   observeEvent(input$ajouter_annee, {
+    if (!grille_a_jour()) {
+      showNotification(NOTIFICATION_GRILLE_PERIMEE, type = "warning", duration = 8); return()
+    }
     d <- saisie_courante()
     donnees(rbind(d, data.frame(t = nrow(d) + 1L, xt = NA_real_, yt = NA_real_)))
   })
   observeEvent(input$retirer_annee, {
+    if (!grille_a_jour()) {
+      showNotification(NOTIFICATION_GRILLE_PERIMEE, type = "warning", duration = 8); return()
+    }
     d <- saisie_courante(); n <- nrow(d)
     if (n <= 1L) return()
     if (!is.na(d$xt[n]) || !is.na(d$yt[n]))
@@ -1401,6 +1431,7 @@ server <- function(input, output, session) {
       largeur <- paste0(max(95, min(150, 55 + 7 * nchif)), "px")
       tags$div(
         style = "overflow-x:auto; padding-bottom:6px", `data-version` = version,
+        champ_version_grille(version),
         tags$table(
           class = "triangle",
           tags$thead(tags$tr(
@@ -1418,7 +1449,8 @@ server <- function(input, output, session) {
               })))))) 
     } else {
       d <- donnees()
-      tags$div(`data-version` = version, lapply(seq_len(nrow(d)), function(i) {
+      tags$div(`data-version` = version, champ_version_grille(version),
+               lapply(seq_len(nrow(d)), function(i) {
         fluidRow(
           column(2, etiquette_t_grille(d$t[i], premiere = (i == 1))),
           column(5, numericInput(paste0("x_", i), if (i == 1) "x_t" else NULL,
@@ -1439,6 +1471,28 @@ server <- function(input, output, session) {
   # triangle() et donnees() ; la lecture d'un champ absent reste NA (refus
   # visible du moteur), jamais une valeur stockee substituee en silence.
   outputOptions(output, "grille_donnees", suspendWhenHidden = FALSE)
+
+  # Version de la grille liee par le navigateur (issue #637). Un import ou
+  # une reinitialisation ecrit triangle() ou donnees() et incremente
+  # version_grille() tout de suite ; les champs de la nouvelle grille ne sont
+  # recus qu'apres son rendu et sa liaison par le navigateur (232 a 304 ms
+  # mesures au navigateur, issue #637). Dans cette fenetre, les champs c_i_j
+  # et x_i / y_i recus sont ceux de la grille precedente. Le champ cache
+  # CHAMP_VERSION_GRILLE, rendu dans la grille avec la valeur de
+  # version_grille() et lie dans le meme lot que ses champs, dit si les champs
+  # recus sont ceux de la grille courante. Fonction unique, consultee par
+  # tous les lecteurs de la grille : clic de "Relancer les calculs", recopie
+  # au changement de methode, apercu, "Ajouter une annee" et "Retirer la
+  # derniere ligne", export des donnees. Champ absent, NULL, de longueur
+  # differente de 1, non numerique ou NA : grille non a jour (jamais un
+  # succes par comparaison vide) ; de meme si version_grille() n'est pas un
+  # nombre unique.
+  grille_a_jour <- function() {
+    recue <- input[[CHAMP_VERSION_GRILLE]]; courante <- version_grille()
+    length(courante) == 1L && is.numeric(courante) && !is.na(courante) &&
+      length(recue) == 1L && is.numeric(recue) && !is.na(recue) &&
+      recue == courante
+  }
 
   # Lecture des champs de saisie : aucune transformation quantitative ici.
   lire_saisie <- function() {
@@ -1498,6 +1552,12 @@ server <- function(input, output, session) {
     prec <- methode_grille()
     methode_grille(input$methode)
     if (is.null(prec)) return()
+    # Grille non encore liee apres un import ou une reinitialisation (issue
+    # #637, variante H1) : les champs recus sont ceux de la grille precedente ;
+    # les recopier remettrait triangle() ou donnees() a l'ancien jeu, sans
+    # message. Pas de recopie : la valeur stockee (l'import ou le jeu
+    # reinitialise, que la grille affiche) est gardee.
+    if (!grille_a_jour()) return()
     if (identical(prec, "reserve2")) {
       triangle(champs_triangle(base = triangle()))
     } else {
@@ -1533,6 +1593,10 @@ server <- function(input, output, session) {
   observeEvent(input$profondeur, profondeur_import(NULL), ignoreInit = TRUE,
                ignoreNULL = FALSE)
   output$validation_live <- renderUI({
+    # Grille non encore liee (issue #637) : l'apercu garde son rendu precedent
+    # au lieu d'evaluer les champs d'une grille precedente ; il se reevalue a
+    # la reception du champ de version.
+    req(grille_a_jour(), cancelOutput = TRUE)
     if (!est_mw())
       req(profondeur_coherente(input$profondeur, profondeur_import()), cancelOutput = TRUE)
     v <- if (est_mw()) mw_valider_triangle(lire_triangle(), segment = segment_apercu(),
@@ -1712,6 +1776,14 @@ server <- function(input, output, session) {
 
   # --- Declenchement explicite des calculs ---------------------------------
   observeEvent(input$go, {
+    # Grille non encore liee (issue #637) : refus motive avant toute lecture,
+    # aucun appel de run_engine() ; mesure avant correction (navigateur, clic
+    # juste apres un import 8 x 8) : sigma_USP calcule sur l'ancien triangle.
+    if (!grille_a_jour()) {
+      refuser(TITRE_GRILLE_PERIMEE, MOTIF_GRILLE_PERIMEE)
+      showNotification("Calcul non lance : grille en cours de mise a jour, relancer les calculs.",
+                       type = "error", duration = 10); return()
+    }
     if (est_mw()) {
       # Segment et annexe transmis comme a l'apercu (issue #131).
       m <- lire_triangle()
@@ -2361,7 +2433,14 @@ server <- function(input, output, session) {
   # depend pas de l'extension choisie. Les nombres sont ecrits par le moteur
   # (engine_ecrire_xlsx(), engine_ecrire_csv()), de sorte qu'ils se relisent
   # a l'identique (#488).
+  # Grille non encore liee (issue #637) : export refuse (erreur de classe
+  # usp_refus_ecriture, texte montre tel quel par texte_echec_export()),
+  # jamais les champs d'une grille precedente.
   tableau_export <- function() {
+    if (!grille_a_jour())
+      stop(structure(class = c("usp_refus_ecriture", "error", "condition"),
+                     list(message = paste("grille de saisie en cours de mise a jour,",
+                                          "recommencer l'export."), call = NULL)))
     if (est_mw()) {
       m <- lire_triangle()
       df <- data.frame(i = 0:(nrow(m) - 1), m)
