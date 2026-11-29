@@ -131,10 +131,14 @@ TITRE_ERREUR    <- paste("Erreur d'usage : le moteur a rejete un parametre trans
                          "aucun resultat n'est produit.")
 TITRE_GRILLE_PERIMEE <- paste("Calcul non lance : la grille de saisie est en cours de",
                               "mise a jour ; aucun resultat n'est produit.")
-MOTIF_GRILLE_PERIMEE <- paste("La grille affichee n'a pas encore ete relue apres le dernier",
-                              "import ou la derniere reinitialisation (champ de version",
-                              "absent ou different de la version courante) : relancer",
-                              "les calculs.")
+# Motif montre a l'utilisateur, sans terme technique (revue d'app-review de
+# #637, mineur 2) ; la precision technique (champ cache de version absent ou
+# different de version_grille()) va au journal de la session R
+# (JOURNAL_GRILLE_PERIMEE, ecrit au refus).
+MOTIF_GRILLE_PERIMEE <- "La grille de saisie est en cours de mise a jour ; relancer les calculs."
+JOURNAL_GRILLE_PERIMEE <- paste("Clic refuse : la grille affichee n'a pas encore ete relue apres",
+                                "le dernier import ou la derniere reinitialisation (champ cache",
+                                "de version absent ou different de la version courante)")
 
 # Champ cache de version de la grille (issue #637) : rendu dans la grille de
 # saisie avec la valeur de version_grille(), il est lie par le navigateur dans
@@ -166,10 +170,16 @@ journaliser <- function(contexte, lignes)
 # calcul precedent est retire de l'affichage ET des exports, pour qu'aucun
 # livrable ne puisse porter un sigma_USP ou des verdicts obtenus sur d'autres
 # donnees que celles actuellement saisies.
-EXPLICATION_REFUS <- paste(
+# EXPLICATION_RETRAIT seule pour le refus de grille perimee (issue #637,
+# revue d'app-review, mineur 2) : ni les donnees ni les parametres n'y sont
+# en cause, la consigne de correction serait hors sujet ; le motif dit
+# deja de relancer les calculs.
+EXPLICATION_RETRAIT <- paste(
   "Aucun resultat n'est affiche. Le resultat du calcul precedent a ete retire",
   "de l'ecran et des exports, pour qu'aucun livrable ne porte un sigma_USP ou",
-  "des verdicts obtenus sur d'autres donnees que celles actuellement saisies.",
+  "des verdicts obtenus sur d'autres donnees que celles actuellement saisies.")
+EXPLICATION_REFUS <- paste(
+  EXPLICATION_RETRAIT,
   "Corrigez les donnees ou les parametres, puis relancez les calculs.")
 
 DONNEES_DEFAUT <- data.frame(
@@ -1289,11 +1299,14 @@ server <- function(input, output, session) {
   # calcul precedent (il ne correspond plus aux donnees affichees, et il ne
   # doit plus pouvoir etre exporte) et on enregistre le motif, qui provient du
   # moteur. Aucune regle metier ici : l'interface ne fait que restituer.
-  refuser <- function(titre, motifs) {
+  # explication : texte place sous les motifs dans le bandeau (EXPLICATION_REFUS
+  # par defaut ; EXPLICATION_RETRAIT pour la grille perimee, issue #637).
+  refuser <- function(titre, motifs, explication = EXPLICATION_REFUS) {
     # La selection est gardee (#380, decision du 27/10/2026) : TB() exige un
     # resultat, et selection_reportee() la filtre au calcul suivant.
     resultat(NULL)
-    dernier_refus(list(titre = titre, motifs = as.character(motifs)))
+    dernier_refus(list(titre = titre, motifs = as.character(motifs),
+                       explication = explication))
   }
 
   # Issue d'un appel a run_engine() (issue #94, suites de #87 et #88).
@@ -1821,7 +1834,12 @@ server <- function(input, output, session) {
     # aucun appel de run_engine() ; mesure avant correction (navigateur, clic
     # juste apres un import 8 x 8) : sigma_USP calcule sur l'ancien triangle.
     if (!grille_a_jour()) {
-      refuser(TITRE_GRILLE_PERIMEE, MOTIF_GRILLE_PERIMEE)
+      refuser(TITRE_GRILLE_PERIMEE, MOTIF_GRILLE_PERIMEE, EXPLICATION_RETRAIT)
+      recu <- isolate(input[[CHAMP_VERSION_GRILLE]])
+      journaliser(JOURNAL_GRILLE_PERIMEE,
+                  sprintf("champ %s recu : %s ; version courante : %s", CHAMP_VERSION_GRILLE,
+                          if (is.null(recu)) "absent" else paste(format(recu), collapse = ", "),
+                          format(version_grille())))
       showNotification("Calcul non lance : grille en cours de mise a jour, relancer les calculs.",
                        type = "error", duration = 10); return()
     }
@@ -1927,7 +1945,7 @@ server <- function(input, output, session) {
         tags$b(ref$titre),
         if (length(ref$motifs))
           tags$ul(style = "margin:4px 0", lapply(ref$motifs, tags$li)),
-        tags$div(EXPLICATION_REFUS))
+        tags$div(ref$explication))
   })
 
   # Avertissements de validation du calcul affiche (#403) : ceux que le moteur
