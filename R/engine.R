@@ -221,8 +221,9 @@ TEXTES_APPLICABLES <- data.frame(
 # l'art. 104, paragraphe 7, de la directive, sans que l'art. 220 ni
 # l'annexe XVII n'y attribuent de methode : la declaration
 # activite_perequation y est exigee et la reponse TRUE fait refuser le
-# calcul (engine_valider_declarations(), seule a lire cette table ; lecture
-# (a'') de l'issue #634). AUCUNE colonne numerique : les ecarts types de
+# calcul (engine_valider_declarations(), seule a en tirer la regle ;
+# engine_parametre_standard() en cite les lieux ; lecture (a'') de l'issue
+# #634). AUCUNE colonne numerique : les ecarts types de
 # l'acte (2,7 % pour le risque de primes, 5 % pour le risque de reserve,
 # reglement d'execution (UE) 2015/2013, article 1er, points a) et b)) ne
 # sont pas employes par l'outil ; ils ne figurent que, comme texte, dans ce
@@ -1080,10 +1081,12 @@ engine_valider_declarations <- function(methode, segment = NULL, annexe = "II",
         "Declaration d'activite soumise a un systeme de perequation exigee",
         "(activite_perequation absente) : pour %s, une activite soumise, en tout ou",
         "en partie, au systeme de perequation des risques en matiere de sante designe",
-        "par le %s (%s) a pour parametre standard l'ecart type de cet acte, non celui",
-        "de l'annexe XIV (art. 149, paragraphes 3 et 4, du reglement delegue (UE)",
-        "2015/35) ; declarer TRUE ou FALSE (%s), sigma standard saisi ou non, sans",
-        "valeur par defaut."),
+        "par le %s (%s) a pour parametre standard un ecart type determine selon",
+        "l'art. 149, paragraphes 3 et 4, du reglement delegue (UE) 2015/35 (celui de",
+        "cet acte, ou, pour une activite soumise en partie seulement, une moyenne",
+        "ponderee par les volumes des activites soumises et non soumises), non la",
+        "seule valeur de l'annexe XIV ; declarer TRUE ou FALSE (%s), sigma standard",
+        "saisi ou non, sans valeur par defaut."),
         lieu, SYSTEMES_PEREQUATION$acte[k_peq], SYSTEMES_PEREQUATION$systeme[k_peq],
         LIBELLE_ACTIVITE_PEREQUATION))
     else if (isTRUE(peq$valeur))
