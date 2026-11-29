@@ -229,7 +229,9 @@ MENTIONS <- local({
                 "(?:, mais la p-value Monte-Carlo retenue, simulee sous le modele ajuste, ",
                 "peut lui etre inferieure \\(erreur Monte-Carlo, non-echangeabilite\\) : ",
                 "ECHEC possible)?"),
-    M8_rangs = paste0("T = \\d+, ex aequo dans (?:r et x|r|x) : loi conditionnelle non ",
+    # z : ligne de Bartels (#48), meme gabarit d'effectifs que les lignes de
+    # rangs sur r (specification d'actuary, par. 1.4).
+    M8_rangs = paste0("T = \\d+, ex aequo dans (?:r et x|r|x|z) : loi conditionnelle non ",
                       "tabulee, p_min et p exacte non attribuees\\.?$"),
     M8_smirnov = "n1 = \\d+, n2 = \\d+, ex aequo dans z : p_min et p exacte non attribuees\\.?$",
     M8_mw = paste0(eff_mw, ", (?:ex aequo : loi de permutation conditionnelle non tabulee, ",
@@ -266,6 +268,8 @@ MENTIONS <- local({
     M20a = rx_fixe(MENTION_DELTA_BORNE_1),
     M20b = rx_fixe(MENTION_VOLUMES_CONSTANTS),
     M21 = rx_fixe(MENTION_EDGEWORTH),
+    # Test de Bartels a T > T_MAX_ENUM_PERMUTATION (#48).
+    M21b = rx_fixe(MENTION_BARTELS_HORS_ENUMERATION),
     M22 = rx_fixe(MENTION_PERMUTATIONS_ALEATOIRES),
     # Mention M6 d'un trapeze I > J (#567, texte (t2)) : gabarits du moteur,
     # %d -> \d+ (facteurs, degres de liberte), %s -> .rx_num (estimateur

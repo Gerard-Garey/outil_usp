@@ -156,12 +156,14 @@ verifier("U8 res : lr_delta apres profil, ic_bootstrap_restreint apres ic_bootst
            n <- names(r1)
            match("lr_delta", n) == match("profil", n) + 1L &&
              match("ic_bootstrap_restreint", n) == match("ic_bootstrap", n) + 1L &&
-             identical(tail(names(r1$plots_data), 6), c("lr_delta", "qq_enveloppe", "spread_enveloppe",
-                                                        "sigma_usp_boot", "regime_boot", "boot_reperes")) &&
+             identical(tail(names(r1$plots_data), 7), c("lr_delta", "qq_enveloppe", "spread_enveloppe",
+                                                        "sigma_usp_boot", "regime_boot", "boot_reperes",
+                                                        "enveloppes_regime")) &&
              # p_mc_regime (#240) suit z_boot ; p_min_mc (#125) suit p_mc_regime ;
-             # stats_boot (#297) suit p_min_mc.
-             identical(tail(names(r1$bootstrap), 6), c("sigma_boot_restreint", "n_echec_restreint", "z_boot",
-                                                       "p_mc_regime", "p_min_mc", "stats_boot")) &&
+             # stats_boot (#297) suit p_min_mc ; z_boot_regime (#386) suit stats_boot.
+             identical(tail(names(r1$bootstrap), 7), c("sigma_boot_restreint", "n_echec_restreint", "z_boot",
+                                                       "p_mc_regime", "p_min_mc", "stats_boot",
+                                                       "z_boot_regime")) &&
              is.integer(r1$bootstrap$n_echec_restreint) &&
              # gamma_bord_au_moins_un (#227) suit kkt_au_moins_un.
              identical(tail(names(r1$ajustement), 2), c("kkt_au_moins_un", "gamma_bord_au_moins_un")) &&

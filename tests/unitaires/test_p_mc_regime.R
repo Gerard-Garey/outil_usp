@@ -46,6 +46,57 @@ debut_fichier("test_p_mc_regime.R")
 source(file.path(.racine, "tests", "unitaires", "outils_p_mc_regime.R"), local = TRUE)
 
 # =============================================================================
+# Garde de chargement de l'oracle de #229 (outils_p_mc_regime.R) : cas
+# negatifs executes (regle Q-79-5). Le fichier d'aides est recharge dans un
+# environnement ou USP_CATALOGUE_MC ou .racine (TSV) sont alteres ; la garde
+# doit arreter le chargement par son message, et seulement dans ces cas.
+# =============================================================================
+local({
+  MSG_GARDE <- "TSV de #229 : colonnes incoherentes avec NOMS et STATS_APRES_229"
+  charger_outils <- function(catalogue = USP_CATALOGUE_MC, racine = .racine) {
+    e <- new.env(parent = environment(egal_oracle))
+    e$USP_CATALOGUE_MC <- catalogue; e$.racine <- racine
+    tryCatch({
+      source(file.path(.racine, "tests", "unitaires", "outils_p_mc_regime.R"), local = e)
+      TRUE
+    }, error = function(err) conditionMessage(err))
+  }
+  # Copie de la racine reduite aux fichiers lus avant la garde (jeux J1, J2
+  # et TSV), le TSV transforme par alterer().
+  racine_tsv <- function(dir, alterer) {
+    dir.create(file.path(dir, "tests", "donnees"), recursive = TRUE)
+    dir.create(file.path(dir, "docs", "tableaux"), recursive = TRUE)
+    for (f in c("donnees_ln.csv", "donnees_ln_interieur.csv"))
+      file.copy(file.path(.racine, "tests", "donnees", f), file.path(dir, "tests", "donnees", f))
+    f_tsv <- file.path("docs", "tableaux", "20261010-issue229-p-conditionnelle-regime-brut.tsv")
+    utils::write.table(alterer(TSV), file.path(dir, f_tsv), sep = "\t", quote = FALSE,
+                       row.names = FALSE, na = "NA")
+    dir
+  }
+  tmp <- tempfile("garde229_"); on.exit(unlink(tmp, recursive = TRUE), add = TRUE)
+  cols_bartels <- paste0(rep(c("p_", "B_", "m_"), each = 2L), c("V1", "V3b"), ":", "Bartels")
+  avec_bartels <- function(d) { for (k in cols_bartels) d[[k]] <- "-"; d }
+  cat_nouv <- c(USP_CATALOGUE_MC, list(Nouvelle = USP_CATALOGUE_MC$Bartels))
+  verifier("Oracle #229 : garde de chargement muette sur le catalogue et le TSV verses (rechargement sans erreur)",
+           charger_outils())
+  verifier("Oracle #229 : garde de chargement : le TSV recopie tel quel ne la declenche pas (temoin de la copie)",
+           charger_outils(racine = racine_tsv(file.path(tmp, "temoin"), identity)))
+  verifier("Oracle #229 : garde de chargement : arret si une entree ajoutee au catalogue n'est pas declaree (Nouvelle, sans colonne au TSV)",
+           identical(charger_outils(catalogue = cat_nouv), MSG_GARDE))
+  verifier("Oracle #229 : garde de chargement : arret si une statistique de STATS_APRES_229 manque au catalogue (Bartels retiree)",
+           identical(charger_outils(catalogue = USP_CATALOGUE_MC[names(USP_CATALOGUE_MC) != "Bartels"]), MSG_GARDE))
+  # NOMS vide : seul !length(NOMS) arrete le chargement (cols(character(0))
+  # rend character(0), recycle0 = TRUE ; aucune colonne exigee).
+  verifier("Oracle #229 : garde de chargement : arret si NOMS est vide (comparaison vide ; catalogue reduit a Bartels ; garde !length(NOMS))",
+           identical(charger_outils(catalogue = USP_CATALOGUE_MC["Bartels"]), MSG_GARDE))
+  verifier("Oracle #229 : garde de chargement : arret si le TSV porte les colonnes d'une statistique de STATS_APRES_229 (Bartels)",
+           identical(charger_outils(racine = racine_tsv(file.path(tmp, "bartels"), avec_bartels)), MSG_GARDE))
+  verifier("Oracle #229 : garde de chargement : arret si le TSV n'a aucune ligne (comparaison vide)",
+           identical(charger_outils(racine = racine_tsv(file.path(tmp, "vide"), function(d) d[0, , drop = FALSE])),
+                     MSG_GARDE))
+})
+
+# =============================================================================
 # U1 -- graine du flux
 # =============================================================================
 graines <- c(20260831, 0, -1, -M, M - D, M - D + 1, M)
@@ -94,6 +145,41 @@ local({
   bt <- usp_bootstrap(fit, B = 999, seed = 20260831 + 1455)
   verifier("U3 J1 b = 1455 : p_mc, B_effectif, motif_mc identical() a p_V3b, B_V3b, m_V3b de #229 (motifs NA)",
            isTRUE(egal_oracle(bt, o)) && all(is.na(bt$motif_mc)) && all(is.finite(bt$p_mc)))
+  # Cas negatifs du controle des noms d'egal_oracle() (constat C2 de l'audit
+  # leger de #48 ; regle Q-79-5) : copie de la fonction, liaisons alterees
+  # dans son environnement, NOMS recalcule comme au chargement quand le
+  # catalogue ou STATS_APRES_229 changent. Entree ajoutee au catalogue sans
+  # declaration, declaration retiree, statistique omise de NOMS, NOMS vide
+  # (comparaison vide ; catalogue complet, puis catalogue reduit a Bartels,
+  # ou seul !length(NOMS) echoue), noms du bootstrap hors catalogue : le
+  # controle echoue, par son propre message.
+  verifier("U3 J1 b = 1455 : egal_oracle() echoue si une entree ajoutee au catalogue n'est pas declaree, si la declaration manque, si NOMS perd une statistique ou est vide, si les noms du bootstrap different du catalogue",
+           {
+             avec <- function(lie = list(), bt_ = bt) {
+               f <- egal_oracle
+               environment(f) <- list2env(lie, parent = environment(egal_oracle))
+               f(bt_, o)
+             }
+             echoue <- function(r, motif) is.character(r) && length(r) == 1L && grepl(motif, r, fixed = TRUE)
+             cat_nouv <- c(USP_CATALOGUE_MC, list(Nouvelle = USP_CATALOGUE_MC$Bartels))
+             bt_nouv <- bt
+             for (ch in c("p_mc", "B_effectif", "motif_mc"))
+               bt_nouv[[ch]] <- c(bt[[ch]], Nouvelle = unname(bt[[ch]][["Bartels"]]))
+             bt_perm <- bt; bt_perm$B_effectif <- rev(bt$B_effectif)
+             bt_seul <- bt
+             for (ch in c("p_mc", "B_effectif", "motif_mc")) bt_seul[[ch]] <- bt[[ch]]["Bartels"]
+             isTRUE(avec()) &&
+               echoue(avec(list(USP_CATALOGUE_MC = cat_nouv,
+                                NOMS = setdiff(names(cat_nouv), STATS_APRES_229)), bt_nouv),
+                      "sans colonne dans le TSV de #229 : Bartels, Nouvelle ;") &&
+               echoue(avec(list(STATS_APRES_229 = character(0), NOMS = names(USP_CATALOGUE_MC))),
+                      "sans colonne dans le TSV de #229 : Bartels ;") &&
+               echoue(avec(list(NOMS = setdiff(NOMS, "AD"))), "NOMS vide ou different") &&
+               echoue(avec(list(NOMS = character(0))), "NOMS vide ou different") &&
+               echoue(avec(list(USP_CATALOGUE_MC = USP_CATALOGUE_MC["Bartels"], NOMS = character(0)), bt_seul),
+                      "NOMS vide ou different") &&
+               echoue(avec(bt_ = bt_perm), "names(B_effectif) different")
+           })
   verifier("U3 J1 b = 1455 : err_mc et granularite_stat = leur formule", formules_ok(bt))
   verifier("U3 J1 b = 1455 : p_mc_regime (tirages 25000, retenus_v1 34, retenus 930, rejets (0, 23105, 0), arret B_max)",
            {
@@ -105,6 +191,22 @@ local({
                identical(r$arret, "B_max") && identical(r$graine_flux, 20800000 + 1455)
            })
   verifier_invariants("U3 J1 b = 1455", bt, cc$x)
+  # Cas negatifs de I8 (#386, regle Q-79-5) : objet forge, une ligne de
+  # z_boot_regime retiree, une colonne retiree, champ retire ; I1 a I7
+  # inchanges ; p_mc_regime$retenus NA : i8_ok() rend FALSE (ni NA ni
+  # erreur). Garde : I8 vrai sur l'objet non altere, matrice non vide.
+  verifier("U3 J1 b = 1455 : I8 faux sur un objet forge (ligne ou colonne de z_boot_regime retiree, champ absent, retenus NA), I1 a I7 inchanges",
+           {
+             inv0 <- invariants_ok(bt, cc$x)
+             forge <- function(f) { b2 <- bt; f(b2) }
+             i_l <- invariants_ok(forge(function(b) { b$z_boot_regime <- b$z_boot_regime[-1L, , drop = FALSE]; b }), cc$x)
+             i_c <- invariants_ok(forge(function(b) { b$z_boot_regime <- b$z_boot_regime[, -1L, drop = FALSE]; b }), cc$x)
+             i_a <- invariants_ok(forge(function(b) { b["z_boot_regime"] <- NULL; b }), cc$x)
+             i8_na <- i8_ok(forge(function(b) { b$p_mc_regime$retenus <- NA_real_; b }), cc$x)
+             nrow(bt$z_boot_regime) > 0L && isTRUE(inv0[["I8"]]) && identical(i8_na, FALSE) &&
+               identical(c(i_l[["I8"]], i_c[["I8"]], i_a[["I8"]]), c(FALSE, FALSE, FALSE)) &&
+               identical(i_l[paste0("I", 1:7)], inv0[paste0("I", 1:7)])
+           })
 })
 
 # =============================================================================
@@ -135,6 +237,19 @@ local({
   verifier("U4 J1 observe, B = 99 : contrat V1 (bord1, delta estime au bord), usp_ajuster_rapide() appelee 99 fois, copie enveloppee identique au moteur",
            contrat_v1(bt, "bord1", "delta estime au bord", 20260831, 99) && identical(cpt$n, 99L) &&
              identical(bt, b0))
+  # Cas negatifs du volet z_boot_regime de contrat_v1() (#386, invariant I8,
+  # regle Q-79-5) : une matrice a la place de NULL, ou le champ retire, font
+  # echouer le contrat ; garde : contrat vrai sur l'objet non altere.
+  verifier("U4 J1 observe, B = 99 : contrat_v1() faux si z_boot_regime n'est pas NULL ou si le champ manque",
+           {
+             b_m <- bt; b_m$z_boot_regime <- matrix(0, 0L, length(x1))
+             b_a <- bt; b_a["z_boot_regime"] <- NULL
+             contrat_v1(bt, "bord1", "delta estime au bord", 20260831, 99) &&
+               "z_boot_regime" %in% names(bt) && !("z_boot_regime" %in% names(b_a)) &&
+               !contrat_v1(b_m, "bord1", "delta estime au bord", 20260831, 99) &&
+               !contrat_v1(b_a, "bord1", "delta estime au bord", 20260831, 99) &&
+               isTRUE(i8_ok(bt, x1)) && !i8_ok(b_m, x1) && !i8_ok(b_a, x1)
+           })
 })
 
 # =============================================================================
@@ -203,12 +318,14 @@ rejouer_v1_u7 <- function(fit, graine, B, cat_ = USP_CATALOGUE_MC) {
                    gamma_boot = gam[is.finite(gam)], sigma_boot_restreint = sig_r[is.finite(sig_r)],
                    n_echec_restreint = n_echec_r, z_boot = zb))
 }
-completer_v3b_u7 <- function(fit, r_b, S_A, graine, B, cat_ = USP_CATALOGUE_MC) {
+# Z_A : z* des tirages de V1 retenus au regime (#386), lignes de S_A.
+completer_v3b_u7 <- function(fit, r_b, S_A, Z_A, graine, B, cat_ = USP_CATALOGUE_MC) {
   B_CIBLE <- B; B_MAX <- 25L * (B + 1L)
   nm <- names(cat_)
   S <- matrix(NA_real_, B_CIBLE, length(nm), dimnames = list(NULL, nm))
+  Z <- matrix(NA_real_, B_CIBLE, length(fit$x))
   nA0 <- nrow(S_A); nA <- nA0
-  if (nA) S[seq_len(nA), ] <- S_A[, nm]
+  if (nA) { S[seq_len(nA), ] <- S_A[, nm]; Z[seq_len(nA), ] <- Z_A }
   tir <- B; cpt <- c(rapide = 0L, hors = 0L, stats = 0L)
   if (nA < B_CIBLE) engine_sous_graine(graine, {
     while (nA < B_CIBLE && tir < B_MAX) {
@@ -220,10 +337,11 @@ completer_v3b_u7 <- function(fit, r_b, S_A, graine, B, cat_ = USP_CATALOGUE_MC) 
       sb <- try(.mc_evaluer(cat_, .usp_contexte_mc(fit$x, yb, f$z, f$pi)), silent = TRUE)
       if (inherits(sb, "try-error")) { cpt[["stats"]] <- cpt[["stats"]] + 1L; next }
       nA <- nA + 1L
-      S[nA, ] <- sb[nm]
+      S[nA, ] <- sb[nm]; Z[nA, ] <- f$z
     }
   })
-  list(S = S[seq_len(nA), , drop = FALSE], nA0 = nA0, nA = nA, tir = tir, cpt = cpt,
+  list(S = S[seq_len(nA), , drop = FALSE], Z = Z[seq_len(nA), , drop = FALSE],
+       nA0 = nA0, nA = nA, tir = tir, cpt = cpt,
        arret = if (nA == B_CIBLE) "cible" else "B_max", B_max = B_MAX)
 }
 attendu_u7 <- function(fit, B, seed) {
@@ -231,7 +349,8 @@ attendu_u7 <- function(fit, B, seed) {
   rv <- rejouer_v1_u7(fit, seed, B)
   rd <- vapply(rv$delta, function(d) if (is.finite(d)) regime_tirage(d) else NA_character_, "")
   A <- rv$ok & !is.na(rd) & rd == r_b
-  v3 <- completer_v3b_u7(fit, r_b, rv$sim[A, , drop = FALSE], usp_graine_flux_regime(seed), B)
+  v3 <- completer_v3b_u7(fit, r_b, rv$sim[A, , drop = FALSE], rv$boot$z_boot[A, , drop = FALSE],
+                         usp_graine_flux_regime(seed), B)
   mc <- .mc_p_values(v3$S, rv$stats_obs, USP_CATALOGUE_MC, rv$e_obs)
   c(list(stats_obs = as.list(rv$stats_obs), p_mc = mc$p_mc, err_mc = mc$err_mc,
          B_effectif = mc$B_effectif, granularite = 1 / (B + 1),
@@ -250,22 +369,47 @@ attendu_u7 <- function(fit, B, seed) {
                       statistiques = as.numeric(v3$cpt[["stats"]])),
       arret = v3$arret)),
     # Plancher Monte-Carlo (#125), sur la meme matrice V3b, puis la matrice
-    # V3b elle-meme (#297, bootstrap$stats_boot, dernier element).
-    list(p_min_mc = mc$p_min_mc, stats_boot = v3$S))
+    # V3b elle-meme (#297, bootstrap$stats_boot), puis les z* des memes
+    # tirages (#386, bootstrap$z_boot_regime, dernier element).
+    list(p_min_mc = mc$p_min_mc, stats_boot = v3$S, z_boot_regime = v3$Z))
 }
 for (cc in list(list(nom = "J2 observe, B = 199", x = x2, y = y2, B = 199, seed = 20260831),
                 list(nom = "J3 b = 3, B = 99", x = YB$J3_3$x, y = YB$J3_3$y, B = 99, seed = 20260831 + 3))) {
   fit <- usp_ajuster(cc$x, cc$y)
   bt <- usp_bootstrap(fit, B = cc$B, seed = cc$seed)
   att <- attendu_u7(fit, cc$B, cc$seed)
-  verifier(sprintf("U7 %s : identical() a la contre-implementation (p_mc, err_mc, B_effectif, granularite_stat, motif_mc, p_mc_regime, p_min_mc, stats_boot, champs de V1)",
+  verifier(sprintf("U7 %s : identical() a la contre-implementation (p_mc, err_mc, B_effectif, granularite_stat, motif_mc, p_mc_regime, p_min_mc, stats_boot, z_boot_regime, champs de V1)",
                    cc$nom),
            {
              diff <- names(att)[!vapply(names(att), function(n) identical(bt[[n]], att[[n]]), logical(1))]
              if (length(diff)) paste("champs differents :", paste(diff, collapse = ", "))
-             else identical(names(bt), names(att)) && identical(bt$granularite, 1 / (cc$B + 1))
+             else identical(names(bt), names(att)) && identical(bt$granularite, 1 / (cc$B + 1)) &&
+               identical(utils::tail(names(bt), 1L), "z_boot_regime") &&
+               nrow(bt$z_boot_regime) > bt$p_mc_regime$retenus_v1
            })
 }
+# U7, cas negatif (#386, forme d'architect, par. 5.1, point 2) : une enveloppe
+# de usp_ajuster_rapide() qui consomme runif(1) a chaque appel du flux (rang
+# > B) decale les tirages du flux ; la contre-implementation n'est plus
+# identical() sur stats_boot ni sur z_boot_regime. Garde : flux pose et
+# champs de V1 identiques (le decalage ne touche que le flux).
+local({
+  cc <- list(x = YB$J3_3$x, y = YB$J3_3$y, B = 99, seed = 20260831 + 3)
+  fit <- usp_ajuster(cc$x, cc$y)
+  e <- new.env(); e$n <- 0L
+  rap <- function(...) {
+    e$n <- e$n + 1L
+    if (e$n > cc$B) stats::runif(1)
+    orig("usp_ajuster_rapide")(...)
+  }
+  bm <- boot_enveloppe(list(usp_ajuster_rapide = rap))(fit, B = cc$B, seed = cc$seed)
+  att <- attendu_u7(fit, cc$B, cc$seed)
+  diff <- names(att)[!vapply(names(att), function(n) identical(bm[[n]], att[[n]]), logical(1))]
+  verifier("U7 cas negatif J3 b = 3, B = 99 : runif(1) consomme dans le flux -> stats_boot et z_boot_regime differents de la contre-implementation, champs de V1 identiques",
+           bm$p_mc_regime$tirages > cc$B && e$n > cc$B &&
+             all(c("stats_boot", "z_boot_regime") %in% diff) &&
+             identical(bm$z_boot, att$z_boot) && identical(bm$sigma_boot, att$sigma_boot))
+})
 
 # =============================================================================
 # U8 -- levier P1 et perimetre du flux (journal d'appels)

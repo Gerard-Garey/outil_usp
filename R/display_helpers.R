@@ -1068,37 +1068,205 @@ plot_ratio <- function(pd) {
         line = list(width = 0), hoverinfo = "skip")
 }
 
+# Enveloppes conditionnelles au regime interieur de delta estime (#386 ; forme
+# d'architect, docs/revues/20261128-s10-bartels-enveloppes/
+# architect-fable-forme-386.md, par. 3 ; decisions du mainteneur Q-S10-7 (a)
+# et Q-S10-8 (a)), communes a plot_qqnorm() et plot_spread() :
+# superposition. Les bandes inconditionnelles restent tracees en aplats, sans
+# changement ; les bandes conditionnelles de pd$enveloppes_regime$qq et
+# pd$enveloppes_regime$spread (engine_enveloppes_regime()) sont tracees en
+# contours sans remplissage, une paire de lignes en tirets pour la bande
+# simultanee, une en pointilles pour la bande ponctuelle : le type de trait,
+# et non la seule couleur, distingue les quatre objets (rapport imprime en
+# noir et blanc). Elles ne sont tracees et decrites que sous la variante
+# "V3b" ; sous V1 (delta estime au bord, volumes constants, refit = FALSE),
+# pour un objet sans p_mc_regime et pour un objet anterieur sans
+# enveloppes_regime, rien n'est trace ni ecrit (Q-S10-7 (a)) : le motif
+# reste dans l'objet, et la suite des appels graphiques est celle d'un objet
+# sans l'element. Aucun calcul : bornes, k, B_eff, niveaux et motifs sont lus
+# dans le moteur ; une bande dont les bornes sont NA n'est pas tracee ; les
+# deux enveloppes ne sont pas comparees (aucune largeur ni ecart, ADR 0001).
+# Textes (forme d'architect, par. 3 ; relance d'app-review du 28/11/2026,
+# majeur 1 et mineurs M2, M3 ; decision du mainteneur du 28/11/2026 apres la
+# seconde revue, R1 et R2). Sous-titre : le libelle de conditionnement,
+# .LIB_COND_TITRE, sur une ligne, puis ce qui est trace (k et B_eff lus dans
+# le moteur) suivi du libelle de la loi, .LIB_LOI_COND, sur une seconde
+# ligne d'au plus 66 caracteres a k < 10 et B_eff < 1 000 (.coupe_mots(),
+# figure de 330 px) : le libelle complet "contours conditionnels au regime
+# interieur de delta estime (loi de reference des p Monte-Carlo)" (95
+# caracteres) ne tient pas sur une ligne. Legende des contours sur une seule
+# ligne : "tirets : simultanee 90 % ; pointilles : ponctuelle 90 %"
+# (.cond_legende()). "delta estime" est la graphie de texte_p_mc_regime().
+# Le libelle reste le meme quel que soit le nombre de tirages retenus, y
+# compris de 20 a 49, ou la bande ponctuelle existe alors que les p
+# Monte-Carlo manquent (MOTIF_MC_REGIME_RARE) : il designe la loi de
+# reference, non l'existence d'une p.
+.LIB_COND_TITRE <- "contours conditionnels au r\u00e9gime int\u00e9rieur de delta estim\u00e9"
+.LIB_LOI_COND <- "(loi de r\u00e9f\u00e9rence des p Monte-Carlo)"
+# Traits des contours : base R (lty 2 tirets, 3 pointilles) et plotly (dash).
+.COND_LTY <- c(sim = 2L, ponct = 3L)
+.COND_DASH <- c(sim = "dash", ponct = "dot")
+.COND_LWD <- 1.5
+.COND_COLONNES <- list(sim = c("sim_bas", "sim_haut"), ponct = c("bas", "haut"))
+# Sous-titre en base R : les lignes conditionnelles sont repliees a max_car
+# caracteres (largeur mesuree sous png(), mtext() a cex = 0,7 : environ 3,8 px
+# par caractere, zone de trace de 485 px pour une figure de 560 px ; le
+# rapport fige trace le QQ-plot a 1 000 px et le graphique dispersion-niveau
+# a 560 px). Le sous-titre plotly est replie par .coupe_mots() (66 caracteres).
+.COND_MAX_CAR_BASE <- c(qq = 200L, spread = 120L)
+# Enveloppe inconditionnelle du meme graphique, dont le champ motif est
+# compare a celui de l'enveloppe conditionnelle (.cond_sous_titre()).
+.COND_INCOND <- c(qq = "qq_enveloppe", spread = "spread_enveloppe")
+# Sous-element conditionnel a tracer ("qq" ou "spread") : la liste du moteur
+# sous V3b quand elle porte ses bandes, NULL sinon.
+.cond_env <- function(pd, quoi) {
+  er <- pd$enveloppes_regime
+  if (!is.list(er) || !identical(er$variante, "V3b")) return(NULL)
+  e <- er[[quoi]]
+  if (is.list(e) && is.data.frame(e$bandes)) e else NULL
+}
+.cond_bandes <- function(e) {
+  if (is.null(e)) return(c(sim = FALSE, ponct = FALSE))
+  c(sim = any(is.finite(e$bandes$sim_bas)), ponct = any(is.finite(e$bandes$bas)))
+}
+# Sous-titre conditionnel (vecteur de longueur 0, 1 ou 2), ajoute apres celui
+# des bandes inconditionnelles : ce qui est trace (k et B_eff lus dans le
+# moteur), puis, s'il existe, le motif de bande du moteur (seuils de 20 et de
+# 500, rang non admissible) tel quel, precede du seul contexte "enveloppe
+# conditionnelle :", qui dit de quelle enveloppe il s'agit. Ce motif n'est
+# pas repete quand le champ motif de l'enveloppe inconditionnelle du meme
+# graphique (.COND_INCOND) lui est identique : le sous-titre le porte deja
+# (cas courant a B < 500 : meme seuil des deux cotes). Comparaison de deux
+# champs de plots_data, jamais d'un texte de detail. Sous V3b sans
+# sous-element (objet bootstrap sans z_boot_regime, appel direct du moteur),
+# le motif de pd$enveloppes_regime, tel quel et sans prefixe (il nomme deja
+# l'enveloppe conditionnelle). Hors de V3b : aucune ligne.
+.cond_sous_titre <- function(pd, quoi) {
+  er <- pd$enveloppes_regime
+  if (!is.list(er) || !identical(er$variante, "V3b")) return(character(0))
+  defini <- function(m) is.character(m) && length(m) == 1L && !is.na(m)
+  e <- .cond_env(pd, quoi)
+  if (is.null(e)) return(if (defini(er$motif)) er$motif else character(0))
+  b <- .cond_bandes(e)
+  trace <- if (b[["sim"]]) sprintf("k = %s sur %s tirages retenus %s", e$k, e$B_eff, .LIB_LOI_COND)
+           else if (b[["ponct"]]) sprintf("%s tirages retenus %s", e$B_eff, .LIB_LOI_COND)
+           else sprintf("aucun contour (%s tirages retenus)", e$B_eff)
+  m <- e$motif; m0 <- pd[[.COND_INCOND[[quoi]]]]$motif
+  c(.LIB_COND_TITRE, trace,
+    if (defini(m) && !identical(m, m0)) paste("enveloppe conditionnelle :", m))
+}
+# Legende des contours, une seule ligne et un seul texte pour les deux
+# moteurs de rendu (decision du mainteneur du 28/11/2026, R1) : "tirets :
+# simultanee 90 % ; pointilles : ponctuelle 90 %", la seule bande tracee
+# sinon ; niveaux lus dans le moteur (niveau_simultane, niveau_ponctuel),
+# jamais ecrits ici ; le type de trait est nomme, sans echantillon de trait.
+.cond_legende <- function(e, b)
+  paste(c(paste0("tirets : simultan\u00e9e", .qq_niveau_txt(e$niveau_simultane)),
+          paste0("pointill\u00e9s : ponctuelle", .qq_niveau_txt(e$niveau_ponctuel)))[
+          c(b[["sim"]], b[["ponct"]])], collapse = " ; ")
+# Bornes conditionnelles tracees, pour l'etendue des ordonnees (mise en page).
+.cond_ordonnees <- function(e, b)
+  unlist(lapply(c("sim", "ponct")[c(b[["sim"]], b[["ponct"]])],
+                function(q) unlist(e$bandes[.COND_COLONNES[[q]]], use.names = FALSE)))
+# Lignes du sous-titre en base R : repli des seules lignes conditionnelles.
+.cond_lignes_base <- function(st, quoi)
+  unlist(strsplit(.coupe_mots(st, .COND_MAX_CAR_BASE[[quoi]], saut = "\n"), "\n", fixed = TRUE))
+# Contours en base R : abscisse x (lue dans e$bandes, dans l'ordre du moteur),
+# simultanee puis ponctuelle.
+.cond_contours_base <- function(x, e, b) {
+  for (q in c("sim", "ponct")[c(b[["sim"]], b[["ponct"]])])
+    for (col in .COND_COLONNES[[q]])
+      graphics::lines(x, e$bandes[[col]], lty = .COND_LTY[[q]], lwd = .COND_LWD, col = COUL$pt)
+}
+.cond_contours_plotly <- function(p, x, e, b) {
+  for (q in c("sim", "ponct")[c(b[["sim"]], b[["ponct"]])])
+    for (col in .COND_COLONNES[[q]])
+      p <- plotly::add_lines(p, x = x, y = e$bandes[[col]],
+             line = list(color = COUL$pt, width = .COND_LWD, dash = .COND_DASH[[q]]),
+             hoverinfo = "skip")
+  p
+}
+# Legende des contours en base R, sous celle des aplats (dont sous est la
+# valeur rendue par legend(), NULL sans aplat) : une entree de texte seul,
+# sans echantillon (le texte nomme les traits), alignee sur le texte des
+# entrees des aplats.
+.cond_legende_base <- function(e, b, sous) {
+  if (!any(b)) return(invisible())
+  if (is.null(sous))
+    graphics::legend("topleft", bty = "n", cex = 0.75, legend = .cond_legende(e, b))
+  else graphics::legend(sous$text$x[1L], sous$rect$top - sous$rect$h, bty = "n", cex = 0.75,
+                        legend = .cond_legende(e, b), x.intersp = 0)
+  invisible()
+}
+# Legende en annotations plotly empilees a pas fixe en pixels (relance
+# d'app-review, majeur 1 bis) : chaque annotation est posee en haut a gauche
+# de la zone de trace (y = 0,99 au papier) et decalee vers le bas (yshift)
+# de .LEGENDE_LIGNE_PX par ligne de texte des annotations qui la precedent,
+# a partir de la position de la derniere : l'ecart ne depend plus de la
+# hauteur de la zone de trace (au pas relatif de 0,07, deux entrees se
+# chevauchaient sous 200 px de zone). .LEGENDE_LIGNE_PX : hauteur d'une ligne
+# d'annotation a 10 px de police, fond compris, arrondie au-dessus (non
+# mesuree sous plotly en session : plotly absent).
+.LEGENDE_LIGNE_PX <- 16
+.annotation_empilee <- function(ann, texte, fond) {
+  n <- length(ann)
+  y <- if (n) ann[[n]]$y else 0.99
+  dy <- if (n) (if (is.null(ann[[n]]$yshift)) 0 else ann[[n]]$yshift) -
+                 .LEGENDE_LIGNE_PX * .nb_lignes(ann[[n]]$text) else 0
+  ann[[n + 1L]] <- list(text = texte, x = 0.01, y = y, yshift = dy, xref = "paper",
+                        yref = "paper", xanchor = "left", yanchor = "top", showarrow = FALSE,
+                        bgcolor = fond, font = list(size = 10, color = COUL$pt))
+  ann
+}
+# Legende des contours en plotly : une annotation d'une ligne a la suite de
+# ann, fond blanc.
+.cond_annotations <- function(ann, e, b) {
+  if (!any(b)) return(ann)
+  .annotation_empilee(ann, .cond_legende(e, b), COUL$fond)
+}
+# Nombre de lignes de la legende des contours, pour la reserve de l'etendue
+# des ordonnees du graphique dispersion-niveau.
+.cond_lignes_legende <- function(b) if (any(b)) 1L else 0L
+
 plot_qqnorm <- function(pd) {
   if (is.null(pd$qqline)) return(.vide())
   d <- pd$qqnorm
   b <- .qq_bandes(pd); sim <- b[["sim"]]; ponct <- b[["ponct"]]
-  st <- .qq_sous_titre(pd); ti <- .qq_titre(pd)
+  # Enveloppe conditionnelle au regime interieur (#386) : contours, sous V3b
+  # seulement (voir .cond_env()).
+  ce <- .cond_env(pd, "qq"); cb <- .cond_bandes(ce); st_c <- .cond_sous_titre(pd, "qq")
+  st_u <- .qq_sous_titre(pd); st <- c(st_u, st_c); ti <- .qq_titre(pd)
   if (!.plotly_dispo()) {
     yl <- range(c(d$empirique, if (ponct) c(d$env_bas, d$env_haut),
-                  if (sim) c(d$env_sim_bas, d$env_sim_haut)), na.rm = TRUE)
+                  if (sim) c(d$env_sim_bas, d$env_sim_haut), .cond_ordonnees(ce, cb)), na.rm = TRUE)
     .cadre()
     # Sous-titre sur deux lignes : marge haute agrandie (comme plot_spread())
     # et titre pose une ligne plus haut par title(line = ) : a la position
     # par defaut, le titre du QQ-plot touchait la premiere ligne du
-    # sous-titre (rendu PNG a 700 et 1000 px, #385).
-    deux <- length(st) > 1L
-    if (deux) graphics::par(mar = graphics::par("mar") + c(0, 0, 0.8, 0))
+    # sous-titre (rendu PNG a 700 et 1000 px, #385). Au-dela de deux lignes
+    # (lignes conditionnelles, #386), 0,75 ligne de plus par ligne, a la
+    # marge et au titre.
+    st <- c(st_u, .cond_lignes_base(st_c, "qq"))
+    deux <- length(st) > 1L; sup <- 0.75 * max(length(st) - 2L, 0L)
+    if (deux) graphics::par(mar = graphics::par("mar") + c(0, 0, 0.8 + sup, 0))
     plot(d$theorique, d$empirique, pch = 19, col = COUL$pt, ylim = yl,
          xlab = "quantiles N(0,1)", ylab = "residus", main = if (deux) "" else ti)
-    if (deux) graphics::title(main = ti, line = 2.2)
+    if (deux) graphics::title(main = ti, line = 2.2 + sup)
     # Sous-titre : une ligne par element, la derniere au ras du cadre.
     if (length(st)) graphics::mtext(st, side = 3, line = 0.15 + 0.75 * (rev(seq_along(st)) - 1),
                                     cex = 0.7, col = COUL$ref)
     if (sim) .qq_bande_base(d$theorique, d$env_sim_bas, d$env_sim_haut, COUL$env_sim)
     if (ponct) .qq_bande_base(d$theorique, d$env_bas, d$env_haut, COUL$env)
+    .cond_contours_base(ce$bandes$theorique, ce, cb)
     graphics::points(d$theorique, d$empirique, pch = 19, col = COUL$pt)
     graphics::abline(pd$qqline[["ordonnee"]], pd$qqline[["pente"]], col = COUL$trait, lwd = 2)
-    if (sim || ponct)
+    leg <- if (sim || ponct)
       graphics::legend("topleft", bty = "n", cex = 0.75,
                        legend = c(.qq_lib_sim(pd$qq_enveloppe),
                                   .qq_lib_ponct(pd$qq_enveloppe))[c(sim, ponct)],
                        fill = c(COUL$env_sim, COUL$env)[c(sim, ponct)],
                        border = c(COUL$ref, COUL$ref)[c(sim, ponct)])
+    .cond_legende_base(ce, cb, leg)
     return(invisible())
   }
   p <- plotly::plot_ly()
@@ -1106,6 +1274,7 @@ plot_qqnorm <- function(pd) {
                                  "rgba(232,240,252,0.9)")
   if (ponct) p <- .qq_bande_plotly(p, d$theorique, d$env_bas, d$env_haut,
                                    "rgba(200,220,250,0.7)")
+  p <- .cond_contours_plotly(p, ce$bandes$theorique, ce, cb)
   p <- plotly::add_lines(p, x = range(d$theorique),
         y = pd$qqline[["ordonnee"]] + pd$qqline[["pente"]] * range(d$theorique),
         line = list(color = COUL$trait, width = 2), hoverinfo = "skip")
@@ -1129,6 +1298,7 @@ plot_qqnorm <- function(pd) {
     text = .qq_lib_ponct(pd$qq_enveloppe), x = 0.01, y = if (sim) 0.92 else 0.99, xref = "paper", yref = "paper",
     xanchor = "left", yanchor = "top", showarrow = FALSE, bgcolor = COUL$env,
     font = list(size = 10, color = COUL$pt))
+  ann <- .cond_annotations(ann, ce, cb)
   if (length(ann) || length(st))
     p <- plotly::layout(p, annotations = ann, margin = list(t = .marge_sous_titre(.nb_lignes(st_p))))
   p
@@ -1186,44 +1356,59 @@ plot_qq2ech <- function(pd) {
 # Etendue de l'axe des ordonnees, commune aux branches base R et plotly :
 # nuage, courbe et bandes tracees, plus, quand au moins une bande est tracee,
 # une marge haute egale a 30 % de cette etendue, reservee a la legende des
-# bandes (mise en page seulement).
-.spread_ylim <- function(pd, sim, ponct) {
+# bandes (mise en page seulement). Contours conditionnels traces (#386 ; ce
+# et cb : .cond_env() et .cond_bandes()) : leurs bornes entrent dans
+# l'etendue et la marge haute vaut 25 % par ligne de legende (entrees des
+# aplats et ligne des contours : 0,75 a trois lignes, 0,5 a deux), la
+# legende plotly etant empilee a pas fixe en pixels (.annotation_empilee()) ;
+# sans contour, etendue inchangee.
+.spread_ylim <- function(pd, sim, ponct, ce = NULL, cb = c(sim = FALSE, ponct = FALSE)) {
   e <- pd$spread_enveloppe
   yl <- range(c(pd$spread$racine_abs_z, pd$spread_lisse$y,
                 if (ponct) c(e$bandes$bas, e$bandes$haut),
-                if (sim) c(e$bandes$sim_bas, e$bandes$sim_haut)), na.rm = TRUE)
-  if (sim || ponct) yl[2] <- yl[2] + 0.3 * diff(yl)
+                if (sim) c(e$bandes$sim_bas, e$bandes$sim_haut),
+                .cond_ordonnees(ce, cb)), na.rm = TRUE)
+  if (any(cb)) yl[2] <- yl[2] + 0.25 * (sim + ponct + .cond_lignes_legende(cb)) * diff(yl)
+  else if (sim || ponct) yl[2] <- yl[2] + 0.3 * diff(yl)
   yl
 }
 
 plot_spread <- function(pd) {
   if (is.null(pd$spread)) return(.vide())
   b <- .spread_bandes(pd); sim <- b[["sim"]]; ponct <- b[["ponct"]]
-  e <- pd$spread_enveloppe; st <- .spread_sous_titre(pd)
-  yl <- .spread_ylim(pd, sim, ponct)
+  # Enveloppe conditionnelle au regime interieur (#386) : contours, sous V3b
+  # seulement (voir .cond_env()).
+  ce <- .cond_env(pd, "spread"); cb <- .cond_bandes(ce); st_c <- .cond_sous_titre(pd, "spread")
+  e <- pd$spread_enveloppe; st_u <- .spread_sous_titre(pd); st <- c(st_u, st_c)
+  yl <- .spread_ylim(pd, sim, ponct, ce, cb)
   if (!.plotly_dispo()) {
     .cadre()
     # Sous-titre sur deux lignes (motif du moteur) : marge haute agrandie et
     # titre pose une ligne plus haut par title(line = ), comme plot_qqnorm() :
     # a la position par defaut, le titre touchait la premiere ligne du
-    # sous-titre (rendu PNG a 560 x 330 px, #392).
-    deux <- length(st) > 1L
-    if (deux) graphics::par(mar = graphics::par("mar") + c(0, 0, 0.8, 0))
+    # sous-titre (rendu PNG a 560 x 330 px, #392). Au-dela de deux lignes
+    # (lignes conditionnelles, #386), 0,75 ligne de plus par ligne, a la
+    # marge et au titre.
+    st <- c(st_u, .cond_lignes_base(st_c, "spread"))
+    deux <- length(st) > 1L; sup <- 0.75 * max(length(st) - 2L, 0L)
+    if (deux) graphics::par(mar = graphics::par("mar") + c(0, 0, 0.8 + sup, 0))
     plot(pd$spread$x, pd$spread$racine_abs_z, pch = 19, col = COUL$pt, ylim = yl,
          xlab = "x_t", ylab = "sqrt(|z_t|)", main = if (deux) "" else "Dispersion-niveau")
-    if (deux) graphics::title(main = "Dispersion-niveau", line = 2.2)
+    if (deux) graphics::title(main = "Dispersion-niveau", line = 2.2 + sup)
     # Sous-titre : une ligne par element, la derniere au ras du cadre.
     if (length(st)) graphics::mtext(st, side = 3, line = 0.15 + 0.75 * (rev(seq_along(st)) - 1),
                                     cex = 0.7, col = COUL$ref)
     if (sim) .qq_bande_base(e$bandes$x, e$bandes$sim_bas, e$bandes$sim_haut, COUL$env_sim)
     if (ponct) .qq_bande_base(e$bandes$x, e$bandes$bas, e$bandes$haut, COUL$env)
+    .cond_contours_base(ce$bandes$x, ce, cb)
     graphics::points(pd$spread$x, pd$spread$racine_abs_z, pch = 19, col = COUL$pt)
     graphics::lines(pd$spread_lisse$x, pd$spread_lisse$y, col = COUL$trait, lwd = 2)
-    if (sim || ponct)
+    leg <- if (sim || ponct)
       graphics::legend("topleft", bty = "n", cex = 0.75,
                        legend = c(.qq_lib_sim(e), .qq_lib_ponct(e))[c(sim, ponct)],
                        fill = c(COUL$env_sim, COUL$env)[c(sim, ponct)],
                        border = c(COUL$ref, COUL$ref)[c(sim, ponct)])
+    .cond_legende_base(ce, cb, leg)
     return(invisible())
   }
   p <- plotly::plot_ly()
@@ -1231,6 +1416,7 @@ plot_spread <- function(pd) {
                                  "rgba(232,240,252,0.9)")
   if (ponct) p <- .qq_bande_plotly(p, e$bandes$x, e$bandes$bas, e$bandes$haut,
                                    "rgba(200,220,250,0.7)")
+  p <- .cond_contours_plotly(p, ce$bandes$x, ce, cb)
   p <- plotly::add_lines(p, x = pd$spread_lisse$x, y = pd$spread_lisse$y,
         line = list(color = COUL$trait, width = 2), hoverinfo = "skip")
   p <- plotly::add_markers(p, x = pd$spread$x, y = pd$spread$racine_abs_z,
@@ -1243,17 +1429,18 @@ plot_spread <- function(pd) {
                   if (length(st_p)) paste0("<br><sup>", st_p, "</sup>", collapse = ""))
   p <- .mep(p, titre, "x_t", "sqrt(|z_t|)")
   # Meme etendue des ordonnees qu'en base R (marge haute pour la legende).
-  if (sim || ponct) p <- plotly::layout(p, yaxis = list(range = yl))
-  # Legende en annotations fixes (.mep() masque la legende plotly).
+  if (sim || ponct || any(cb)) p <- plotly::layout(p, yaxis = list(range = yl))
+  # Legende en annotations fixes (.mep() masque la legende plotly), empilees
+  # a pas fixe en pixels (.annotation_empilee(), relance d'app-review de
+  # #386, majeur 1 bis ; auparavant y = 0,99 et 0,92 au papier). Ce
+  # changement de position vaut aussi sous V1 : decision du mainteneur du
+  # 28/11/2026, qui amende Q-S10-7 (a) ("rien de plus n'est trace ni ecrit
+  # sous V1") pour la seule position des annotations plotly de ce graphique ;
+  # textes et traces sous V1 inchanges.
   ann <- list()
-  if (sim) ann[[length(ann) + 1]] <- list(
-    text = .qq_lib_sim(e), x = 0.01, y = 0.99, xref = "paper", yref = "paper",
-    xanchor = "left", yanchor = "top", showarrow = FALSE, bgcolor = COUL$env_sim,
-    font = list(size = 10, color = COUL$pt))
-  if (ponct) ann[[length(ann) + 1]] <- list(
-    text = .qq_lib_ponct(e), x = 0.01, y = if (sim) 0.92 else 0.99, xref = "paper", yref = "paper",
-    xanchor = "left", yanchor = "top", showarrow = FALSE, bgcolor = COUL$env,
-    font = list(size = 10, color = COUL$pt))
+  if (sim) ann <- .annotation_empilee(ann, .qq_lib_sim(e), COUL$env_sim)
+  if (ponct) ann <- .annotation_empilee(ann, .qq_lib_ponct(e), COUL$env)
+  ann <- .cond_annotations(ann, ce, cb)
   if (length(ann) || length(st))
     p <- plotly::layout(p, annotations = ann, margin = list(t = .marge_sous_titre(.nb_lignes(st_p))))
   p

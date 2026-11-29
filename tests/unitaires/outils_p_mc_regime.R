@@ -6,14 +6,23 @@
 #  test_*.R. Charge par source(..., local = TRUE) au debut de chacun des deux
 #  fichiers, apres debut_fichier() et la definition de .racine : jeux (J1, J2,
 #  J3), oracle de #229, fonctions de comparaison et de controle des invariants,
-#  enveloppes de comptage de usp_bootstrap(). Texte repris sans changement de
+#  enveloppes de comptage de usp_bootstrap(). Texte repris de
 #  test_p_mc_regime.R d'avant la coupe (commit parent), hors .racine, defini par
-#  chaque fichier.
+#  chaque fichier ; depuis #48, l'oracle est restreint au catalogue moins
+#  STATS_APRES_229, avec la garde de chargement et le controle des noms
+#  d'egal_oracle() ci-dessous.
 ###############################################################################
 
 M <- .Machine$integer.max
 D <- DECALAGE_GRAINE_FLUX_REGIME
-NOMS <- names(USP_CATALOGUE_MC)
+# Statistiques du catalogue comparees a l'oracle de #229 : celles que le TSV
+# verse porte, c'est-a-dire le catalogue moins les entrees ajoutees apres
+# #229 (STATS_APRES_229, liste fermee : Bartels, #48), le TSV n'etant pas
+# modifie. Controle a la lecture du TSV plus bas (garde de chargement) :
+# NOMS non vide, chaque statistique de NOMS y a ses colonnes, aucune de
+# STATS_APRES_229 ne les a.
+STATS_APRES_229 <- "Bartels"
+NOMS <- setdiff(names(USP_CATALOGUE_MC), STATS_APRES_229)
 NATURE_V1 <- "Monte-Carlo (bootstrap parametrique)"
 NATURE_V3B <- "Monte-Carlo (bootstrap parametrique, conditionnel au regime interieur de delta estime)"
 
@@ -43,6 +52,26 @@ YB <- list(
 TSV <- utils::read.delim(file.path(.racine, "docs", "tableaux",
                                    "20261010-issue229-p-conditionnelle-regime-brut.tsv"),
                          colClasses = "character", check.names = FALSE)
+# Statistiques que porte le TSV (colonnes p_V1:<s>), lues de ses en-tetes et
+# non deduites du catalogue : reference independante de NOMS pour la garde
+# ci-dessous et pour egal_oracle(). Le TSV porte aussi des statistiques
+# retirees du catalogue depuis #229 (LB1, BP2, LB1r).
+STATS_TSV <- sub("^p_V1:", "", grep("^p_V1:", names(TSV), value = TRUE))
+# Garde de chargement (cas negatifs executes par test_p_mc_regime.R, qui
+# recharge ce fichier sous un catalogue ou un TSV alteres) : NOMS et le TSV
+# non vides (comparaison vide), STATS_APRES_229 dans le catalogue, colonnes
+# p_, B_ et m_ (V1, V3b) de chaque statistique de NOMS presentes, aucune de
+# STATS_APRES_229. cols() rend character(0) pour un argument vide
+# (recycle0 = TRUE) : sans cela, paste0() recyclerait character(0) en "" et
+# un NOMS vide ferait aussi echouer le test des colonnes ("p_V1:" absente),
+# de sorte que !length(NOMS) ne serait isole par aucun cas negatif.
+local({
+  cols <- function(s) paste0(rep(c("p_", "B_", "m_"), each = 2L), c("V1", "V3b"), ":", s,
+                             recycle0 = TRUE)
+  if (!length(NOMS) || !nrow(TSV) || !all(STATS_APRES_229 %in% names(USP_CATALOGUE_MC)) ||
+      !all(cols(NOMS) %in% names(TSV)) || any(cols(STATS_APRES_229) %in% names(TSV)))
+    stop("TSV de #229 : colonnes incoherentes avec NOMS et STATS_APRES_229")
+})
 ligne_tsv <- function(jeu, b) {
   r <- TSV[TSV$jeu == jeu & TSV$b == as.character(b), , drop = FALSE]
   if (nrow(r) != 1L) stop("TSV de #229 : ligne ", jeu, " b = ", b, " introuvable ou multiple")
@@ -59,8 +88,25 @@ oracle <- function(jeu, b, v) {
 cle <- function(k) strsplit(k, "_")[[1]][1]
 
 # Comparaison exacte d'un bootstrap a l'oracle ; rend TRUE ou un message qui
-# nomme la statistique en cause (premier ecart).
+# nomme le controle ou la statistique en cause (premier ecart). Noms
+# controles avant les valeurs : p_mc, B_effectif et motif_mc portent le
+# catalogue complet, dans son ordre ; les statistiques du catalogue sans
+# colonne dans le TSV (STATS_TSV, lu du TSV) sont exactement
+# STATS_APRES_229 (une entree ajoutee au catalogue sans etre declaree fait
+# echouer) ; NOMS, non vide, est exactement le reste (aucune statistique
+# portee par le TSV omise de la comparaison ; !length(NOMS) garde le cas
+# d'un catalogue reduit a STATS_APRES_229, ou NOMS et le reste sont vides).
 egal_oracle <- function(bt, o) {
+  cat_ <- names(USP_CATALOGUE_MC)
+  for (ch in c("p_mc", "B_effectif", "motif_mc"))
+    if (!identical(names(bt[[ch]]), cat_))
+      return(sprintf("names(%s) different de names(USP_CATALOGUE_MC)", ch))
+  sans_oracle <- setdiff(cat_, STATS_TSV)
+  if (!identical(sans_oracle, STATS_APRES_229))
+    return(sprintf("statistiques du catalogue sans colonne dans le TSV de #229 : %s ; STATS_APRES_229 : %s",
+                   paste(sans_oracle, collapse = ", "), paste(STATS_APRES_229, collapse = ", ")))
+  if (!length(NOMS) || !identical(NOMS, intersect(cat_, STATS_TSV)))
+    return("NOMS vide ou different des statistiques du catalogue portees par le TSV de #229")
   for (s in NOMS) {
     if (!identical(unname(bt$p_mc[[s]]), unname(o$p[[s]])))
       return(sprintf("p_mc[%s] : obtenu %.17g, oracle %.17g", s, bt$p_mc[[s]], o$p[[s]]))
@@ -69,8 +115,7 @@ egal_oracle <- function(bt, o) {
     if (!identical(unname(bt$motif_mc[[s]]), unname(o$m[[s]])))
       return(sprintf("motif_mc[%s] : obtenu %s, oracle %s", s, bt$motif_mc[[s]], o$m[[s]]))
   }
-  identical(names(bt$p_mc), NOMS) && identical(names(bt$B_effectif), NOMS) &&
-    identical(names(bt$motif_mc), NOMS)
+  TRUE
 }
 
 # err_mc et granularite_stat recalcules par leur formule (engine_p_mc()).
@@ -82,8 +127,19 @@ formules_ok <- function(bt) {
   identical(unname(bt$err_mc), unname(e)) && identical(unname(bt$granularite_stat), unname(g))
 }
 
-# Invariants I1 a I7 sous V3b (specification, par. 3.2).
+# Invariants I1 a I7 sous V3b (specification, par. 3.2), et I8 (#386,
+# forme d'architect, par. 1.1) : z_boot_regime NULL (nom present) si et
+# seulement si la variante est V1 ; sous V3b, matrice de retenus lignes,
+# autant que stats_boot, et de length(x) colonnes. isTRUE() : un champ
+# manquant ou NA (retenus NA) rend FALSE, jamais NA ni erreur.
 interieur <- function(d, x) is.finite(d) && !usp_regime(d, x)$delta_au_bord
+i8_ok <- function(bt, x) {
+  z <- bt$z_boot_regime; r <- bt$p_mc_regime
+  if (!("z_boot_regime" %in% names(bt))) return(FALSE)
+  if (identical(r$variante, "V1")) return(is.null(z))
+  isTRUE(identical(r$variante, "V3b") && is.matrix(z) && is.double(z) &&
+           nrow(z) == r$retenus && nrow(z) == nrow(bt$stats_boot) && ncol(z) == length(x))
+}
 invariants_ok <- function(bt, x) {
   r <- bt$p_mc_regime; B <- bt$B
   i6 <- sum(vapply(bt$delta_boot, interieur, logical(1), x = x))
@@ -93,18 +149,21 @@ invariants_ok <- function(bt, x) {
     I4 = r$arret != "B_max" || r$tirages == r$B_max,
     I5 = all(bt$B_effectif <= r$retenus),
     I6 = r$retenus_v1 == i6,
-    I7 = r$retenus_v1 != r$B_cible || r$tirages == B)
+    I7 = r$retenus_v1 != r$B_cible || r$tirages == B,
+    I8 = i8_ok(bt, x))
 }
 verifier_invariants <- function(nom, bt, x) {
   inv <- invariants_ok(bt, x)
-  verifier(paste(nom, ": invariants I1 a I7"),
+  verifier(paste(nom, ": invariants I1 a I8"),
            if (all(inv)) TRUE else paste("invariants faux :", paste(names(inv)[!inv], collapse = ", ")))
 }
 
-# Contrat de p_mc_regime (onze elements, ordre, types).
+# Contrat de p_mc_regime (onze elements, ordre, types) ; sous V1,
+# z_boot_regime NULL, nom present (#386, invariant I8).
 NOMS_REGIME <- c("regime_obs", "variante", "motif_v1", "graine_flux", "B_cible", "B_max",
                  "tirages", "retenus_v1", "retenus", "rejets_flux", "arret")
 contrat_v1 <- function(bt, regime_obs, motif_v1, seed, B) {
+  "z_boot_regime" %in% names(bt) && is.null(bt$z_boot_regime) &&
   identical(bt$p_mc_regime, list(
     regime_obs = regime_obs, variante = "V1", motif_v1 = motif_v1,
     graine_flux = usp_graine_flux_regime(seed), B_cible = NA_real_, B_max = NA_real_,

@@ -133,9 +133,19 @@
 #      ref/2 - e* <= t1 <= 3 ref/2 + e* ; conservateur si t1 < ref/2 + e* ;
 #      liberal si t1 > 3 ref/2 - e*).
 #  Bande de Bradley [ref/2 ; 3 ref/2] ; ref = alpha pour une statistique
-#  continue, taille lissee a B = 999 de #166 pour une loi discrete (lue dans
-#  le T0 des tableaux de #221). Bande non applicable si ref < 2/n (regle de
-#  #166, L6) : la cellule n'entre pas en defaut de C1a ni de C2b (listee).
+#  continue, taille lissee a B = 999 de #166 pour une loi discrete de
+#  LOI_STAT (lue dans le T0 des tableaux de #221). Depuis #48, ce script
+#  n'est plus executable : les valeurs brutes de #221 n'ont pas de colonne
+#  p_mc:Bartels, et la lecture de BRUT221 l'arrete par son message nomme
+#  ("valeurs brutes de #221 : colonnes b, regime, p_mc:<stat> absentes
+#  ..."), comme J1 et J2 de tests/p_conditionnelle_regime_t8.R. Bartels
+#  n'est pas dans la copie de LOI_STAT et de LIB_LOI de ce script, a la
+#  difference de tests/calibration_mc_t8.R depuis #48 : si le script
+#  tournait, sa reference serait le seuil ; l'y ajouter ferait rendre NULL
+#  a lissees(), le T0 de #221 n'ayant pas sa taille (controle (s) en echec,
+#  toutes les lois discretes au seuil). Bande non applicable si ref < 2/n
+#  (regle de #166, L6) : la cellule n'entre pas en defaut de C1a ni de C2b
+#  (listee).
 #    C1a, C2b (regles (a) et (b) de #175) : au point, cote de l'IC de V1 et
 #         de l'IC de la variante ; en defaut si V1 sans distorsion et
 #         variante disjointe, ou V1 disjointe d'un cote et variante disjointe
@@ -389,7 +399,9 @@ SCRIPT_72 <- file.path("tests", "taux_franchissement_reperes.R")
 SPEC <- file.path("docs", "specifications", "229-p-conditionnelle-regime.md")
 NOMS_E2 <- c("engine_sous_graine", "OPT_GRAINE", "t", "vapply", "seq_len", "OPT_R", "function",
              "usp_simuler", "FIT0", "numeric", "T_", "{", "(")
-# Lois discretes (copie declaree de tests/calibration_mc_t8.R).
+# Lois discretes (copie declaree de tests/calibration_mc_t8.R), sans
+# Bartels, ajoutee a l'original par #48 (voir l'en-tete : lissees() lit les
+# tailles du T0 de #221).
 LOI_STAT <- c(Runs = "suites", Runsr = "suites", MK = "mk", Smirnov = "smirnov",
               SpearVol = "spearman", SpearTps = "spearman", CoxStuart = "coxstuart")
 LIB_LOI <- c(suites = "suites (Swed-Eisenhart, 4 et 4)", mk = "Mann-Kendall (loi mahonienne)",

@@ -81,15 +81,17 @@ verifier("Sept cas : sigma_usp_boot = c sigma* corr + (1 - c) sigma_std (lognorm
          }, logical(1))))
 verifier("Sept cas : plots_data$sigma_boot (sigma* brut) conserve tel quel",
          all(vapply(R7, function(r) identical(r$plots_data$sigma_boot, r$bootstrap$sigma_boot), logical(1))))
-verifier("Champs ajoutes en fin : lognormal ... spread_enveloppe, sigma_usp_boot, regime_boot, boot_reperes ; Merz-Wuthrich ... qqline, sigma_usp_boot, boot_reperes, usage_sigma (#567) (sans regime_boot)",
+verifier("Champs ajoutes en fin : lognormal ... spread_enveloppe, sigma_usp_boot, regime_boot, boot_reperes, enveloppes_regime (#386) ; Merz-Wuthrich ... qqline, sigma_usp_boot, boot_reperes, usage_sigma (#567) (sans regime_boot ni enveloppes_regime)",
          all(vapply(R7[CAS_LN], function(r)
-           identical(utils::tail(names(r$plots_data), 4),
-                     c("spread_enveloppe", "sigma_usp_boot", "regime_boot", "boot_reperes")) &&
+           identical(utils::tail(names(r$plots_data), 5),
+                     c("spread_enveloppe", "sigma_usp_boot", "regime_boot", "boot_reperes",
+                       "enveloppes_regime")) &&
              is.null(r$plots_data$regime_boot_motif), logical(1))) &&
            all(vapply(R7[CAS_MW], function(r)
              identical(utils::tail(names(r$plots_data), 4),
                        c("qqline", "sigma_usp_boot", "boot_reperes", "usage_sigma")) &&
-               !("regime_boot" %in% names(r$plots_data)), logical(1))))
+               !("regime_boot" %in% names(r$plots_data)) &&
+               !("enveloppes_regime" %in% names(r$plots_data)), logical(1))))
 
 # --- boot_reperes ------------------------------------------------------------
 NOMS_REP <- c("echelle", "niveau", "sigma_usp", "ic_bas", "ic_haut", "moyenne", "sigma_standard")
@@ -149,8 +151,9 @@ verifier("Volumes constants : regime_boot NULL (champ present), regime_boot_moti
            pd <- rc$plots_data
            isTRUE(rc$ok) && "regime_boot" %in% names(pd) && is.null(pd$regime_boot) &&
              identical(pd$regime_boot_motif, "volumes constants : regime de delta non identifie") &&
-             identical(utils::tail(names(pd), 4),
-                       c("sigma_usp_boot", "regime_boot", "regime_boot_motif", "boot_reperes")) &&
+             identical(utils::tail(names(pd), 5),
+                       c("sigma_usp_boot", "regime_boot", "regime_boot_motif", "boot_reperes",
+                         "enveloppes_regime")) &&
              identical(unname(stats::quantile(pd$sigma_usp_boot, PROBS)), unname(rc$ic_bootstrap))
          })
 verifier("refit = FALSE (appel direct, delta_boot vide) : regime_boot NULL, motif 'refit = FALSE : delta** non reestime'",

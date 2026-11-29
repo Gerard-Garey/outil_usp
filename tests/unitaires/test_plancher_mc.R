@@ -5,8 +5,9 @@
 #  Specification commune d'E2b (docs/specifications/e2b-doctrine-p-monte-carlo.md,
 #  section 7, tests U125-1 a U125-10 ; decisions D1-7 a D1-10 ; ADR 0003
 #  annote le 12/10/2026, point 5) :
-#    - champ `extremes` de .mc_entree(), extremites du support des treize
-#      statistiques discretes a la configuration observee ;
+#    - champ `extremes` de .mc_entree(), extremites du support des quatorze
+#      statistiques discretes a la configuration observee (Bartels depuis
+#      #48) ;
 #    - engine_p_mc(sim, obs, queue, extremes) rend p_min_mc =
 #      (1 + N_haut)/(B_eff + 1), (1 + N_bas)/(B_eff + 1) ou
 #      min(1, 2 (1 + min(N_haut, N_bas))/(B_eff + 1)) ;
@@ -25,7 +26,7 @@ if (!exists("verifier", mode = "function")) {
 debut_fichier("test_plancher_mc.R")
 
 ligne125 <- function(tt, nom) Filter(function(l) identical(l$test, nom), tt)[[1]]
-STAT_DISCRETES_USP <- c("Smirnov", "Runs", "MK", "SpearVol", "SpearTps", "CoxStuart", "Runsr")
+STAT_DISCRETES_USP <- c("Smirnov", "Runs", "MK", "SpearVol", "SpearTps", "CoxStuart", "Runsr", "Bartels")
 STAT_DISCRETES_MW <- c("Calendrier", "CorrDev", "Runs", "HomogF", "ExpVar", "KruskalAcc")
 PRE_MC <- paste("TEST INOPERANT au seuil alpha = %g : plus petite p-value Monte-Carlo",
                 "atteignable sur ces replications >= alpha%s, aucun verdict.")
@@ -179,9 +180,9 @@ verifier("U125-3 conditions : extremes NA avec ex aequo (MK, Spearman, Smirnov, 
              na2(USP_CATALOGUE_MC$SpearVol$extremes(e_vc)) && na2(USP_CATALOGUE_MC$Smirnov$extremes(e_vc)) &&
              !anyNA(USP_CATALOGUE_MC$SpearVol$extremes(e)) && !is.na(USP_CATALOGUE_MC$Smirnov$extremes(e)[2])
          })
-verifier("U125-3 catalogues : extremes renseignees pour les treize statistiques discretes, et elles seules",
+verifier("U125-3 catalogues : extremes renseignees pour les quatorze statistiques discretes (Bartels depuis #48), et elles seules",
          identical(names(Filter(function(x) !is.null(x$extremes), USP_CATALOGUE_MC)),
-                   c("Smirnov", "Runs", "MK", "SpearVol", "SpearTps", "CoxStuart", "Runsr")) &&
+                   c("Smirnov", "Runs", "MK", "SpearVol", "SpearTps", "CoxStuart", "Runsr", "Bartels")) &&
            identical(names(Filter(function(x) !is.null(x$extremes), MW_CATALOGUE_MC)),
                      c("Calendrier", "CorrDev", "Runs", "HomogF", "ExpVar", "KruskalAcc")))
 verifier("U125-3 Kruskal-Wallis : H maximal en blocs de rangs contigus (tailles 3, 2, 2 : enumeration des 210 affectations)",
@@ -500,10 +501,12 @@ verifier("U125-4 p exacte retenue : detail de Cox-Stuart de premium identique a 
          })
 
 ## --- U125-9 : bootstrap$p_min_mc ---------------------------------------------------
-verifier("U125-9 bootstrap$p_min_mc : avant-dernier element (suivi de stats_boot depuis #297), noms du catalogue, NA sur les statistiques continues",
+verifier("U125-9 bootstrap$p_min_mc : suivi de stats_boot depuis #297 (Merz-Wuthrich : avant-dernier element ; lognormal : puis z_boot_regime depuis #386), noms du catalogue, NA sur les statistiques continues",
          {
            ok <- function(b, cat_, disc) {
-             identical(utils::tail(names(b), 2), c("p_min_mc", "stats_boot")) &&
+             fin <- c("p_min_mc", "stats_boot",
+                      if (identical(cat_, USP_CATALOGUE_MC)) "z_boot_regime")
+             identical(utils::tail(names(b), length(fin)), fin) &&
                identical(names(b$p_min_mc), names(cat_)) &&
                all(is.na(b$p_min_mc[setdiff(names(cat_), disc)])) && all(is.finite(b$p_min_mc[disc]))
            }

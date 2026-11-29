@@ -102,3 +102,34 @@ Issues : #229 (mesure et décision) ; #175, #221 (constats de départ) ; #237, #
 - `CONTEXT.md` : entrée « P-value Monte-Carlo conditionnelle au régime de δ̂ » ajoutée le 11/10/2026 ; « Graine locale », « P-value Monte-Carlo », « Erreur de Monte-Carlo » et « Granularité » complétées. L'ADR 0004 n'est pas annoté par cette étape : la sixième source y est à porter comme la cinquième l'a été (annotation du 7 octobre 2026), à la mise en œuvre.
 
 Issues : #240 ; PR #249.
+
+---
+
+## Annotation du 28 novembre 2026 — #386 (branche S10) : les z* des tirages retenus au régime intérieur sont conservés (`bootstrap$z_boot_regime`) et fondent des enveloppes conditionnelles au régime (`plots_data$enveloppes_regime`) ; levier P1 précisé
+
+**Origine.** Décision du mainteneur du 28/11/2026 au point d'arrêt PM-1 de S10 (Q-S10-6 (a)) : #386 est retenue aux conditions du § 2 de la spécification d'`actuary-approfondi` (`docs/revues/20261128-s10-bartels-enveloppes/actuary-specification-etape-2.md`). La forme est arrêtée par la consultation d'`architect-approfondi` en Fable (Q-79-4 (b) ; `architect-fable-forme-386.md`, même dossier) ; l'affichage, par deux décisions du mainteneur du 28/11/2026 (questionnaire de la session), toutes deux selon la recommandation de cette consultation : **Q-S10-7 (a)**, sous V1 rien de plus n'est tracé ni écrit, le graphique des quatre cas de référence à δ̂ = 1 est inchangé et le motif reste dans l'objet seul (`enveloppes_regime$motif`) ; **Q-S10-8 (a)**, superposition sur le même graphique, bandes conditionnelles en contours sur les aplats inconditionnels inchangés, dans `plot_qqnorm()` et `plot_spread()` seuls, `app.R` et `.graphiques_rapport()` n'étant pas touchés. La cible (point 1), la composition (point 2, annoté le 11/10), le refus de V3a et de V3b autonomes (point 3) et le périmètre (point 4) sont inchangés. Aucune p-value, aucun verdict, aucun σ_USP ne change.
+
+**1. Levier P1 précisé, non rouvert.** L'annotation du 11 octobre 2026 (point 2) dit que le flux complémentaire « ne calcule que les statistiques du catalogue ». Cela reste vrai. Les résidus réajustés z* d'un tirage du flux sont un produit du réajustement `usp_ajuster_rapide()`, nécessaire pour connaître δ̂** et pour évaluer les statistiques ; ils étaient calculés, puis abandonnés. Ils sont désormais **conservés**, pour les seuls tirages retenus. Aucun tirage, aucun réajustement et aucune statistique n'est ajouté ; le bootstrap restreint et σ* restent hors du flux. Le nombre de tirages, les rejets et la matrice `stats_boot` sont identiques. Le commentaire du moteur (« ni z* ») se lit « ne garde pas » et est récrit.
+
+**2. Champ nouveau `bootstrap$z_boot_regime`**, dernier élément de la liste, après `stats_boot`.
+- Sous V3b : matrice n × T, n = `p_mc_regime$retenus`, **alignée ligne à ligne sur `stats_boot`** : d'abord les lignes de `z_boot` des tirages de V1 retenus à δ̂** intérieur (b croissant), puis les z* des tirages acceptés du flux, dans l'ordre d'acceptation ; colonnes dans l'ordre des années. Zéro tirage retenu : matrice 0 × T.
+- Sous V1 : `NULL`, nom présent ; le motif est `p_mc_regime$motif_v1`, sans champ nouveau.
+- `z_boot` et les autres champs de V1 sont inchangés ; `p_mc_regime` garde ses onze éléments. Les δ̂** du flux ne sont toujours pas gardés : leur marge au bord reste non mesurable (ADR 0006, annotation du 14 novembre 2026).
+
+**3. `plots_data$enveloppes_regime`**, dernier élément, produit par `engine_enveloppes_regime()` : `variante`, `motif`, et, sous V3b seulement, `qq` et `spread`, calculés sur `z_boot_regime` par `engine_enveloppe_qq()` et `engine_enveloppe_spread()` **inchangées** (niveaux, seuils `ENVELOPPE_QQ_B_MIN` = 20 et `ENVELOPPE_QQ_B_MIN_SIM` = 500, règle (4.17), motifs ; aucune constante nouvelle). Hors de V3b, `qq` et `spread` valent `NULL` et `motif` reprend `motif_v1`. `qqnorm`, `qq_enveloppe` et `spread_enveloppe` (enveloppes inconditionnelles, lues dans `z_boot`) sont inchangés.
+
+**4. L'enveloppe suit la variante hybride.** À δ̂ intérieur, l'enveloppe conditionnelle est construite sur l'échantillon même qui fonde les p Monte-Carlo de la page. Au bord, à volumes constants et sous `refit = FALSE`, il n'y a pas d'enveloppe conditionnelle : l'enveloppe inconditionnelle y est déjà celle de la loi de référence des p (V1). Une bande sur les seules lignes de V1 intérieures (V3a) n'est pas produite (point 3).
+
+**5. Deux enveloppes restituées, une seule p.** L'option (B) écartée le 11 octobre (champs parallèles de p-values) restituait deux p dont l'une était écartée. Les enveloppes ne sont ni un test ni un diagnostic à repère (ADR 0001) ; l'enveloppe inconditionnelle est gardée par décision du mainteneur (Q-D1-Fn-3, confirmée par Q-S10-6 (a)) et la conditionnelle est tracée en regard. La règle des p-values n'est pas rouverte.
+
+**6. Régime rare.** Moins de 20 tirages retenus : aucune bande conditionnelle. De 20 à 499 : bande ponctuelle seule. De 20 à 49, une bande ponctuelle existe alors que la p Monte-Carlo manque (`MOTIF_MC_REGIME_RARE`) : la bande décrit la loi de référence, elle n'atteste pas l'existence d'une p.
+
+**Ce qui n'est pas établi.** La loi conditionnelle est retenue par cohérence avec V3h (avis d'`actuary`, § 2) : le régime n'est pas ancillaire et aucun théorème ne fonde ce conditionnement à T = 8. Le niveau de la bande simultanée conditionnelle n'est mesuré par rien : la mesure hors échantillon de #385 porte sur l'enveloppe inconditionnelle d'un seul jeu. Sur `premium_interieur`, la bande simultanée conditionnelle du QQ-plot est plus étroite de 7,7 % en moyenne et la lecture ne change pas : constat sur un jeu, non un résultat.
+
+**Conséquences.**
+- Références : les cinq cas lognormaux gagnent des feuilles (régénération structurelle par la CI, ADR 0011), les feuilles existantes sont identiques ; `reserve2` et `reserve2_trapeze` sont identiques.
+- L'empreinte du résultat change pour tout résultat lognormal (objet changé).
+- `CONTEXT.md` : entrée « Enveloppe du QQ-plot » mise à jour (#385, #306) et entrée « Enveloppe conditionnelle au régime de δ̂ » ajoutée.
+- ADR 0003 et ADR 0004 non annotés : ni catalogue ni source d'aléa ne changent.
+
+Issues : #386 ; #385 et #306 (construction des enveloppes) ; #240. PR #632.

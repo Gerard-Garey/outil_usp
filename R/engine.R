@@ -2947,9 +2947,13 @@ dw_puissance_ar1 <- function(T, rho, alpha) {
     stop("dw_puissance_ar1() : T doit etre un entier >= 4 (et <= .Machine$integer.max)")
   # Domaine borne a rho <= 1 - 1e-10 : au-dela, la fonction rendait sans
   # erreur une valeur eloignee de la limite rho -> 1 (0,5899175 a T = 8,
-  # alpha = 0,10) : 0,5899253 a 1 - 1e-12, 0,5906 a 1 - 1e-13, 0,4755 a
-  # 1 - 1e-15 (#170). Cote negatif, la borne est plus serree (1 - |rho| >=
-  # 1e-6, uniforme en T) : voir le domaine de validite plus bas (#339).
+  # alpha = 0,10 ; L+ de #421, section 3 de
+  # docs/tableaux/20261127-issue421-dw-rho-negatif.md). Valeurs historiques,
+  # relevees en #170 avant la borne du domaine et non reproduites depuis
+  # (calcul sans garde non conserve) : 0,5899253 a 1 - 1e-12, 0,5906 a
+  # 1 - 1e-13, 0,4755 a 1 - 1e-15. Cote negatif, la borne est plus serree
+  # (1 - |rho| >= 1e-6, uniforme en T) : voir le domaine de validite plus
+  # bas (#339, #421).
   if (length(rho) != 1L || !is.numeric(rho) || !is.finite(rho) ||
       rho > 1 - 1e-10 || rho < -1 + 1e-6)
     stop("dw_puissance_ar1() : rho doit verifier -1 + 1e-6 <= rho <= 1 - 1e-10 (domaine de precision numerique)")
@@ -2980,17 +2984,29 @@ dw_puissance_ar1 <- function(T, rho, alpha) {
   # points, chaque point garde la valeur finie disponible.
   # Domaine de validite (#339) : T entier, 4 <= T <= .Machine$integer.max ;
   # -1 + 1e-6 <= rho <= 1 - 1e-10 ; 0 < alpha < 1. Precision mesuree au
-  # voisinage de rho = -1 pour T = 4 a 10, 12, 15, 20, 30, 50, 100 (alpha =
-  # 0,10) et T = 5, 8, 12, 20, 30 (alpha = 0,05) par une mesure non versionnee
-  # (19/10/2026), et sur la grille de 88 points de #170 (T = 5, 8, 12, 20 ;
-  # rho de -0,99 a 0,99) ; hors de ces T, non mesuree. Mesure versionnee, a
-  # T = 8 : le deficit 1 - puissance est proportionnel a (1 - |rho|)^(1/2) de
-  # 1 - |rho| = 1e-4 a 1e-6, garde comprise (tests/mesure_dw_rho_negatif_t8.R,
-  # docs/tableaux/20261031-issue164-dw-rho-negatif.md). Au-dela de la garde
+  # voisinage de rho = -1 pour T = 4 a 10, 12, 15, 20, 30, 50, 100, aux deux
+  # seuils alpha = 0,10 et 0,05 pour chacun de ces T (mesure versionnee de
+  # #421 : tests/mesure_dw_rho_negatif_t8.R, hors CI, sortie
+  # docs/tableaux/20261127-issue421-dw-rho-negatif.md ; rho de -1 + 1e-6 a
+  # 0, recoupement par simulation a rho = 0, -0,9, -0,99, -0,9999 et
+  # -1 + 1e-6), et sur la grille de 88 points de #170 (T = 5, 8, 12, 20 ;
+  # rho de -0,99 a 0,99) ; hors de ces T, non mesuree. A T = 8, le deficit
+  # 1 - puissance est proportionnel a (1 - |rho|)^(1/2) de 1 - |rho| = 1e-4 a
+  # 1e-6, garde comprise (constat numerique, non demontre ; mesure versionnee
+  # docs/tableaux/20261031-issue164-dw-rho-negatif.md, lignes de T = 8
+  # reprises a l'identique par la sortie de #421). Au-dela de la garde
   # (1 - |rho| < 1e-6), le calcul n'est evalue par aucune mesure versionnee.
-  # A T = 4 (alpha = 0,10) et T = 5 (alpha = 0,05), la puissance tend vers 0
-  # quand rho -> -1, sans signature de defaillance (vecteur alterne centre de
-  # longueur courte ; hypothese non verifiee).
+  # Limite quand rho -> -1 (resultat exact, #421) : DW tend presque surement
+  # vers sa valeur DW(v_T) sur le vecteur alterne centre, v_T = ((-1)^t)
+  # (4(T - 1)/T si T est pair, 4T/(T + 1) s'il est impair), et la puissance
+  # vers L- = 1{p_v < alpha}, p_v = dw_p_exacte(v_T), des que p_v != alpha :
+  # 1 si DW(v_T) est hors de [d_bas, d_haut], 0 sinon. Le signe de
+  # p_v - alpha est evalue par quadrature (Imhof ; marge la plus serree
+  # 6,04e-4 en (T ; alpha) = (5 ; 0,05)). Sur les 26 couples mesures,
+  # L- = 0 en (4 ; 0,10), (4 ; 0,05) et (5 ; 0,05), L- = 1 ailleurs ; en
+  # (5 ; 0,05), la convergence vers 0 n'est pas atteinte dans le domaine
+  # garde (constat sur la grille). Section 3 de la sortie de #421 ; test
+  # unitaire : tests/unitaires/test_dw_limite_rho.R.
   # Valeurs, reserves et tracabilite : docs/latex/doc_tests_usp.tex, fiche de
   # dw_puissance_ar1() (domaine de validite, issue #339).
   h_de <- function(d) eigen(S12 %*% m$M %*% (m$A - d * diag(n)) %*% m$M %*% S12,
@@ -3261,6 +3277,123 @@ test_mann_kendall <- function(v, plancher = 1) {
 .mk_z <- function(S, n, tt) {
   V <- (n * (n - 1) * (2 * n + 5) - tt) / 18
   if (S > 0) (S - 1) / sqrt(V) else if (S < 0) (S + 1) / sqrt(V) else 0
+}
+
+# --- Test de Bartels : rapport de von Neumann sur les rangs (#48) -----------
+# Specification d'actuary du 28/11/2026 (S10, etape 2, par. 1), decisions du
+# mainteneur a PM-1 (Q-S10-1 a Q-S10-4 en (a)). Source citee par la ligne :
+# Bartels (1982), JASA 77 (non verifiee sur piece ; seule la definition de
+# RVN est utilisee, la loi exacte est calculee ici).
+#   RVN = sum_{t=1}^{T-1} (R_t - R_{t+1})^2 / sum_t (R_t - (T+1)/2)^2,
+# R_t rangs de v aplati a TOL_EX_AEQUO (plancher 1, comme test_runs()),
+# rank(ties.method = "average") : aucun alea (jamais "random"). Sans ex
+# aequo, le denominateur vaut D = T (T^2 - 1) / 12 et le numerateur N est un
+# entier. Rangs moyens avec ex aequo : la statistique reste definie (p
+# Monte-Carlo seule, #112 option (i)).
+.bartels_rangs <- function(v) rank(engine_aplatir_ex_aequo(v), ties.method = "average")
+# RVN de v. NA si le denominateur est nul (toutes les valeurs ex aequo, ou
+# moins de deux valeurs) ; aucune erreur sur une entree finie (une entree
+# non finie fait echouer engine_aplatir_ex_aequo(), comme test_runs() sur le
+# meme vecteur : dans le bootstrap, l'ensemble des replications ecartees est
+# inchange, par. 1.11 de la specification).
+stat_bartels <- function(v) {
+  R <- .bartels_rangs(v)
+  D <- sum((R - (length(R) + 1) / 2)^2)
+  if (!(D > 0)) return(NA_real_)
+  sum(diff(R)^2) / D
+}
+# Loi EXACTE du numerateur N = sum (R_t - R_{t+1})^2 sous H0 (les T! ordres
+# des rangs equiprobables, vecteur echangeable de loi continue), par
+# programmation dynamique sur (ensemble des rangs places, dernier rang
+# place) : etat m (masque binaire des rangs places), matrice des effectifs
+# de N par dernier rang l ; ajout d'un rang k absent de m : N augmente de
+# (k - l)^2. Masques parcourus par valeur croissante (tout predecesseur d'un
+# masque lui est inferieur), etat libere apres usage. Aucun tirage ; ni
+# engine_permutations(T) ni matrice T! x T formees. Effectifs entiers en
+# double (T! <= 9! exact). Mise en cache par T (.cache_bartels, cle "T<n>"),
+# pour 2 <= T <= T_MAX_ENUM_PERMUTATION (domaine de la loi exacte, Q-S10-4
+# (a)). Rend list(T, N (support, entiers croissants), n (effectifs),
+# total = T!, D = T (T^2 - 1) / 12). Controle : somme des effectifs = T!.
+.cache_bartels <- new.env(parent = emptyenv())
+.bartels_loi <- function(T) {
+  if (length(T) != 1L || !is.numeric(T) || !is.finite(T) || T != round(T) ||
+      T < 2 || T > T_MAX_ENUM_PERMUTATION)
+    stop(".bartels_loi() : T entier de 2 a T_MAX_ENUM_PERMUTATION attendu (T = ",
+         paste(format(T, decimal.mark = "."), collapse = ", "), ")")
+  T <- as.integer(T)
+  cle <- paste0("T", T)
+  if (!is.null(.cache_bartels[[cle]])) return(.cache_bartels[[cle]])
+  M <- (T - 1L)^3                              # majorant de N : T - 1 termes <= (T - 1)^2
+  plein <- bitwShiftL(1L, T) - 1L
+  st <- vector("list", plein)
+  for (l in seq_len(T)) {
+    v <- matrix(0, M + 1L, T); v[1L, l] <- 1
+    st[[bitwShiftL(1L, l - 1L)]] <- v
+  }
+  for (m in seq_len(plein - 1L)) {
+    a <- st[[m]]
+    if (is.null(a)) next
+    for (l in seq_len(T)) {
+      if (!any(a[, l] > 0)) next
+      for (k in seq_len(T)) {
+        bit <- bitwShiftL(1L, k - 1L)
+        if (bitwAnd(m, bit) != 0L) next
+        m2 <- bitwOr(m, bit); d <- (k - l)^2
+        w <- st[[m2]]
+        if (is.null(w)) w <- matrix(0, M + 1L, T)
+        w[(1L + d):(M + 1L), k] <- w[(1L + d):(M + 1L), k] + a[1L:(M + 1L - d), l]
+        st[[m2]] <- w
+      }
+    }
+    st[m] <- list(NULL)
+  }
+  tot <- rowSums(st[[plein]])
+  N <- which(tot > 0) - 1L
+  loi <- list(T = T, N = N, n = tot[N + 1L], total = factorial(T), D = T * (T^2 - 1) / 12)
+  if (!identical(sum(loi$n), loi$total))
+    stop(".bartels_loi() : somme des effectifs differente de T! (T = ", T, ")")
+  .cache_bartels[[cle]] <- loi
+  loi
+}
+# p-value bilaterale EXACTE du test de Bartels, convention du DOUBLEMENT
+# (M8, comme runs_p_exacte() et dw_p_exacte()), calculee sur les entiers N :
+#     p = min(1, 2 min(P(N <= n_obs), P(N >= n_obs))).
+# C'est la queue "deux" d'engine_p_mc() : la p exacte et la p Monte-Carlo de
+# la ligne estiment la meme quantite. NA avec ex aequo (#112, option (i)) ou
+# hors de 2 <= T <= T_MAX_ENUM_PERMUTATION. La loi n'est pas symetrique (a
+# T = 8, P(RVN <= 1) = 0,06235 et P(RVN >= 3) = 0,06186, par. 1.3 de la
+# specification) : le doublement est une convention.
+bartels_p_exacte <- function(v) {
+  R <- .bartels_rangs(v)
+  T <- length(R)
+  if (T < 2L || T > T_MAX_ENUM_PERMUTATION || anyDuplicated(R) > 0) return(NA_real_)
+  n_obs <- sum(diff(R)^2)
+  L <- .bartels_loi(T)
+  .p_borne(2 * min(sum(L$n[L$N <= n_obs]), sum(L$n[L$N >= n_obs])) / L$total)
+}
+# p_min (#44, regle R1) : min(1, 4 / T!), sans ex aequo (NA avec ex aequo,
+# pose par l'appelant). N >= sum |R_t - R_{t+1}| >= T - 1, avec egalite pour
+# les deux ordres monotones seulement ; d'ou P(N <= N_min) = 2 / T! et
+# p_min = 2 x 2 / T! (par. 1.7 de la specification ; verifie sur la loi
+# exacte de T = 4 a 9 par les tests unitaires). Formule valable a tout T,
+# hors du domaine de la loi exacte compris.
+bartels_p_min <- function(T) {
+  if (!is.finite(T) || T < 2) return(NA_real_)
+  .p_borne(4 / factorial(T))
+}
+# Extremites du support de RVN a la configuration observee (champ extremes
+# du catalogue, #125) : c(N_min, N_max) / D lus sur la loi exacte en cache,
+# sans ex aequo et pour 2 <= T <= T_MAX_ENUM_PERMUTATION ; c(NA, NA) sinon
+# (p_min_mc non attribue). Memes operandes que stat_bartels() (N et D
+# entiers ou demi-entiers exacts en double) : valeurs egales au bit pres a
+# la statistique des ordres extremes.
+.bartels_extremes <- function(v) {
+  R <- .bartels_rangs(v)
+  T <- length(R)
+  if (T < 2L || T > T_MAX_ENUM_PERMUTATION || anyDuplicated(R) > 0)
+    return(c(NA_real_, NA_real_))
+  L <- .bartels_loi(T)
+  c(min(L$N), max(L$N)) / L$D
 }
 
 # --- Hétéroscédasticité / structure de variance ------------------------------
@@ -3802,8 +3935,9 @@ usp_permutation_pente <- function(x, y, B = 999, seed = 20260831,
              unilateral = unilateral, p_bilateral = NA_real_)
   # Centrage puis division par max|.| avant les carres : pas de
   # sous-depassement de S_xx ou S_yy aux echelles extremes (x et y x 1e-300,
-  # appel direct de usp_tests(), test_controles_entree.R) ; NA seulement si
-  # x ou y est exactement constant apres centrage.
+  # appel direct de usp_tests(), tests/unitaires/
+  # test_controles_entree_partie_2.R) ; NA seulement si x ou y est
+  # exactement constant apres centrage.
   xc <- x - mean(x); yc <- y - mean(y)
   if (T < 3 || all(xc == 0) || all(yc == 0)) return(na)
   xc <- xc / max(abs(xc)); yc <- yc / max(abs(yc))
@@ -4282,10 +4416,11 @@ usp_simuler <- function(fit) {
 # au sens de rejet, NA des deux cotes quand la p_min de la ligne n'est pas
 # attribuee. Evaluee une fois, sur l'observe, par .mc_p_values(), qui la
 # passe a engine_p_mc() pour le plancher Monte-Carlo p_min_mc. Renseignee
-# pour les treize statistiques discretes ou la ligne recoit une p_min, et la
+# pour les quatorze statistiques discretes ou la ligne recoit une p_min, et la
 # seulement (domaine de la regle R1 inchange) : CoxStuart, Runs, Runsr, MK,
-# SpearTps, SpearVol, Smirnov (USP_CATALOGUE_MC) ; Runs, Calendrier,
-# CorrDev, HomogF, ExpVar, KruskalAcc (MW_CATALOGUE_MC).
+# SpearTps, SpearVol, Smirnov, Bartels (USP_CATALOGUE_MC ; Bartels depuis
+# #48) ; Runs, Calendrier, CorrDev, HomogF, ExpVar, KruskalAcc
+# (MW_CATALOGUE_MC).
 # L'ordre des entrees fixe celui des statistiques dans l'objet bootstrap.
 .mc_entree <- function(calc, queue, degenere = NULL, non_definie = NULL, extremes = NULL) {
   if (length(queue) != 1L || !queue %in% c("haut", "bas", "deux"))
@@ -4533,7 +4668,18 @@ USP_CATALOGUE_MC <- list(
     extremes = function(e) .runs_extremes(e$u, plancher = .usp_plancher_u(e$r))),
   supFr  = .mc_entree(function(e) stat_supF(e$u), "haut"),
   CUSUMr = .mc_entree(function(e) stat_cusum(e$u), "haut"),
-  Grubbsr = .mc_entree(function(e) test_grubbs(e$u)$stat, "haut")
+  Grubbsr = .mc_entree(function(e) test_grubbs(e$u)$stat, "haut"),
+  # Test de Bartels (#48) : RVN sur les rangs de z (stat_bartels()),
+  # bilateral (doublement, M8) ; entree ajoutee EN FIN de catalogue (par. 1.8
+  # de la specification d'actuary) pour que les statistiques existantes
+  # gardent leur position dans l'objet bootstrap. Statistique discrete
+  # (#125) : extremites du support lues sur la loi exacte en cache
+  # (.bartels_extremes()), NA avec ex aequo ou hors du domaine de la loi
+  # exacte. Ne leve aucune erreur sur un z fini et ne consomme aucun alea :
+  # l'ensemble des replications retenues par usp_bootstrap() (V1 et flux
+  # V3b) est inchange.
+  Bartels = .mc_entree(function(e) stat_bartels(e$z), "deux",
+                       extremes = function(e) .bartels_extremes(e$z))
 )
 
 # Evalue toutes les statistiques d'un catalogue sur un contexte. do.call(base::c, .)
@@ -4893,7 +5039,7 @@ PHRASE_VERDICT_SENSIBLE_MC <- paste(
   "(p a moins de 2 erreurs de Monte-Carlo du seuil).")
 
 # Mentions de regime M17 a M22 (#514, decision Q-6 du mainteneur du
-# 09/11/2026 ; specification finale d'actuary, par. 2) : phrases
+# 09/11/2026 ; specification finale d'actuary, par. 2), et M21b (#48) : phrases
 # pedagogiques posees par usp_tests() en tete du texte de la ligne, quand la
 # nature de la p-value change pour une raison propre aux donnees. Hors du
 # compte des deux phrases et des 400 caracteres du texte propre. Elles ne
@@ -4953,6 +5099,10 @@ MENTION_PERMUTATIONS_ALEATOIRES <- sprintf(paste(
   "T > %d : les T! appariements ne sont plus enumeres, la p-value est celle de B",
   "permutations aleatoires (Monte-Carlo, p = (1 + k)/(B + 1)) et non une p exacte."),
   T_MAX_ENUM_PERMUTATION)
+# M21b : test de Bartels a T > T_MAX_ENUM_PERMUTATION (#48).
+MENTION_BARTELS_HORS_ENUMERATION <- sprintf(paste(
+  "T > %d : la loi de permutation de RVN n'est plus enumeree, la p exacte n'est",
+  "donc pas attribuee."), T_MAX_ENUM_PERMUTATION)
 
 # Jonction de deux textes de detail (#264) : fonction unique, appelee par
 # add() (regle R1, restitution d'effectifs, plancher Monte-Carlo, phrase de
@@ -5289,7 +5439,7 @@ engine_registre_tests <- function(boot, catalogue, alpha, nature_mc) {
     inoperant <- FALSE
     # Refus explicite (#181, avis d'actuary) : p_min associee a une p non
     # simulee seule (ni p exacte, ni p Monte-Carlo). Aucun appel d'add() du
-    # moteur ne le fait (treize appels a p_min portent mc_nom ; la pente de
+    # moteur ne le fait (quatorze appels a p_min portent mc_nom ; la pente de
     # Pitman n'en passe que si sa p de permutation est finie) ; la branche de
     # R1 qui le traitait est retiree.
     if (type == "test" && is.finite(p_min) && !is.finite(p_ex) && !is.finite(p_mc) &&
@@ -5814,14 +5964,24 @@ usp_bootstrap <- function(fit, B = 999, seed = 20260831, refit = TRUE,
       rejets_flux = c(reajustement = NA_real_, hors_regime = NA_real_,
                       statistiques = NA_real_),
       arret = NA_character_)
+    # Sous V1, aucun z* conditionnel au regime (issue #386, ADR 0014 annote
+    # le 28/11/2026) : NULL, le motif etant p_mc_regime$motif_v1.
+    z_boot_regime <- NULL
   } else {
     # V3b. Tirages de V1 retenus dans le regime interieur, par b croissant.
     int_v1 <- retenu_v1 & vapply(del, interieur, logical(1))
     B_cible <- as.numeric(B)
     B_max <- FACTEUR_B_MAX_REGIME * (as.numeric(B) + 1)
     S <- matrix(NA_real_, B_cible, length(noms), dimnames = list(NULL, noms))
+    # Residus reajustes z* des tirages retenus au regime interieur (issue
+    # #386) : ligne i = z* dont la ligne i de S porte les statistiques. Lignes
+    # de V1 : celles de zb (remplies pour tout tirage retenu par V1).
+    Zc <- matrix(NA_real_, B_cible, length(fit$x))
     a <- sum(int_v1)
-    if (a > 0) S[seq_len(a), ] <- sim[int_v1, , drop = FALSE]
+    if (a > 0) {
+      S[seq_len(a), ] <- sim[int_v1, , drop = FALSE]
+      Zc[seq_len(a), ] <- zb[int_v1, , drop = FALSE]
+    }
     n <- a; tir <- as.numeric(B)
     rej <- c(reajustement = 0, hors_regime = 0, statistiques = 0)
     # Complement sur le flux distinct, apres la sortie de la graine de V1,
@@ -5830,7 +5990,10 @@ usp_bootstrap <- function(fit, B = 999, seed = 20260831, refit = TRUE,
     # cible (n = B) ou a B_max tirages. Levier P1 : un tirage dont le
     # reajustement echoue ou dont delta** n'est pas interieur ne donne lieu a
     # aucun calcul de statistique. Le flux ne calcule que les statistiques
-    # du catalogue (ni bootstrap restreint, ni sigma*, ni z*). Sous
+    # du catalogue (ni bootstrap restreint, ni sigma*) ; les z* de
+    # usp_ajuster_rapide(), produits du reajustement et arguments des
+    # statistiques, sont gardes pour les seuls tirages acceptes (Zc, issue
+    # #386 ; aucun tirage ni calcul ajoute, la boucle ne lit pas Zc). Sous
     # progres = TRUE, il imprime un point tous les 1 000 tirages du flux
     # (tir - B, rejets compris) et un saut de ligne a la fin s'il en a
     # imprime au moins un (issue #255) ; cat() ne consomme aucun alea.
@@ -5852,10 +6015,12 @@ usp_bootstrap <- function(fit, B = 999, seed = 20260831, refit = TRUE,
         }
         n <- n + 1
         S[n, ] <- sb[noms]
+        Zc[n, ] <- f$z
       }
       if (progres && tir - B >= 1000) cat("\n")
     })
     stats_boot <- S[seq_len(n), , drop = FALSE]
+    z_boot_regime <- Zc[seq_len(n), , drop = FALSE]
     mc <- .mc_p_values(stats_boot, stats_obs, USP_CATALOGUE_MC, e_obs)
     arret <- if (n == B_cible) "cible" else "B_max"
     # Regime interieur rare (specification par. 4.1) : B_max atteint avec
@@ -5913,16 +6078,27 @@ usp_bootstrap <- function(fit, B = 999, seed = 20260831, refit = TRUE,
        # (loi conditionnelle au regime, ADR 0014).
        p_min_mc = mc$p_min_mc,
        # Matrice des replications passee a .mc_p_values() (#297, Q-D1-Fk-7 ;
-       # specification D1-Fk, par. 9), dernier element : colonnes dans l'ordre
-       # du catalogue, noms des statistiques. V1 : B lignes, ligne b remplie
+       # specification D1-Fk, par. 9), avant-dernier element : colonnes dans
+       # l'ordre du catalogue, noms des statistiques. V1 : B lignes, ligne b remplie
        # si et seulement si la replication b est retenue (alignee sur z_boot),
        # NA sinon. V3b : les n tirages retenus au regime interieur, ceux de V1
        # d'abord (b croissant) puis ceux du flux complementaire ; elle n'est
-       # PAS alignee sur z_boot. Pour chaque statistique j,
+       # PAS alignee sur z_boot, mais ligne a ligne sur z_boot_regime. Pour
+       # chaque statistique j,
        # engine_p_mc(stats_boot[, j], stats_obs[[j]], queue, extremes) redonne
        # p_mc, err_mc, B_effectif et p_min_mc (hors condition `degenere` du
        # catalogue). Lue par engine_p_famille() (p de famille, #297).
-       stats_boot = stats_boot)
+       stats_boot = stats_boot,
+       # Residus reajustes z* des tirages retenus au regime interieur (issue
+       # #386, ADR 0014 annote le 28/11/2026), dernier element. V3b : matrice
+       # n x T, n = p_mc_regime$retenus = nrow(stats_boot), alignee ligne a
+       # ligne sur stats_boot (lignes de z_boot des tirages de V1 retenus a
+       # delta** interieur, par b croissant, puis z* des tirages acceptes du
+       # flux, dans l'ordre d'acceptation), colonnes dans l'ordre des annees ;
+       # matrice 0 x T si aucun tirage n'est retenu. V1 : NULL, nom present
+       # (motif : p_mc_regime$motif_v1). Source des enveloppes conditionnelles
+       # au regime (engine_enveloppes_regime()).
+       z_boot_regime = z_boot_regime)
 }
 
 # Reajustement rapide des replications bootstrap (usp_bootstrap()), unique
@@ -6314,10 +6490,11 @@ usp_tests <- function(fit, boot, alpha = 0.10,
                         diff(range(fit$x)) / mean(fit$x)))
     paste(e, collapse = ", ")
   })
-  # Regle R7 (#70, ADR 0002) : les lois de reference exactes des sept lignes
-  # Durbin-Watson, suites, Smirnov, Spearman (volume, temps), Mann-Kendall et
-  # Cox-Stuart (Shapiro-Wilk a loi nulle simulee, huitieme, retiree par #302)
-  # supposent des observations echangeables (z_t, ou r_t, i.i.d. sous H0).
+  # Regle R7 (#70, ADR 0002) : les lois de reference exactes des huit lignes
+  # Durbin-Watson, suites, Smirnov, Spearman (volume, temps), Mann-Kendall,
+  # Cox-Stuart et Bartels (#48) (Shapiro-Wilk a loi nulle simulee, retiree
+  # par #302) supposent des observations echangeables (z_t, ou r_t, i.i.d.
+  # sous H0).
   # C'est le cas a
   # pi_t constant ; a pi_t variable, z = P epsilon n'est pas echangeable et
   # les r_t ne sont pas identiquement distribues : aucune p exacte n'est
@@ -6325,10 +6502,10 @@ usp_tests <- function(fit, boot, alpha = 0.10,
   # paresseuse : ni Imhof ni enumeration a pi_t variable), et la valeur est
   # alors celle d'avant #70 au bit pres.
   p_ex_si_pi_constant <- function(p) if (isTRUE(pi_constant)) p else NA_real_
-  # Regle R8 (#70) : libelles des sept lignes selon le regime. Jonction de
-  # deux textes par la fonction unique .engine_joindre() (#264), celle
-  # d'add() : " " apres un point final, " ; " sinon, rien si l'un des deux
-  # est vide.
+  # Regle R8 (#70) : libelles des huit lignes (Bartels depuis #48) selon le
+  # regime. Jonction de deux textes par la fonction unique .engine_joindre()
+  # (#264), celle d'add() : " " apres un point final, " ; " sinon, rien si
+  # l'un des deux est vide.
   joindre <- .engine_joindre
   # Textes propres en deux phrases au plus et 400 caracteres au plus (#514,
   # specification finale d'actuary : phrase 1, usage et lecture de la ligne ;
@@ -7486,6 +7663,48 @@ usp_tests <- function(fit, boot, alpha = 0.10,
         if (is.na(ru$cause))
           stop("usp_tests() : test des suites non defini sur z, cause inconnue", call. = FALSE)
         else paste0(ru$cause, ", test non applicable"))
+  # Test de Bartels (#48 ; specification d'actuary du 28/11/2026, par. 1.1
+  # a 1.9 ; decisions du mainteneur a PM-1, Q-S10-1 a Q-S10-4 en (a)) :
+  # complement de la ligne des suites, sur z seule, bilateral (doublement sur
+  # les entiers N). Loi de permutation exacte (bartels_p_exacte()),
+  # attribuee a pi_t constant seulement (regle R7) : a pi_t constant, z_t est
+  # une fonction croissante de r_t, i.i.d. sous le modele, et les T! ordres
+  # des rangs sont equiprobables ; T <= T_MAX_ENUM_PERMUTATION (au-dela,
+  # mention de regime M21b en tete, apres celle de la regle R7, comme M21
+  # sur les lignes Spearman, sans condition de regime ni d'ex aequo). Ex aequo dans
+  # z (#112, option (i)) : ni p exacte ni p_min, p Monte-Carlo retenue, motif
+  # porte par effectifs. Aucune p non simulee (par. 1.6) : la ligne a
+  # toujours une p Monte-Carlo prevue (#181) et l'approximation normale est
+  # mauvaise dans les queues a T = 8 ; si la p Monte-Carlo manque sans motif
+  # de degenerescence, la ligne devient un test sans p-value (#181). Detail
+  # des lignes existantes inchange (pas de renvoi croise ajoute, par. 1.9).
+  ea_bartels <- engine_ex_aequo(z)
+  p_bartels <- p_ex_si_pi_constant(bartels_p_exacte(z))
+  add(fam, "Test de Bartels (rangs de von Neumann)", "Bartels (1982), JASA 77",
+      fonction = "stat_bartels",
+      base = "z",
+      H0 = "l'ordre chronologique des rangs des residus est aleatoire",
+      H1 = "tendance ou autocorrelation positive (RVN petit) ou alternance (RVN grand)",
+      stat_nom = "RVN", stat = boot$stats_obs$Bartels,
+      # Libelle qualifie comme les lignes Spearman : la loi n'est enumeree
+      # (p exacte attribuee) qu'a T <= T_MAX_ENUM_PERMUTATION et sans ex aequo
+      # dans z ; hors de ces conditions, p_exacte vaut NA (revue finale S10).
+      loi = loi_r7("loi de permutation EXACTE de RVN (T <= 9, sans ex aequo ; enumeration des T! ordres)",
+                   "loi de permutation de RVN (T <= 9, sans ex aequo)"),
+      p_ex = p_bartels, mc_nom = "Bartels",
+      p_min = if (ea_bartels) NA_real_ else bartels_p_min(T),
+      effectifs = if (ea_bartels)
+        sprintf(paste("T = %d, ex aequo dans z : loi conditionnelle non tabulee,",
+                      "p_min et p exacte non attribuees"), T)
+        else sprintf("T = %d, sans ex aequo", T),
+      detail = joindre(mention_r7(p_bartels, mc = "Bartels"),
+                       joindre(if (T > T_MAX_ENUM_PERMUTATION)
+                                 MENTION_BARTELS_HORS_ENUMERATION else "",
+                               paste(
+        "Un ECHEC ou une ALERTE signale une tendance ou une autocorrelation positive (RVN",
+        "petit) ou une alternance (RVN grand) des rangs des residus standardises, contraire",
+        "a l'independance. A lire avec \"Autocorrelation d'ordre 1 (Durbin-Watson)\" et",
+        "\"Test des suites (aleatoire des signes)\"."))))
   # Centrage et variance unitaire : DIAGNOSTICS, sans verdict ni p-value
   # retenue (ADR 0001 ; issues #3 et #5). La condition du premier ordre en
   # ln(beta) impose TOUJOURS somme(sqrt(pi_t) z_t) = 0 (identite) et rive la
@@ -12566,8 +12785,11 @@ engine_contours_cook <- function(T, k = 1L, niveaux = c(0.5, 1), n = 200) {
 # Construction d'Atkinson (1981) : bootstrap parametrique sous le modele
 # ajuste, chaque echantillon simule etant reestime ; les z* sont les residus
 # reajustes de usp_bootstrap() (champ z_boot, B x T, lignes NA pour les
-# replications ecartees). S = statistiques d'ordre des B_eff lignes
-# entierement finies.
+# replications ecartees ; enveloppe inconditionnelle au regime de delta**,
+# appel de engine_plots_data()), ou, pour l'enveloppe conditionnelle au
+# regime interieur (engine_enveloppes_regime(), #386), ceux du champ
+# z_boot_regime. S = statistiques d'ordre des B_eff lignes entierement
+# finies.
 #  - bande ponctuelle : quantiles 5 % et 95 % (type 7) de chaque colonne de S ;
 #  - bande simultanee (Davison et Hinkley 1997, par. 4.2.4, eq. (4.17),
 #    p. 153-154 ; enveloppe globale de boot::envelope()) : bande des
@@ -12656,8 +12878,11 @@ ENVELOPPE_QQ_B_MIN_SIM <- 500L
 # (engine_enveloppe_qq()) et au graphique dispersion-niveau
 # (engine_enveloppe_spread()) : B_eff < ENVELOPPE_QQ_B_MIN (aucune bande),
 # B_eff < ENVELOPPE_QQ_B_MIN_SIM (bande ponctuelle seule), aucun rang k
-# admissible pour l'eq. (4.17) (bande ponctuelle seule), et, pour le seul
-# graphique dispersion-niveau, volumes constants (#399). Chaine ASCII
+# admissible pour l'eq. (4.17) (bande ponctuelle seule), pour le seul
+# graphique dispersion-niveau, volumes constants (#399), et, pour les seules
+# enveloppes conditionnelles au regime (engine_enveloppes_regime(), #386),
+# objet bootstrap sans p_mc_regime, V3b sans z_boot_regime ou V1 sans
+# motif_v1. Chaine ASCII
 # restituee telle quelle par l'affichage (issue #385).
 .engine_motif_enveloppe <- function(cas) {
   switch(cas,
@@ -12672,6 +12897,10 @@ ENVELOPPE_QQ_B_MIN_SIM <- 500L
     # Graphique dispersion-niveau seul (engine_enveloppe_spread()) : a volumes
     # constants, aucune courbe n'est calculee (#399).
     volumes_constants = "volumes constants : graphique dispersion-niveau sans objet",
+    # Enveloppes conditionnelles au regime seules (engine_enveloppes_regime(),
+    # #386) : objet bootstrap anterieur, sans les z* du regime interieur.
+    regime_non_conserve = paste("tirages du regime interieur non conserves :",
+                                "enveloppe conditionnelle non disponible"),
     stop("motif d'enveloppe inconnu : ", cas))
 }
 # Bande ponctuelle d'une matrice M (B_eff x T, toutes valeurs finies), commune
@@ -12794,8 +13023,10 @@ engine_rang_simultane_dh <- function(L) {
 #    QQ-plot) ;
 #  - bande simultanee : rang k* de l'eq. (4.17) de Davison et Hinkley
 #    (engine_rang_simultane_dh()), regle du QQ-plot depuis l'issue #385.
-# Bande inconditionnelle au regime de delta* (decision Q-D1-Fn-3) : toutes
-# les lignes finies de z_boot, comme le QQ-plot. Degenerescences, bornes NA
+# Appelee sur z_boot par engine_plots_data() : bande inconditionnelle au
+# regime de delta* (decision Q-D1-Fn-3), toutes les lignes finies de z_boot,
+# comme le QQ-plot ; sur z_boot_regime par engine_enveloppes_regime() : bande
+# conditionnelle au regime interieur (#386). Degenerescences, bornes NA
 # et motif : volumes constants (usp_volumes_constants(), courbe sans objet) ;
 # B_eff < ENVELOPPE_QQ_B_MIN (quatre bornes NA) ; B_eff <
 # ENVELOPPE_QQ_B_MIN_SIM (bande ponctuelle seule) ; aucun k admissible
@@ -12845,6 +13076,63 @@ engine_enveloppe_spread <- function(z_boot, x) {
   }
   res$bandes$sim_bas <- r$sim_bas; res$bandes$sim_haut <- r$sim_haut
   res$k <- r$k; res$taux_global_simultane <- r$taux
+  res
+}
+
+# Enveloppes conditionnelles au regime interieur de delta estime (issue #386 ;
+# avis d'actuary du 28/11/2026, par. 2 ; forme d'architect, Q-S10-6 (a) ;
+# ADR 0014 annote le 28/11/2026). Pendant, a delta estime interieur, des
+# enveloppes du QQ-plot (engine_enveloppe_qq()) et du graphique
+# dispersion-niveau (engine_enveloppe_spread()), calcule par ces deux
+# fonctions inchangees sur boot$z_boot_regime, les z* des tirages retenus au
+# regime interieur (ceux qui fondent les p-values Monte-Carlo sous V3b) :
+# memes niveaux, memes seuils (ENVELOPPE_QQ_B_MIN, ENVELOPPE_QQ_B_MIN_SIM),
+# meme regle (4.17), memes motifs de bande, aucune constante nouvelle, aucun
+# tirage. Seul lieu de la regle "une enveloppe conditionnelle existe" :
+# variante "V3b" et z_boot_regime matrice. theorique : quantiles theoriques
+# tries du QQ-plot observe (sort(qqnorm(z)$x), passe par
+# engine_plots_data()), abscisse de qq$bandes. Rend list(variante, motif,
+# qq, spread) :
+#  - variante : p_mc_regime$variante ("V3b" ou "V1"), NA sans p_mc_regime ;
+#  - motif : NA sous V3b avec matrice ; sous V1, p_mc_regime$motif_v1 tel
+#    quel ; sinon (objet sans p_mc_regime, V3b sans matrice, motif de V1
+#    absent) le motif fixe "regime_non_conserve" de .engine_motif_enveloppe() ;
+#  - qq : sous V3b, list(bandes = data.frame(theorique, bas, haut, sim_bas,
+#    sim_haut) dans l'ordre des statistiques d'ordre, puis les dix champs de
+#    engine_enveloppe_qq()$info) ; NULL sinon ;
+#  - spread : sous V3b, la liste rendue par engine_enveloppe_spread()
+#    telle quelle ; NULL sinon.
+# Les motifs de bande (moins de 20 tirages retenus : aucune bande ; moins
+# de 500 : bande ponctuelle seule ; aucun rang admissible) sont dans
+# qq$motif et spread$motif. Garde d'integrite : une matrice dont le nombre
+# de colonnes differe de length(x), ou un theorique de longueur differente,
+# leve une erreur (objet incoherent, inatteignable depuis run_engine()).
+# Aucune p-value ni verdict (aide graphique, ADR 0001).
+engine_enveloppes_regime <- function(boot, x, theorique) {
+  T <- length(x)
+  if (length(theorique) != T)
+    stop("engine_enveloppes_regime() : theorique de longueur ", length(theorique),
+         " au lieu de ", T)
+  pmr <- boot$p_mc_regime
+  variante <- if (is.null(pmr$variante)) NA_character_ else as.character(pmr$variante)
+  Z <- boot$z_boot_regime
+  res <- list(variante = variante, motif = NA_character_, qq = NULL, spread = NULL)
+  if (identical(variante, "V3b") && is.matrix(Z)) {
+    if (ncol(Z) != T)
+      stop("engine_enveloppes_regime() : z_boot_regime a ", ncol(Z),
+           " colonnes au lieu de ", T)
+    e <- engine_enveloppe_qq(Z, T)
+    bandes <- data.frame(theorique = as.double(theorique),
+                         bas = e$bandes[, "bas"], haut = e$bandes[, "haut"],
+                         sim_bas = e$bandes[, "sim_bas"], sim_haut = e$bandes[, "sim_haut"])
+    res["qq"] <- list(c(list(bandes = bandes), e$info))
+    res["spread"] <- list(engine_enveloppe_spread(Z, x))
+    return(res)
+  }
+  mv <- pmr$motif_v1
+  res$motif <- if (identical(variante, "V1") && is.character(mv) && length(mv) == 1L &&
+                   !is.na(mv)) mv
+               else .engine_motif_enveloppe("regime_non_conserve")
   res
 }
 
@@ -13067,6 +13355,11 @@ engine_plots_data <- function(fit, boot, profil, jackknife = NULL,
   if (!is.null(sigma_usp_boot))
     pd$boot_reperes <- .engine_boot_reperes(sigma_usp_boot, ic, sigma_usp, sigma_standard,
                                             ic_basic_log, lognormal = TRUE)
+  # Enveloppes conditionnelles au regime interieur de delta estime (issue
+  # #386), dernier element, toujours present : lues dans boot$z_boot_regime,
+  # sans nouveau tirage (engine_enveloppes_regime()) ; abscisse du QQ-plot =
+  # quantiles theoriques tries, au bit ceux de qqnorm$theorique.
+  pd$enveloppes_regime <- engine_enveloppes_regime(boot, x, sort(qq$x))
   pd
 }
 
@@ -16666,7 +16959,7 @@ MW_CATALOGUE_MC <- list(
   # docs/tableaux/20261021-issue309-puissance-mw.md), pour que la p
   # Monte-Carlo de la ligne se lise sous le nom de la statistique mesuree
   # (controle (i2') : --cle-moteur MinP4 --candidat MinP4). Statistique
-  # continue : pas d'extremes (hors des treize statistiques discretes). Le
+  # continue : pas d'extremes (hors des quatorze statistiques discretes). Le
   # contexte distingue l'observe (e$replique absent) des replications
   # (e$replique = TRUE, .mw_stats(replique = TRUE) dans la boucle de
   # mw_bootstrap()) pour la cellule a influence

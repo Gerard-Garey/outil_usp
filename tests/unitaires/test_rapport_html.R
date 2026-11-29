@@ -2523,10 +2523,10 @@ verifier("#285 : jeu de res_bmax rejoue a l'identique, un mc_nom releve par lign
            length(.m285$mc_nom) == 1L && length(.mc285) == nrow(.tb285) &&
            identical(get("engine_registre_tests", envir = environment(.erg285)), .erg285) &&
            !exists(".etat285", envir = environment(.erg285), inherits = FALSE))
-verifier("#285 : granularite_lignes() = granularite_stat de la statistique de chaque ligne (31 lignes depuis les retraits de LB1r, #303, et de LB1 et BP2, #302), tiret sans statistique du bootstrap (16 depuis le retrait de Shapiro-Wilk a loi nulle simulee, #302 ; 17 depuis l'ajout de la ligne Student, #423 ; hors lignes de lecture conjointe de #297, en tiret)",
+verifier("#285 : granularite_lignes() = granularite_stat de la statistique de chaque ligne (31 lignes depuis les retraits de LB1r, #303, et de LB1 et BP2, #302 ; 32 depuis l'ajout de la ligne de Bartels, #48), tiret sans statistique du bootstrap (16 depuis le retrait de Shapiro-Wilk a loi nulle simulee, #302 ; 17 depuis l'ajout de la ligne Student, #423 ; hors lignes de lecture conjointe de #297, en tiret)",
          identical(is.finite(.g285), is.finite(.vrai285)) &&
            identical(.g285[is.finite(.g285)], .vrai285[is.finite(.vrai285)]) &&
-           sum(is.finite(.g285)) == 31L &&
+           sum(is.finite(.g285)) == 32L &&
            sum(!is.finite(.g285) & .tb285$fonction != "engine_p_famille") == 17L &&
            any(.tb285$fonction == "engine_p_famille") &&
            all(!is.finite(.g285[.tb285$fonction == "engine_p_famille"])) &&

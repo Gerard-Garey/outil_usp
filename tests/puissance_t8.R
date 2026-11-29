@@ -422,7 +422,7 @@
 #    Reprise (M42 (b)) : tranches de TAILLE_TRANCHE_FAM replications
 #    consecutives d'un (jeu, point), ecrites dans le dossier de travail
 #    (--travail, hors du depot ; defaut <parent de la racine>/
-#    issue379-ln-travail-B<B>) des qu'elles sont completes (temporaire puis
+#    issue48-ln-travail-B<B>) des qu'elles sont completes (temporaire puis
 #    renommage) ; une relance avec le meme dossier reprend aux tranches
 #    absentes ; une tranche dont le contexte (B, graines, commit, empreintes,
 #    plateforme) differe du contexte courant arrete le script (pas de
@@ -437,12 +437,63 @@
 #    et --graine-ic ne sont admis qu'en --essai (mise au point : T0 et
 #    extrapolation marques non representatifs, aucune conclusion sur M42).
 #    Un controle qui porte sur 0 replication est en ECHEC.
+#    Complements de #48 (mesure de Q-S10-5 (a) ; protocole : avis d'actuary
+#    docs/revues/20261128-s10-bartels-enveloppes/
+#    actuary-etape-5-validation-protocole.md, par. 2.3 ; memes jeux, points,
+#    R, B et graines que #379, aucune graine nouvelle, aucun tirage ajoute) :
+#    (1) releve, par replication, de la ligne principale (par mc_nom) des
+#        membres de E. (CLES_S10 : DW, LB2, Runs, Bartels, DWr, Runsr) :
+#        pr: p retenue, nat: nature de la p (code_nature() : exacte, V1,
+#        V3b ; NA sans p retenue), ver: verdict (absente : aucune ligne,
+#        multiple : plus d'une), inop: champ inoperant ; delta : delta
+#        chapeau* de la replication (%.17g), lu par C1 ;
+#    (2) pf0:E. et pf0:LC : p de famille recalculees sans la colonne Bartels
+#        dans la meme replication (p_famille_sans(), ecriture de
+#        fk_recalcul() sur les membres de fk_membres() prives de Bartels ;
+#        NA si moins de deux membres restent ou B effectif < 50) ; pf0ok :
+#        la meme ecriture, sans retrait, redonne au bit pres la p de la ligne
+#        du moteur (E. et LC) ; pf0n : nombre de ces comparaisons a p finie
+#        (0 a 2 ; NA = NA n'en est pas une) ;
+#    (3) reference idealisee pid:Bartels, pid:Runs, pid:DW :
+#        bartels_p_exacte(), runs_p_exacte() et dw_p_exacte() sur la ligne
+#        d'innovations eps'_b du point (celle que recoit simuler_alt()) : p a
+#        pi connu, sans reajustement, a B infini. dw_p_exacte() centre
+#        elle-meme (stat_dw()) : eps'_b s'y passe tel quel (ecart a
+#        dw_p_exacte(l*) <= 4e-15 mesure sur J1, 20 lignes) ;
+#    (4) controles : C1 (bloquant ; J1, delta chapeau* = 1 exactement, nature
+#        exacte : pr = pid au bit pres pour Bartels et Runs, a 1e-10 pour
+#        DW ; replications de la bande 1 - 1e-6 <= delta chapeau* < 1
+#        rapportees a part ; replications de J1 en nature exacte a delta
+#        chapeau* < 1 - 1e-6 comptees, attendu 0) ; C2 (bloquant ; point N,
+#        pid:Bartels, par jeu, IC de Clopper-Pearson bilateral a 99,9 %
+#        contenant les tailles exactes TAILLE_BARTELS, enumerees sur
+#        .bartels_loi(8) et controlees contre 0,09613 et 0,04702 a 5e-6,
+#        longueurs comprises ; eps'_b = e_b ne depend pas du jeu : deux fois
+#        le meme echantillon ; faux ECHEC <= 0,1 % par seuil, < 0,2 % au
+#        total) ; echantillon commun (bloquant ; au point N, pid:Bartels
+#        identique entre J1 et J2, b par b) ; C3 (rapporte ; point N, ligne
+#        Bartels du moteur en nature exacte, meme IC, plus IC a 95 % et
+#        effectif, J1 et J2 : effet de selection par le regime) ; releve (bloquant : Bartels, Runs et DW presentes
+#        une fois, natures connues) ; pf0ok (bloquant, et au moins une
+#        comparaison a p finie). Chaque controle est
+#        en ECHEC s'il porte sur 0 replication (C1 sans J1, --jeu J2 : sans
+#        objet, non fait, dit tel) ;
+#    (5) synthese F3 a F6 par jeu, point, ligne (Bartels, suites, DW) et
+#        alpha (0,10 et 0,05) : taux de rejet sur la p retenue (p < alpha)
+#        et IC de Clopper-Pearson a 95 %, inoperants comptes a part comme
+#        non-rejets, ventilation par nature et par regime, McNemar exact
+#        apparie bilateral contre N, Bartels contre suites et contre DW,
+#        moteur contre reference idealisee, E. et LC avec et sans Bartels
+#        (pf: contre pf0:). A alpha = 0,05, la p exacte des suites est
+#        >= 4/70 > 0,05 : le McNemar Bartels contre suites y est degenere par
+#        construction (declare dans F4).
 #    Sorties : console ; avec --ecrire (arbre propre et code du depot,
 #    motifs_non_versionnable() ; garde_ecrasement(), --remplacer) dans
-#    docs/tableaux/ : <AAAAMMJJ>-issue379-familles-ln.md et
+#    docs/tableaux/ : <AAAAMMJJ>-issue48-familles-ln.md et
 #    -familles-ln-brut.tsv (une ligne par replication et par point, valeurs
-#    en %.17g, sans duree) ; --sortie DOSSIER : memes fichiers hors du depot,
-#    jamais ecrases.
+#    en %.17g, sans duree ; le tableau de #379 du 27/11/2026, sans les
+#    complements, garde son nom) ; --sortie DOSSIER : memes fichiers hors du
+#    depot, jamais ecrases.
 #    Usage :
 #      Rscript tests/puissance_t8.R --familles --essai [--n 2] [--coeurs 4]
 #      Rscript tests/puissance_t8.R --familles [--R-familles 300]
@@ -1378,9 +1429,24 @@ CTL_CHAINE_PERIODE <- 10L        # controle de la chaine reduite : b multiple de
 TAILLE_TRANCHE_FAM <- 10L        # replications consecutives d'un (jeu, point) par tranche
 R_FAM_MAX <- 500L                # reseau de graines declare : --graine-ic + 1000 b, b <= 500
 SEGMENT_S <- 2 * 3600            # M42 (b) : segments de 2 h au plus
+# Complements de #48 (Q-S10-5 (a), voir l'en-tete) : lignes relevees (membres
+# de E., par mc_nom), lignes de la synthese, familles recalculees sans
+# Bartels, membre retire, lignes de la reference idealisee.
+CLES_S10 <- c("DW", "LB2", "Runs", "Bartels", "DWr", "Runsr")
+LIG_S10 <- c("Bartels", "Runs", "DW")
+FAM_S10 <- c("E.", PREFIXE_LECTURE_CONJOINTE)
+RETIRE_S10 <- "Bartels"
+PID_S10 <- c("Bartels", "Runs", "DW")
+# Tailles exactes du test de Bartels a T = 8 publiees par l'avis d'actuary
+# (par. 2.2, liss.R), contre lesquelles TAILLE_BARTELS (enumeree sur
+# .bartels_loi(8) en debut d'execution) est controlee a 5e-6.
+TAILLE_BARTELS_AVIS <- c(0.09613, 0.04702)
 COLS_FAM <- c("jeu", "point", "b", "statut", "motif", "regime", "variante", "etats", "kf3", "ctl",
               as.vector(t(outer(FAM_LN, c("etf", "kf", "bf", "pf", "minf", "red", "memb"), function(f, c) paste0(c, ":", f)))),
-              paste0("pmc:", CLES_LN), "duree", "duree_ctl")
+              paste0("pmc:", CLES_LN),
+              "delta", as.vector(t(outer(CLES_S10, c("pr", "nat", "ver", "inop"), function(k, c) paste0(c, ":", k)))),
+              paste0("pf0:", FAM_S10), "pf0ok", "pf0n", paste0("pid:", PID_S10),
+              "duree", "duree_ctl")
 COLS_DUREE_FAM <- c("duree", "duree_ctl")
 # Outils (f17() et fmt_p() : copies de tests/puissance_mw_t8.R).
 f17 <- function(v) ifelse(is.finite(v), sprintf("%.17g", v), "NA")
@@ -1494,8 +1560,13 @@ unite_familles_ln <- function(J, pt, b, ctl) {
   v[c("jeu", "point", "b")] <- c(J$nom, pt, as.character(b))
   v[c("statut", "motif", "regime", "variante", "etats", "kf3", "ctl")] <- "-"
   v[c(paste0("etf:", FAM_LN), paste0("memb:", FAM_LN))] <- "-"
+  v[c(paste0("ver:", CLES_S10), "pf0ok", "pf0n")] <- "-"
   t0 <- Sys.time()
-  y <- simuler_alt(J$fit, POINTS_A[[pt]]$phi(J$E[b, ], J$x, b))
+  # eps'_b du point : ligne d'innovations de simuler_alt(), lue aussi par la
+  # reference idealisee (#48), posee pour toute replication (sans moteur)
+  eps <- POINTS_A[[pt]]$phi(J$E[b, ], J$x, b)
+  v[paste0("pid:", PID_S10)] <- f17(p_ideal_s10(eps)[PID_S10])
+  y <- simuler_alt(J$fit, eps)
   g <- OPT_GRAINE_IC + 1000 * b
   res <- tryCatch(run_engine(xt = J$x, yt = y, methode = METHODE, segment = SEGMENT, annexe = ANNEXE,
                              nature_donnees = NATURE, B = OPT_B, alpha = ALPHA, theta_equiv = THETA_EQUIV,
@@ -1515,6 +1586,21 @@ unite_familles_ln <- function(J, pt, b, ctl) {
   v[["kf3"]] <- if (rf$kf3) "OK" else "ECHEC"
   v <- remplir_familles(v, rf, FAM_LN)
   v[paste0("pmc:", CLES_LN)] <- f17(pmc_cles(res$tests, CLES_LN))
+  # Complements de #48 : releve des membres de E., delta chapeau*, p de E. et
+  # LC sans Bartels et controle de leur ecriture (sans retrait = ligne du
+  # moteur, au bit pres).
+  v[["delta"]] <- f17(res$ajustement$delta)
+  rs <- releve_s10(res$tests, CLES_S10)
+  v[names(rs)] <- rs
+  v[paste0("pf0:", FAM_S10)] <- f17(vapply(FAM_S10, function(f)
+    p_famille_sans(res$tests, res$bootstrap, USP_CATALOGUE_MC, FAM_LN, f, RETIRE_S10), 1))
+  # pf0ok : egalite au bit pres (NA = NA compris, etats N et A) ; pf0n :
+  # nombre de comparaisons effectives, a p finie des deux cotes (0 a 2), lu
+  # par controle_pf0ok() (garde : un NA = NA n'est pas une comparaison).
+  cmp0 <- lapply(FAM_S10, function(f)
+    list(p = p_famille_sans(res$tests, res$bootstrap, USP_CATALOGUE_MC, FAM_LN, f, character(0)), l = rf$f[[f]]$p))
+  v[["pf0ok"]] <- if (all(vapply(cmp0, function(z) identical(z$p, z$l), logical(1)))) "OK" else "ECHEC"
+  v[["pf0n"]] <- sprintf("%d", sum(vapply(cmp0, function(z) is.finite(z$p) && identical(z$p, z$l), logical(1))))
   v[["duree"]] <- sprintf("%.3f", secs_fam(t0))
   if (ctl) {
     t1 <- Sys.time()
@@ -1542,6 +1628,252 @@ mcnemar <- function(d1, d2) {
 rejets_famille <- function(d, f, a) {
   p <- num_tsv(d[[paste0("pf:", f)]]); m <- num_tsv(d[[paste0("minf:", f)]])
   list(rej = d[[paste0("etf:", f)]] == "L" & is.finite(p) & p < a, U = is.finite(m) & m < a)
+}
+
+# --- Complements de #48 (Q-S10-5 (a), voir l'en-tete) ----------------------------
+# Fonctions de premier niveau, extraites par parse() et testees sur des
+# donnees construites dans tests/unitaires/test_outillage_mesure.R, (v)
+# (garde contre la comparaison vide et cas negatif de chaque controle).
+# Code court de la nature de la p retenue (champ nature_p d'add()) : exacte,
+# V1 (Monte-Carlo, bootstrap parametrique), V3b (conditionnelle au regime
+# interieur, NATURE_MC_REGIME_INTERIEUR), NA (aucune p retenue : diagnostic,
+# inoperant compris) ; tout autre libelle : inconnue (controle du releve en
+# ECHEC).
+code_nature <- function(n) {
+  if (length(n) != 1L || is.na(n)) return("NA")
+  if (identical(n, "exacte")) "exacte"
+  else if (identical(n, "Monte-Carlo (bootstrap parametrique)")) "V1"
+  else if (identical(n, NATURE_MC_REGIME_INTERIEUR)) "V3b"
+  else "inconnue"
+}
+# Releve de la ligne principale (par mc_nom) de chaque cle de `cles` dans les
+# lignes de usp_tests() : p retenue (%.17g), code de nature, verdict et champ
+# inoperant ("1" / "0") ; verdict "absente" (aucune ligne) ou "multiple"
+# (plus d'une), les trois autres champs a NA.
+releve_s10 <- function(lignes, cles) {
+  mc <- vapply(lignes, fk_champ, "", "mc_nom"); va <- vapply(lignes, fk_champ, "", "variante")
+  v <- character(0)
+  for (k in cles) {
+    i <- which(mc %in% k & va %in% "principale")
+    l <- if (length(i) == 1L) lignes[[i]] else NULL
+    v[paste0(c("pr:", "nat:", "ver:", "inop:"), k)] <- if (is.null(l))
+      c("NA", "NA", if (length(i)) "multiple" else "absente", "NA")
+    else c(f17(fk_num(l, "p_retenue")), code_nature(fk_champ(l, "nature_p")), champ_tsv(fk_champ(l, "verdict")),
+           if (isTRUE(l$inoperant)) "1" else if (identical(l$inoperant, FALSE)) "0" else "NA")
+  }
+  v
+}
+# p de la famille f (cle de fam) recalculee sans les membres `retire`, dans
+# la meme replication et sans aucun tirage : membres de fk_membres() prives
+# de retire, puis l'ecriture de fk_recalcul() (lignes de stats_boot finies
+# sur les membres restants, items 0 a n, comptes entiers par findInterval(),
+# numerateur selon la queue du catalogue, minimum par item, p = #{m <= m(0)}
+# / N). NA si moins de deux membres restent (le moteur ne poserait pas de
+# ligne, etat A) ou si le B effectif restant est < B_MIN_DEGENERESCENCE
+# (etat N). Avec retire vide, rend la p de la ligne du moteur (controle
+# pf0ok, a chaque replication).
+p_famille_sans <- function(lignes, boot, catalogue, fam, f, retire) {
+  m <- setdiff(fk_membres(lignes, fam)$membres[[f]], retire)
+  S <- boot$stats_boot
+  if (length(m) < 2L || is.null(S) || !all(m %in% colnames(S))) return(NA_real_)
+  X0 <- S[, m, drop = FALSE]
+  X <- X0[rowSums(!is.finite(X0)) == 0L, , drop = FALSE]
+  n <- nrow(X); N <- n + 1L
+  if (n < B_MIN_DEGENERESCENCE) return(NA_real_)
+  A <- rbind(vapply(m, function(c) as.numeric(boot$stats_obs[[c]]), 1), unname(X))
+  cpt <- lapply(seq_along(m), function(j) {
+    v <- A[, j]; tri <- sort(v)
+    bas <- findInterval(v, tri)
+    haut <- N - findInterval(v, tri, left.open = TRUE)
+    switch(catalogue[[m[j]]]$queue, haut = haut, bas = bas, deux = pmin(2L * pmin(haut, bas), N))
+  })
+  mm <- do.call(pmin, cpt)
+  sum(mm <= mm[1L]) / N
+}
+# Reference idealisee (p a pi connu, sans reajustement, a B infini) sur la
+# ligne d'innovations eps'_b du point : fonctions du moteur, sans tirage.
+p_ideal_s10 <- function(eps) c(Bartels = bartels_p_exacte(eps), Runs = runs_p_exacte(eps), DW = dw_p_exacte(eps))
+# Tailles exactes du test de Bartels (p exacte < alpha) sur une loi de
+# .bartels_loi() : p(N) = min(1, 2 min(P(N <= n), P(N >= n))), formule de
+# bartels_p_exacte() sur les entiers N.
+taille_bartels <- function(alpha, loi) {
+  bas <- cumsum(loi$n); haut <- rev(cumsum(rev(loi$n)))
+  p <- pmin(1, 2 * pmin(bas, haut) / loi$total)
+  vapply(alpha, function(a) sum(loi$n[p < a]) / loi$total, 1)
+}
+# Tailles calculees egales a celles de reference a tol pres : memes
+# longueurs (non nulles) et valeurs finies ; jamais vrai sur un vecteur vide.
+tailles_bartels_ok <- function(t, ref, tol = 5e-6)
+  length(t) == length(ref) && length(ref) > 0L && isTRUE(all(abs(t - ref) < tol))
+# Rejets d'une ligne k a alpha sur des lignes du tableau brut : pres (ligne
+# presente : verdict OK, ALERTE, ECHEC ou INFO), rej (p retenue finie <
+# alpha), inop (ligne inoperante, comptee comme un non-rejet). stop() si les
+# colonnes manquent (jamais une comparaison vide).
+rejets_ligne <- function(d, k, a) {
+  v <- d[[paste0("ver:", k)]]; io <- d[[paste0("inop:", k)]]; pr <- d[[paste0("pr:", k)]]
+  if (is.null(v) || is.null(io) || is.null(pr)) stop(sprintf("colonnes de la ligne %s absentes du tableau brut (rejets_ligne)", k))
+  p <- num_tsv(pr)
+  pres <- v %in% c("OK", "ALERTE", "ECHEC", "INFO")
+  list(pres = pres, rej = pres & is.finite(p) & p < a, inop = pres & io %in% "1", sans_p = pres & !is.finite(p))
+}
+# Rejets de la reference idealisee de la ligne k a alpha (def : p finie).
+rejets_pid <- function(d, k, a) {
+  pr <- d[[paste0("pid:", k)]]
+  if (is.null(pr)) stop(sprintf("colonne pid:%s absente du tableau brut (rejets_pid)", k))
+  p <- num_tsv(pr)
+  list(def = is.finite(p), rej = is.finite(p) & p < a)
+}
+# Rejets de la famille f recalculee sans Bartels (pf0:f fini < alpha ; NA :
+# non-rejet).
+rejets_sans <- function(d, f, a) {
+  pr <- d[[paste0("pf0:", f)]]
+  if (is.null(pr)) stop(sprintf("colonne pf0:%s absente du tableau brut (rejets_sans)", f))
+  p <- num_tsv(pr)
+  is.finite(p) & p < a
+}
+# Controle C1 (bloquant) : sur J1, replications non ecartees a delta
+# chapeau* = 1 exactement (pi_t exactement constant) et ligne en nature
+# exacte, la p retenue egale la reference idealisee : au bit pres pour
+# Bartels et Runs (rangs de z = rangs de eps'_b), a tol_dw pres pour DW
+# (invariance affine). La bande 1 - TOL_DELTA_BORD <= delta chapeau* < 1
+# (nature exacte, pi_t non exactement constant) est rapportee, hors du
+# controle. ECHEC si une ligne n'a aucune replication comparee. Rend ok, txt.
+controle_c1 <- function(D, lignes = LIG_S10, tol_dw = 1e-10) {
+  cols <- c("jeu", "statut", "delta", paste0(c("pr:", "nat:", "pid:"), rep(lignes, each = 3L)))
+  if (!all(cols %in% names(D)))
+    return(list(ok = FALSE, txt = paste("colonnes absentes :", paste(setdiff(cols, names(D)), collapse = ", "))))
+  d <- D[D$jeu %in% "J1" & D$statut %in% "ok", , drop = FALSE]
+  dl <- num_tsv(d$delta)
+  ok <- TRUE; txt <- character(0); bande <- character(0); hors <- character(0)
+  for (k in lignes) {
+    ex <- d[[paste0("nat:", k)]] %in% "exacte"
+    pr <- num_tsv(d[[paste0("pr:", k)]]); pid <- num_tsv(d[[paste0("pid:", k)]])
+    sel <- ex & is.finite(dl) & dl == 1
+    a <- pr[sel]; b <- pid[sel]
+    eg <- is.finite(a) & is.finite(b) & (if (k == "DW") abs(a - b) <= tol_dw else a == b)
+    ok <- ok && length(eg) > 0L && all(eg)
+    em <- if (any(is.finite(a) & is.finite(b))) max(abs(a - b)[is.finite(a) & is.finite(b)]) else NA_real_
+    txt <- c(txt, sprintf("%s %d/%d %s (\u00e9cart max %s)%s", k, sum(eg), length(eg),
+                          if (k == "DW") sprintf("\u00e0 %g", tol_dw) else "identiques",
+                          if (is.finite(em)) sprintf("%.2g", em) else "\u2014",
+                          if (!length(eg)) " : AUCUNE R\u00c9PLICATION COMPAR\u00c9E" else ""))
+    hors <- c(hors, sprintf("%s %d", k, sum(ex & is.finite(dl) & dl < 1 - TOL_DELTA_BORD)))
+    sb <- ex & is.finite(dl) & dl >= 1 - TOL_DELTA_BORD & dl < 1
+    if (any(sb)) {
+      eb <- abs(pr[sb] - pid[sb])
+      bande <- c(bande, sprintf("%s %d (\u00e9cart max %s)", k, sum(sb),
+                                if (any(is.finite(eb))) sprintf("%.2g", max(eb[is.finite(eb)])) else "\u2014"))
+    }
+  }
+  list(ok = ok, txt = sprintf(paste("C1 (J1, \u03b4\u0302* = 1 exactement, nature exacte) : p retenue du moteur = r\u00e9f\u00e9rence id\u00e9alis\u00e9e",
+                                     "(pid) : %s ; bande 1 \u2212 %g \u2264 \u03b4\u0302* < 1 en nature exacte, rapport\u00e9e hors contr\u00f4le : %s ;",
+                                     "nature exacte \u00e0 \u03b4\u0302* < 1 \u2212 %g (attendu 0, rapport\u00e9) : %s"),
+                              paste(txt, collapse = ", "), TOL_DELTA_BORD,
+                              if (length(bande)) paste(bande, collapse = ", ") else "aucune r\u00e9plication",
+                              TOL_DELTA_BORD, paste(hors, collapse = ", ")))
+}
+# Taux de rejet p < alpha sur p (valeurs finies) et IC de Clopper-Pearson
+# bilateral au niveau `niveau` contenant chaque taille de `taille` (meme
+# ordre que `seuils`) ; n = 0 : non contenu (comparaison vide). Rend ok et
+# les textes par seuil.
+ic_contient <- function(p, seuils, taille, niveau, ic95 = FALSE) {
+  p <- p[is.finite(p)]; n <- length(p)
+  r <- lapply(seq_along(seuils), function(i) {
+    k <- sum(p < seuils[i]); ci <- ic_cp(k, n, niveau)
+    dedans <- n > 0L && ci[1] <= taille[i] && taille[i] <= ci[2]
+    list(ok = dedans, txt = sprintf("\u03b1 = %s : %d/%d, IC %s %% %s %s %s%s", num(seuils[i], 2), k, n, sub(".", ",", format(100 * niveau), fixed = TRUE),
+                                     txt_ic(ci), if (dedans) "contient" else "NE CONTIENT PAS", num(taille[i], 5),
+                                     if (ic95) sprintf(" (IC 95 %% %s)", txt_ic(ic_cp(k, n, 0.95))) else ""))
+  })
+  list(ok = n > 0L && all(vapply(r, `[[`, TRUE, "ok")), txt = paste(vapply(r, `[[`, "", "txt"), collapse = " ; "))
+}
+# Controle C2 (bloquant) : point N, reference idealisee de Bartels (toutes
+# les replications du point, ecartees comprises : pid ne depend pas du
+# moteur), PAR JEU : IC de Clopper-Pearson bilateral a 99,9 % contenant les
+# tailles exactes (exact par construction : eps'_b = e_b i.i.d. N(0, 1)).
+# eps'_b = e_b ne depend pas du jeu : C2 controle deux fois le meme
+# echantillon (identite b par b : controle_pid_communs()). Faux ECHEC : au
+# plus 0,1 % par seuil (Clopper-Pearson conservatif), moins de 0,2 % au
+# total (deux seuils ; meme verdict sur J1 et J2). ECHEC sans jeu ou sans
+# replication.
+controle_c2 <- function(D, taille, seuils = SEUILS_FAM, niveau = 0.999) {
+  if (!all(c("jeu", "point", "pid:Bartels") %in% names(D))) return(list(ok = FALSE, txt = "C2 : colonnes absentes"))
+  jeux <- unique(D$jeu)
+  r <- lapply(jeux, function(jn) ic_contient(num_tsv(D[D$jeu == jn & D$point == "N", "pid:Bartels"]), seuils, taille, niveau))
+  list(ok = length(jeux) > 0L && all(vapply(r, `[[`, TRUE, "ok")),
+       txt = sprintf(paste("C2 (point N, r\u00e9f\u00e9rence id\u00e9alis\u00e9e de Bartels, tailles exactes ; contr\u00f4l\u00e9 par jeu, deux fois le m\u00eame",
+                           "\u00e9chantillon (\u03b5'_b = e_b au point N, commun \u00e0 J1 et J2) ; probabilit\u00e9 de faux \u00c9CHEC \u2264 0,1 %% par seuil,",
+                           "< 0,2 %% au total) : %s"),
+                     if (length(jeux)) paste(sprintf("%s : %s", jeux, vapply(r, `[[`, "", "txt")), collapse = " | ") else "AUCUN JEU"))
+}
+# Controle de l'echantillon commun (bloquant) : au point N, pid:Bartels
+# identique entre J1 et J2, b par b (meme chaine %.17g) ; ECHEC si aucun b
+# n'est present sur les deux jeux (comparaison vide) ou si un b differe.
+controle_pid_communs <- function(D, jeux = c("J1", "J2")) {
+  if (!all(c("jeu", "point", "b", "pid:Bartels") %in% names(D))) return(list(ok = FALSE, txt = "pid communs : colonnes absentes"))
+  d1 <- D[D$jeu %in% jeux[1] & D$point %in% "N", , drop = FALSE]
+  d2 <- D[D$jeu %in% jeux[2] & D$point %in% "N", , drop = FALSE]
+  bc <- intersect(d1$b, d2$b)
+  dif <- bc[d1[["pid:Bartels"]][match(bc, d1$b)] != d2[["pid:Bartels"]][match(bc, d2$b)]]
+  list(ok = length(bc) > 0L && !length(dif),
+       txt = sprintf(paste("\u00c9chantillon commun de C2 : au point N, pid:Bartels identique entre %s et %s b par b sur %d/%d b communs",
+                           "(\u03b5'_b = e_b)%s"),
+                     jeux[1], jeux[2], length(bc) - length(dif), length(bc),
+                     if (!length(bc)) " ; AUCUN b COMMUN : comparaison vide"
+                     else if (length(dif)) paste0(" ; DIFF\u00c9RENTS : b = ", paste(utils::head(dif, 10), collapse = ", ")) else ""))
+}
+# Controle C3 (rapporte, non bloquant) : point N, ligne Bartels du moteur
+# restreinte a la nature exacte (replications non ecartees), par jeu, meme
+# IC face aux tailles exactes : mesure de l'effet de selection par le regime
+# delta chapeau* = 1 a volumes variables. ECHEC (non bloquant) sans
+# replication.
+controle_c3 <- function(D, taille, seuils = SEUILS_FAM, niveau = 0.999) {
+  if (!all(c("jeu", "point", "statut", "pr:Bartels", "nat:Bartels") %in% names(D))) return(list(ok = FALSE, txt = "C3 : colonnes absentes"))
+  jeux <- unique(D$jeu)
+  r <- lapply(jeux, function(jn) {
+    s <- D$jeu == jn & D$point == "N" & D$statut %in% "ok" & D[["nat:Bartels"]] %in% "exacte"
+    c(ic_contient(num_tsv(D[s, "pr:Bartels"]), seuils, taille, niveau, ic95 = TRUE), n_ex = sum(s))
+  })
+  list(ok = length(jeux) > 0L && all(vapply(r, `[[`, TRUE, "ok")),
+       txt = sprintf(paste("C3 (point N, ligne Bartels du moteur en nature exacte, tailles exactes ; rapport\u00e9) : %s.",
+                           "Un IC qui contient la taille exacte n'\u00e9tablit pas l'absence d'effet de s\u00e9lection par le r\u00e9gime \u03b4\u0302* = 1."),
+                     if (length(jeux)) paste(sprintf("%s (effectif en nature exacte : %d) : %s", jeux,
+                                                     vapply(r, function(z) as.integer(z$n_ex), 1L), vapply(r, `[[`, "", "txt")), collapse = " | ")
+                     else "AUCUN JEU"))
+}
+# Controle du releve (bloquant) : sur les replications non ecartees,
+# lignes de `lignes` presentes une fois (verdict lu), aucune ligne de `cles`
+# en double, toute nature connue ; ECHEC sans replication.
+controle_releve_s10 <- function(D, cles = CLES_S10, lignes = LIG_S10) {
+  cols <- c("statut", paste0(c("ver:", "nat:"), rep(cles, each = 2L)))
+  if (!all(cols %in% names(D)))
+    return(list(ok = FALSE, txt = paste("colonnes absentes :", paste(setdiff(cols, names(D)), collapse = ", "))))
+  d <- D[D$statut %in% "ok", , drop = FALSE]
+  abs_l <- vapply(lignes, function(k) sum(!d[[paste0("ver:", k)]] %in% c("OK", "ALERTE", "ECHEC", "INFO")), 1)
+  mult <- vapply(cles, function(k) sum(d[[paste0("ver:", k)]] %in% "multiple"), 1)
+  inc <- vapply(cles, function(k) sum(!d[[paste0("nat:", k)]] %in% c("exacte", "V1", "V3b", "NA")), 1)
+  ok <- nrow(d) > 0L && !any(abs_l > 0) && !any(mult > 0) && !any(inc > 0)
+  list(ok = ok, txt = sprintf(paste("Relev\u00e9 #48 (%s) sur %d r\u00e9plication(s) non \u00e9cart\u00e9e(s) : lignes %s pr\u00e9sentes une fois",
+                                     "(absentes ou multiples : %d), lignes en double : %d, natures inconnues : %d%s"),
+                              paste(cles, collapse = ", "), nrow(d), paste(lignes, collapse = ", "), sum(abs_l), sum(mult), sum(inc),
+                              if (!nrow(d)) " ; AUCUNE R\u00c9PLICATION" else ""))
+}
+# Controle pf0ok (bloquant) : sur les replications non ecartees,
+# p_famille_sans() sans retrait a redonne au bit pres la p des lignes E. et
+# LC du moteur (pf0ok) ; pf0n compte les comparaisons effectives a p finie
+# (une egalite NA = NA, etats N ou A, n'en est pas une). ECHEC sans
+# replication ou sans aucune comparaison a p finie.
+controle_pf0ok <- function(D) {
+  if (!all(c("statut", "pf0ok", "pf0n") %in% names(D))) return(list(ok = FALSE, txt = "pf0ok : colonnes absentes"))
+  s <- D$statut %in% "ok"
+  v <- D$pf0ok[s]
+  nf <- suppressWarnings(as.integer(D$pf0n[s])); nf[is.na(nf)] <- 0L
+  list(ok = length(v) > 0L && all(v == "OK") && sum(nf) > 0L,
+       txt = sprintf(paste("p sans Bartels (pf0:E., pf0:LC) : l'\u00e9criture de p_famille_sans(), sans retrait, redonne au bit pr\u00e8s",
+                           "la p des lignes E. et LC du moteur sur %d/%d r\u00e9plication(s) non \u00e9cart\u00e9e(s), dont %d comparaison(s) \u00e0 p finie",
+                           "sur %d%s"),
+                     sum(v == "OK"), length(v), sum(nf), length(FAM_S10) * length(v),
+                     if (!length(v)) " ; AUCUNE R\u00c9PLICATION" else if (!sum(nf)) " ; AUCUNE COMPARAISON \u00c0 P FINIE" else ""))
 }
 
 ###############################################################################
@@ -1580,13 +1912,14 @@ if (OPT_FAMILLES) {
       stop("--familles : graine de la matrice e (--graine + 1) en collision avec une graine de bootstrap ou de flux V3b ; changer --graine ou --graine-ic")
   })
   # Dossier de travail (hors du depot) : temporaire en --essai.
-  TRAVAIL <- if (OPT_ESSAI) tempfile("issue379-ln-essai-") else if (!is.na(OPT_TRAVAIL)) OPT_TRAVAIL else
-    file.path(dirname(normalizePath(RACINE, winslash = "/")), sprintf("issue379-ln-travail-B%d", OPT_B))
+  TRAVAIL <- if (OPT_ESSAI) tempfile("issue48-ln-essai-") else if (!is.na(OPT_TRAVAIL)) OPT_TRAVAIL else
+    file.path(dirname(normalizePath(RACINE, winslash = "/")), sprintf("issue48-ln-travail-B%d", OPT_B))
   if (!dir.exists(TRAVAIL) && !dir.create(TRAVAIL, recursive = TRUE)) stop("--travail : dossier impossible a creer : ", TRAVAIL)
   if (sous_depot(TRAVAIL)) stop("--travail : dossier sous le depot refuse : ", TRAVAIL)
   # Fichiers ecrits et gardes anticipees (#205, #173), avant tout calcul.
   DATE_FAM <- format(Sys.Date(), "%Y%m%d")
-  NOMS_FAM <- c(md = sprintf("%s-issue379-familles-ln.md", DATE_FAM), brut = sprintf("%s-issue379-familles-ln-brut.tsv", DATE_FAM))
+  # Nom de #48 (Q-S10-5 (a)) : le tableau de #379 du 27/11/2026 garde le sien.
+  NOMS_FAM <- c(md = sprintf("%s-issue48-familles-ln.md", DATE_FAM), brut = sprintf("%s-issue48-familles-ln-brut.tsv", DATE_FAM))
   cibles_fam <- function() stats::setNames(file.path(dossier_sortie(), NOMS_FAM), names(NOMS_FAM))
   if (OPT_ECRIRE) {
     nv0 <- motifs_non_versionnable(commit_depot("tests/puissance_t8.R"), EMPREINTES, "de l'ex\u00e9cution")
@@ -1639,6 +1972,14 @@ if (OPT_FAMILLES) {
     controle(identical(Y_N, engine_sous_graine(OPT_GRAINE + 1, t(vapply(seq_len(R_RUN), function(b) usp_simuler(fit), numeric(T_))))),
              sprintf("Familles, %s : point N identique \u00e0 usp_simuler(FIT0) sous la graine de la matrice e (au bit pr\u00e8s)", jn))
   }
+
+  # Tailles exactes du test de Bartels a T = 8 (#48, C2 et C3) : enumerees
+  # sur la loi du moteur (mise en cache avant les processus paralleles),
+  # controlees contre celles de l'avis d'actuary a 5e-6.
+  TAILLE_BARTELS <- taille_bartels(SEUILS_FAM, .bartels_loi(T_))
+  controle(tailles_bartels_ok(TAILLE_BARTELS, TAILLE_BARTELS_AVIS),
+           sprintf("#48, tailles exactes du test de Bartels \u00e0 T = 8 (.bartels_loi(8)) : %s \u00e0 \u03b1 = 0,10 et 0,05, \u00e9gales \u00e0 celles de l'avis d'actuary (%s) \u00e0 5e-6",
+                   paste(sprintf("%.6f", TAILLE_BARTELS), collapse = " et "), paste(vapply(TAILLE_BARTELS_AVIS, num, "", 5), collapse = " et ")))
 
   # --- Tranches (reprise M42 (b)) ---------------------------------------------
   tranches_fam <- lapply(seq(1L, R_RUN, by = TAILLE_TRANCHE_FAM), function(a) c(a, min(a + TAILLE_TRANCHE_FAM - 1L, R_RUN)))
@@ -1751,6 +2092,20 @@ if (OPT_FAMILLES) {
                                 if (!length(ct)) " ; aucune r\u00e9plication contr\u00f4l\u00e9e : contr\u00f4le non fait"
                                 else if (n_e) paste0(" : ", paste(unique(ct[startsWith(ct, "ECHEC") | ct == "-"]), collapse = " ; ")) else ""))
   })
+  # Complements de #48 (Q-S10-5 (a)) : releve, ecriture de pf0, C1, C2
+  # (bloquants), C3 (rapporte).
+  local({
+    r <- controle_releve_s10(D); controle(r$ok, r$txt)
+    r <- controle_pf0ok(D); controle(r$ok, r$txt)
+    # C1 porte sur J1 : sans J1 (--jeu J2), non fait, et dit tel
+    if ("J1" %in% JEUX_B) { r <- controle_c1(D); controle(r$ok, r$txt) }
+    else controle(TRUE, "C1 (J1, \u03b4\u0302* = 1 exactement, nature exacte) : J1 hors de --jeu", statut_ok = "sans objet (non fait)")
+    r <- controle_c2(D, TAILLE_BARTELS); controle(r$ok, r$txt)
+    # identite de l'echantillon de C2 entre les jeux : sans les deux jeux, non fait
+    if (all(c("J1", "J2") %in% JEUX_B)) { r <- controle_pid_communs(D); controle(r$ok, r$txt) }
+    else controle(TRUE, "\u00c9chantillon commun de C2 (J1 et J2, point N) : un seul jeu dans --jeu", statut_ok = "sans objet (non fait)")
+    r <- controle_c3(D, TAILLE_BARTELS); controle(r$ok, r$txt, bloquant = FALSE)
+  })
   verifier_depot(MD5_DEBUT, "fin")
 
   # --- Synthese ------------------------------------------------------------------
@@ -1834,6 +2189,106 @@ if (OPT_FAMILLES) {
     c(L, "")
   }
 
+  # --- Synthese des complements de #48 (Q-S10-5 (a)) : F3 a F6 ----------------------
+  LIB_S10 <- c(Bartels = "Bartels", Runs = "Suites (z)", DW = "Durbin-Watson (z)")
+  frac <- function(k, n) sprintf("%d/%d", as.integer(k), as.integer(n))
+  # McNemar exact apparie (mcnemar()) sur d1, d2 de meme longueur ; tirets
+  # sans paire.
+  txt_mcnemar <- function(d1, d2) {
+    if (!length(d1)) return(c("\u2014", "\u2014"))
+    mc <- mcnemar(d1, d2)
+    c(sprintf("%d / %d", as.integer(mc[["n01"]]), as.integer(mc[["n10"]])), fmt_p(mc[["p"]]))
+  }
+  # Indices apparies par b de deux sous-tableaux (s1, s2 : lignes retenues).
+  apparier <- function(d1, s1, d2, s2) {
+    bc <- intersect(as.integer(d1$b[s1]), as.integer(d2$b[s2]))
+    list(i1 = match(bc, as.integer(d1$b)), i2 = match(bc, as.integer(d2$b)))
+  }
+  synthese_s10_jeu <- function(jn) {
+    dj <- D[D$jeu == jn, , drop = FALSE]
+    o <- dj[dj$statut == "ok", , drop = FALSE]
+    oN <- o[o$point == "N", , drop = FALSE]
+    L <- c(sprintf("### F3 \u2014 %s : lignes Bartels, suites et Durbin-Watson, taux de rejet sur la p retenue (#48)", jn), "",
+           entete_md(c("Point", "Ligne", "\u03b1", "n (ligne pr\u00e9sente)", "inop\u00e9rants / autres sans p retenue (non-rejets)",
+                       "rejets p < \u03b1", "taux", "IC 95 % (C-P)", "rejets/n par nature : exacte ; V1 ; V3b",
+                       "rejets/n par r\u00e9gime \u03b4\u0302* : 1 ; 0 ; int\u00e9rieur", "paires contre N", "McNemar n01 / n10 (contre N)",
+                       "McNemar bilat\u00e9ral (contre N)")))
+    for (pt in POINTS_FAM) for (k in LIG_S10) for (a in SEUILS_FAM) {
+      d <- o[o$point == pt, , drop = FALSE]
+      r <- rejets_ligne(d, k, a); n <- sum(r$pres); kk <- sum(r$rej)
+      nat <- d[[paste0("nat:", k)]]
+      vn <- paste(vapply(c("exacte", "V1", "V3b"), function(c) frac(sum(r$rej & nat == c), sum(r$pres & nat == c)), ""), collapse = " ; ")
+      vr <- paste(vapply(c("bord1", "bord0", "interieur"), function(c) frac(sum(r$rej & d$regime == c), sum(r$pres & d$regime == c)), ""), collapse = " ; ")
+      cmp <- pt != "N"
+      r0 <- rejets_ligne(oN, k, a); ap <- apparier(d, r$pres, oN, r0$pres)
+      tm <- if (cmp) txt_mcnemar(r$rej[ap$i1], r0$rej[ap$i2]) else c("\u2014", "\u2014")
+      L <- c(L, ligne_md(POINTS_A[[pt]]$lib, LIB_S10[[k]], num(a, 2), n, sprintf("%d / %d", sum(r$inop), sum(r$sans_p & !r$inop)),
+                         kk, taux(kk, n), txt_ic(ic_cp(kk, n)), vn, vr, if (cmp) length(ap$i1) else "\u2014", tm[1], tm[2]))
+    }
+    L <- c(L, "", paste("n : r\u00e9plications non \u00e9cart\u00e9es du point o\u00f9 la ligne est pr\u00e9sente. Rejet : p retenue par le moteur (hi\u00e9rarchie",
+                        "exacte > Monte-Carlo, champ p_retenue) < \u03b1. La r\u00e8gle R1 et le champ inoperant sont \u00e9valu\u00e9s \u00e0 \u03b1 = 0,10",
+                        "(passage unique du moteur) ; la lecture \u00e0 0,05 porte sur la p retenue de ce passage. Une ligne inop\u00e9rante (champ inoperant) ou sans p retenue compte comme un non-rejet,",
+                        "d\u00e9compt\u00e9e \u00e0 part. Nature : exacte (p exacte \u00e0 \u03c0\u0302* constant), V1 (Monte-Carlo, bootstrap param\u00e9trique), V3b",
+                        "(Monte-Carlo conditionnelle au r\u00e9gime int\u00e9rieur) ; r\u00e9gime : \u03b4\u0302* de la r\u00e9plication. McNemar exact appari\u00e9 contre N :",
+                        "paires = r\u00e9plications b o\u00f9 la ligne est pr\u00e9sente en N et au point (m\u00eame e_b, m\u00eame graine de bootstrap) ; n01 : le",
+                        "point rejette et N non. IC : erreur d'\u00e9chantillonnage du taux (fonction de R) ; l'erreur Monte-Carlo de chaque p",
+                        "(fonction de B) fait partie de la proc\u00e9dure mesur\u00e9e. Une absence de significativit\u00e9 ne vaut pas \u00e9quivalence."), "")
+    L <- c(L, sprintf("### F4 \u2014 %s : Bartels contre suites et contre Durbin-Watson (m\u00eame r\u00e9plication, m\u00eame point)", jn), "",
+           entete_md(c("Point", "\u03b1", "Comparaison", "paires (deux lignes pr\u00e9sentes)", "rejets Bartels / autre ligne",
+                       "McNemar n01 / n10", "McNemar bilat\u00e9ral", "Remarque")))
+    for (pt in POINTS_FAM) for (a in SEUILS_FAM) for (k2 in c("Runs", "DW")) {
+      d <- o[o$point == pt, , drop = FALSE]
+      r1 <- rejets_ligne(d, "Bartels", a); r2 <- rejets_ligne(d, k2, a); s <- r1$pres & r2$pres
+      tm <- txt_mcnemar(r1$rej[s], r2$rej[s])
+      deg <- k2 == "Runs" && a < 4 / 70
+      L <- c(L, ligne_md(POINTS_A[[pt]]$lib, num(a, 2), sprintf("Bartels contre %s", LIB_S10[[k2]]), sum(s),
+                         sprintf("%d / %d", sum(r1$rej[s]), sum(r2$rej[s])), tm[1], tm[2],
+                         if (deg) sprintf("**d\u00e9g\u00e9n\u00e9r\u00e9 par construction** (rejets des suites en nature exacte : %d ; en Monte-Carlo : %d)",
+                                          sum(r2$rej[s] & d[[paste0("nat:", k2)]][s] == "exacte"),
+                                          sum(r2$rej[s] & d[[paste0("nat:", k2)]][s] != "exacte")) else ""))
+    }
+    L <- c(L, "", paste("n01 : Bartels rejette et l'autre ligne non ; n10 : l'inverse ; binomiale exacte de param\u00e8tre 1/2 sur n01 + n10, bilat\u00e9rale.",
+                        "Rejet : p retenue < \u03b1 ; la r\u00e8gle R1 et le champ inoperant sont \u00e9valu\u00e9s \u00e0 \u03b1 = 0,10 (passage unique du moteur),",
+                        "la lecture \u00e0 0,05 porte sur la p retenue de ce passage.",
+                        "Cas d\u00e9g\u00e9n\u00e9r\u00e9 d\u00e9clar\u00e9 : \u00e0 \u03b1 = 0,05, la p exacte des suites \u00e0 T = 8 est \u2265 4/70 = 0,0571 > 0,05 (aucun rejet",
+                        "possible en nature exacte) ; le McNemar Bartels contre suites n'y compare donc Bartels qu'\u00e0 une ligne qui ne rejette",
+                        "pas par construction (hors p Monte-Carlo). Une absence de significativit\u00e9 ne vaut pas \u00e9quivalence."), "")
+    L <- c(L, sprintf("### F5 \u2014 %s : moteur contre r\u00e9f\u00e9rence id\u00e9alis\u00e9e (p exacte sur \u03b5'_b, \u03c0 connu, sans r\u00e9ajustement, B infini)", jn), "",
+           entete_md(c("Point", "Ligne", "\u03b1", "r\u00e9plications \u00e9cart\u00e9es du point (hors paires)",
+                       "paires (ligne pr\u00e9sente, p id\u00e9alis\u00e9e d\u00e9finie)", "rejets moteur", "rejets id\u00e9alis\u00e9e",
+                       "taux id\u00e9alis\u00e9", "IC 95 % (C-P)", "McNemar n01 / n10", "McNemar bilat\u00e9ral")))
+    for (pt in POINTS_FAM) for (k in LIG_S10) for (a in SEUILS_FAM) {
+      d <- o[o$point == pt, , drop = FALSE]
+      r <- rejets_ligne(d, k, a); ri <- rejets_pid(d, k, a); s <- r$pres & ri$def; n <- sum(s); ki <- sum(ri$rej[s])
+      tm <- txt_mcnemar(r$rej[s], ri$rej[s])
+      L <- c(L, ligne_md(POINTS_A[[pt]]$lib, LIB_S10[[k]], num(a, 2), sum(dj$point == pt & dj$statut != "ok"),
+                         n, sum(r$rej[s]), ki, taux(ki, n), txt_ic(ic_cp(ki, n)), tm[1], tm[2]))
+    }
+    L <- c(L, "", paste("R\u00e9f\u00e9rence id\u00e9alis\u00e9e : bartels_p_exacte(), runs_p_exacte() et dw_p_exacte() sur la ligne d'innovations \u03b5'_b du point",
+                        "(celle que re\u00e7oit simuler_alt()), sans tirage ; au point N, \u03b5'_b = e_b i.i.d. N(0, 1) et ses tailles sont exactes ;",
+                        "cette ligne ne d\u00e9pend pas du jeu : la r\u00e9f\u00e9rence du point N est la m\u00eame sur J1 et J2 (m\u00eames e_b ; C2 la",
+                        "contr\u00f4le par jeu, deux fois le m\u00eame \u00e9chantillon, et l'identit\u00e9 b par b est contr\u00f4l\u00e9e). L'\u00e9cart moteur /",
+                        "r\u00e9f\u00e9rence s'entend sur les r\u00e9plications non \u00e9cart\u00e9es (paires) ; les \u00e9cart\u00e9es sont compt\u00e9es par point. n01 : le moteur rejette et la r\u00e9f\u00e9rence non ; l'\u00e9cart mesure ensemble le prix du r\u00e9ajustement",
+                        "(\u03b4\u0302*, \u03b3\u0302*, r\u00e9sidus z), du r\u00e9gime (p exacte ou Monte-Carlo) et de B fini. Sur J2 (\u03c0_t variable sous le mod\u00e8le",
+                        "g\u00e9n\u00e9rateur), le moteur ne voit \u03b5'_b qu'\u00e0 travers y* et son r\u00e9ajustement ; la r\u00e9f\u00e9rence le lit directement."), "")
+    L <- c(L, sprintf("### F6 \u2014 %s : p de famille E. et p globale LC, avec et sans Bartels (m\u00eame r\u00e9plication)", jn), "",
+           entete_md(c("Point", "Famille", "\u03b1", "n (ligne pr\u00e9sente)", "rejets avec Bartels (p_f)", "rejets sans Bartels (pf0)",
+                       "taux avec", "IC 95 % (C-P)", "taux sans", "IC 95 % (C-P)", "McNemar n01 / n10", "McNemar bilat\u00e9ral")))
+    for (pt in POINTS_FAM) for (f in FAM_S10) for (a in SEUILS_FAM) {
+      d <- o[o$point == pt, , drop = FALSE]
+      s <- d[[paste0("etf:", f)]] %in% c("L", "N"); n <- sum(s)
+      ra <- rejets_famille(d, f, a)$rej[s]; r0 <- rejets_sans(d, f, a)[s]
+      tm <- txt_mcnemar(ra, r0)
+      L <- c(L, ligne_md(POINTS_A[[pt]]$lib, lib_fam(f), num(a, 2), n, sum(ra), sum(r0), taux(sum(ra), n), txt_ic(ic_cp(sum(ra), n)),
+                         taux(sum(r0), n), txt_ic(ic_cp(sum(r0), n)), tm[1], tm[2]))
+    }
+    c(L, "", paste("p_f : p de la ligne de lecture conjointe du moteur (avec Bartels) ; pf0 : la m\u00eame p recalcul\u00e9e dans la m\u00eame r\u00e9plication",
+                   "sans la colonne Bartels (p_famille_sans(), \u00e9criture de fk_recalcul(), aucun tirage), soit la proc\u00e9dure sans Bartels",
+                   "(colonnes anciennes de stats_boot inchang\u00e9es par #48). Une p absente (T-3b, ou moins de deux membres) compte comme un",
+                   "non-rejet. n01 : rejet avec Bartels seulement ; n10 : rejet sans Bartels seulement. Aucun appariement avec le brut de",
+                   "#379, calcul\u00e9 sous un autre moteur."), "")
+  }
+
   # --- Duree et extrapolation (--essai ; M42) -------------------------------------
   duree_fam <- function() {
     rows <- character(0); cpu_tot <- 0
@@ -1872,13 +2327,20 @@ if (OPT_FAMILLES) {
             apply(D[, setdiff(COLS_FAM, COLS_DUREE_FAM), drop = FALSE], 1, paste, collapse = "\t"))
   md5_brut <- local({ f <- tempfile("brut_"); on.exit(unlink(f)); ecrire_lignes(f, BRUT); unname(tools::md5sum(f)) })
   nv_fam <- motifs_non_versionnable(COMMIT_FAM, EMPREINTES, "de l'ex\u00e9cution")
-  S_FAM <- c(sprintf("## Mesure #379 : puissance \u00e0 T = 8 des p de famille et de la p globale, m\u00e9thode lognormale%s",
+  S_FAM <- c(sprintf(paste("## Mesure #48 (Q-S10-5 (a)), protocole de #379 : puissance \u00e0 T = 8 des lignes Bartels, suites et Durbin-Watson,",
+                           "des p de famille et de la p globale (avec et sans Bartels), m\u00e9thode lognormale%s"),
                      if (OPT_ESSAI) " -- ESSAI (non versionnable)" else ""), "",
              paste("Statut : **constat de simulation sous plan** (alternatives du volet B sur le mod\u00e8le ajust\u00e9 aux jeux J1 et J2,",
                    "hors mod\u00e8le r\u00e9glementaire), pour la proc\u00e9dure du moteur \u00e0 B fini ; rien n'est transpos\u00e9 \u00e0 d'autres jeux,",
                    "g\u00e9om\u00e9tries ou alternatives. Les p de famille restent plug-in et non exactes."), "",
              "### T0 \u2014 provenance", "", entete_md(c("Grandeur", "Valeur")),
-             ligne_md("Protocole", "avis d'actuary docs/revues/20261127-s9-mesures/actuary-protocoles-etape-1.md, par. 5 ; d\u00e9cision Q-S9-1 (a)"),
+             ligne_md("Protocole", paste("avis d'actuary docs/revues/20261127-s9-mesures/actuary-protocoles-etape-1.md, par. 5 ; d\u00e9cision Q-S9-1 (a) ;",
+                                         "compl\u00e9ments de #48 : avis d'actuary docs/revues/20261128-s10-bartels-enveloppes/actuary-etape-5-validation-protocole.md, par. 2.3")),
+             ligne_md("Compl\u00e9ments de #48 (par r\u00e9plication, aucun tirage)",
+                      sprintf(paste("lignes principales %s : p retenue, nature, verdict, inoperant ; \u03b4\u0302* ; p de %s sans %s (p_famille_sans()) ;",
+                                    "r\u00e9f\u00e9rence id\u00e9alis\u00e9e %s sur \u03b5'_b ; tailles exactes de Bartels \u00e0 T = 8 : %s (\u03b1 = 0,10 et 0,05)"),
+                              paste(CLES_S10, collapse = ", "), paste(FAM_S10, collapse = " et "), RETIRE_S10, paste(PID_S10, collapse = ", "),
+                              paste(vapply(TAILLE_BARTELS, num, "", 5), collapse = " et "))),
              ligne_md("Proc\u00e9dure par r\u00e9plication", sprintf(paste("run_engine() complet : m\u00e9thode %s, segment %d de l'annexe %s, donn\u00e9es %s,",
                                                                      "\u03b1 = %s, theta_equiv = %s, B = %d ; lignes de lecture conjointe de usp_tests() (engine_p_famille())"),
                                                                METHODE, SEGMENT, ANNEXE, NATURE, num(ALPHA, 2), num(THETA_EQUIV, 2), OPT_B)),
@@ -1902,7 +2364,7 @@ if (OPT_FAMILLES) {
              ligne_md("Dur\u00e9e", sprintf("cette ex\u00e9cution : %.0f s d'horloge, %d processus ; somme des dur\u00e9es des r\u00e9plications : %.0f s ; des contr\u00f4les de la cha\u00eene : %.0f s",
                                           secs_fam(t_fam), N_PROC, sum(num_tsv(D$duree)), sum(num_tsv(D$duree_ctl), na.rm = TRUE))),
              ligne_md("Tableau brut", sprintf("%d ligne(s) de donn\u00e9es, md5 %s", nrow(D), md5_brut)), "")
-  for (jn in JEUX_B) S_FAM <- c(S_FAM, synthese_jeu_ln(jn))
+  for (jn in JEUX_B) S_FAM <- c(S_FAM, synthese_jeu_ln(jn), synthese_s10_jeu(jn))
   S_FAM <- c(S_FAM, "### Contr\u00f4les d'int\u00e9grit\u00e9", "", paste("-", CONTROLES), "",
              sprintf("Bilan : %s", if (length(INTEGRITE)) sprintf("\u00c9CHEC (%d contr\u00f4le(s))", length(INTEGRITE)) else "OK"), "")
   ecrire_console(S_FAM)

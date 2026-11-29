@@ -187,9 +187,10 @@ verifier("Volumes exactement constants : memes types que dans la bande, ligne pa
 # limitee aux lignes de lecture conjointe : leur presence depend des donnees.
 # Ici la famille B. n'a plus qu'un membre (Mann-Kendall, MK) et C. aucun
 # (mesure du 25/10/2026) : pas de ligne B. ni C. ; D., E., F. et la ligne
-# globale (13 tests) sont presentes, apres les lignes existantes, dans l'ordre
-# des prefixes.
-verifier("#297 volumes exactement constants (x = rep(110, 8), B = 99) : lignes de famille D., E., F. puis LC a k = 13, sans ligne B. ni C. (exception a I5 limitee a la lecture conjointe, decision du 25/10/2026)",
+# globale (13 tests ; 14 depuis l'ajout de la ligne de Bartels a la famille
+# E., #48) sont presentes, apres les lignes existantes, dans l'ordre des
+# prefixes.
+verifier("#297 volumes exactement constants (x = rep(110, 8), B = 99) : lignes de famille D., E., F. puis LC a k = 14 (Bartels, #48), sans ligne B. ni C. (exception a I5 limitee a la lecture conjointe, decision du 25/10/2026)",
          {
            L <- res_bande[["x = rep(110, 8)"]]$tests
            k <- vapply(L, function(l) identical(l$fonction, "engine_p_famille"), NA)
@@ -197,7 +198,7 @@ verifier("#297 volumes exactement constants (x = rep(110, 8), B = 99) : lignes d
            pf <- substr(vapply(f, `[[`, "", "famille"), 1L, 2L)
            identical(which(k), seq.int(sum(!k) + 1L, length(L))) &&
              identical(pf, c("D.", "E.", "F.", PREFIXE_LECTURE_CONJOINTE)) &&
-             identical(f[[4]]$estim, 13) &&
+             identical(f[[4]]$estim, 14) &&
              all(vapply(f, function(l) is.finite(l$p_mc) && identical(l$verdict, "INFO"), NA))
          })
 verifier("Volumes constants : bootstrap sans erreur, B_effectif = 0 et motif Monte-Carlo pose pour les neuf statistiques (regle R14)",
@@ -460,7 +461,7 @@ verifier("Garde-fou R12 via usp_tests() (T = 200, reg ecarte) : lignes Koenker, 
          })
 
 ## --- 5. Invariant I5 et invariant I2 ----------------------------------------------
-verifier("Invariant I5 : usp_tests() rend les memes 43 lignes (LB1r retiree, #303 ; trois lignes retirees, #302 ; ligne Student ajoutee, #423), dans le meme ordre, a volumes variables, quasi constants et constants",
+verifier("Invariant I5 : usp_tests() rend les memes 44 lignes (LB1r retiree, #303 ; trois lignes retirees, #302 ; ligne Student ajoutee, #423 ; ligne de Bartels ajoutee, #48), dans le meme ordre, a volumes variables, quasi constants et constants",
          {
            # Objet bootstrap fictif de test_inoperance.R (aucune simulation).
            bf <- function(f) {
@@ -473,7 +474,7 @@ verifier("Invariant I5 : usp_tests() rend les memes 43 lignes (LB1r retiree, #30
              f <- usp_ajuster(v, y)
              vapply(usp_tests(f, bf(f), methode = "premium"), `[[`, character(1), "test")
            })
-           length(nm[[1]]) == 43L && identical(nm[[1]], nm[[2]]) && identical(nm[[1]], nm[[3]])
+           length(nm[[1]]) == 44L && identical(nm[[1]], nm[[2]]) && identical(nm[[1]], nm[[3]])
          })
 verifier("Invariant I2 dans la bande : aucune nature 'asymptotique' sans motif",
          all(vapply(res_bande, function(r)

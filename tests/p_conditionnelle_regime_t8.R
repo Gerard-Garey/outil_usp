@@ -77,14 +77,16 @@
 #  seed = 20260831 + b, unilateral = .pitman_unilateral())), boot_v etant la
 #  liste de V1 dont p_mc, err_mc, B_effectif, granularite_stat et motif_mc
 #  sont ceux de la variante ; delta_equiv et robustesse absents (comme
-#  run_engine() a delta_equiv NULL). Lignes de T2 : les 44 lignes du
-#  perimetre (53 lignes de run_engine() sur J1 observe, moins les 5 lignes de
+#  run_engine() a delta_equiv NULL). Lignes de T2 : les 45 lignes du
+#  perimetre depuis la ligne de Bartels (#48 ; 44 avant), soit 54 lignes de
+#  run_engine() sur J1 observe, moins les 5 lignes de
 #  lecture conjointe de #297 - p de famille et p globale, diagnostics sans p
-#  retenue, reperees par le champ fonction - soit 48, moins les deux lignes du
+#  retenue, reperees par le champ fonction - soit 49, moins les deux lignes du
 #  rapport de vraisemblance sur delta et la largeur de l'IC a delta fixe, #45,
 #  et moins la ligne "Test de Student sur la pente (modele auxiliaire MCO)",
 #  #423, hors de la population des mesures versionnees sur 48 lignes ; raison
-#  ecrite dans TXT_HORS_POPULATION_423) ; les
+#  ecrite dans TXT_HORS_POPULATION_423. La ligne de Bartels n'a pas de
+#  colonne p_retenue: dans les valeurs brutes de #221 (voir (t2)) ; les
 #  lignes du jackknife et de la largeur de l'IC bootstrap 90 %, que
 #  usp_tests() n'ecrit que si run_engine() a pose ces grandeurs dans fit,
 #  sont absentes de ce chemin (code "-") : diagnostics sans p retenue (aucune
@@ -109,14 +111,14 @@
 #    (a)  J1 observe par run_engine(seed = 20260831) (executer_cas("premium"))
 #         conforme a tests/reference/premium.rds (regenere par P2) par
 #         comparer_objets() apres neutraliser_instables() ;
-#    (b)  noms et sens de rejet lus dans USP_CATALOGUE_MC (31) ; F_T et F_R
-#         en partition des 31 ; F_8 et les ensembles cibles dans F_R ; noms
+#    (b)  noms et sens de rejet lus dans USP_CATALOGUE_MC (32 depuis #48) ; F_T et F_R
+#         en partition des 32 ; F_8 et les ensembles cibles dans F_R ; noms
 #         des p de chaque variante = catalogue, dans son ordre ; motifs
 #         d'absence connus (codes de CODES_MOTIF) ; p de V3a ou de V3b
 #         absente alors que celle de V1 existe (cellules comptees par C3) :
-#         motif ni o, ni c, ni x (motifs communs a V1) ; 48 lignes de usp_tests()
-#         sur J1 observe hors les 5 lignes de lecture conjointe de #297 (53 au
-#         total), libelles distincts, 44 lignes du perimetre de T2 (ligne
+#         motif ni o, ni c, ni x (motifs communs a V1) ; 49 lignes de usp_tests()
+#         sur J1 observe hors les 5 lignes de lecture conjointe de #297 (54 au
+#         total, Bartels compris, #48), libelles distincts, 45 lignes du perimetre de T2 (ligne
 #         Student de #423 exclue, presente une fois, INFO sans p retenue) ;
 #    (b2) (#541) les 13 marqueurs de LIGNES_DIAG_DECISION (classe D de (t2), code
 #         D de diag_) se retrouvent dans les detail de usp_tests() sur J1
@@ -192,8 +194,9 @@
 #         Un moteur different de celui de la grille est un ECHEC, sauf ecart
 #         declare : --i3-grille-anterieure (#274, tranches --jeu) ou, depuis
 #         #429, --essai (voir "--essai" ci-dessous) ;
-#    (s1) sur l'echantillon de (i2) : V3b recalculee SANS P1 (31 statistiques
-#         a chaque tirage reajuste) ; p, tirages et B effectifs identiques ;
+#    (s1) sur l'echantillon de (i2) : V3b recalculee SANS P1 (32 statistiques
+#         depuis #48, a chaque tirage reajuste) ; p, tirages et B effectifs
+#         identiques ;
 #    (h1) premiere replication traitee de la tranche : sur tous ses tirages
 #         reajustes (V1 et ajouts de V3b evalues) et sur son contexte
 #         observe, les six fonctions de P2 (test_breusch_pagan_original(),
@@ -211,8 +214,18 @@
 #         sous-catalogue du regime de #175, contre-implementation de P2)
 #         redonne p3 et B3, avec pour cause (h2) ou l'angle mort du
 #         sous-catalogue (retenues differentes) ; listee ;
-#    (t2) J1, J2 : p retenues des 44 lignes de T2 recalculees avec V1 =
-#         p_retenue des valeurs brutes de #221, au bit pres ; une discordance
+#    (t2) J1, J2 : p retenues des 45 lignes de T2 (44 avant #48)
+#         recalculees avec V1 = p_retenue des valeurs brutes de #221, au bit
+#         pres. J1 et J2 ne sont plus executables depuis #48 : les valeurs
+#         brutes de #221 (20261008-issue166-brut-J1.tsv et -J2.tsv, 87
+#         colonnes) n'ont ni colonne p_mc:Bartels ni colonne p_retenue: de
+#         la ligne de Bartels ; arret_brut221() arrete le script par un
+#         stop() explicite et date aux deux points de lecture (chemin
+#         principal, avant BRUT221 ; --prevol, avant P221, J3 compris, qui
+#         y lit le brut de J2), au lieu de l'erreur d'indice ("subscript out
+#         of bounds") de M[, paste0("p_mc:", STATS)] ; ni reproduction du TSV
+#         ni adaptation du script (avis d'actuary du 28/11/2026, S10, par.
+#         2.1). Pour memoire, hors de ce cas : une discordance
 #         n'est admise que sur une ligne dont la statistique Monte-Carlo a
 #         une discordance (i1) expliquee dans la meme replication ;
 #         classes fermees T, M, P, R (#274) et D (R22, #366 : lignes restituees
@@ -245,8 +258,13 @@
 #  J1 : replications a delta* au bord (interieur descriptif). Taux k / n,
 #  IC de Clopper-Pearson a 95 %, classes de #166 (bande de Bradley
 #  [ref/2 ; 3 ref/2], ref = alpha, ou taille lissee de #166 a B = 999 pour
-#  une loi discrete, lue dans le T0 des tableaux de #221 ; bande non
-#  applicable si ref < 2/n, L6). McNemar exact (test binomial bilateral de
+#  une loi discrete de LOI_STAT, lue dans le T0 des tableaux de #221 (Bartels,
+#  #48, n'est pas dans la copie de LOI_STAT et de LIB_LOI de ce script, a la
+#  difference de tests/calibration_mc_t8.R depuis #48 : sur un chemin encore
+#  executable (J1 et J2 ne le sont plus, voir (t2)), sa reference serait le
+#  seuil ; l'y ajouter ferait rendre NULL a lissees(), le T0 de #221 n'ayant
+#  pas sa taille, et ramenerait toutes les lois discretes au seuil) ; bande
+#  non applicable si ref < 2/n, L6). McNemar exact (test binomial bilateral de
 #  parametre 1/2 sur les paires discordantes), Holm au niveau 0,05 par
 #  famille : (jeu, alpha) sur F_R pour C1b et T1, (jeu, regime, alpha) sur
 #  F_R pour T1 bis, (jeu, alpha) sur F_T pour C5, (scenario, alpha) sur F_R
@@ -754,7 +772,8 @@ DELTA3 <- 0.60; BETA3 <- 0.70; SIGMA3 <- 0.10; GAMMA3 <- log(SIGMA3 / BETA3)
 # F_T : douze temoins au protocole approuve de #229 (texte de C5 cite sans
 # modification, controle (t)) ; onze depuis le retrait de LB1 (#302). Une
 # reexecution sur ce moteur evalue C5 sur onze temoins (Holm sur onze), C1a
-# sur 31 statistiques, C1b, C2b et C4a sur F_R de 20 : c'est une mesure
+# sur 32 statistiques, C1b, C2b et C4a sur F_R de 21 (31 et 20 avant
+# l'entree Bartels, #48, versee a F_R) : c'est une mesure
 # nouvelle, non comparable cellule a cellule aux tableaux versionnes de #229
 # (12 temoins, 34 statistiques). LB1 etait le temoin dont l'independance au
 # regime etait deja nuancee par T1 bis de #221 (0,134 au bord 1, specification
@@ -803,7 +822,9 @@ VARIANTES <- c("V1", "V3a", "V3b", "V3h"); VARIANTES_CRIT <- c("V3b", "V3a", "V3
 JEUX <- c("J1", "J2", "J3")
 NOMS_E2 <- c("engine_sous_graine", "OPT_GRAINE", "t", "vapply", "seq_len", "OPT_R", "function",
              "usp_simuler", "FIT0", "numeric", "T_", "{", "(")
-# Lois discretes (copie declaree de tests/grille_regime_t8.R).
+# Lois discretes (copie declaree de tests/grille_regime_t8.R), sans
+# Bartels, a la difference de tests/calibration_mc_t8.R depuis #48 (voir
+# l'en-tete : lissees() lit les tailles du T0 de #221).
 LOI_STAT <- c(Runs = "suites", Runsr = "suites", MK = "mk", Smirnov = "smirnov",
               SpearVol = "spearman", SpearTps = "spearman", CoxStuart = "coxstuart")
 LIB_LOI <- c(suites = "suites (Swed-Eisenhart, 4 et 4)", mk = "Mann-Kendall (loi mahonienne)",
@@ -831,7 +852,9 @@ STAT_LIGNE <- c(
   Runsr = "Test des suites sur ratios bruts",
   supFr = "Rupture de niveau (sup-F) sur ratios bruts",
   CUSUMr = "Stabilite cumulee (OLS-CUSUM) sur ratios bruts",
-  Grubbsr = "Valeur aberrante isolee (Grubbs) sur ratios bruts")
+  Grubbsr = "Valeur aberrante isolee (Grubbs) sur ratios bruts",
+  # Entree ajoutee en fin de catalogue par #48 (apres les mesures versionnees).
+  Bartels = "Test de Bartels (rangs de von Neumann)")
 # Ligne de usp_tests() d'equivalence de la constante (TOST), qui sature
 # les agregats de T2 de J1 (#242, D-c ; exclue des agregats des lignes
 # Monte-Carlo) : nommee dans le texte de T2 seulement si elle figure parmi
@@ -938,8 +961,9 @@ code_nature <- function(n) if (is.null(n) || is.na(n)) "-" else if (n == "exacte
 # --- Texte du critere (specification, par. 2.1-2.2 ; copie declaree de
 # tests/grille_regime_t8.R, reporte sans modification, controle (t)) ---------
 # Texte cite du protocole approuve (34 statistiques, F_R de 22, F_T de 12) ;
-# depuis #303 et #302 le catalogue en compte 31, F_R 20 et F_T 11, effectifs
-# lus dans le catalogue par le code ; texte non modifie (controle (t)).
+# depuis #303 et #302 le catalogue en compte 31, F_R 20 et F_T 11, et
+# depuis #48 (Bartels) 32, F_R 21 et F_T 11, effectifs lus dans le
+# catalogue par le code ; texte non modifie (controle (t)).
 TEXTE_CRITERE_229 <- c(
   "### 2.1 Grandeurs",
   "",
@@ -1907,6 +1931,21 @@ lire_tsv <- function(f) {
   colnames(M) <- en
   M
 }
+# Colonnes p_mc: des statistiques du catalogue dans les valeurs brutes de
+# #221 (chemin principal et --prevol) : arret explicite et date au lieu de
+# l'erreur d'indice de M[, paste0("p_mc:", STATS)]. Depuis #48, l'entree
+# Bartels du catalogue n'a pas de colonne dans ces valeurs brutes (avis
+# d'actuary du 28/11/2026, S10, par. 2.1 : ni reproduction du TSV, ni
+# adaptation du script) ; toute autre colonne absente reste un arret nomme.
+arret_brut221 <- function(M, fb, quoi) {
+  manq <- setdiff(paste0("p_mc:", STATS), colnames(M))
+  if (identical(manq, "p_mc:Bartels"))
+    stop(quoi, "valeurs brutes de #221 anterieures a #48 : colonne p_mc:Bartels absente (", fb,
+         ") ; J1 et J2 non executables depuis #48")
+  if (length(manq))
+    stop(quoi, "valeurs brutes de #221 : colonnes absentes : ", paste(manq, collapse = ", "), " (", fb, ")")
+  invisible(TRUE)
+}
 # Tableau de la grille : empreinte (g5), md5 des valeurs brutes (L12),
 # md5 des scenarios (L8), parametres.
 lire_grille <- function(f) {
@@ -2813,6 +2852,7 @@ if (OPT_PREVOL) {
   fb <- F_BRUT221[[src_p]]
   if (is.na(fb) || !file.exists(fb)) stop("--prevol : valeurs brutes de #221 introuvables pour ", src_p)
   M <- lire_tsv(fb)
+  arret_brut221(M, fb, "--prevol : ")
   P221 <- matrix(suppressWarnings(as.numeric(M[, paste0("p_mc:", STATS)])), nrow(M), NS, dimnames = list(NULL, STATS))
   K_SENS <- ifelse(QUEUE == "deux", 2, 1)
   # Liste bootstrap factice (champs lus par engine_registre_tests(), comme
@@ -2924,8 +2964,10 @@ if (OPT_PREVOL) {
 
 # --- Controles generaux --------------------------------------------------------
 # (b) catalogue et familles (31 statistiques, F_T de 11 et F_R de 20 depuis
-# les retraits de LB1r, #303, et de LB1 et BP2, #302)
-controle(NS == 31L && all(F_T %in% STATS) && length(F_T) == 11L && length(F_R) == 20L &&
+# les retraits de LB1r, #303, et de LB1 et BP2, #302 ; 32 et F_R de 21
+# depuis l'entree Bartels, #48 : F_T, liste fermee du protocole de #229,
+# inchange, et F_R = catalogue moins F_T par construction)
+controle(NS == 32L && all(F_T %in% STATS) && length(F_T) == 11L && length(F_R) == 21L &&
            !length(intersect(F_T, F_R)) &&
            setequal(union(F_T, F_R), STATS) && all(F_8 %in% F_R) && all(unlist(CIBLES) %in% F_R) && all(STATS_P2 %in% STATS),
          sprintf("(b) %d statistiques au catalogue USP_CATALOGUE_MC (sens lus au catalogue) ; F_T (%d) et F_R (%d) en partition ; F_8 et ensembles cibles dans F_R",
@@ -3002,14 +3044,16 @@ controle(cmp_a$conforme && identical(unlist(RES_A$metadata[c("B", "alpha", "seed
 # Shapiro-Wilk a loi nulle simulee, Ljung-Box (1) et Box-Pierce (2) (#302),
 # et l'ajout de la ligne Student (#423), hors les 5 lignes de lecture
 # conjointe ajoutees par #297 (4 p de famille de meme libelle, 1 p globale :
-# 53 lignes de run_engine() sur J1 observe) ; nom de variable conserve. La
+# 53 lignes de run_engine() sur J1 observe) ; 49, et 45 au perimetre de T2,
+# depuis la ligne de Bartels (#48 ; 54 lignes de run_engine(), mesure du
+# 28/11/2026) ; nom de variable conserve. La
 # ligne Student, hors du perimetre de T2 (hors_t2()), y figure une fois, de
 # verdict INFO sans p retenue (diagnostic par construction).
 LC_A <- est_lecture_conjointe(RES_A$tests)
 LIGNES_51 <- vapply(RES_A$tests[!LC_A], `[[`, "", "test")
 LIGNES_T2 <- lignes_perimetre_t2(RES_A$tests)
 ST_A <- RES_A$tests[!LC_A][LIGNES_51 == LIGNE_STUDENT_423]
-controle(length(LIGNES_51) == 48L && !anyDuplicated(LIGNES_51) && length(LIGNES_T2) == 44L &&
+controle(length(LIGNES_51) == 49L && !anyDuplicated(LIGNES_51) && length(LIGNES_T2) == 45L &&
            sum(LC_A) == 5L && all(vapply(RES_A$tests[LC_A], `[[`, "", "type") == "diagnostic") &&
            length(ST_A) == 1L && !(LIGNE_STUDENT_423 %in% LIGNES_T2) &&
            ST_A[[1]]$type %in% c("diagnostic", "non applicable") && identical(ST_A[[1]]$verdict, "INFO") &&
@@ -3070,14 +3114,17 @@ if (PARTIE == "regime") {
     if (is.na(fb) || !file.exists(fb)) stop("valeurs brutes de #221 introuvables pour ", GROUPE)
     M <- lire_tsv(fb)
     if (!identical(as.integer(M[, "b"]), seq_len(nrow(M)))) stop("valeurs brutes de #221 : b different de 1..R : ", fb)
+    arret_brut221(M, fb, "")
     BRUT221 <- list(regime = unname(M[, "regime"]),
                     p = matrix(suppressWarnings(as.numeric(M[, paste0("p_mc:", STATS)])), nrow(M), NS, dimnames = list(NULL, STATS)),
                     pr = M[, paste0("p_retenue:", LIGNES_T2), drop = FALSE])
     REG_REF <- BRUT221$regime
     # Forme fixee par #221 (R22, #366) : b et regime, 34 colonnes p_mc:<statistique>
-    # (catalogue de #221), 51 colonnes p_retenue:<ligne>. Le catalogue actuel
-    # n'a plus que NS = 31 statistiques (#302, #303) : les colonnes p_mc: des
-    # statistiques actuelles doivent figurer au brut, le total reste celui de #221.
+    # (catalogue de #221), 51 colonnes p_retenue:<ligne>. Le catalogue
+    # avait NS = 31 statistiques apres #302 et #303, toutes au brut ; il en a
+    # 32 depuis #48, et p_mc:Bartels n'y figure pas : arret_brut221()
+    # arrete le script avant BRUT221, et ce controle n'est pas atteint (voir
+    # (t2) en en-tete). Le total reste celui de #221.
     NCOL_BRUT_221 <- 2L + 34L + 51L
     controle(all(paste0("p_retenue:", LIGNES_T2) %in% colnames(M)) && all(paste0("p_mc:", STATS) %in% colnames(M)) && ncol(M) == NCOL_BRUT_221,
              sprintf("(t2) les %d lignes du p\u00e9rim\u00e8tre de T2 figurent dans les valeurs brutes de #221 (colonnes p_retenue:<ligne>), ainsi que les %d colonnes p_mc: des statistiques du catalogue actuel ; %d colonnes au total, forme de #221", length(LIGNES_T2), NS, NCOL_BRUT_221))
