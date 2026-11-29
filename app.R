@@ -118,8 +118,9 @@ FICHIER_MW <- "usp_donnees_MW.csv"     # methode Merz-Wuthrich (reserve 2)
 # moteur : le clic est refuse avant toute lecture des donnees, la grille du
 # navigateur n'etant pas encore liee a la derniere version (voir
 # grille_a_jour() dans le serveur).
-# Le motif detaille vient toujours du moteur ; ces libelles ne font que le
-# presenter. Une pile d'appels n'est jamais affichee : elle va au journal.
+# Hors TITRE_GRILLE_PERIMEE (motif MOTIF_GRILLE_PERIMEE, ecrit par
+# l'interface), le motif detaille vient toujours du moteur ; ces libelles ne
+# font que le presenter. Une pile d'appels n'est jamais affichee : elle va au journal.
 TITRE_NON_LANCE <- paste("Calcul non lance : les donnees saisies n'ont pas passe",
                          "les controles de validite du moteur.")
 TITRE_REFUSE    <- paste("Calcul refuse par le moteur : les donnees ou les parametres",
@@ -269,9 +270,10 @@ NOTIFICATION_REFUS_IMPORT <-
   "Import refuse ; donnees courantes conservees : voir le statut d'import."
 
 # Texte de la notification d'echec d'un export (#556). Une erreur de classe
-# usp_refus_ecriture (engine_ecrire_xlsx() : ni paquet zip ni commande zip,
-# echec de la creation de l'archive) porte un texte destine a l'utilisateur,
-# montre tel quel ; toute autre erreur recoit un texte fixe, sa cause R
+# usp_refus_ecriture (levee par engine_ecrire_xlsx() : ni paquet zip ni
+# commande zip, echec de la creation de l'archive ; levee aussi par
+# tableau_export() de l'interface : grille en cours de mise a jour, #637)
+# porte un texte destine a l'utilisateur, montre tel quel ; toute autre erreur recoit un texte fixe, sa cause R
 # (dans la langue du systeme pour write.csv(), erreur de programmation pour
 # rapport_html()) ne va qu'au journal, comme a la lecture (#94).
 texte_echec_export <- function(e) {
@@ -928,7 +930,9 @@ ui <- fluidPage(
           # date ni aucun segment n'est compare ici. Les deux declarations,
           # sans preselection (selected = character(0) : NULL tant qu'aucun
           # choix n'est fait), s'affichent selon la methode seule, comme la
-          # nature des donnees.
+          # nature des donnees. Une troisieme declaration, activite_perequation,
+          # s'affiche quand le moteur l'exige (output.perequation_requise,
+          # ADR 0022, point 6).
           textInput("date_reference",
                     "Date de reference du calcul (AAAA-MM-JJ, declaration obligatoire)",
                     value = "", placeholder = "AAAA-MM-JJ"),
@@ -1298,7 +1302,8 @@ server <- function(input, output, session) {
   # Retour anticipe de observeEvent(input$go) : on retire le resultat du
   # calcul precedent (il ne correspond plus aux donnees affichees, et il ne
   # doit plus pouvoir etre exporte) et on enregistre le motif, qui provient du
-  # moteur. Aucune regle metier ici : l'interface ne fait que restituer.
+  # moteur (sauf MOTIF_GRILLE_PERIMEE, ecrit par l'interface). Aucune regle
+  # metier ici : l'interface ne fait que restituer.
   # explication : texte place sous les motifs dans le bandeau (EXPLICATION_REFUS
   # par defaut ; EXPLICATION_RETRAIT pour la grille perimee, issue #637).
   refuser <- function(titre, motifs, explication = EXPLICATION_REFUS) {
@@ -2452,8 +2457,8 @@ server <- function(input, output, session) {
 
   # Echec d'un export (#556) : le content des cinq downloadHandler passe par
   # cette enveloppe, qui journalise la cause R, notifie a l'ecran
-  # (texte_echec_export() : texte du moteur pour un usp_refus_ecriture, texte
-  # fixe sinon), puis RELEVE une erreur, pour que le navigateur ne recoive pas
+  # (texte_echec_export() : texte de l'erreur pour un usp_refus_ecriture, levee
+  # par le moteur ou par tableau_export(), texte fixe sinon), puis RELEVE une erreur, pour que le navigateur ne recoive pas
   # un fichier vide presente comme valide (il enregistre alors la page
   # d'erreur de shiny, limite connue). L'erreur relevee ne porte que le texte
   # destine a l'utilisateur (texte_echec_export()), jamais la cause R brute :
