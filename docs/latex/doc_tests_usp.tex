@@ -15330,7 +15330,8 @@ seulement~: la normalité n'est pas une hypothèse du modèle. \\
 \multicolumn{4}{@{}l@{}}{\textit{\textcolor{financeblue}{Indépendance}}} \\
 \code{plot\_mw\_residus\_acc()} & MW & M3 & Résidus par année de survenance, avec leur
 moyenne par année (ci-dessous)~: détecte une ligne atypique du triangle. \\
-\code{plot\_mw\_residus\_cal()} & MW & M3 & Résidus par année calendaire, avec leur
+\code{plot\_mw\_residus\_cal()} & MW & M3 & Résidus par année calendaire (tracé de Mack, 1997,
+p.~D6.51, figure~14), avec leur
 moyenne par diagonale (ci-dessous)~: contrepartie graphique du test des effets calendaires, la plus directement
 lisible des trois vues de résidus. \\
 \end{tabular}
@@ -18417,8 +18418,8 @@ $\hat f_k = \sum_i w_{ik}\,C_{i,k+1} / \sum_i w_{ik}\,C_{ik}$ avec $w_{ik} = 0{,
 (p.~D6.49)~; les formules de $\alpha_k^2$ et de l'erreur standard «~must be changed
 analogously~», sans être données (p.~D6.49), et ce choix «~will not cause any essential
 disadvantage as we only change weights and do not discard anything entirely~» (p.~D6.50)~; le corps
-du texte (p.~D6.15--D6.23) ne motive pas autrement le changement (affirmation non relue sur le texte
-intégral~: ces pages ne figurent pas dans la transcription consultée). Or l'annexe~XVII,
+du texte (p.~D6.15--D6.23) ne motive pas autrement le changement, l'annexe~H n'y étant que citée
+(p.~D6.15 et~D6.21). Or l'annexe~XVII,
 D(4)(c), définit $\hat f_j = \sum_{i=0}^{I-j-1} C(i,j+1) \big/ \sum_{i=0}^{I-j-1} C(i,j)$ sans
 autre poids que les cumuls $C(i,j)$, et la MSEP de D(5) est calculée avec ce $\hat f_j$
 (D(5)(a) et D(5)(d)(i) renvoient à D(4)(c)~; section~\ref{sec:mw})~: repondérer les facteurs modifierait le paramètre réglementaire, ce qu'un
@@ -18471,8 +18472,8 @@ Durbin--Watson, centrer par année l'atténue. \emph{Lecture proposée, non dém
 $(i,j)$ et $(i+1,j)$ du parcours appartiennent à deux années de survenance consécutives, et le
 signal de Durbin--Watson tiendrait davantage à la tendance entre années qu'aux moyennes de
 diagonale~; les deux \code{ECHEC} porteraient sur deux traits distincts du triangle. Mack (1997),
-p.~D6.15--D6.23, non relues sur le texte intégral~: cette lecture ne s'appuie sur aucune de ces
-pages. \emph{Statut}~: corrélations, taux et proportions sous $H_0$, constats de simulation sous un
+p.~D6.15--D6.23, ne traite ni de Durbin--Watson ni de la corrélation entre résidus d'années de
+survenance voisines~: cette lecture ne s'appuie sur aucune source. \emph{Statut}~: corrélations, taux et proportions sous $H_0$, constats de simulation sous un
 plan, non transposables~; intervalles de Clopper--Pearson au tableau T2 cité~; moyennes par groupe
 et DW du triangle de contrôle, valeurs calculées.
 
@@ -18700,8 +18701,7 @@ les diagonales, et les résidus ne sont pas échangeables. Pour $n_k = 2$ à~11,
 moteur sont égales à la table recalculée par la loi binomiale (énumération contre une récurrence
 de Pascal, \code{tests/unitaires/test\_merz\_wuthrich.R}~; mesuré aussi contre
 \code{dbinom()}, écart au plus $4{,}4\cdot 10^{-16}$)~; leur égalité avec la table publiée de
-la p.~D6.49 est vérifiée \emph{sur une transcription de la page} (rendu graphique, sans
-reconnaissance de caractères), et non sur le document lui-même, qui n'est pas versionné. Les 24 cellules imprimées ($n_k \le 4$ en une
+la p.~D6.49 est vérifiée sur le document, page lue en rendu graphique. Les 24 cellules imprimées ($n_k \le 4$ en une
 ligne, puis $n_k = 5$ à~11, pour $z = 0$, 1, 2) concordent avec les valeurs du moteur arrondies
 à la précision imprimée, chaque «~$>10~\%$~» correspondant à une valeur supérieure à $10~\%$
 ($10{,}94~\%$ à $n_k = 10$, $z = 2$). La plus petite valeur, $\mathbb{P}(Z_k \le 0) = 2^{1-n_k}$, vaut $0{,}125$ à $n_k = 4$ et
@@ -18961,8 +18961,8 @@ peu un choc sur une seule diagonale. Ses p-values et celles du test calendaire s
 indépendantes sous le modèle ajusté~: deux \code{ECHEC} simultanés sont deux signaux distincts, ni
 un même effet compté deux fois, ni un constat renforcé par redondance~; sur le triangle de contrôle,
 le signal résiste au centrage des résidus par diagonale et s'atténue au centrage par année de
-survenance. Mack (1997), p.~D6.15--D6.23, non relues sur le texte intégral~: cette lecture ne
-s'appuie sur aucune de ces pages.
+survenance. Mack (1997), p.~D6.15--D6.23, ne traite pas de ce point~: cette lecture ne s'appuie
+sur aucune source.
 
 Membre, quand elle est de type test, de la p de famille de M3 et de la p globale
 (fiches~\ref{fiche:p-famille} et~\ref{fiche:p-globale}), par sa p-value de Monte-Carlo~; verdict
@@ -20815,7 +20815,7 @@ Moments de $Z$ (test calendaire) par énumération exhaustive & $n = 2,\dots,12$
 exacts \\
 Probabilités $\mathbb{P}(Z_k \le z_k)$ du diagnostic par diagonale (\code{mw\_calendrier\_}\allowbreak\code{diagonales()})
 par énumération contre une récurrence de Pascal & $n_k = 2,\dots,11$ &
-égales à la loi binomiale~; table publiée de Mack (1997, p.~D6.49)~: 24 cellules égales aux arrondis imprimés, vérifiées sur une transcription de la page \\
+égales à la loi binomiale~; table publiée de Mack (1997, p.~D6.49)~: 24 cellules égales aux arrondis imprimés, vérifiées sur le document \\
 Identité $\sum_i r(i,j)^2 = n_j - 1$ sur les résidus de Mack, colonne par
 colonne & écart maximal $8{,}9\times10^{-16}$ &
 exacte (fiche~\ref{mw:m2var}) \\
@@ -22495,8 +22495,11 @@ modèle et un mode d'inférence différents.
   du type prédominant d'une diagonale significative, sans statistique globale ni
   moments (H1) et (H2)~; l'outil ne la retient pas pour le test (fiche~\ref{mw:m3cal}) et n'en
   restitue que le repère de $10~\%$ par diagonale, sans verdict (fiche~\ref{mw:m3caldiag}~; l'égalité de la table publiée de
-  cette page avec les probabilités binomiales du moteur est vérifiée sur une transcription de la
-  page, non sur le document lui-même). L'annexe~G
+  la p.~D6.49 avec les probabilités binomiales du moteur est vérifiée sur le document). Elle se
+  termine (p.~D6.51, figure~14) par le tracé de tous les résidus standardisés contre l'année
+  calendaire, contrôle final des effets d'année calendaire, que reprend le graphique des résidus
+  par année calendaire de l'outil (\code{plot\_mw\_residus\_cal()}, section~\ref{sec:graphiques}),
+  les moyennes par diagonale étant de l'outil. L'annexe~G
   (p.~D6.42--D6.46) garde le test de corrélation entre facteurs adjacents.
 
   \item T.~Mack, \emph{The standard error of chain ladder reserve estimates: recursive calculation
