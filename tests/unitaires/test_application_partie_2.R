@@ -1236,11 +1236,22 @@ testServer(app, {
   v <- version_grille()
   absent <- !grille_a_jour()
   do.call(session$setInputs, champs637(triangle()))
-  n0 <- n_run637; notifs637 <<- character(0)
-  session$setInputs(go = 1)
+  n0 <- n_run637; notifs637 <<- character(0); journal637 <- character(0)
+  withCallingHandlers(session$setInputs(go = 1), message = function(m) {
+    journal637 <<- c(journal637, conditionMessage(m)); invokeRestart("muffleMessage") })
   a("version de grille : champ absent, clic refuse (titre et motif de grille perimee), aucun appel de run_engine(), notification au texte fixe (#637, Q-79-5)",
     absent && is.null(resultat()) && perime637(dernier_refus()) && n_run637 == n0 &&
       identical(notifs637, "Calcul non lance : grille en cours de mise a jour, relancer les calculs."))
+  bd <- as.character(output$bandeau_refus$html)
+  a("grille perimee, bandeau : motif sans terme technique (\"La grille de saisie est en cours de mise a jour ; relancer les calculs.\"), explication du retrait sans la consigne de correction des donnees ; precision technique au journal (#637, revue d'app-review, mineur 2)",
+    identical(ea$MOTIF_GRILLE_PERIMEE, "La grille de saisie est en cours de mise a jour ; relancer les calculs.") &&
+      !grepl("champ|version", ea$MOTIF_GRILLE_PERIMEE) &&
+      grepl(htmltools::htmlEscape(ea$MOTIF_GRILLE_PERIMEE), bd, fixed = TRUE) &&
+      grepl(htmltools::htmlEscape(ea$EXPLICATION_RETRAIT), bd, fixed = TRUE) &&
+      !grepl("Corrigez les donnees ou les parametres", bd, fixed = TRUE) &&
+      identical(dernier_refus()$explication, ea$EXPLICATION_RETRAIT) &&
+      length(journal637) == 1L && grepl(ea$JOURNAL_GRILLE_PERIMEE, journal637, fixed = TRUE) &&
+      grepl(sprintf("champ %s recu : absent ; version courante : %d", champ637, v), journal637, fixed = TRUE))
   essais <- list(numeric(0), NA_real_, c(v, v), as.character(v), v - 1L)
   refus <- vapply(essais, function(x) { lier637(session, x); !grille_a_jour() }, NA)
   lier637(session, v)
@@ -1250,6 +1261,16 @@ testServer(app, {
   a("version de grille a jour : clic, un appel de run_engine(), calcul sur le triangle affiche (#637)",
     isTRUE(resultat()$ok) && is.null(dernier_refus()) && n_run637 == n0 + 1L &&
       isTRUE(all.equal(resultat()$triangle, t637, check.attributes = FALSE)))
+  # Refus du moteur (date de reference videe) : l'explication complete, avec
+  # la consigne de correction, reste celle des autres refus.
+  session$setInputs(date_reference = "", go = 3)
+  bd <- as.character(output$bandeau_refus$html)
+  a("refus du moteur apres une grille a jour : bandeau avec EXPLICATION_REFUS complete, consigne de correction comprise (#637, mineur 2)",
+    is.null(resultat()) && identical(dernier_refus()$titre, ea$TITRE_REFUSE) &&
+      identical(dernier_refus()$explication, ea$EXPLICATION_REFUS) &&
+      grepl(htmltools::htmlEscape(ea$EXPLICATION_REFUS), bd, fixed = TRUE) &&
+      grepl("Corrigez les donnees ou les parametres", bd, fixed = TRUE))
+  session$setInputs(date_reference = DATE_REFERENCE_TESTS)
   h <- grille_html(output)
   a("grille du triangle : champ cache de version rendu avec la valeur de version_grille() (#637)",
     a_version637(h, v) && grepl("display:none", h, fixed = TRUE))
@@ -1398,8 +1419,8 @@ liaison_auto <- TRUE
                         setwd(.ici)
                       })
   .lignes <- grep("^ASSERT\t", .sortie, value = TRUE)
-  verifier("processus Shiny (partie 2 sur 2) : 144 assertions rendues", length(.lignes) == 144L)
-  if (length(.lignes) != 144L) cat(utils::tail(.sortie, 10), sep = "\n")
+  verifier("processus Shiny (partie 2 sur 2) : 146 assertions rendues", length(.lignes) == 146L)
+  if (length(.lignes) != 146L) cat(utils::tail(.sortie, 10), sep = "\n")
   for (.l in strsplit(.lignes, "\t", fixed = TRUE))
     verifier(paste("Application :", .l[2]), identical(.l[3], "TRUE"))
 } else {
