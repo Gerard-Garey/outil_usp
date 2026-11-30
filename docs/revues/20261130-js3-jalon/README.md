@@ -6,7 +6,7 @@ Pièces des étapes 3a, 3b et 4 de la fiche « Jalon JS3 » (§ 3 de `docs/feuil
 
 - Le 30/11/2026, le mainteneur n'a pas accès au poste Windows et a demandé d'avancer sur le reste en attendant.
 - L'étape 3a (critère de l'ADR 0006, annotation du 14/11, note du 25/11 ; Q-82-4 (a)) **n'est pas faite**. Elle se fera au SHA de la batterie, ou à tout commit où `R/`, `app.R`, `tests/` et `DESCRIPTION` sont identiques. Ses relevés iront dans `poste-windows/`.
-- L'étape 3b (consultation des sources d'E11 et du règlement d'exécution (UE) 2015/2013, Q-82-5 (a) ; dernière veille de #463) **n'est pas faite** non plus.
+- L'étape 3b (consultation des sources d'E11 et du règlement d'exécution (UE) 2015/2013, Q-82-5 (a) ; dernière veille de #463) a été **faite le 30/11/2026, de 07:59:42 à 08:24:14 UTC**, par une session enfant de l'environnement « Accès complet », sur accord du mainteneur : `etape-3b-sources.md`. **Aucun fait nouveau** et pas de PF-3. Légifrance et la page de l'ACPR ont répondu HTTP 403 ; elles ont été lues par substitut (base LEGI de la DILA ; PDF de l'avis, identique à l'octet près). **Décision du mainteneur** : `\dateconsultation` reste au 25/11/2026 (E11 stricte). Une lecture directe au poste pourra la déplacer ; `docwriter` (étape 5) attend donc la visite.
 - Les relevés ci-dessous **ne valent pas** le critère de l'ADR 0006. Ils établissent la non-régression sous Linux au SHA de la batterie. Ils n'établissent rien sur le poste (précédent : `../20261126-jalon-3.1.1/README.md`).
 
 ## Relevé en session cloud (`session-cloud/`)
