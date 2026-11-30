@@ -103,8 +103,11 @@ verifier("#504 (c) engine_valider_declarations() a 2027-01-30 : aucune declarati
            v <- function(...) engine_valider_declarations(..., date_reference = DATE269)
            ok <- TRUE
            for (a in c("II", "XIV")) for (s in seq_len(if (a == "II") 12L else 4L)) {
-             b <- v("premium", s, a, "brutes")
-             n <- v("premium", s, a, "nettes")
+             # XIV-1 : declaration de perequation exigee (issue #634, ADR
+             # 0022), declaree non soumise ; NULL ailleurs.
+             peq <- if (a == "XIV" && s == 1L) FALSE
+             b <- v("premium", s, a, "brutes", activite_perequation = peq)
+             n <- v("premium", s, a, "nettes", activite_perequation = peq)
              agit <- a == "II" && s %in% c(1, 4, 5)
              ok <- ok && isTRUE(b$ok) && identical(b$np_requise, FALSE) &&
                identical(b$facteur_np, NA_real_) &&
@@ -122,8 +125,12 @@ verifier("#504 (c) engine_valider_declarations() a 2027-01-30 : aucune declarati
 verifier("#504 (c) usp_parametre_standard() a 2027-01-30, seize segments : donnees brutes et segments a facteur NP de 100 % (annexe XIV comprise) : sigma standard identical quelle que soit la declaration (NULL, TRUE, FALSE) ; II-1, II-4, II-5 nettes : NULL erreur, TRUE NP x sigma brut, FALSE sigma brut",
          {
            ok <- TRUE
+           # XIV-1 : declaration de perequation exigee (issue #634, ADR 0022),
+           # declaree non soumise ; NULL ailleurs.
            p <- function(s, a, n, np) usp_parametre_standard("premium", s, a, n, date_reference = DATE269,
-                                                             reassurance_np = np)$sigma_standard
+                                                             reassurance_np = np,
+                                                             activite_perequation = if (a == "XIV" && s == 1L)
+                                                               FALSE)$sigma_standard
            for (a in c("II", "XIV")) for (s in seq_len(if (a == "II") 12L else 4L)) {
              inf <- usp_segment_infos(s, a)
              for (n in c("brutes", "nettes")) {
@@ -190,7 +197,7 @@ for (jeu in names(.jeux269)) for (s in c(1, 4, 5)) {
                        sans269(avant, c("date_reference", "texte_applicable", "reassurance_np"))) &&
              identical(sans_np$parametre_final$sigma_standard, ANNEXE_II$sigma_prime_brut[s]))
 }
-verifier("#504 (c) run_engine() a 2027-01-30, II-1 nettes sans reassurance_np : ok = FALSE, sans erreur R, motif nommant reassurance_np en tete, metadata reduite ; sigma standard saisi avec segment designe : refus aussi (Q-S3-3 (ii)) ; donnees brutes, II-2 nettes, annexe XIV nettes : acceptes sans declaration",
+verifier("#504 (c) run_engine() a 2027-01-30, II-1 nettes sans reassurance_np : ok = FALSE, sans erreur R, motif nommant reassurance_np en tete, metadata reduite ; sigma standard saisi avec segment designe : refus aussi (Q-S3-3 (ii)) ; donnees brutes, II-2 nettes, annexe XIV nettes : acceptes sans reassurance_np (XIV-1 : activite_perequation = FALSE, #634)",
          {
            a <- essai269(prime269("donnees_ln", 1, nature_donnees = "nettes", date_reference = DATE269))
            b <- essai269(prime269("donnees_ln", 1, nature_donnees = "nettes", date_reference = DATE269,
@@ -205,7 +212,8 @@ verifier("#504 (c) run_engine() a 2027-01-30, II-1 nettes sans reassurance_np : 
              ok_sans(prime269("donnees_ln", 1, nature_donnees = "brutes", date_reference = DATE269)) &&
              ok_sans(prime269("donnees_ln", 2, nature_donnees = "nettes", date_reference = DATE269)) &&
              ok_sans(run_engine(xt = d$xt, yt = d$yt, methode = "premium", segment = 1, annexe = "XIV",
-                                nature_donnees = "nettes", date_reference = DATE269, B = B269))
+                                nature_donnees = "nettes", date_reference = DATE269, B = B269,
+                                activite_perequation = FALSE))
          })
 
 ## --- Methodes de reserve ---------------------------------------------------

@@ -114,8 +114,13 @@ FICHIER_MW <- "usp_donnees_MW.csv"     # methode Merz-Wuthrich (reserve 2)
 #    TITRE_DEFAUT ;
 #  - run_engine() leve une erreur R (branche try-error) : erreur d'usage,
 #    argument rejete par le moteur : TITRE_ERREUR.
-# Le motif detaille vient toujours du moteur ; ces libelles ne font que le
-# presenter. Une pile d'appels n'est jamais affichee : elle va au journal.
+# Un cinquieme libelle, TITRE_GRILLE_PERIMEE (issue #637), ne vient pas du
+# moteur : le clic est refuse avant toute lecture des donnees, la grille du
+# navigateur n'etant pas encore liee a la derniere version (voir
+# grille_a_jour() dans le serveur).
+# Hors TITRE_GRILLE_PERIMEE (motif MOTIF_GRILLE_PERIMEE, ecrit par
+# l'interface), le motif detaille vient toujours du moteur ; ces libelles ne
+# font que le presenter. Une pile d'appels n'est jamais affichee : elle va au journal.
 TITRE_NON_LANCE <- paste("Calcul non lance : les donnees saisies n'ont pas passe",
                          "les controles de validite du moteur.")
 TITRE_REFUSE    <- paste("Calcul refuse par le moteur : les donnees ou les parametres",
@@ -125,6 +130,28 @@ TITRE_DEFAUT    <- paste("Defaut de calcul : le moteur a accepte les donnees, ma
                          "par le moteur ; aucun resultat n'est produit.")
 TITRE_ERREUR    <- paste("Erreur d'usage : le moteur a rejete un parametre transmis ;",
                          "aucun resultat n'est produit.")
+TITRE_GRILLE_PERIMEE <- paste("Calcul non lance : la grille de saisie est en cours de",
+                              "mise a jour ; aucun resultat n'est produit.")
+# Motif montre a l'utilisateur, sans terme technique (revue d'app-review de
+# #637, mineur 2) ; la precision technique (champ cache de version absent ou
+# different de version_grille()) va au journal de la session R
+# (JOURNAL_GRILLE_PERIMEE, ecrit au refus).
+MOTIF_GRILLE_PERIMEE <- "La grille de saisie est en cours de mise a jour ; relancer les calculs."
+JOURNAL_GRILLE_PERIMEE <- paste("Clic refuse : la grille affichee n'a pas encore ete relue apres",
+                                "le dernier import ou la derniere reinitialisation (champ cache",
+                                "de version absent ou different de la version courante)")
+
+# Champ cache de version de la grille (issue #637) : rendu dans la grille de
+# saisie avec la valeur de version_grille(), il est lie par le navigateur dans
+# le meme lot que les champs c_i_j ou x_i / y_i de la meme grille. Tant que sa
+# valeur recue differe de version_grille(), les champs recus sont ceux d'une
+# grille precedente.
+CHAMP_VERSION_GRILLE <- "version_grille_liee"
+champ_version_grille <- function(version)
+  tags$div(style = "display:none",
+           numericInput(CHAMP_VERSION_GRILLE, NULL, value = version))
+NOTIFICATION_GRILLE_PERIMEE <-
+  "Grille en cours de mise a jour : action non effectuee, la recommencer."
 
 # Lignes ajoutees au motif du moteur, sans rien decider : elles disent ou
 # trouver le diagnostic, ou quel champ de l'interface corriger.
@@ -144,10 +171,16 @@ journaliser <- function(contexte, lignes)
 # calcul precedent est retire de l'affichage ET des exports, pour qu'aucun
 # livrable ne puisse porter un sigma_USP ou des verdicts obtenus sur d'autres
 # donnees que celles actuellement saisies.
-EXPLICATION_REFUS <- paste(
+# EXPLICATION_RETRAIT seule pour le refus de grille perimee (issue #637,
+# revue d'app-review, mineur 2) : ni les donnees ni les parametres n'y sont
+# en cause, la consigne de correction serait hors sujet ; le motif dit
+# deja de relancer les calculs.
+EXPLICATION_RETRAIT <- paste(
   "Aucun resultat n'est affiche. Le resultat du calcul precedent a ete retire",
   "de l'ecran et des exports, pour qu'aucun livrable ne porte un sigma_USP ou",
-  "des verdicts obtenus sur d'autres donnees que celles actuellement saisies.",
+  "des verdicts obtenus sur d'autres donnees que celles actuellement saisies.")
+EXPLICATION_REFUS <- paste(
+  EXPLICATION_RETRAIT,
   "Corrigez les donnees ou les parametres, puis relancez les calculs.")
 
 DONNEES_DEFAUT <- data.frame(
@@ -237,9 +270,10 @@ NOTIFICATION_REFUS_IMPORT <-
   "Import refuse ; donnees courantes conservees : voir le statut d'import."
 
 # Texte de la notification d'echec d'un export (#556). Une erreur de classe
-# usp_refus_ecriture (engine_ecrire_xlsx() : ni paquet zip ni commande zip,
-# echec de la creation de l'archive) porte un texte destine a l'utilisateur,
-# montre tel quel ; toute autre erreur recoit un texte fixe, sa cause R
+# usp_refus_ecriture (levee par engine_ecrire_xlsx() : ni paquet zip ni
+# commande zip, echec de la creation de l'archive ; levee aussi par
+# tableau_export() de l'interface : grille en cours de mise a jour, #637)
+# porte un texte destine a l'utilisateur, montre tel quel ; toute autre erreur recoit un texte fixe, sa cause R
 # (dans la langue du systeme pour write.csv(), erreur de programmation pour
 # rapport_html()) ne va qu'au journal, comme a la lecture (#94).
 texte_echec_export <- function(e) {
@@ -896,7 +930,9 @@ ui <- fluidPage(
           # date ni aucun segment n'est compare ici. Les deux declarations,
           # sans preselection (selected = character(0) : NULL tant qu'aucun
           # choix n'est fait), s'affichent selon la methode seule, comme la
-          # nature des donnees.
+          # nature des donnees. Une troisieme declaration, activite_perequation,
+          # s'affiche quand le moteur l'exige (output.perequation_requise,
+          # ADR 0022, point 6).
           textInput("date_reference",
                     "Date de reference du calcul (AAAA-MM-JJ, declaration obligatoire)",
                     value = "", placeholder = "AAAA-MM-JJ"),
@@ -923,6 +959,23 @@ ui <- fluidPage(
                                     "leur version modifiee par le reglement delegue (UE)",
                                     "2026/269. Le moteur dit si elle est exigee pour ce calcul ;",
                                     "ailleurs, elle est consignee sans effet.")),
+          # Activite soumise a un systeme de perequation (issue #634, ADR
+          # 0022, point 6) : choix sans preselection (NULL tant qu'aucun choix
+          # n'est fait), montre seulement quand le moteur dit la declaration
+          # exigee pour la methode, le segment et l'annexe saisis
+          # (output.perequation_requise, lu dans engine_valider_declarations()
+          # par le serveur) ; aucun segment n'est compare ici. Masque : NULL
+          # transmis (declaration_saisie()).
+          conditionalPanel("output.perequation_requise",
+                           radioButtons("activite_perequation",
+                                        paste("Activite soumise a un systeme de perequation",
+                                              "(declaration, art. 149)"),
+                                        choices = c("Oui" = "oui", "Non" = "non"),
+                                        selected = character(0), inline = TRUE),
+                           helpText(paste0(toupper(substr(LIBELLE_ACTIVITE_PEREQUATION, 1L, 1L)),
+                                           substring(LIBELLE_ACTIVITE_PEREQUATION, 2L), "."),
+                                    "Question posee quand le moteur l'exige pour ce calcul,",
+                                    "sans valeur par defaut.")),
           # Nature des donnees (issue #55, decision M13) : declaration
           # obligatoire pour la methode du risque de primes, SANS
           # preselection (selected = character(0) : aucune case cochee,
@@ -1195,8 +1248,11 @@ server <- function(input, output, session) {
   # qu'aucun choix n'est fait ("non declaree") et pour la declaration non
   # affichee. "oui" / "non" deviennent TRUE / FALSE ; toute autre valeur est
   # transmise telle quelle, et le moteur la refuse sans conversion.
+  # "activite_perequation" (issue #634, ADR 0022, point 6) : affichee, et
+  # transmise, quand le moteur la dit exigee (perequation_requise()).
   declaration_saisie <- function(nom) {
     affichee <- if (identical(nom, "reassurance_np")) identical(input$methode, "premium")
+                else if (identical(nom, "activite_perequation")) perequation_requise()
                 else !identical(input$methode, "premium")
     v <- input[[nom]]
     if (!affichee || is.null(v)) NULL
@@ -1219,18 +1275,43 @@ server <- function(input, output, session) {
                                 nature_donnees = nature_saisie(),
                                 date_reference = date_saisie(),
                                 reassurance_np = declaration_saisie("reassurance_np"),
-                                cdd_qualifiante = declaration_saisie("cdd_qualifiante"))$erreurs
+                                cdd_qualifiante = declaration_saisie("cdd_qualifiante"),
+                                activite_perequation =
+                                  declaration_saisie("activite_perequation"))$erreurs
   }
+  # Declaration de perequation exigee pour la methode, le segment et l'annexe
+  # saisis (issue #634, ADR 0022, point 6) : lue dans
+  # engine_valider_declarations()$perequation_requise, appelee avec les seuls
+  # arguments dont la regle depend ; aucune regle ici. Gardes de l'apercu
+  # (methode_recevable(), segment_apercu(), annexe_apercu()) : methode non
+  # recevable ou segment hors de l'annexe : FALSE (question masquee).
+  # output$perequation_requise pilote l'affichage du choix (conditionalPanel
+  # du panneau), evalue meme masque (suspendWhenHidden = FALSE) ; valeur
+  # logique (true / false cote navigateur). Fonction a arguments (...) : la
+  # session reelle l'appelle avec name et shinysession, la session simulee
+  # de testServer() avec (session, name), comme une fonction render*().
+  perequation_requise <- reactive({
+    m <- methode_recevable(input$methode)
+    if (is.null(m)) return(FALSE)
+    isTRUE(engine_valider_declarations(m, segment = segment_apercu(),
+                                       annexe = annexe_apercu())$perequation_requise)
+  })
+  output$perequation_requise <- function(...) perequation_requise()
+  outputOptions(output, "perequation_requise", suspendWhenHidden = FALSE)
 
   # Retour anticipe de observeEvent(input$go) : on retire le resultat du
   # calcul precedent (il ne correspond plus aux donnees affichees, et il ne
   # doit plus pouvoir etre exporte) et on enregistre le motif, qui provient du
-  # moteur. Aucune regle metier ici : l'interface ne fait que restituer.
-  refuser <- function(titre, motifs) {
+  # moteur (sauf MOTIF_GRILLE_PERIMEE, ecrit par l'interface). Aucune regle
+  # metier ici : l'interface ne fait que restituer.
+  # explication : texte place sous les motifs dans le bandeau (EXPLICATION_REFUS
+  # par defaut ; EXPLICATION_RETRAIT pour la grille perimee, issue #637).
+  refuser <- function(titre, motifs, explication = EXPLICATION_REFUS) {
     # La selection est gardee (#380, decision du 27/10/2026) : TB() exige un
     # resultat, et selection_reportee() la filtre au calcul suivant.
     resultat(NULL)
-    dernier_refus(list(titre = titre, motifs = as.character(motifs)))
+    dernier_refus(list(titre = titre, motifs = as.character(motifs),
+                       explication = explication))
   }
 
   # Issue d'un appel a run_engine() (issue #94, suites de #87 et #88).
@@ -1359,11 +1440,19 @@ server <- function(input, output, session) {
     sa <- lire_saisie()
     data.frame(t = seq_along(sa$xt), xt = sa$xt, yt = sa$yt)
   }
+  # Grille non encore liee (issue #637) : action refusee, donnees() gardee,
+  # sans quoi les champs d'une grille precedente y seraient recopies.
   observeEvent(input$ajouter_annee, {
+    if (!grille_a_jour()) {
+      showNotification(NOTIFICATION_GRILLE_PERIMEE, type = "warning", duration = 8); return()
+    }
     d <- saisie_courante()
     donnees(rbind(d, data.frame(t = nrow(d) + 1L, xt = NA_real_, yt = NA_real_)))
   })
   observeEvent(input$retirer_annee, {
+    if (!grille_a_jour()) {
+      showNotification(NOTIFICATION_GRILLE_PERIMEE, type = "warning", duration = 8); return()
+    }
     d <- saisie_courante(); n <- nrow(d)
     if (n <= 1L) return()
     if (!is.na(d$xt[n]) || !is.na(d$yt[n]))
@@ -1401,6 +1490,7 @@ server <- function(input, output, session) {
       largeur <- paste0(max(95, min(150, 55 + 7 * nchif)), "px")
       tags$div(
         style = "overflow-x:auto; padding-bottom:6px", `data-version` = version,
+        champ_version_grille(version),
         tags$table(
           class = "triangle",
           tags$thead(tags$tr(
@@ -1418,7 +1508,8 @@ server <- function(input, output, session) {
               })))))) 
     } else {
       d <- donnees()
-      tags$div(`data-version` = version, lapply(seq_len(nrow(d)), function(i) {
+      tags$div(`data-version` = version, champ_version_grille(version),
+               lapply(seq_len(nrow(d)), function(i) {
         fluidRow(
           column(2, etiquette_t_grille(d$t[i], premiere = (i == 1))),
           column(5, numericInput(paste0("x_", i), if (i == 1) "x_t" else NULL,
@@ -1439,6 +1530,28 @@ server <- function(input, output, session) {
   # triangle() et donnees() ; la lecture d'un champ absent reste NA (refus
   # visible du moteur), jamais une valeur stockee substituee en silence.
   outputOptions(output, "grille_donnees", suspendWhenHidden = FALSE)
+
+  # Version de la grille liee par le navigateur (issue #637). Un import ou
+  # une reinitialisation ecrit triangle() ou donnees() et incremente
+  # version_grille() tout de suite ; les champs de la nouvelle grille ne sont
+  # recus qu'apres son rendu et sa liaison par le navigateur (232 a 304 ms
+  # mesures au navigateur, issue #637). Dans cette fenetre, les champs c_i_j
+  # et x_i / y_i recus sont ceux de la grille precedente. Le champ cache
+  # CHAMP_VERSION_GRILLE, rendu dans la grille avec la valeur de
+  # version_grille() et lie dans le meme lot que ses champs, dit si les champs
+  # recus sont ceux de la grille courante. Fonction unique, consultee par
+  # tous les lecteurs de la grille : clic de "Relancer les calculs", recopie
+  # au changement de methode, apercu, "Ajouter une annee" et "Retirer la
+  # derniere ligne", export des donnees. Champ absent, NULL, de longueur
+  # differente de 1, non numerique ou NA : grille non a jour (jamais un
+  # succes par comparaison vide) ; de meme si version_grille() n'est pas un
+  # nombre unique.
+  grille_a_jour <- function() {
+    recue <- input[[CHAMP_VERSION_GRILLE]]; courante <- version_grille()
+    length(courante) == 1L && is.numeric(courante) && !is.na(courante) &&
+      length(recue) == 1L && is.numeric(recue) && !is.na(recue) &&
+      recue == courante
+  }
 
   # Lecture des champs de saisie : aucune transformation quantitative ici.
   lire_saisie <- function() {
@@ -1498,6 +1611,12 @@ server <- function(input, output, session) {
     prec <- methode_grille()
     methode_grille(input$methode)
     if (is.null(prec)) return()
+    # Grille non encore liee apres un import ou une reinitialisation (issue
+    # #637, variante H1) : les champs recus sont ceux de la grille precedente ;
+    # les recopier remettrait triangle() ou donnees() a l'ancien jeu, sans
+    # message. Pas de recopie : la valeur stockee (l'import ou le jeu
+    # reinitialise, que la grille affiche) est gardee.
+    if (!grille_a_jour()) return()
     if (identical(prec, "reserve2")) {
       triangle(champs_triangle(base = triangle()))
     } else {
@@ -1533,6 +1652,10 @@ server <- function(input, output, session) {
   observeEvent(input$profondeur, profondeur_import(NULL), ignoreInit = TRUE,
                ignoreNULL = FALSE)
   output$validation_live <- renderUI({
+    # Grille non encore liee (issue #637) : l'apercu garde son rendu precedent
+    # au lieu d'evaluer les champs d'une grille precedente ; il se reevalue a
+    # la reception du champ de version.
+    req(grille_a_jour(), cancelOutput = TRUE)
     if (!est_mw())
       req(profondeur_coherente(input$profondeur, profondeur_import()), cancelOutput = TRUE)
     v <- if (est_mw()) mw_valider_triangle(lire_triangle(), segment = segment_apercu(),
@@ -1712,6 +1835,19 @@ server <- function(input, output, session) {
 
   # --- Declenchement explicite des calculs ---------------------------------
   observeEvent(input$go, {
+    # Grille non encore liee (issue #637) : refus motive avant toute lecture,
+    # aucun appel de run_engine() ; mesure avant correction (navigateur, clic
+    # juste apres un import 8 x 8) : sigma_USP calcule sur l'ancien triangle.
+    if (!grille_a_jour()) {
+      refuser(TITRE_GRILLE_PERIMEE, MOTIF_GRILLE_PERIMEE, EXPLICATION_RETRAIT)
+      recu <- isolate(input[[CHAMP_VERSION_GRILLE]])
+      journaliser(JOURNAL_GRILLE_PERIMEE,
+                  sprintf("champ %s recu : %s ; version courante : %s", CHAMP_VERSION_GRILLE,
+                          if (is.null(recu)) "absent" else paste(format(recu), collapse = ", "),
+                          format(version_grille())))
+      showNotification("Calcul non lance : grille en cours de mise a jour, relancer les calculs.",
+                       type = "error", duration = 10); return()
+    }
     if (est_mw()) {
       # Segment et annexe transmis comme a l'apercu (issue #131).
       m <- lire_triangle()
@@ -1726,9 +1862,9 @@ server <- function(input, output, session) {
                          type = "error", duration = 10); return()
       }
       abouti <- withProgress(message = "Merz-Wuthrich : chain-ladder, MSEP et bootstrap", value = 0.4, {
-        # Date de reference et declarations (issue #504) transmises telles
-        # que collectees (date_saisie(), declaration_saisie()), dans les deux
-        # appels : leur refus par le moteur (ok = FALSE, motifs en tete de
+        # Date de reference et declarations (issues #504 et #634) transmises
+        # telles que collectees (date_saisie(), declaration_saisie()), dans
+        # les deux appels : leur refus par le moteur (ok = FALSE, motifs en tete de
         # validation$erreurs) est restitue par conserver(), sans regle ici.
         res <- try(run_engine(methode = "reserve2", triangle = m,
                               segment = as.integer(input$segment), annexe = input$annexe,
@@ -1736,7 +1872,8 @@ server <- function(input, output, session) {
                               B = input$B, alpha = input$alpha, seed = input$seed,
                               date_reference = date_saisie(),
                               reassurance_np = declaration_saisie("reassurance_np"),
-                              cdd_qualifiante = declaration_saisie("cdd_qualifiante")),
+                              cdd_qualifiante = declaration_saisie("cdd_qualifiante"),
+                              activite_perequation = declaration_saisie("activite_perequation")),
                    silent = TRUE)
         # Le moteur peut refuser le calcul APRES l'ajustement (reserve
         # chain-ladder totale <= 0, MSEP non finie) : le motif vient de lui,
@@ -1787,7 +1924,8 @@ server <- function(input, output, session) {
                               nature_donnees = nature_saisie(),
                               date_reference = date_saisie(),
                               reassurance_np = declaration_saisie("reassurance_np"),
-                              cdd_qualifiante = declaration_saisie("cdd_qualifiante")),
+                              cdd_qualifiante = declaration_saisie("cdd_qualifiante"),
+                              activite_perequation = declaration_saisie("activite_perequation")),
                    silent = TRUE)
         conserver(res)
       })
@@ -1812,7 +1950,7 @@ server <- function(input, output, session) {
         tags$b(ref$titre),
         if (length(ref$motifs))
           tags$ul(style = "margin:4px 0", lapply(ref$motifs, tags$li)),
-        tags$div(EXPLICATION_REFUS))
+        tags$div(ref$explication))
   })
 
   # Avertissements de validation du calcul affiche (#403) : ceux que le moteur
@@ -2319,8 +2457,8 @@ server <- function(input, output, session) {
 
   # Echec d'un export (#556) : le content des cinq downloadHandler passe par
   # cette enveloppe, qui journalise la cause R, notifie a l'ecran
-  # (texte_echec_export() : texte du moteur pour un usp_refus_ecriture, texte
-  # fixe sinon), puis RELEVE une erreur, pour que le navigateur ne recoive pas
+  # (texte_echec_export() : texte de l'erreur pour un usp_refus_ecriture, levee
+  # par le moteur ou par tableau_export(), texte fixe sinon), puis RELEVE une erreur, pour que le navigateur ne recoive pas
   # un fichier vide presente comme valide (il enregistre alors la page
   # d'erreur de shiny, limite connue). L'erreur relevee ne porte que le texte
   # destine a l'utilisateur (texte_echec_export()), jamais la cause R brute :
@@ -2361,7 +2499,14 @@ server <- function(input, output, session) {
   # depend pas de l'extension choisie. Les nombres sont ecrits par le moteur
   # (engine_ecrire_xlsx(), engine_ecrire_csv()), de sorte qu'ils se relisent
   # a l'identique (#488).
+  # Grille non encore liee (issue #637) : export refuse (erreur de classe
+  # usp_refus_ecriture, texte montre tel quel par texte_echec_export()),
+  # jamais les champs d'une grille precedente.
   tableau_export <- function() {
+    if (!grille_a_jour())
+      stop(structure(class = c("usp_refus_ecriture", "error", "condition"),
+                     list(message = paste("grille de saisie en cours de mise a jour,",
+                                          "recommencer l'export."), call = NULL)))
     if (est_mw()) {
       m <- lire_triangle()
       df <- data.frame(i = 0:(nrow(m) - 1), m)

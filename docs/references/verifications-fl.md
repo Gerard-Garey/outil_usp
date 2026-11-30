@@ -204,3 +204,49 @@ Aucune nouvelle requête vers JSTOR ni Taylor & Francis : les seules voies sont 
 Voie d'accès : JSTOR (stable 2280779, et 2281082 pour les errata) ou Taylor & Francis, par accès institutionnel ou achat.
 
 *Aucun énoncé de Mack (1997) ni de Kruskal et Wallis (1952) n'est rapporté.*
+
+---
+
+# Relevé du 29/11/2026
+
+> *Section reprise par `docwriter` (passage de fin de branche du créneau A5, branche `claude/creneau-a5`, 29/11/2026) du relevé de la session de relevé à réseau complet du 29/11/2026 : commentaire `7261769706` de #377 et rectificatif `7261774345` (préalable P3 du créneau A5, décision Q-81-5 (a) ; format de la décision Q-63-10). Statut [V] décidé par le mainteneur au point d'arrêt PA-2 du 29/11/2026. Les relevés du 25/10 et du 27/10 ci-dessus sont conservés. Numéros de ligne du `.tex` : ceux de l'arbre de travail de `docwriter` sur `d64a6bf`, après ses modifications.*
+
+## R29.0 Statuts au 29/11/2026 (ancien → nouveau)
+
+| # | Référence | Affirmation | Page | Statut |
+|---|---|---|---|---|
+| 1a | Mack (1997) | Note liminaire : « a changed and more thorough test procedure in Appendix H » | D6.1 | [P] → **[V]** |
+| 1b | Mack (1997) | Annexe H révisée : chaque diagonale testée séparément, loi de Z_k tabulée selon n_k, seuil de 10 % ; poids réduit à 50 % pour les facteurs du type prédominant ; « are viewed to be outliers » ; f̂_k = Σ w_ik C_{i,k+1} / Σ w_ik C_ik, w_ik = 0,5 ; formules de α_k² et de l'erreur type « must be changed analogously », sans être données ; repère de 10 % (`REPERE_DIAGONALE_MACK_1997 = 0.10`) | D6.49 | [P] → **[V]** |
+| 1c | Mack (1997) | « will not cause any essential disadvantage as we only change weights and do not discard anything entirely » | D6.50 | **[V]** (citation exacte) |
+| 1d | Mack (1997) | L'annexe H ne contient ni Z global ni moments (H1), (H2) | D6.47-D6.51 | **[V]** |
+| 1e | Mack (1997) | Table publiée : 24 cellules égales aux probabilités binomiales du moteur, arrondies à la précision imprimée ; 10,94 % à n = 10, z = 2, imprimé « >10% » | D6.49 | [P] (transcription) → **[V]** (document, rendu graphique) |
+| 1f | Mack (1997) | Le corps du texte ne motive pas autrement le changement de l'annexe H | D6.15-D6.23 | [NV] → **[V]** |
+| 1g | Mack (1997) | Lecture conjointe de Durbin–Watson et des effets calendaires : ces pages ne la fondent pas | D6.15-D6.23 | [NV] → **[V]** (ni Durbin–Watson ni corrélation entre résidus d'années voisines dans ces pages) |
+| 1h | Mack (1997) | Annexe G : test de corrélation entre facteurs adjacents | D6.42-D6.46 | **[V]** pour le titre et l'objet (p. D6.42) ; contenu non relu au-delà de la p. D6.42 |
+| 1i | Mack (1997) | Figure 14 : tracé des résidus standardisés contre l'année calendaire, contrôle final des effets calendaires | D6.51 | **[V]** (observation du relevé ; citée par le `.tex` depuis ce passage, voir R29.3) |
+
+## R29.1 Pièce
+
+| Requête | Date et heure (UTC) | Réponse | Pièce | SHA-256 |
+|---|---|---|---|---|
+| `https://www.actuaries.org.uk/system/files/documents/pdf/crm2-D6.pdf` (une requête) | 29/11/2026 19:59:46 | HTTP 200, `application/pdf`, 2 262 896 octets | PDF 1.4, 65 p., numérotées D6.1 à D6.65, pied « 09/97 » | `4d8efee2ecf73dc011720e7d8802e722920db2e41264092f4cb5cf856e095e18`, identique à l'empreinte attendue (commentaire `6238477255` de la PR #332) |
+
+Formules lues en rendu graphique (`pdftoppm`, 100 dpi) : p. D6.1, D6.15, D6.17, D6.18, D6.47 à D6.51 et D6.42 (titre). Prose : extraction de texte (`pdftotext`) des p. D6.15 à D6.23, contrôlée sur le rendu graphique des pages citées. Fichier tenu hors dépôt. Cas Q-63-10 : (1).
+
+## R29.2 Contenu des p. D6.15-D6.23
+
+- Section 5, « Checking the Chain Ladder Assumptions Against the Data » (p. D6.15-D6.18) : hypothèses (3), (4) et (5) de Mack ; p. D6.15 : « We have already mentioned in section 3 that Appendix H develops a test for calendar year influences which may violate (4). We can therefore concentrate in the following on assumptions (3) and (5). » ; estimateurs (12) et (13), résidus pondérés tracés contre C_ik, graphiques « Plot 0 » à « Plot 2 » (p. D6.17) ; p. D6.18 : « say at least 6, that is for k ≤ I − 6 ». Même contenu que Mack (1994, *CAS Forum*), p. 121-125 (§ 1.3 ci-dessus).
+- Section 6, « Numerical Example » (p. D6.19-D6.23) : triangle RAA ; p. D6.21 : « Next, we can carry through the tests for calendar year influences (see Appendix H) and for correlations between subsequent development factors (see Appendix G). For our example neither test leads to a rejection » ; p. D6.22 : intervalles par la loi lognormale.
+- Ni tendance calendaire, ni repère par diagonale, ni test de normalité dans ces pages ; l'annexe H y est seulement citée. La loi normale n'apparaît qu'au § 4 (« Quantifying the Variability of the Ultimate Claims Amount », qui commence p. D6.10 ; mention p. D6.13-D6.14, hors périmètre, lue en extraction de texte seulement), pour les intervalles de confiance, et en comparaison p. D6.24 (rectificatif `7261774345`).
+
+## R29.3 Effets sur le `.tex` (passage de `docwriter`, A5)
+
+- Phrases « non relue(s) sur le texte intégral » levées : tête de `sec:mwm3` (version de 1997 : « l'annexe H n'y étant que citée (p. D6.15 et D6.21) » ; lecture conjointe : « ne traite ni de Durbin–Watson ni de la corrélation entre résidus d'années de survenance voisines ») et rubrique 6 de `mw:m3dw` (« ne traite pas de ce point »).
+- Mentions « sur une transcription de la page » levées : rubrique 4 de `mw:m3caldiag`, tableau de `sec:verif`, portée de l'entrée Mack (1997) de `sec:biblio` (« vérifiée sur le document »).
+- Figure 14 (p. D6.51) citée comme source du graphique des résidus par année calendaire (`plot_mw_residus_cal()`, tableau de `sec:graphiques`, et portée de l'entrée de `sec:biblio`) ; résidus de même définition que ceux de l'outil (r(i,j), `mw_residus()`), les moyennes par diagonale étant de l'outil ; pertinence soumise au visa d'`actuary`.
+- `REPERE_DIAGONALE_MACK_1997 = 0.10` confirmé sur le document (p. D6.49) : aucun effet sur le moteur ni sur les références.
+- Textes retirés cités intégralement dans `docs/suivi-documentation/III-M.md` (`sec:mwm3`, `mw:m3caldiag`, `mw:m3dw`) et `IV.md` (`sec:verif`, `sec:biblio`).
+
+**Condition Q-40-5 : levée** (décision du mainteneur, PA-2, 29/11/2026) ; les phrases datées de la règle Q-Fc-10 sur Mack (1997) n'ont plus d'objet. Mack (1997) sort de l'inventaire `docs/references/inventaire-non-relu.md` (liste des références vérifiées [V], hors inventaire).
+
+*Aucune page, formule ni citation n'est rapportée hors du texte lu par la session de relevé.*

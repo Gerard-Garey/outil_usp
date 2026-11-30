@@ -45,8 +45,8 @@
 \newcommand{\annee}{2026}
 % Date d'établissement du document, figée au jour où la version est établie
 % (seule la page de garde s'y ancre) ; ne se recalcule pas.
-\newcommand{\datedoc}{28~novembre 2026}
-\newcommand{\versiondoc}{5.0}
+\newcommand{\datedoc}{29~novembre 2026}
+\newcommand{\versiondoc}{5.1}
 % Date de la dernière consultation consignée des sources dont le document
 % constate l'état (introduction de la partie III, sec:biblio), distincte de
 % \datedoc ; ne se recalcule pas.
@@ -779,14 +779,26 @@ qui fixe le paramètre standard, désigné par le dernier acte modificatif qui l
 à partir de laquelle il s'applique~: «~2019/981~» au 1\textsuperscript{er}~janvier 2020,
 «~2026/269~» au 30.1.2027~; sources en commentaire~; lue par
 \code{engine\_valider\_declarations()} seule (§\ref{sec:segments}) \\
+\code{SYSTEMES\_PEREQUATION} & constante (\code{annexe}, \code{segment}, \code{systeme},
+\code{acte}, \code{applicable\_du}) & segments couverts par un système de péréquation des risques
+en matière de santé désigné par l'acte d'exécution de l'article~109~bis, paragraphe~4, de la
+directive 2009/138/CE~: une ligne, segment~1 de l'annexe~XIV, système des Pays-Bas, règlement
+d'exécution (UE)~2015/2013, applicable au 2.12.2015~; aucune colonne numérique~; sources en
+commentaire~; règle tirée par \code{engine\_valider\_declarations()} seule,
+\code{engine\_parametre\_standard()} en citant les segments (§\ref{sec:segments}) \\
 \code{engine\_valider\_}\newline\code{declarations()} & \code{methode}, \code{segment},
 \code{annexe}, \code{nature\_donnees}, \code{date\_reference}, \code{reassurance\_np},
-\code{cdd\_qualifiante} & liste~: \code{ok}, \code{erreurs} (motifs de refus), date reçue,
-\code{texte\_applicable}, déclarations reçues (\code{NA} si non déclarées), \code{np\_requise}
-et \code{cdd\_requise} (déclaration exigée pour ce calcul), \code{facteur\_np} (facteur appliqué
-à $\sigma$ brut, méthode de primes sur données nettes avec segment désigné~; \code{NA} sinon)~;
+\code{cdd\_qualifiante}, \code{activite\_perequation} & liste de onze éléments~: \code{ok},
+\code{erreurs} (motifs de refus), date reçue, \code{texte\_applicable}, déclarations
+\code{reassurance\_np} et \code{cdd\_qualifiante} reçues (\code{NA} si non déclarées ou mal
+formées), \code{np\_requise} et \code{cdd\_requise} (déclaration exigée pour ce calcul),
+\code{facteur\_np} (facteur appliqué à $\sigma$ brut, méthode de primes sur données nettes avec
+segment désigné~; \code{NA} sinon), puis \code{activite\_perequation} (valeur reçue, même
+convention) et \code{perequation\_requise} (déclaration exigée pour ce calcul)~;
 siège unique de la règle date de référence $\to$ texte applicable $\to$ facteur, lue sur
-\code{np\_standard} et non sur une liste de segments~; aucune erreur R pour une date ou une
+\code{np\_standard} et non sur une liste de segments, et de la règle de la déclaration d'activité
+soumise à un système de péréquation, lue sur \code{SYSTEMES\_PEREQUATION}, indépendante de la
+date~; aucune erreur R pour une date ou une
 déclaration absente, mal formée ou hors du domaine, erreur d'usage pour une méthode, une annexe ou
 un segment invalide~; point d'entrée appelé par \code{run\_engine()} (motifs en tête de
 \code{validation\$erreurs}), par \code{usp\_parametre\_standard()} et par l'application avant
@@ -1749,16 +1761,17 @@ par les deux fonctions (par \code{usp\_bareme\_segment()} en appel direct)~; bar
 déterminé par la section~G) \\
 \code{usp\_parametre\_}\newline\code{standard()} & \code{methode}, \code{segment}, \code{annexe},
 \code{nature\_donnees}, \code{sigma\_standard}, \code{date\_reference},
-\code{reassurance\_np}, \code{cdd\_qualifiante} & paramètre standard du mélange selon la
-nature déclarée (lecture retenue par l'outil, §\ref{sec:segments}) et le texte applicable à la
+\code{reassurance\_np}, \code{cdd\_qualifiante}, \code{activite\_perequation} & paramètre
+standard du mélange selon la nature déclarée (lecture retenue par l'outil, §\ref{sec:segments}) et le texte applicable à la
 date de référence, dont elle applique le facteur NP rendu par
 \code{engine\_valider\_declarations()}, point de l'article~218 remplacé, exigence relative aux
-données, drapeau de saisie, date, texte applicable et déclarations~; erreur R si cette règle refuse
-(date absente, mal formée ou hors du domaine, déclaration exigée absente ou refusée)~; seul point
+données, drapeau de saisie, date, texte applicable et déclarations~; erreur R si les règles d'\code{engine\_valider\_declarations()} refusent (date absente, mal formée ou hors
+du domaine, déclaration exigée absente ou refusée, dont une activité déclarée soumise à un système
+de péréquation)~; seul point
 d'obtention du paramètre standard, appelé par les deux branches de \code{run\_engine()} et par
 \code{.engine\_trace\_sigma()} \\
 \code{engine\_parametre\_}\newline\code{standard()} & \code{res} & tableau «~Paramètre standard remplacé~»
-d'un résultat, avec la date de référence, le texte applicable, les deux déclarations et leur
+d'un résultat, avec la date de référence, le texte applicable, les trois déclarations et leur
 effet et le facteur NP appliqué, complété du barème et du facteur $c$ applicables et retenus et de
 l'origine du barème, recalculé et contrôlé contre \code{\$metadata} et \code{\$parametre\_final}
 (hors \code{run\_engine()}~; erreur si un drapeau de saisie manque, si la date de référence, le
@@ -2477,8 +2490,9 @@ provenance de la ligne, et \code{inoperant}, indicateur logique de test inopéra
 (\code{NA} pour un objet antérieur au champ)~; l'export CSV de l'application
 reprend ces 28 colonnes telles quelles \\
 \code{run\_engine()} & entrées utilisateur, dont \code{nature\_donnees} (obligatoire pour
-\code{premium}), \code{date\_reference} (obligatoire), \code{reassurance\_np} et
-\code{cdd\_qualifiante} (exigées là où elles agissent, §\ref{sec:segments}), $T$ (contrôlé par \code{engine\_valider\_}\newline\code{profondeur()}~; les $T$
+\code{premium}), \code{date\_reference} (obligatoire), \code{reassurance\_np},
+\code{cdd\_qualifiante} et \code{activite\_perequation} (exigées là où elles agissent,
+§\ref{sec:segments}), $T$ (contrôlé par \code{engine\_valider\_}\newline\code{profondeur()}~; les $T$
 années les plus récentes des $n$ fournies sont retenues, $n$ étant consigné dans
 \code{\$metadata\$n\_fournies}) et
 \code{bareme} (\code{NULL}~: barème du segment~; valeur saisie~: dérogation déclarée,
@@ -2729,15 +2743,80 @@ Sous le texte «~2019/981~» et pour la méthode de primes, la déclaration est 
 L'outil ne calcule pas $\mathrm{Adjust}_{(\mathrm{NP},s)}$ et ne vérifie aucune des conditions.
 
 \noindent
-\emph{Déclarations non vérifiables.} L'outil ne vérifie ni la date de référence, ni l'une ou
-l'autre déclaration~: comme la nature des données, ce sont des exigences de données que
+\emph{Activités soumises à un système de péréquation des risques en matière de santé
+(article~149).} \emph{Texte} (version consolidée, $\blacktriangledown$\,B~; \emph{Journal
+officiel}, L~12, p.~94--96~; article que le règlement délégué (UE)~2026/269 ne modifie pas)~:
+lorsque l'acte d'exécution adopté en vertu de l'article~109~bis, paragraphe~4, de la directive
+2009/138/CE définit, pour les activités soumises à un système de péréquation, un écart-type du
+risque de primes, ou de réserve, en santé non-SLT qui répond aux exigences du paragraphe~2, les
+entreprises d'assurance «~utilisent cet écart type en lieu et place~» de celui du segment figurant à l'annexe~XIV (paragraphes~3 et~4, premier
+alinéa)~; si une partie seulement des activités du segment y est soumise, l'écart-type du segment
+est la moyenne, pondérée par leurs mesures de volume, de la valeur de l'annexe~XIV pour les
+activités non soumises et de l'écart-type des activités soumises (second alinéa,
+$\sigma'_{(\text{prem},s)}$ et $\sigma'_{(\text{res},s)}$, formules lues en rendu graphique)~;
+ces écarts-types peuvent être remplacés par des paramètres propres à l'entreprise
+«~conformément à l'article 104, paragraphe 7~» de la directive (paragraphe~5). Le règlement
+d'exécution (UE)~2015/2013 (\emph{Journal officiel}, L~295 du 12.11.2015, p.~9) ne précise ces
+écarts-types que pour le système des Pays-Bas (\emph{Zorgverzekeringswet}), seul système de ce
+type dans l'Union qui réponde aux critères de l'article~109~bis, paragraphes~4 et~5, selon une
+enquête de l'AEAPP (considérant~2)~: pour «~l'assurance frais médicaux et la réassurance
+proportionnelle y afférente~» qui y sont soumises, c'est-à-dire pour le segment~1 de
+l'annexe~XIV et lui seul, $2{,}7~\%$ pour le risque de primes et $5~\%$ pour le risque de réserve
+(article~1\textsuperscript{er})~; il est entré en vigueur le 2.12.2015, vingtième jour suivant sa
+publication (article~2). L'article~220, paragraphe~1, n'attribue de méthode standardisée qu'à des
+points de l'article~218, qui ne mentionne pas l'article~149~; l'annexe~XVII, section~A,
+paragraphe~2, définit le segment~$s$ comme un segment des annexes~II ou~XIV et ne mentionne pas
+les activités soumises à un système de péréquation. \emph{Lecture retenue par l'outil}~: pour ces
+activités, le terme standard du mélange de B(4), C(4) et D(4) n'est pas la valeur de l'annexe~XIV,
+et aucune méthode n'est attribuée à leur paramètre propre~; l'outil les tient hors de son domaine.
+Pour un segment couvert par un système désigné (table \code{SYSTEMES\_PEREQUATION} de
+\code{R/engine.R}~: une ligne, segment~1 de l'annexe~XIV, sans colonne numérique, les valeurs de
+l'acte n'entrant dans aucun calcul), la déclaration \code{activite\_perequation} est exigée, sans
+valeur par défaut, pour les trois méthodes, sous les deux textes applicables, sur données brutes
+ou nettes, $\sigma$ standard saisi ou non. Son libellé est «~activité du segment~1 de
+l'annexe~XIV (frais médicaux) soumise, en tout ou en partie, à un système de péréquation des
+risques en matière de santé désigné par le règlement d'exécution (UE)~2015/2013 (à ce jour, le
+seul système désigné est celui des Pays-Bas, Zorgverzekeringswet)~»~: une activité soumise en
+partie a pour paramètre standard $\sigma'$, qui n'est pas davantage la valeur de l'annexe, et
+l'outil ne prend position ni sur le périmètre des données ni sur les parts de volume. Absente, la
+déclaration fait refuser le calcul, le motif rappelant que le paramètre standard d'une activité
+soumise est déterminé selon l'article~149, paragraphes~3 et~4 (écart-type de l'acte, ou, pour une
+activité soumise en partie seulement, moyenne pondérée par les volumes), non par la seule valeur
+de l'annexe~XIV~; déclarée vraie, elle fait refuser le calcul comme hors du domaine
+(\code{ok = FALSE}, $\sigma$ standard saisi compris), le motif citant l'article~149,
+paragraphes~3 à~5, et les valeurs de l'acte~; déclarée fausse, $\sigma$ est celui de
+l'annexe~XIV. Ailleurs (annexe~II, segments~2 à~4 de l'annexe~XIV, aucun segment désigné), elle
+est consignée sans effet~; en tout segment, une valeur autre que \code{TRUE} ou \code{FALSE}
+(\code{NA}, chaîne, vecteur, nombre) est refusée sans conversion. La règle ne dépend pas de la date de référence~: l'acte s'applique
+avant la borne du domaine (1\textsuperscript{er}~janvier 2020), ce que vérifie un test unitaire
+sur la table~; l'outil ne connaît ni acte qui modifie le règlement d'exécution (UE)~2015/2013, ni
+autre système désigné. \emph{Interprétation}, et non texte~: substituer la valeur de l'acte au
+terme standard pour des données déclarées soumises supposerait d'attribuer au paramètre propre de
+l'article~149, paragraphe~5, une méthode que ni l'article~220 ni l'annexe~XVII ne lui
+attribuent (et, pour une activité soumise en partie, d'appliquer cette méthode à un sous-périmètre
+que l'annexe~XVII ne connaît pas), et ouvrirait, par une déclaration que l'outil ne vérifie pas,
+un chemin qui abaisse $\sigma_{\mathrm{USP}}$, l'écart-type de l'acte
+étant inférieur à celui de l'annexe ($2{,}7~\%$ contre $5~\%$ en primes, $5~\%$ contre
+$5{,}7~\%$ en réserve)~; cette lecture est écartée. Déclarée non soumise à tort, une activité
+entièrement soumise reçoit le terme standard de l'annexe~XIV~: $\sigma_{\mathrm{USP}}$ dépasse
+alors de $(1-c)\,(\sigma_{\text{annexe}} - \sigma_{\text{acte}})$ celui qu'on obtiendrait sur les
+mêmes données avec la valeur de l'acte pour terme standard (sens prudent), soit, à $T = 8$
+($c = 0{,}81$), $0{,}00437$ en primes et $0{,}00133$ en réserve (mesuré par \code{run\_engine()}
+sur le jeu de contrôle, au segment~1 de l'annexe~XIV, $\sigma$ standard de la table contre
+$\sigma$ saisi à la valeur de l'acte).
+
+\noindent
+\emph{Déclarations non vérifiables.} L'outil ne vérifie ni la date de référence, ni aucune des
+déclarations~: comme la nature des données, ce sont des exigences de données que
 l'entreprise atteste et documente. Les déclarations sont consignées dans \code{\$metadata}
 (\code{NA} si elles ne sont pas fournies) et restituées, avec leur effet, par le tableau
 «~Paramètre standard remplacé~» (\code{engine\_parametre\_standard()}). La règle date de référence
-$\to$ texte applicable $\to$ facteur n'a qu'un siège, \code{engine\_valider\_declarations()}~;
-\code{usp\_parametre\_standard()} applique le facteur qu'elle rend. Elle est vérifiée par
-\code{tests/}\allowbreak\code{unitaires/}\allowbreak\code{test\_date\_reference.R} et
-\code{tests/}\allowbreak\code{unitaires/}\allowbreak\code{test\_texte\_2026\_269.R}.
+$\to$ texte applicable $\to$ facteur n'a qu'un siège, \code{engine\_valider\_declarations()},
+qui porte aussi celle de la déclaration d'activité soumise à un système de péréquation~;
+\code{usp\_parametre\_standard()} applique le facteur qu'elle rend. Ces règles sont vérifiées par
+\code{tests/}\allowbreak\code{unitaires/}\allowbreak\code{test\_date\_reference.R},
+\code{tests/}\allowbreak\code{unitaires/}\allowbreak\code{test\_texte\_2026\_269.R} et
+\code{tests/}\allowbreak\code{unitaires/}\allowbreak\code{test\_perequation.R}.
 
 \noindent
 Le facteur de crédibilité applicable est déterminé par la section~G de
@@ -2850,7 +2929,15 @@ n\textsuperscript{o}~2 (section~D~: chaîne d'échelle et erreur de prédiction 
 an, §\ref{sec:mw}), pour une date de référence du calcul postérieure ou égale au
 1\textsuperscript{er}~janvier 2020~; à partir du 30.1.2027, une méthode de réserve en présence
 d'une couverture pour développements défavorables qualifiante est hors de son domaine
-(paragraphe «~Texte «~2026/269~», risque de réserve~», ci-dessus).
+(paragraphe «~Texte «~2026/269~», risque de réserve~», ci-dessus). Quelle que soit la date, une
+activité du segment~1 de l'annexe~XIV soumise, en tout ou en partie, au système de péréquation
+désigné l'est aussi (paragraphe «~Activités soumises à un système de péréquation~», ci-dessus)~:
+pour une telle activité, ni la valeur réglementaire du $\sigma$ standard que restitue l'outil
+(annexe~XIV) ni la conformité d'un $\sigma$ saisi jugée par rapport à elle ne valent, le
+paramètre standard étant celui de l'article~149. L'outil ne vérifie pas la déclaration~; sans
+segment saisi ($\sigma$ standard saisi seul), elle est sans objet, et un $\sigma$ saisi, à la
+valeur de l'acte par exemple, est accepté comme toute saisie libre, en dérogation déclarée au
+paramètre réglementaire, sans valeur réglementaire ni conformité restituées.
 
 \smallskip
 \textbf{Paramètre remplacé par la méthode du risque de primes} (lecture retenue par l'outil). Le paramètre standard qui entre dans le mélange de B(4) (annexe~XVII, section~B,
@@ -2945,7 +3032,8 @@ dite non conforme pour une date de référence du 31.12.2026 (valeur réglementa
 conforme pour une date du 30.1.2027 (valeur réglementaire $0{,}10$). Le tableau «~Paramètre standard
 remplacé~» (\code{engine\_parametre\_standard()}~: nature, point de l'article~218 remplacé,
 exigence relative aux données, date de référence du calcul, texte applicable, déclarations de
-réassurance non proportionnelle et de couverture qualifiante avec leur effet, $\sigma$ de
+réassurance non proportionnelle, de couverture qualifiante et d'activité soumise à un système de
+péréquation avec leur effet, $\sigma$ de
 l'annexe, facteur NP standard et facteur NP appliqué (méthode de primes), $\sigma$
 réglementaire, $\sigma$ retenu, origine, puis
 barème et facteur $c$ applicables selon la section~G, paragraphe~1 ou~2,
@@ -2957,7 +3045,7 @@ barème de crédibilité (annexe~XVII, section~G)~».
 \smallskip
 \emph{Anomalies rédactionnelles du texte}, relevées sur la version consolidée du
 14~novembre~2024, sans incidence sur les calculs, et présentes aussi dans la version d'origine
-(\emph{Journal officiel}, L~12 du 17~janvier 2015, p.~75, 142, 143 et~275)~: C(4)(e) nomme $\sigma_{(\text{prem},s)}$ le
+(\emph{Journal officiel}, L~12 du 17~janvier 2015, p.~75, 96, 142, 143 et~275)~: C(4)(e) nomme $\sigma_{(\text{prem},s)}$ le
 paramètre à remplacer de la méthode de réserve n\textsuperscript{o}~1, alors que la formule du
 paragraphe~4 écrit $\sigma_{(\text{res},s)}$ et que la méthode remplace le point~a)~iv) ou c)~iv)
 (article~220, paragraphe~1, point~b))~:
@@ -2967,7 +3055,11 @@ l'article~218, paragraphe~1, point~c)~iv), renvoie à l'article~148, paragraphe~
 lieu du point~b)~: le moteur retient $\sigma_{(\text{res},s)}$ de l'annexe~XIV, sens évident du
 texte~; l'article~219, paragraphe~1, point~c), renvoie à l'article~101, paragraphe~3, «~de la
 directive 2009/13/CE~», lue comme la directive 2009/138/CE que complète le règlement~: le moteur
-n'en dépend pas. S'y ajoute une anomalie du règlement délégué (UE)~2026/269 (p.~29)~:
+n'en dépend pas~; l'article~149, paragraphe~4, second alinéa, fait utiliser «~un écart type pour
+risque de primes en santé non-SLT du segment concerné~», alors que la formule de
+$\sigma'_{(\text{res},s)}$ qui suit et ses définitions portent sur le risque de réserve~: lu
+comme «~réserve~», sens évident, ce mot est sans effet sur l'outil, qui ne calcule pas cet
+écart-type (paragraphe «~Activités soumises à un système de péréquation~», ci-dessus). S'y ajoute une anomalie du règlement délégué (UE)~2026/269 (p.~29)~:
 l'article~148, paragraphe~4, deuxième alinéa, renvoie aux conditions énoncées au «~quatrième
 alinéa~», qui figurent au troisième, le quatrième fixant le facteur de $100~\%$~; lu comme le
 troisième alinéa, sens évident, ce renvoi est sans effet sur l'outil, dont la couverture
@@ -3440,8 +3532,9 @@ $\hat\delta$ (\code{seed\_flux\_regime}, méthodes de primes et de réserve n\te
 consignée même quand le flux n'est pas posé),
 la date de référence du calcul et le texte applicable qui s'en déduit (\code{date\_reference},
 \code{texte\_applicable}, chaînes, trois méthodes), les déclarations de réassurance non
-proportionnelle et de couverture qualifiante (\code{reassurance\_np}, \code{cdd\_qualifiante},
-logiques, \code{NA} si non déclarées, trois méthodes~; §\ref{sec:segments}),
+proportionnelle, de couverture qualifiante et d'activité soumise à un système de péréquation
+(\code{reassurance\_np}, \code{cdd\_qualifiante}, \code{activite\_perequation}, logiques,
+\code{NA} si non déclarées, trois méthodes~; §\ref{sec:segments}),
 l'horodatage, la durée et la version de R~; le nombre de tirages de la loi nulle (20\,000) reste
 une constante du code. Le rapport de vraisemblance sur $\delta$ et l'enveloppe du QQ-plot
 emploient la graine \code{seed} et le $B$ de l'appel. Ce champ suffit, avec les données, à rejouer un calcul à l'identique sur une
@@ -4779,7 +4872,7 @@ autres qu'un calcul abouti, à ne pas confondre~:
 \begin{itemize}[itemsep=2pt]
 \item le \textbf{refus de données}~: les données, ou un paramètre qui leur est attaché (marge du
   test d'équivalence, nature des données, profondeur $T$, date de référence du calcul et
-  déclarations de réassurance), ne satisfont pas un contrôle de
+  déclarations qui l'accompagnent), ne satisfont pas un contrôle de
   validité des tableaux ci-dessous~; \code{ok = FALSE}, motifs dans
   \code{validation\$erreurs}, aucune erreur R~; en relève aussi le refus prononcé après
   l'ajustement lognormal par \code{usp\_valider\_ajustement()}, au même format~;
@@ -4943,14 +5036,23 @@ tête)~; calcul refusé par le moteur (\code{ok = FALSE} sans
 \code{validation\$erreur\_r}, dont le refus de la seule date de référence ou des seules
 déclarations)~; défaut de calcul (\code{ok = FALSE} avec
 \code{validation\$erreur\_r})~; erreur d'usage (\code{run\_engine()} a levé une erreur R, dont le
-texte, écrit par le moteur, nomme l'argument rejeté). Le motif affiché vient toujours du
-moteur~; le diagnostic d'un défaut de calcul (message R, appel, origine, pile) n'est écrit que
+texte, écrit par le moteur, nomme l'argument rejeté). Un cinquième titre, propre à l'interface,
+refuse le clic quand la grille de saisie affichée n'a pas encore été relue par l'application
+après un import ou une réinitialisation (champ caché de version de la grille, comparé à la
+version courante), avant toute lecture des données et sans appel de \code{run\_engine()}~: son
+motif, «~\code{La grille de saisie est en cours de mise a jour ; relancer les calculs.}~», est
+écrit par l'interface, et les données importées sont conservées. Hors ce cas, le motif affiché
+vient toujours du moteur~; le diagnostic d'un défaut de calcul (message R, appel, origine, pile) n'est écrit que
 dans le journal de la session R, jamais à l'écran. Un champ $\alpha$, graine ou $\sigma$ standard (saisie libre
 cochée) laissé vide est transmis comme \code{NA} et s'affiche en erreur d'usage~; un champ $T$ vide
 reste refusé par le moteur, sans profondeur implicite, et l'interface ajoute seulement au motif
 le nom du champ en cause. Le champ de la date de référence est un champ de texte vide au
-démarrage, sans date du jour proposée~; les deux déclarations, sans présélection, s'affichent
-selon la seule méthode~; les motifs de la date et des déclarations, rendus par
+démarrage, sans date du jour proposée~; les déclarations de réassurance non proportionnelle et
+de couverture qualifiante, sans présélection, s'affichent selon la seule méthode, et celle de
+l'activité soumise à un système de péréquation, sans présélection, quand
+\code{engine\_valider\_declarations()} la dit exigée pour la méthode, le segment et l'annexe
+saisis (élément \code{perequation\_requise}), transmise comme non déclarée quand elle est
+masquée~; les motifs de la date et des déclarations, rendus par
 \code{engine\_valider\_declarations()} appelée telle quelle avec les entrées transmises au clic,
 sont affichés avant le clic, en tête de ceux des données, sans règle dans l'interface. Le champ $B$ a pour minimum \code{B\_MIN\_USAGE}~; quand le couple
 $(B, \alpha)$ saisi ne satisfait pas $B + 1 > 4/\alpha$, un bandeau d'avertissement l'annonce
@@ -5013,8 +5115,10 @@ réserve n\textsuperscript{o}~1~: «~brutes~» refusé & Désigne le paramètre 
 Date de référence et déclarations & date \code{AAAA-MM-JJ} déclarée, sans défaut, au
 1\textsuperscript{er}~janvier 2020 ou après~; à partir du 30.1.2027, réassurance non
 proportionnelle déclarée (primes, données nettes, segments 1, 4 et~5 de l'annexe~II) et
-couverture qualifiante déclarée absente (réserve n\textsuperscript{o}~1) & Fixe le texte
-applicable au paramètre standard (§\ref{sec:segments})~; contrôle
+couverture qualifiante déclarée absente (réserve n\textsuperscript{o}~1)~; au segment~1 de
+l'annexe~XIV, quelle que soit la date, activité déclarée non soumise à un système de péréquation &
+Fixe le texte applicable au paramètre standard et borne le domaine (art.~149, paragraphes~3 à~5~;
+§\ref{sec:segments})~; contrôle
 d'\code{engine\_valider\_}\allowbreak\code{declarations()}, commun aux trois méthodes. Bloquant. \\
 Valeurs manquantes & aucun \code{NA} & Art.~219, paragraphe~1, point~a), renvoyant à l'art.~19, paragraphe~1~: exhaustivité~; annexe~XVII, B/C(1) et B/C(2)(b). Bloquant. \\
 Valeurs finies & aucune valeur infinie & Art.~219, paragraphe~1, point~a), renvoyant à l'art.~19, paragraphe~2~: exactitude~; refus explicite au lieu
@@ -6001,7 +6105,9 @@ Nature des données & «~brutes~» refusé (absence de déclaration ou «~nettes
 Données nettes exigées par D(2)(f)~; contrôle de \code{.run\_engine\_mw()}. Bloquant. \\
 Date de référence et déclarations & date \code{AAAA-MM-JJ} déclarée, sans défaut, au
 1\textsuperscript{er}~janvier 2020 ou après~; à partir du 30.1.2027, couverture qualifiante
-déclarée absente & Fixe le texte applicable au paramètre standard (§\ref{sec:segments})~;
+déclarée absente~; au segment~1 de l'annexe~XIV, quelle que soit la date, activité déclarée non
+soumise à un système de péréquation & Fixe le texte applicable au paramètre standard et borne le
+domaine (art.~149, paragraphes~3 à~5~; §\ref{sec:segments})~;
 contrôle d'\code{engine\_valider\_}\allowbreak\code{declarations()}, commun aux trois méthodes. Bloquant. \\
 Années de survenance & $I + 1 \ge 5$ & D(2)(b). Bloquant. \\
 Années de développement & $J + 1 \ge 5$ & D(2)(c). Bloquant. \\
@@ -15225,7 +15331,8 @@ seulement~: la normalité n'est pas une hypothèse du modèle. \\
 \multicolumn{4}{@{}l@{}}{\textit{\textcolor{financeblue}{Indépendance}}} \\
 \code{plot\_mw\_residus\_acc()} & MW & M3 & Résidus par année de survenance, avec leur
 moyenne par année (ci-dessous)~: détecte une ligne atypique du triangle. \\
-\code{plot\_mw\_residus\_cal()} & MW & M3 & Résidus par année calendaire, avec leur
+\code{plot\_mw\_residus\_cal()} & MW & M3 & Résidus par année calendaire (tracé de Mack, 1997,
+p.~D6.51, figure~14~; moyennes propres à l'outil), avec leur
 moyenne par diagonale (ci-dessous)~: contrepartie graphique du test des effets calendaires, la plus directement
 lisible des trois vues de résidus. \\
 \end{tabular}
@@ -18312,8 +18419,8 @@ $\hat f_k = \sum_i w_{ik}\,C_{i,k+1} / \sum_i w_{ik}\,C_{ik}$ avec $w_{ik} = 0{,
 (p.~D6.49)~; les formules de $\alpha_k^2$ et de l'erreur standard «~must be changed
 analogously~», sans être données (p.~D6.49), et ce choix «~will not cause any essential
 disadvantage as we only change weights and do not discard anything entirely~» (p.~D6.50)~; le corps
-du texte (p.~D6.15--D6.23) ne motive pas autrement le changement (affirmation non relue sur le texte
-intégral~: ces pages ne figurent pas dans la transcription consultée). Or l'annexe~XVII,
+du texte (p.~D6.15--D6.23) ne motive pas autrement le changement, l'annexe~H n'y étant que citée
+(p.~D6.15 et~D6.21). Or l'annexe~XVII,
 D(4)(c), définit $\hat f_j = \sum_{i=0}^{I-j-1} C(i,j+1) \big/ \sum_{i=0}^{I-j-1} C(i,j)$ sans
 autre poids que les cumuls $C(i,j)$, et la MSEP de D(5) est calculée avec ce $\hat f_j$
 (D(5)(a) et D(5)(d)(i) renvoient à D(4)(c)~; section~\ref{sec:mw})~: repondérer les facteurs modifierait le paramètre réglementaire, ce qu'un
@@ -18366,8 +18473,8 @@ Durbin--Watson, centrer par année l'atténue. \emph{Lecture proposée, non dém
 $(i,j)$ et $(i+1,j)$ du parcours appartiennent à deux années de survenance consécutives, et le
 signal de Durbin--Watson tiendrait davantage à la tendance entre années qu'aux moyennes de
 diagonale~; les deux \code{ECHEC} porteraient sur deux traits distincts du triangle. Mack (1997),
-p.~D6.15--D6.23, non relues sur le texte intégral~: cette lecture ne s'appuie sur aucune de ces
-pages. \emph{Statut}~: corrélations, taux et proportions sous $H_0$, constats de simulation sous un
+p.~D6.15--D6.23, ne traite ni de Durbin--Watson ni de la corrélation entre résidus d'années de
+survenance voisines~: cette lecture ne s'appuie sur aucune source. \emph{Statut}~: corrélations, taux et proportions sous $H_0$, constats de simulation sous un
 plan, non transposables~; intervalles de Clopper--Pearson au tableau T2 cité~; moyennes par groupe
 et DW du triangle de contrôle, valeurs calculées.
 
@@ -18595,8 +18702,7 @@ les diagonales, et les résidus ne sont pas échangeables. Pour $n_k = 2$ à~11,
 moteur sont égales à la table recalculée par la loi binomiale (énumération contre une récurrence
 de Pascal, \code{tests/unitaires/test\_merz\_wuthrich.R}~; mesuré aussi contre
 \code{dbinom()}, écart au plus $4{,}4\cdot 10^{-16}$)~; leur égalité avec la table publiée de
-la p.~D6.49 est vérifiée \emph{sur une transcription de la page} (rendu graphique, sans
-reconnaissance de caractères), et non sur le document lui-même, qui n'est pas versionné. Les 24 cellules imprimées ($n_k \le 4$ en une
+la p.~D6.49 est vérifiée sur le document, page lue en rendu graphique. Les 24 cellules imprimées ($n_k \le 4$ en une
 ligne, puis $n_k = 5$ à~11, pour $z = 0$, 1, 2) concordent avec les valeurs du moteur arrondies
 à la précision imprimée, chaque «~$>10~\%$~» correspondant à une valeur supérieure à $10~\%$
 ($10{,}94~\%$ à $n_k = 10$, $z = 2$). La plus petite valeur, $\mathbb{P}(Z_k \le 0) = 2^{1-n_k}$, vaut $0{,}125$ à $n_k = 4$ et
@@ -18856,8 +18962,8 @@ peu un choc sur une seule diagonale. Ses p-values et celles du test calendaire s
 indépendantes sous le modèle ajusté~: deux \code{ECHEC} simultanés sont deux signaux distincts, ni
 un même effet compté deux fois, ni un constat renforcé par redondance~; sur le triangle de contrôle,
 le signal résiste au centrage des résidus par diagonale et s'atténue au centrage par année de
-survenance. Mack (1997), p.~D6.15--D6.23, non relues sur le texte intégral~: cette lecture ne
-s'appuie sur aucune de ces pages.
+survenance. Mack (1997), p.~D6.15--D6.23, ne traite pas de ce point~: cette lecture ne s'appuie
+sur aucune source.
 
 Membre, quand elle est de type test, de la p de famille de M3 et de la p globale
 (fiches~\ref{fiche:p-famille} et~\ref{fiche:p-globale}), par sa p-value de Monte-Carlo~; verdict
@@ -20710,7 +20816,7 @@ Moments de $Z$ (test calendaire) par énumération exhaustive & $n = 2,\dots,12$
 exacts \\
 Probabilités $\mathbb{P}(Z_k \le z_k)$ du diagnostic par diagonale (\code{mw\_calendrier\_}\allowbreak\code{diagonales()})
 par énumération contre une récurrence de Pascal & $n_k = 2,\dots,11$ &
-égales à la loi binomiale~; table publiée de Mack (1997, p.~D6.49)~: 24 cellules égales aux arrondis imprimés, vérifiées sur une transcription de la page \\
+égales à la loi binomiale~; table publiée de Mack (1997, p.~D6.49)~: 24 cellules égales aux arrondis imprimés, vérifiées sur le document \\
 Identité $\sum_i r(i,j)^2 = n_j - 1$ sur les résidus de Mack, colonne par
 colonne & écart maximal $8{,}9\times10^{-16}$ &
 exacte (fiche~\ref{mw:m2var}) \\
@@ -21938,7 +22044,8 @@ soutient dans le présent document.
   les poids sont estimés, et n'en mesure pas l'écart à $T = 8$.
 
   \item E.\,L. Lehmann, J.\,P. Romano, \emph{Testing Statistical Hypotheses},
-  3\textsuperscript{e}~éd., Springer, 2005, ch.~6 (\emph{Invariance}).
+  3\textsuperscript{e}~éd., Springer, 2005, ch.~6 (\emph{Invariance}), p.~212--276
+  (pagination du chapitre vérifiée sur les métadonnées de l'éditeur, DOI 10.1007/0-387-27605-X\_6).
   \emph{Portée.} Cadre des tests les plus puissants invariants (lemme de Neyman--Pearson appliqué
   à l'invariant maximal) dans lequel s'inscrit la puissance enveloppe $\pi_{\text{env}}$ de~H2
   (fiche~\ref{fiche:breusch-pagan-koenker}, rubrique~6). \textbf{Non relue}~: seule la table des
@@ -22010,6 +22117,20 @@ partie~III).
   risque) et article~3, paragraphe~2 (examen des hypothèses par l'autorité de contrôle).
   Relu sur la manifestation XHTML de l'Office des publications et, pour le point~f), sur EUR-Lex
   (HTML et PDF du \emph{Journal officiel}~; CELEX 32015R0498).
+
+  \item Règlement d'exécution (UE)~2015/2013 de la Commission du 11~novembre 2015 définissant des
+  normes techniques d'exécution concernant les écarts types pour les systèmes de péréquation des
+  risques en matière de santé en application de la directive 2009/138/CE du Parlement européen et
+  du Conseil, \emph{Journal officiel de l'Union européenne}, L~295 du 12.11.2015, p.~9.
+  \emph{Portée.} Considérant~2 (seul système retenu~: \emph{Zorgverzekeringswet}, Pays-Bas),
+  article~1\textsuperscript{er} (assurance frais médicaux et réassurance proportionnelle y
+  afférente soumises à ce système~: $2{,}7~\%$ pour le risque de primes et $5~\%$ pour le risque
+  de réserve en santé non-SLT) et article~2 (entrée en vigueur le vingtième jour suivant la
+  publication)~; acte d'exécution adopté en vertu de l'article~109~bis, paragraphe~4, de la
+  directive 2009/138/CE, visé à l'article~149, paragraphes~3 et~4, du règlement délégué
+  (UE)~2015/35, qui fonde la table \code{SYSTEMES\_PEREQUATION} et la déclaration d'activité
+  soumise à un système de péréquation (section~\ref{sec:segments}). Relu sur la manifestation
+  XHTML de l'Office des publications (CELEX 32015R2013).
 
   \item Autorité de contrôle prudentiel et de résolution, \emph{Modalités de calcul des ratios
   prudentiels pour les entreprises et groupes d'assurance soumis à la Directive Solvabilité~2},
@@ -22204,11 +22325,12 @@ Paramètre standard remplacé, barème de crédibilité et dérogations déclar�
 \code{TOLERANCE\_CONFORME\_SIGMA}), \code{.engine\_trace\_sigma()}, \code{.engine\_trace\_profondeur()}~; drapeaux
 \code{\$metadata\$sigma\_standard\_saisi} et \code{\$metadata\$bareme\_saisi}, et nombre d'années
 fournies \code{\$metadata\$n\_fournies}, posés par \code{run\_engine()} \\
-Date de référence du calcul, texte applicable et déclarations de réassurance
-(§\ref{sec:segments}) & \code{engine\_valider\_declarations()}, seul siège de la règle, et
-table \code{TEXTES\_APPLICABLES}~; champs \code{\$metadata\$date\_reference},
-\code{\$metadata\$texte\_applicable}, \code{\$metadata\$reassurance\_np} et
-\code{\$metadata\$cdd\_qualifiante}, posés par \code{run\_engine()} et relus par
+Date de référence du calcul, texte applicable, déclarations de réassurance et d'activité soumise
+à un système de péréquation (§\ref{sec:segments}) & \code{engine\_valider\_declarations()}, seul
+siège des règles, et tables \code{TEXTES\_APPLICABLES} et \code{SYSTEMES\_PEREQUATION}~; champs
+\code{\$metadata\$date\_reference}, \code{\$metadata\$texte\_applicable},
+\code{\$metadata\$reassurance\_np}, \code{\$metadata\$cdd\_qualifiante} et
+\code{\$metadata\$activite\_perequation}, posés par \code{run\_engine()} et relus par
 \code{.engine\_trace\_sigma()} \\
 Merz--Wüthrich~: facteurs $\hat f_j$, variances $\hat\sigma_j^2$, cumulés
 projetés $\hat C(i,J)$, réserve, convention~(B) d'un trapèze (§\ref{sec:mw}) & \code{mw\_ajuster()} \\
@@ -22324,7 +22446,7 @@ non appelée par \code{run\_engine()}, sans tirage aléatoire \\
 \noindent
 L'application Shiny (\code{app.R}, \code{R/display\_helpers.R}) ne contient
 aucun de ces calculs~: elle collecte les entrées, dont la date de référence du calcul et les
-deux déclarations, qu'elle transmet sans les juger, appelle \code{run\_engine()} et
+déclarations, qu'elle transmet sans les juger, appelle \code{run\_engine()} et
 affiche l'objet retourné. Le moteur s'exécute indépendamment de toute interface,
 ce qui permet une revue et une reproduction externes~:
 \code{source("R/charger\_moteur.R")}, \code{charger\_moteur()}, puis
@@ -22376,8 +22498,11 @@ modèle et un mode d'inférence différents.
   du type prédominant d'une diagonale significative, sans statistique globale ni
   moments (H1) et (H2)~; l'outil ne la retient pas pour le test (fiche~\ref{mw:m3cal}) et n'en
   restitue que le repère de $10~\%$ par diagonale, sans verdict (fiche~\ref{mw:m3caldiag}~; l'égalité de la table publiée de
-  cette page avec les probabilités binomiales du moteur est vérifiée sur une transcription de la
-  page, non sur le document lui-même). L'annexe~G
+  la p.~D6.49 avec les probabilités binomiales du moteur est vérifiée sur le document). Elle se
+  termine (p.~D6.51, figure~14) par le tracé de tous les résidus standardisés contre l'année
+  calendaire, contrôle final des effets d'année calendaire, que reprend le graphique des résidus
+  par année calendaire de l'outil (\code{plot\_mw\_residus\_cal()}, section~\ref{sec:graphiques}),
+  les moyennes par diagonale étant de l'outil. L'annexe~G
   (p.~D6.42--D6.46) garde le test de corrélation entre facteurs adjacents.
 
   \item T.~Mack, \emph{The standard error of chain ladder reserve estimates: recursive calculation

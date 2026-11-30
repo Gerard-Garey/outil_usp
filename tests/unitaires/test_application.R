@@ -155,11 +155,11 @@
 #  toucher les fichiers de tests suivants.
 #
 #  Coupe en deux fichiers (issue #561, etape 4 de S8), sans perte : le processus
-#  Shiny de ce fichier ne rejoue plus que six des vingt et un blocs
+#  Shiny de ce fichier ne rejoue plus que six des vingt-deux blocs
 #  testServer (#212 garde, #236 base, #226, #380, #488 et #504, avec
-#  l'en-tete et les assertions de depart) ; les quinze autres (#155, #212,
-#  #199, #240, #498, #236, #412, #483, #499, #497, #518, #556, #569, #567
-#  et #636) sont dans
+#  l'en-tete et les assertions de depart) ; les seize autres (#155, #212,
+#  #199, #240, #498, #236, #412, #483, #499, #497, #518, #556, #569, #567,
+#  #636 et #637) sont dans
 #  test_application_partie_2.R, qui lance son propre processus. Les assertions
 #  hors processus restent ici. L'en-tete du processus et les aides (fichier,
 #  grille, apercu, garde, base) sont recopiees dans le second fichier : a tenir
@@ -1682,6 +1682,26 @@ testServer(app, {
     'suppressMessages(library(shiny))',
     sprintf('DATE_REFERENCE_TESTS <- %s', deparse(DATE_REFERENCE_TESTS)),
     'ea <- new.env(); app <- source("app.R", local = ea)$value',
+    '# Navigateur simule (issue #637) : apres chaque setInputs() qui ne fixe pas',
+    '# lui-meme le champ cache de version, la grille courante est tenue pour',
+    '# liee (champ de version mis a version_grille(), puis un cycle), comme le',
+    '# supposaient les blocs anterieurs a #637, ou la grille etait relue',
+    '# aussitot. Les blocs de #637 posent liaison_auto <- FALSE pour exercer la',
+    '# fenetre ou la grille n\'est pas encore liee.',
+    'liaison_auto <- TRUE',
+    'shiny:::MockShinySession$set("public", "setInputs_brut",',
+    '                             shiny:::MockShinySession$public_methods$setInputs, overwrite = TRUE)',
+    'shiny:::MockShinySession$set("public", "setInputs", overwrite = TRUE, function(...) {',
+    '  noms <- names(rlang::dots_list(..., .homonyms = "error"))',
+    '  self$setInputs_brut(...)',
+    '  champ <- get("ea", envir = globalenv())$CHAMP_VERSION_GRILLE',
+    '  if (isTRUE(get("liaison_auto", envir = globalenv())) && is.character(champ) && !(champ %in% noms) &&',
+    '      is.function(self$env$version_grille)) {',
+    '    v <- shiny::isolate(self$env$version_grille())',
+    '    if (!identical(shiny::isolate(self$input[[champ]]), v)) do.call(self$setInputs_brut, setNames(list(v), champ))',
+    '  }',
+    '  invisible()',
+    '})',
     'a <- function(nom, ok) cat(sprintf("ASSERT\\t%s\\t%s\\n", nom, isTRUE(ok)))',
     'xt <- c(98.10, 101.30, 104.20, 102.25, 109.34, 114.64, 118.41, 121.28, 132.40, 131.22)',
     'yt <- c(71.05,  66.40,  68.97,  76.76,  83.49,  95.38,  88.96,  70.22,  78.89, 117.37)',

@@ -1,0 +1,10 @@
+0. reserve no 2, grille liee, clic : ["RUN_ENGINE\t22:55:21.726\treserve2\ttriangle somme=58157.34 c_0_1=962.71 dim=8x8\tok=TRUE\tsigma_usp=0.0497764613"] | bandeau : ""
+R2. import x1,3 puis clic a la fin du transfert : appels run_engine = 0 | bandeau : "Calcul non lance : la grille de saisie est en cours de mise a jour ; aucun resultat n'est produit. La grille de saisie est en cours de mise a jour ; relancer les calculs. Aucun resultat n'est affiche. Le resultat du calcul precedent a ete retire de l'ecran et des exports, pour qu'aucun livrable ne porte un sigma_USP ou des verdicts obtenus sur d'autres donnees que celles actuellement saisies." | notifications : ["Donnees importees.","Calcul non lance : grille en cours de mise a jour, relancer les calculs."] | etat : {"version_dom":"1","c_0_1_dom":"1251.52","methode":"reserve2"}
+R2b. clic apres liaison : ["RUN_ENGINE\t22:55:33.320\treserve2\ttriangle somme=74788.55 c_0_1=1251.52 dim=8x8\tok=TRUE\tsigma_usp=0.0496542011"] | bandeau : ""
+H1. import x1,6 puis methode premium a la fin du transfert : appels = 0 | etat : {"version_dom":"2","methode":"premium"}
+H1b. retour a la reserve no 2 apres liaison : etat : {"version_dom":"2","c_0_1_dom":"1540.34","methode":"reserve2"} (x1,6 attendu si import conserve)
+H1c. clic : ["RUN_ENGINE\t22:55:45.717\treserve2\ttriangle somme=91419.73 c_0_1=1540.34 dim=8x8\tok=TRUE\tsigma_usp=0.0495791301"] | bandeau : ""
+H1-R. import x1,3 puis methode premium a la fin du transfert : etat : {"version_dom":"3","methode":"premium"}
+H1-Rb. retour a la reserve no 2 et clic dans le meme tour : ["RUN_ENGINE\t22:55:52.953\treserve2\ttriangle somme=74788.55 c_0_1=1251.52 dim=8x8\tok=TRUE\tsigma_usp=0.0496542011"] | bandeau : "" | etat apres : {"version_dom":"3","c_0_1_dom":"1251.52","methode":"reserve2"}
+H1-R2. import x1,6, premium a la fin du transfert, reserve2 puis premium aussitot, retour : etat : {"version_dom":"4","c_0_1_dom":"1540.34","methode":"reserve2"} (x1,6 attendu si import conserve)
+erreurs navigateur : []

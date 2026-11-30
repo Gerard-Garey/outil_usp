@@ -165,6 +165,7 @@ Une ligne par entrée, dans l'ordre du `.tex`.
 | `mw:m3caldiag` | `III-M.md` | Effets d'année calendaire par diagonale | III |
 | `mw:m3acc` | `III-M.md` | Homogénéité des résidus entre années de survenance | III |
 | `mw:m3cor` | `III-M.md` | Corrélation entre années de développement adjacentes | III |
+| `mw:m3dw` | `III-M.md` | Autocorrélation des résidus de Mack (Durbin–Watson) | III |
 | `mw:m3runs` | `III-M.md` | Test des suites sur les résidus de Mack | III |
 | `mw:m4gr` | `III-M.md` | Cellule aberrante du triangle | III |
 | `mw:m4ros` | `III-M.md` | Cellules aberrantes multiples, ESD de Rosner | III |
