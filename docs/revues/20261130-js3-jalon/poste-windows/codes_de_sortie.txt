@@ -1,0 +1,7 @@
+git rev-parse HEAD : fc023a370359d93015730515c0d94b5045fb62ce
+git status --porcelain (avant) : []
+Rscript tests/comparer_references.R --deux-parts | debut 2026-11-30T19:26:22Z | fin 2026-11-30T19:28:47Z | code de sortie 1
+Rscript tests/test_reproductibilite.R | debut 2026-11-30T19:28:47Z | fin 2026-11-30T19:32:52Z | code de sortie 1
+Rscript tests/unitaires/test_perequation.R | debut 2026-11-30T19:32:52Z | fin 2026-11-30T19:34:00Z | code de sortie 0
+Rscript tests/unitaires/test_bartels.R | debut 2026-11-30T19:34:00Z | fin 2026-11-30T19:36:41Z | code de sortie 0
+git status --porcelain (apres) : []

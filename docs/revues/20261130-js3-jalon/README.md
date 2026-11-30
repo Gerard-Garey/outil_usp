@@ -2,10 +2,12 @@
 
 Pièces des étapes 3a, 3b et 4 de la fiche « Jalon JS3 » (§ 3 de `docs/feuille-de-route.md`), PR #639. Décisions : E-30/11 (Q-82), § 4.
 
-## Batterie sous Windows (étape 3a) : en attente du poste
+## Batterie sous Windows (étape 3a) : acceptée sur les sept cas
 
-- Le 30/11/2026, le mainteneur n'a pas accès au poste Windows et a demandé d'avancer sur le reste en attendant.
-- L'étape 3a (critère de l'ADR 0006, annotation du 14/11, note du 25/11 ; Q-82-4 (a)) **n'est pas faite**. Elle se fera au SHA de la batterie, ou à tout commit où `R/`, `app.R`, `tests/` et `DESCRIPTION` sont identiques. Ses relevés iront dans `poste-windows/`.
+- Le matin du 30/11/2026, le mainteneur n'avait pas accès au poste Windows et a demandé d'avancer sur le reste en attendant.
+- L'étape 3a (critère de l'ADR 0006, annotation du 14/11, note du 25/11 ; Q-82-4 (a)) a été **faite le 30/11/2026, de 19:26:22 à 19:36:41 UTC**, au poste, par une session locale, au SHA de la batterie `fc023a3` (md5 conformes) : `poste-windows/README.md`.
+- **Verdict : accepté sur les sept cas**, sans PF-1. Seules les deux feuilles connues de `premium_interieur` (réplication bootstrap 483, `BP` 1,814e-06 et `BP79` 1,779e-06) dépassent le seuil ; elles sont expliquées par le point 5. Les feuilles de S10 et d'A5, mesurées au poste pour la première fois, restent sous le seuil, ce qui vérifie l'hypothèse du 82e point. Les sept σ_USP sont ceux des références. `test_perequation.R` (22/22) et `test_bartels.R` (29/29) sont verts sous Windows.
+- Droit `workflow` (point facultatif, PF-4) : le jeton de `gh` n'a pas la portée `workflow` ; pour le jeton de Git Credential Manager, c'est non déterminé.
 - L'étape 3b (consultation des sources d'E11 et du règlement d'exécution (UE) 2015/2013, Q-82-5 (a) ; dernière veille de #463) a été **faite le 30/11/2026, de 07:59:42 à 08:24:14 UTC**, par une session enfant de l'environnement « Accès complet », sur accord du mainteneur : `etape-3b-sources.md`. **Aucun fait nouveau** et pas de PF-3. Légifrance et la page de l'ACPR ont répondu HTTP 403 ; elles ont été lues par substitut (base LEGI de la DILA ; PDF de l'avis, identique à l'octet près). **Décision du mainteneur** : `\dateconsultation` reste au 25/11/2026 (E11 stricte). Une lecture directe au poste pourra la déplacer ; `docwriter` (étape 5) attend donc la visite.
 - Les relevés ci-dessous **ne valent pas** le critère de l'ADR 0006. Ils établissent la non-régression sous Linux au SHA de la batterie. Ils n'établissent rien sur le poste (précédent : `../20261126-jalon-3.1.1/README.md`).
 
@@ -46,5 +48,5 @@ Exécution 46367240971 (pull request #639) : trois lots de tests unitaires, « R
 
 ## Tri ADR 0018
 
-- **Problèmes gardés** : aucun. La batterie et la consultation sont des étapes du jalon, pas des problèmes ; tant qu'elles ne sont pas faites, l'étiquette n'est pas posée (points d'arrêt PF-1 et PF-3).
-- **Écartés** : aucun.
+- **Problèmes gardés** : aucun. La batterie et la consultation sont des étapes du jalon, pas des problèmes. La batterie sous Windows est acceptée, sans PF-1 ; la consultation n'a apporté aucun fait nouveau, sans PF-3.
+- **Écartés** : aucun. Le relevé au poste ne fait apparaître aucun constat mineur.
