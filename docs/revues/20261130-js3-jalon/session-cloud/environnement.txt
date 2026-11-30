@@ -1,0 +1,10 @@
+SHA : fc023a370359d93015730515c0d94b5045fb62ce
+git status --porcelain apres les trois commandes, avant la creation de ce dossier : vide
+393cfe9d2ff8b4c1f355baf681a83740  R/engine.R
+5ed6226c768d5ad781ea03a7306ccc11  R/charger_moteur.R
+e333b24e09aa98b8f7a1d229d3618228  R/display_helpers.R
+3367a29a30b7d3e685a82cf6ed988199  app.R
+731627c1a629efcc81c85dd604b8f198  DESCRIPTION
+R version 4.3.3 (2024-02-29) -- "Angel Food Cake"
+LC_ALL=C.UTF-8 ; nproc=4
+paquets : openxlsx, plotly, shiny, zip absents

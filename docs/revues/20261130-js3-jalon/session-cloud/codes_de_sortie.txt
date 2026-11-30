@@ -1,0 +1,6 @@
+# Heures UTC, 30/11/2026 ; commandes enchainees, LC_ALL=C.UTF-8
+06:52:32  debut
+Rscript tests/test_reproductibilite.R              code 0
+Rscript tests/comparer_references.R --deux-parts   code 0
+Rscript tests/test_unitaires.R --parallele         code 0
+07:03:59  fin

@@ -1,0 +1,503 @@
+Mode parallele : 67 fichiers, 4 processus a la fois.
+
+##### [1/67] test_detail_deux_phrases.R : OK, 69 assertions, 75.0 s
+
+== test_detail_deux_phrases.R
+  A2 longueur maximale du texte propre : premium 385, reserve1 385, reserve2 385, premium_ii6 385, premium_net 385, premium_interieur 385, reserve2_trapeze 385
+   69 assertions : 69 ok, 0 echec(s), 0 echec(s) attendu(s), 0 succes inattendu(s)  (74.7 s)
+
+
+##### [2/67] test_application.R : OK, 109 assertions, 2.7 s
+
+== test_application.R
+  note : shiny absent ; grille, journal, apercu, vue Detail, dimension du triangle et table des controles (#199) non exerces (attendu en CI, comme plotly, issue #53).
+   109 assertions : 109 ok, 0 echec(s), 0 echec(s) attendu(s), 0 succes inattendu(s)  (2.5 s)
+
+
+##### [3/67] test_controles_entree.R : OK, 518 assertions, 79.3 s
+
+== test_controles_entree.R
+  [saute] temoin openxlsx, corpus naturel (ADR 0020) : paquet non installe
+  [saute] temoin openxlsx, absence de chargement (ADR 0020) : paquet non installe
+  [saute] xlsx (#574, D-S1-37), temoins lus (11.5) : classeur d'openxlsx::write.xlsx() a deux feuilles : paquet non installe
+  [saute] classeur ecrit par openxlsx::write.xlsx() (#574 R9) : paquet non installe
+  [saute] export xlsx (#488), voie du paquet zip : paquet non installe
+  [saute] export xlsx (#488), relecture par le temoin openxlsx : paquet non installe
+  [saute] divergence &, <, > et logique (#488), temoin openxlsx : paquet non installe
+  [saute] repli de zip::zipr() (#488) : paquet zip non installe
+zip I/O error: No such file or directory
+zip error: Could not create output file (//serveur_inexistant580/p/f.xlsx)
+  [saute] nom de feuille a guillemet relu par le temoin openxlsx (#580) : paquet non installe
+   518 assertions : 518 ok, 0 echec(s), 0 echec(s) attendu(s), 0 succes inattendu(s)  (79.0 s)
+
+
+##### [4/67] test_application_partie_2.R : OK, 0 assertions, 0.9 s
+
+== test_application_partie_2.R
+  note : shiny absent ; grille, journal, apercu, vue Detail, dimension du triangle et table des controles (#199) non exerces (attendu en CI, comme plotly, issue #53).
+   0 assertions : 0 ok, 0 echec(s), 0 echec(s) attendu(s), 0 succes inattendu(s)  (0.7 s)
+
+
+##### [5/67] test_merz_wuthrich_suite.R : OK, 160 assertions, 99.3 s
+
+== test_merz_wuthrich_suite.R
+   160 assertions : 160 ok, 0 echec(s), 0 echec(s) attendu(s), 0 succes inattendu(s)  (99.0 s)
+
+
+##### [6/67] test_concordance_doc_moteur.R : OK, 155 assertions, 117.4 s
+
+== test_concordance_doc_moteur.R
+   155 assertions : 155 ok, 0 echec(s), 0 echec(s) attendu(s), 0 succes inattendu(s)  (117.2 s)
+
+
+##### [7/67] test_defauts_connus.R : OK, 127 assertions, 74.3 s
+
+== test_defauts_connus.R
+   127 assertions : 127 ok, 0 echec(s), 0 echec(s) attendu(s), 0 succes inattendu(s)  (74.1 s)
+
+
+##### [8/67] test_incertitude_bootstrap.R : OK, 33 assertions, 75.0 s
+
+== test_incertitude_bootstrap.R
+  note : plotly absent ; branche plotly de plot_boot_sigma() non exercee (attendu en CI, issue #53).
+   33 assertions : 33 ok, 0 echec(s), 0 echec(s) attendu(s), 0 succes inattendu(s)  (74.7 s)
+
+
+##### [9/67] test_bartels.R : OK, 29 assertions, 65.0 s
+
+== test_bartels.R
+   29 assertions : 29 ok, 0 echec(s), 0 echec(s) attendu(s), 0 succes inattendu(s)  (64.8 s)
+
+
+##### [10/67] test_controles_entree_partie_2.R : OK, 117 assertions, 85.5 s
+
+== test_controles_entree_partie_2.R
+  note : plateforme courante, y = x / 2 : ligne Cook non applicable ; TOST sous-normal 1e-320 : statistique non definie ; 5e-324 : statistique non definie (#153).
+   117 assertions : 117 ok, 0 echec(s), 0 echec(s) attendu(s), 0 succes inattendu(s)  (85.3 s)
+
+
+##### [11/67] test_rapport_html.R : OK, 300 assertions, 60.8 s
+
+== test_rapport_html.R
+  note : plotly absent ; branche interactive non exercee (attendu en CI, issue #53).
+null device 
+          1 
+null device 
+          1 
+null device 
+          1 
+  note : plotly absent ; branche plotly des graphiques d'influence non exercee (attendu en CI, issue #53).
+null device 
+          1 
+  note : plotly absent ; branche plotly du profil en echec non exercee (attendu en CI, issue #53).
+  note : plotly absent ; annotations plotly du profil de delta et du QQ-plot non exercees (#162).
+  note : plotly absent ; annotations des quantiles de l'objet plotly_build() non exercees (#195).
+  note : plotly absent ; titres et annotations plotly de #481 non exerces.
+  note : plotly absent ; libelles plotly du profil de delta a 0,95 non exerces (#190).
+  note : plotly absent ; ligne en delta estime du trace plotly non exercee (#190).
+  note : 2 cellule(s) repliee(s) sur les six references : premium_interieur commentaire 11, reserve2 H1 8
+null device 
+          1 
+  note : plotly absent ; sous-graphiques plotly du graphique des facteurs non exerces (#310).
+  note : plotly absent ; second point plotly d'un trapeze non exerce (#567).
+  note : plotly absent ; trace plotly des moyennes par groupe non exerce (#312).
+  note : plotly absent ; rendu plotly du QQ-plot Merz-Wuthrich non exerce (#311).
+   300 assertions : 300 ok, 0 echec(s), 0 echec(s) attendu(s), 0 succes inattendu(s)  (60.6 s)
+
+
+##### [12/67] test_texte_2026_269.R : OK, 17 assertions, 84.5 s
+
+== test_texte_2026_269.R
+   17 assertions : 17 ok, 0 echec(s), 0 echec(s) attendu(s), 0 succes inattendu(s)  (84.2 s)
+
+
+##### [13/67] test_outillage_mesure.R : OK, 131 assertions, 69.1 s
+
+== test_outillage_mesure.R
+   131 assertions : 131 ok, 0 echec(s), 0 echec(s) attendu(s), 0 succes inattendu(s)  (68.9 s)
+
+
+##### [14/67] test_merz_wuthrich.R : OK, 112 assertions, 79.9 s
+
+== test_merz_wuthrich.R
+   112 assertions : 112 ok, 0 echec(s), 0 echec(s) attendu(s), 0 succes inattendu(s)  (79.7 s)
+
+
+##### [15/67] test_p_mc_regime.R : OK, 43 assertions, 62.0 s
+
+== test_p_mc_regime.R
+   43 assertions : 43 ok, 0 echec(s), 0 echec(s) attendu(s), 0 succes inattendu(s)  (61.8 s)
+
+
+##### [16/67] test_merz_wuthrich_trapeze.R : OK, 156 assertions, 46.1 s
+
+== test_merz_wuthrich_trapeze.R
+   156 assertions : 156 ok, 0 echec(s), 0 echec(s) attendu(s), 0 succes inattendu(s)  (45.9 s)
+
+
+##### [17/67] test_enveloppe_qq.R : OK, 53 assertions, 44.1 s
+
+== test_enveloppe_qq.R
+  note : paquet boot absent ; comparaison directe a boot::envelope() non exercee.
+  note : plotly absent ; sous-titre plotly du QQ-plot non exerce (#385).
+  note : plotly absent ; branche plotly des contours conditionnels du QQ-plot non exercee (#386, attendu en CI).
+   53 assertions : 53 ok, 0 echec(s), 0 echec(s) attendu(s), 0 succes inattendu(s)  (43.9 s)
+
+
+##### [18/67] test_p_mc_regime_partie_2.R : OK, 47 assertions, 57.1 s
+
+== test_p_mc_regime_partie_2.R
+   47 assertions : 47 ok, 0 echec(s), 0 echec(s) attendu(s), 0 succes inattendu(s)  (56.8 s)
+
+
+##### [19/67] test_plancher_mc.R : OK, 43 assertions, 39.3 s
+
+== test_plancher_mc.R
+   43 assertions : 43 ok, 0 echec(s), 0 echec(s) attendu(s), 0 succes inattendu(s)  (39.0 s)
+
+
+##### [20/67] test_anti_bruit.R : OK, 5 assertions, 36.8 s
+
+== test_anti_bruit.R
+  note : premium : n*_0 (demarrages a l'optimum au code 0, res$ajustement) change sous 3 des 8 couples (kx = 1, ky = 1), (kx = 1, ky = 3), (kx = 2, ky = 4) (non perturbe : 54) ; le test detecte un libelle imprimant n*_0 sur cette machine
+  note : reserve1 : n*_0 (demarrages a l'optimum au code 0, res$ajustement) change sous 3 des 8 couples (kx = 1, ky = 1), (kx = 1, ky = 3), (kx = 2, ky = 4) (non perturbe : 54) ; le test detecte un libelle imprimant n*_0 sur cette machine
+   5 assertions : 5 ok, 0 echec(s), 0 echec(s) attendu(s), 0 succes inattendu(s)  (36.6 s)
+
+
+##### [21/67] test_garde_ecrasement.R : OK, 207 assertions, 42.4 s
+
+== test_garde_ecrasement.R
+  puissance_t8.R --ecrire --volet A --R 20 : code 1 en 0.3 s
+  puissance_t8.R --ecrire --volet B --R-chaine 1 : code 1 en 0.3 s
+  puissance_t8.R --ecrire --volet B --jeu J2 --R-chaine 1 : code 1 en 0.3 s
+  puissance_t8.R --ecrire --volet B --jeu J1 --R-chaine 1 --B 99 : code 0 en 5.7 s
+  puissance_t8.R --ecrire --volet A --R 20 : code 1 en 0.2 s
+  puissance_t8.R --familles --ecrire : code 1 en 0.2 s
+  calibration_mc_t8.R --combiner tranche-absente.txt --ecrire : code 1 en 0.2 s
+  taux_franchissement_reperes.R --ecrire --issue 999 --R 1 : code 1 en 0.2 s
+  conservatisme_interieur_t8.R --combiner tranche-absente.txt --ecrire : code 1 en 0.3 s
+  constats_puissance_t8.R --partie tost --ecrire docs/tableaux --R 1 : code 1 en 0.1 s
+  grille_regime_t8.R --ecrire --brut '/tmp/RtmpMzDwwK/grille-brut-absent.tsv' : code 1 en 0.3 s
+  p_conditionnelle_regime_t8.R --combiner tranche-absente.txt --partie regime --ecrire --brut '/tmp/RtmpMzDwwK/p229-brut-absent.tsv' --journal journal-absent.md : code 1 en 0.3 s
+  calibration_mc_mw_t8.R --combiner tranche-absente.txt --niveau L0 --ecrire --brut '/tmp/RtmpMzDwwK/mw206-brut-absent.tsv' --journal journal-absent.md : code 1 en 0.3 s
+  enumeration_spearman_ex_aequo.R --ecrire : code 1 en 0.2 s
+  mesure_b_dossier_t8.R --ecrire : code 1 en 0.2 s
+  mesure_b_dossier_t8.R --grubbs-interieur --ecrire : code 1 en 0.2 s
+  mesure_lb1_dw_t8.R --ecrire : code 1 en 0.2 s
+  puissance_mw_t8.R --combiner tranche-absente.txt --ecrire --brut '/tmp/RtmpMzDwwK/mw309-brut-absent.tsv' --journal journal-absent.md : code 1 en 0.3 s
+  puissance_mw_t8.R --familles --ecrire : code 1 en 2.0 s
+  couverture_ic_sigma_t8.R --R 2 --ecrire : code 1 en 0.3 s
+  mesure_dw_rho_negatif_t8.R --ecrire --issue 164 : code 1 en 0.2 s
+  mesure_correlation_cvm_ad_t8.R --ecrire : code 1 en 0.2 s
+  constats_puissance_t8.R --partie tost --ecrire docs/autres --R 1 : code 1 en 0.2 s
+  puissance_t8.R --ecrire --volet A --R 20 : code 1 en 0.2 s
+  puissance_t8.R --familles --ecrire : code 1 en 0.6 s
+  calibration_mc_t8.R --combiner tranche-absente.txt --ecrire : code 1 en 0.3 s
+  taux_franchissement_reperes.R --ecrire --issue 999 --R 1 : code 1 en 0.4 s
+  conservatisme_interieur_t8.R --combiner tranche-absente.txt --ecrire : code 1 en 0.3 s
+  constats_puissance_t8.R --partie tost --ecrire docs/tableaux --R 1 : code 1 en 0.2 s
+  grille_regime_t8.R --ecrire --brut '/tmp/RtmpMzDwwK/grille-brut-absent.tsv' : code 1 en 0.3 s
+  p_conditionnelle_regime_t8.R --combiner tranche-absente.txt --partie regime --ecrire --brut '/tmp/RtmpMzDwwK/p229-brut-absent.tsv' --journal journal-absent.md : code 1 en 0.3 s
+  calibration_mc_mw_t8.R --combiner tranche-absente.txt --niveau L0 --ecrire --brut '/tmp/RtmpMzDwwK/mw206-brut-absent.tsv' --journal journal-absent.md : code 1 en 0.3 s
+  enumeration_spearman_ex_aequo.R --ecrire : code 1 en 0.3 s
+  mesure_b_dossier_t8.R --ecrire : code 1 en 0.3 s
+  mesure_b_dossier_t8.R --grubbs-interieur --ecrire : code 1 en 0.2 s
+  mesure_lb1_dw_t8.R --ecrire : code 1 en 0.2 s
+  puissance_mw_t8.R --combiner tranche-absente.txt --ecrire --brut '/tmp/RtmpMzDwwK/mw309-brut-absent.tsv' --journal journal-absent.md : code 1 en 0.3 s
+  puissance_mw_t8.R --familles --ecrire : code 1 en 2.0 s
+  couverture_ic_sigma_t8.R --R 2 --ecrire : code 1 en 0.3 s
+  mesure_dw_rho_negatif_t8.R --ecrire --issue 164 : code 1 en 0.2 s
+  mesure_correlation_cvm_ad_t8.R --ecrire : code 1 en 0.2 s
+  constats_puissance_t8.R --partie normalite --ecrire '/tmp/RtmpMzDwwK/hors_depot_fb638836f56' --R 1 : code 0 en 3.9 s
+   207 assertions : 207 ok, 0 echec(s), 0 echec(s) attendu(s), 0 succes inattendu(s)  (42.1 s)
+
+
+##### [22/67] test_retirage_mw.R : OK, 22 assertions, 33.4 s
+
+== test_retirage_mw.R
+   22 assertions : 22 ok, 0 echec(s), 0 echec(s) attendu(s), 0 succes inattendu(s)  (33.1 s)
+
+
+##### [23/67] test_forme_close_m1.R : OK, 29 assertions, 42.0 s
+
+== test_forme_close_m1.R
+   29 assertions : 29 ok, 0 echec(s), 0 echec(s) attendu(s), 0 succes inattendu(s)  (41.7 s)
+
+
+##### [24/67] test_calibration.R : OK, 120 assertions, 40.9 s
+
+== test_calibration.R
+   120 assertions : 120 ok, 0 echec(s), 0 echec(s) attendu(s), 0 succes inattendu(s)  (40.6 s)
+
+
+##### [25/67] test_lr_delta.R : OK, 44 assertions, 25.2 s
+
+== test_lr_delta.R
+   44 assertions : 44 ok, 0 echec(s), 0 echec(s) attendu(s), 0 succes inattendu(s)  (25.0 s)
+
+
+##### [26/67] test_perequation.R : OK, 22 assertions, 35.8 s
+
+== test_perequation.R
+   22 assertions : 22 ok, 0 echec(s), 0 echec(s) attendu(s), 0 succes inattendu(s)  (35.6 s)
+
+
+##### [27/67] test_inoperance.R : OK, 141 assertions, 28.1 s
+
+== test_inoperance.R
+   141 assertions : 141 ok, 0 echec(s), 0 echec(s) attendu(s), 0 succes inattendu(s)  (27.9 s)
+
+
+##### [28/67] test_origine_non_identifiable.R : OK, 11 assertions, 38.0 s
+
+== test_origine_non_identifiable.R
+   11 assertions : 11 ok, 0 echec(s), 0 echec(s) attendu(s), 0 succes inattendu(s)  (37.8 s)
+
+
+##### [29/67] test_sans_sigma_mw.R : OK, 12 assertions, 22.7 s
+
+== test_sans_sigma_mw.R
+   12 assertions : 12 ok, 0 echec(s), 0 echec(s) attendu(s), 0 succes inattendu(s)  (22.4 s)
+
+
+##### [30/67] test_outdec.R : OK, 102 assertions, 21.6 s
+
+== test_outdec.R
+   102 assertions : 102 ok, 0 echec(s), 0 echec(s) attendu(s), 0 succes inattendu(s)  (21.4 s)
+
+
+##### [31/67] test_ex_aequo.R : OK, 39 assertions, 28.2 s
+
+== test_ex_aequo.R
+   39 assertions : 39 ok, 0 echec(s), 0 echec(s) attendu(s), 0 succes inattendu(s)  (27.9 s)
+
+
+##### [32/67] test_constante_ponderee.R : OK, 36 assertions, 27.4 s
+
+== test_constante_ponderee.R
+   36 assertions : 36 ok, 0 echec(s), 0 echec(s) attendu(s), 0 succes inattendu(s)  (27.1 s)
+
+
+##### [33/67] test_chemins_chauds_445.R : OK, 9 assertions, 23.4 s
+
+== test_chemins_chauds_445.R
+   9 assertions : 9 ok, 0 echec(s), 0 echec(s) attendu(s), 0 succes inattendu(s)  (23.1 s)
+
+
+##### [34/67] test_date_reference.R : OK, 31 assertions, 21.3 s
+
+== test_date_reference.R
+   31 assertions : 31 ok, 0 echec(s), 0 echec(s) attendu(s), 0 succes inattendu(s)  (21.0 s)
+
+
+##### [35/67] test_enveloppe_spread.R : OK, 43 assertions, 16.3 s
+
+== test_enveloppe_spread.R
+  note : paquet boot absent ; comparaison a boot::envelope() non exercee.
+  note : plotly absent ; branche plotly de plot_spread() non exercee (attendu en CI, issue #53).
+  note : plotly absent ; branche plotly des contours conditionnels de plot_spread() non exercee (#386, attendu en CI).
+   43 assertions : 43 ok, 0 echec(s), 0 echec(s) attendu(s), 0 succes inattendu(s)  (16.0 s)
+
+
+##### [36/67] test_controle_doc_nd.R : OK, 338 assertions, 20.2 s
+
+== test_controle_doc_nd.R
+  (pdflatex, pdftotext poppler, pdfinfo, framed ou bloc encadre du document absents : passe de mesure reelle non testee)
+   338 assertions : 338 ok, 0 echec(s), 0 echec(s) attendu(s), 0 succes inattendu(s)  (20.0 s)
+
+
+##### [37/67] test_p_famille.R : OK, 28 assertions, 14.3 s
+
+== test_p_famille.R
+   28 assertions : 28 ok, 0 echec(s), 0 echec(s) attendu(s), 0 succes inattendu(s)  (14.1 s)
+
+
+##### [38/67] test_empreinte_moteur.R : OK, 20 assertions, 20.4 s
+
+== test_empreinte_moteur.R
+   20 assertions : 20 ok, 0 echec(s), 0 echec(s) attendu(s), 0 succes inattendu(s)  (20.2 s)
+
+
+##### [39/67] test_volumes_constants.R : OK, 50 assertions, 14.9 s
+
+== test_volumes_constants.R
+   50 assertions : 50 ok, 0 echec(s), 0 echec(s) attendu(s), 0 succes inattendu(s)  (14.6 s)
+
+
+##### [40/67] test_statistiques.R : OK, 87 assertions, 18.2 s
+
+== test_statistiques.R
+   87 assertions : 87 ok, 0 echec(s), 0 echec(s) attendu(s), 0 succes inattendu(s)  (17.9 s)
+
+
+##### [41/67] test_textes_inconditionnels.R : OK, 24 assertions, 11.8 s
+
+== test_textes_inconditionnels.R
+   24 assertions : 24 ok, 0 echec(s), 0 echec(s) attendu(s), 0 succes inattendu(s)  (11.6 s)
+
+
+##### [42/67] test_b_effectif_mw.R : OK, 30 assertions, 10.7 s
+
+== test_b_effectif_mw.R
+   30 assertions : 30 ok, 0 echec(s), 0 echec(s) attendu(s), 0 succes inattendu(s)  (10.5 s)
+
+
+##### [43/67] test_regressions_qr.R : OK, 16 assertions, 9.9 s
+
+== test_regressions_qr.R
+  note : 1 000 jeux, resultats identiques au bit pres : BP79 1000, BP 1000, White 1000, BF 1000, RESET 1000, Pond 1000 ; ecart relatif maximal : BP79 0, BP 0, White 0, BF 0, RESET 0, Pond 0 (#237).
+  note : plateforme courante, TOST sous-normal 9.99989e-321 : statistique non definie, ponderee = lm() ; 4.94066e-324 : statistique non definie, ponderee = lm() (#237).
+   16 assertions : 16 ok, 0 echec(s), 0 echec(s) attendu(s), 0 succes inattendu(s)  (9.6 s)
+
+
+##### [44/67] test_nature_p_non_simulee.R : OK, 16 assertions, 7.5 s
+
+== test_nature_p_non_simulee.R
+   16 assertions : 16 ok, 0 echec(s), 0 echec(s) attendu(s), 0 succes inattendu(s)  (7.2 s)
+
+
+##### [45/67] test_verdict_sensible_mc.R : OK, 55 assertions, 8.3 s
+
+== test_verdict_sensible_mc.R
+   55 assertions : 55 ok, 0 echec(s), 0 echec(s) attendu(s), 0 succes inattendu(s)  (8.0 s)
+
+
+##### [46/67] test_tables_mw.R : OK, 17 assertions, 10.6 s
+
+== test_tables_mw.R
+   17 assertions : 17 ok, 0 echec(s), 0 echec(s) attendu(s), 0 succes inattendu(s)  (10.3 s)
+
+
+##### [47/67] test_sans_repli_p_non_simulee.R : OK, 24 assertions, 6.4 s
+
+== test_sans_repli_p_non_simulee.R
+   24 assertions : 24 ok, 0 echec(s), 0 echec(s) attendu(s), 0 succes inattendu(s)  (6.1 s)
+
+
+##### [48/67] test_lois_exactes.R : OK, 131 assertions, 5.4 s
+
+== test_lois_exactes.R
+   131 assertions : 131 ok, 0 echec(s), 0 echec(s) attendu(s), 0 succes inattendu(s)  (5.2 s)
+
+
+##### [49/67] test_mc_nom.R : OK, 5 assertions, 6.3 s
+
+== test_mc_nom.R
+   5 assertions : 5 ok, 0 echec(s), 0 echec(s) attendu(s), 0 succes inattendu(s)  (6.1 s)
+
+
+##### [50/67] test_chargement_moteur.R : OK, 9 assertions, 8.2 s
+
+== test_chargement_moteur.R
+   9 assertions : 9 ok, 0 echec(s), 0 echec(s) attendu(s), 0 succes inattendu(s)  (8.0 s)
+
+
+##### [51/67] test_ordonnee_wls.R : OK, 3 assertions, 6.8 s
+
+== test_ordonnee_wls.R
+   3 assertions : 3 ok, 0 echec(s), 0 echec(s) attendu(s), 0 succes inattendu(s)  (6.5 s)
+
+
+##### [52/67] test_regimes_p_exactes.R : OK, 89 assertions, 7.8 s
+
+== test_regimes_p_exactes.R
+   89 assertions : 89 ok, 0 echec(s), 0 echec(s) attendu(s), 0 succes inattendu(s)  (7.5 s)
+
+
+##### [53/67] test_m5_diagnostic.R : OK, 8 assertions, 4.1 s
+
+== test_m5_diagnostic.R
+   8 assertions : 8 ok, 0 echec(s), 0 echec(s) attendu(s), 0 succes inattendu(s)  (3.9 s)
+
+
+##### [54/67] test_registre_add.R : OK, 32 assertions, 6.0 s
+
+== test_registre_add.R
+   32 assertions : 32 ok, 0 echec(s), 0 echec(s) attendu(s), 0 succes inattendu(s)  (5.8 s)
+
+
+##### [55/67] test_non_applicable.R : OK, 25 assertions, 3.1 s
+
+== test_non_applicable.R
+   25 assertions : 25 ok, 0 echec(s), 0 echec(s) attendu(s), 0 succes inattendu(s)  (2.8 s)
+
+
+##### [56/67] test_controles_numeriques.R : OK, 84 assertions, 4.6 s
+
+== test_controles_numeriques.R
+   84 assertions : 84 ok, 0 echec(s), 0 echec(s) attendu(s), 0 succes inattendu(s)  (4.4 s)
+
+
+##### [57/67] test_mk_spearman.R : OK, 13 assertions, 1.7 s
+
+== test_mk_spearman.R
+   13 assertions : 13 ok, 0 echec(s), 0 echec(s) attendu(s), 0 succes inattendu(s)  (1.5 s)
+
+
+##### [58/67] test_affichage_regime_t8.R : OK, 74 assertions, 1.4 s
+
+== test_affichage_regime_t8.R
+   74 assertions : 74 ok, 0 echec(s), 0 echec(s) attendu(s), 0 succes inattendu(s)  (1.2 s)
+
+
+##### [59/67] test_regenerer_et_rendre_compte.R : OK, 76 assertions, 1.4 s
+
+== test_regenerer_et_rendre_compte.R
+   76 assertions : 76 ok, 0 echec(s), 0 echec(s) attendu(s), 0 succes inattendu(s)  (1.2 s)
+
+
+##### [60/67] test_comparer_references.R : OK, 31 assertions, 1.3 s
+
+== test_comparer_references.R
+   31 assertions : 31 ok, 0 echec(s), 0 echec(s) attendu(s), 0 succes inattendu(s)  (1.0 s)
+
+
+##### [61/67] test_modele_lognormal.R : OK, 38 assertions, 2.5 s
+
+== test_modele_lognormal.R
+   38 assertions : 38 ok, 0 echec(s), 0 echec(s) attendu(s), 0 succes inattendu(s)  (2.3 s)
+
+
+##### [62/67] test_comparateur.R : OK, 42 assertions, 1.2 s
+
+== test_comparateur.R
+   42 assertions : 42 ok, 0 echec(s), 0 echec(s) attendu(s), 0 succes inattendu(s)  (0.9 s)
+
+
+##### [63/67] test_patcher_reference.R : OK, 21 assertions, 0.8 s
+
+== test_patcher_reference.R
+   21 assertions : 21 ok, 0 echec(s), 0 echec(s) attendu(s), 0 succes inattendu(s)  (0.5 s)
+
+
+##### [64/67] test_jonction_detail.R : OK, 14 assertions, 0.5 s
+
+== test_jonction_detail.R
+   14 assertions : 14 ok, 0 echec(s), 0 echec(s) attendu(s), 0 succes inattendu(s)  (0.2 s)
+
+
+##### [65/67] test_regle_verdicts.R : OK, 39 assertions, 0.5 s
+
+== test_regle_verdicts.R
+   39 assertions : 39 ok, 0 echec(s), 0 echec(s) attendu(s), 0 succes inattendu(s)  (0.2 s)
+
+
+##### [66/67] test_dw_limite_rho.R : OK, 20 assertions, 0.3 s
+
+== test_dw_limite_rho.R
+   20 assertions : 20 ok, 0 echec(s), 0 echec(s) attendu(s), 0 succes inattendu(s)  (0.1 s)
+
+
+##### [67/67] test_garde_etiquettes.R : OK, 39 assertions, 0.7 s
+
+== test_garde_etiquettes.R
+  workflows C1 C3 : code 3
+  workflows C4 C5 : code 3
+  workflows C0 C0p : code 2
+   39 assertions : 39 ok, 0 echec(s), 0 echec(s) attendu(s), 0 succes inattendu(s)  (0.5 s)
+
+
+Duree totale : 480.2 s (somme des durees par fichier : 1918.6 s, 4 processus)
+
+TOTAL : 4590 assertions, 4590 ok, 0 echec(s), 0 echec(s) attendu(s) (defauts connus), 0 succes inattendu(s)
+OK
