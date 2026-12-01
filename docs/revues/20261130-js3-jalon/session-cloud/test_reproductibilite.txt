@@ -1,0 +1,16 @@
+premium     sigma_USP = 0.1114524114  (17 s)
+            CONFORME : 58061 feuille(s), 0 non strictement identique(s), 0 en ecart au seuil 1e-06 ; ecart maximal 0.000e+00
+reserve1    sigma_USP = 0.1073524114  (15 s)
+            CONFORME : 58060 feuille(s), 0 non strictement identique(s), 0 en ecart au seuil 1e-06 ; ecart maximal 0.000e+00
+reserve2    sigma_USP = 0.0497764613  (25 s)
+            CONFORME : 18747 feuille(s), 0 non strictement identique(s), 0 en ecart au seuil 1e-06 ; ecart maximal 0.000e+00
+premium_ii6 sigma_USP = 0.1483524114  (15 s)
+            CONFORME : 58061 feuille(s), 0 non strictement identique(s), 0 en ecart au seuil 1e-06 ; ecart maximal 0.000e+00
+premium_net sigma_USP = 0.1032524114  (15 s)
+            CONFORME : 58061 feuille(s), 0 non strictement identique(s), 0 en ecart au seuil 1e-06 ; ecart maximal 0.000e+00
+premium_interieur sigma_USP = 0.0871308679  (27 s)
+            CONFORME : 66150 feuille(s), 0 non strictement identique(s), 0 en ecart au seuil 1e-06 ; ecart maximal 0.000e+00
+reserve2_trapeze sigma_USP = 0.0475797067  (23 s)
+            CONFORME : 18574 feuille(s), 0 non strictement identique(s), 0 en ecart au seuil 1e-06 ; ecart maximal 0.000e+00
+
+OK : reproductibilite et non-regression verifiees pour 7 cas.

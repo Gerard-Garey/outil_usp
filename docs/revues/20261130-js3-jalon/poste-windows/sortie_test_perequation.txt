@@ -1,0 +1,6 @@
+
+== test_perequation.R
+   22 assertions : 22 ok, 0 echec(s), 0 echec(s) attendu(s), 0 succes inattendu(s)  (67.0 s)
+
+TOTAL : 22 assertions, 22 ok, 0 echec(s), 0 echec(s) attendu(s) (defauts connus), 0 succes inattendu(s)
+OK
