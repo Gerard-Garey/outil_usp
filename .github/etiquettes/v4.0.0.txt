@@ -1,0 +1,36 @@
+cible e25dc06e789aee384cdbacf3ee3383aa8bf3d5df
+
+v4.0.0 — étiquette finale de la phase S (JS3)
+
+Version : 4.0.0 (DESCRIPTION).
+Commit de fusion : e25dc06 (PR #639).
+SHA de la batterie : fc023a3 ; R/, app.R, DESCRIPTION et tests/ gelés depuis,
+  .github/ pendant tout le jalon.
+md5 : R/engine.R 393cfe9d2ff8b4c1f355baf681a83740 ;
+      R/charger_moteur.R 5ed6226c768d5ad781ea03a7306ccc11.
+PDF : 877e1e5, \versiondoc 5.2, 487 pages (MiKTeX pdfTeX-1.40.29),
+      depuis le .tex de e48bf71.
+\dateconsultation : 25 novembre 2026, inchangée. La séance du 30/11
+  (07:59:42-08:24:14 UTC, session cloud) n'a apporté aucun fait nouveau,
+  mais Légifrance et la page de l'ACPR y ont été lues par substitut ;
+  pas de séance au poste (décision du mainteneur). Règlement d'exécution
+  (UE) 2015/2013 ajouté à la liste E11, non ancré sur la date.
+#463 : dernière veille le 30/11 (commentaire 7273080167), aucune date
+  parue ; fermée par la fusion de la PR #639.
+Dernière production par cas : fa83766 (29/11, patch non numérique d'A5,
+  champ metadata$activite_perequation) pour les sept cas ; valeurs
+  inchangées depuis.
+Batterie au poste Windows et relevés : docs/revues/20261130-js3-jalon/
+  (critère de l'ADR 0006 accepté sur sept cas ; seules les deux feuilles
+  connues de premium_interieur dépassent 1e-6).
+Changements depuis v3.1.0 : A3 (#620), S10 (#48, #386), S11 (#636),
+  A5 (#634, #637) ; σ_USP des sept cas inchangé ; b084e13 (3.1.1) est un
+  état documenté sans étiquette.
+Limites : trapèze traité selon la convention (B), constats de simulation
+  sous un plan ; mesure de #612 refaisable à son commit seulement ;
+  écarts de #620 dépendants de la graine ; activités de XIV-1 soumises à
+  un système de péréquation hors du domaine (ADR 0022) et limite P-6
+  (σ saisi sans segment, déclaration non évaluée) ; loi exacte de
+  Bartels seulement à T ≤ 9 sans ex aequo ; sources de classe A gardées
+  en mention datée ; date d'application des orientations
+  EIOPA-BoS-25/249 non établie.
