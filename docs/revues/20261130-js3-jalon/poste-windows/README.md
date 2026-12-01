@@ -47,7 +47,7 @@ Sous PowerShell, avec `C:\Program Files\R\R-4.3.3\bin\Rscript.exe`, en séquence
 - **Feuilles de S10 et d'A5, mesurées au poste pour la première fois** :
   - aucune feuille de la ligne de Bartels ni des p de famille ne figure dans la part numérique ;
   - `metadata$activite_perequation` ne figure pas dans la part non numérique, qui est vide dans les sept cas ;
-  - enveloppes de #386 : seules 5 feuilles figurent, sous le seuil, dont la plus grande est `plots_data$enveloppes_regime$qq$bandes$sim_haut[7]` à 2,554e-09 (relatif).
+  - enveloppes de #386 : une seule feuille figure, sous le seuil, `plots_data$enveloppes_regime$qq$bandes$sim_haut[7]` à 2,554e-09 (relatif) ; les quatre autres feuilles d'enveloppe de la sortie, `plots_data$spread_enveloppe$bandes$bas[1]` (une par cas de prime, 8,2e-16), viennent de #306 (`22c5cee`), non de #386 *(décompte corrigé le 01/12/2026 après la revue finale ; le relevé écrivait « seules 5 feuilles », en comptant ces quatre feuilles avec celle de #386)*.
   
   L'hypothèse du 82e point est donc vérifiée sur ces sept cas.
 

@@ -13,7 +13,7 @@ Pièces des étapes 3a, 3b et 4 de la fiche « Jalon JS3 » (§ 3 de `docs/feuil
   - rappels du 78e point : non faits ;
   - règlement d'exécution (UE) 2015/2013 : ajouté à la liste E11 de `CONVENTIONS.md` pour les prochaines séances, mais **son entrée n'est pas ancrée sur `\dateconsultation`** tant que la date reste au 25/11, parce que l'acte n'a pas été consulté ce jour-là (il l'a été le 29/11 pour A5 et le 30/11). C'est un écart à Q-82-5 (a), qui supposait la date déplacée au 30/11. L'ancrage se fera au premier déplacement de la date ;
   - sortie du brouillon de la PR #639 au terme des étapes 5 à 9.
-- L'étape 3b (consultation des sources d'E11 et du règlement d'exécution (UE) 2015/2013, Q-82-5 (a) ; dernière veille de #463) a été **faite le 30/11/2026, de 07:59:42 à 08:24:14 UTC**, par une session enfant de l'environnement « Accès complet », sur accord du mainteneur : `etape-3b-sources.md`. **Aucun fait nouveau** et pas de PF-3. Légifrance et la page de l'ACPR ont répondu HTTP 403 ; elles ont été lues par substitut (base LEGI de la DILA ; PDF de l'avis, identique à l'octet près). **Décision du mainteneur** : `\dateconsultation` reste au 25/11/2026 (E11 stricte). Une lecture directe au poste pourra la déplacer ; `docwriter` (étape 5) attend donc la visite.
+- L'étape 3b (consultation des sources d'E11 et du règlement d'exécution (UE) 2015/2013, Q-82-5 (a) ; dernière veille de #463) a été **faite le 30/11/2026, de 07:59:42 à 08:24:14 UTC**, par une session enfant de l'environnement « Accès complet », sur accord du mainteneur : `etape-3b-sources.md`. **Aucun fait nouveau** et pas de PF-3. Légifrance et la page de l'ACPR ont répondu HTTP 403 ; elles ont été lues par substitut (base LEGI de la DILA ; PDF de l'avis, identique à l'octet près). **Décision du mainteneur** : `\dateconsultation` reste au 25/11/2026 (E11 stricte). *(Écrit le 30/11 au matin, avant les décisions du soir ci-dessus :)* une lecture directe au poste pourrait la déplacer, et `docwriter` (étape 5) attendait la visite. Le soir, le mainteneur a renoncé à la séance au poste : `docwriter` est passé le 01/12/2026 sans attendre (`e48bf71`), date inchangée.
 - Les relevés ci-dessous **ne valent pas** le critère de l'ADR 0006. Ils établissent la non-régression sous Linux au SHA de la batterie. Ils n'établissent rien sur le poste (précédent : `../20261126-jalon-3.1.1/README.md`).
 
 ## Relevé en session cloud (`session-cloud/`)
@@ -44,8 +44,8 @@ Pièces des étapes 3a, 3b et 4 de la fiche « Jalon JS3 » (§ 3 de `docs/feuil
 | reserve2_trapeze | 18 574 | 0,0475797067 |
 
 - **Assertions sautées** : les assertions qui demandent `shiny`, `plotly`, `openxlsx` ou `zip`, absents de la session (« [saute] » dans `test_unitaires.txt`). La CI les exerce (voir plus bas). Le total de 4 590 est donc inférieur à celui de la revue finale d'A5 (4 843), qui avait les paquets.
-- **Relevés informatifs de Q-82-4 (a), sous Linux** : `test_perequation.R` (chemin d'A5) donne 22 assertions ok, et `test_bartels.R` 29 assertions ok. Sous Windows, ils restent à relever à l'étape 3a.
-- **Nombre de feuilles** : il diffère de celui du jalon 3.1.1 (57 022 pour premium). L'écart vient des feuilles ajoutées par S10 (Bartels, #386) et du champ `metadata$activite_perequation` d'A5 (patch non numérique `fa83766`). Aucune de ces feuilles n'a encore été mesurée au poste ; qu'elles restent sous le seuil est une *hypothèse* (82e point).
+- **Relevés informatifs de Q-82-4 (a), sous Linux** : `test_perequation.R` (chemin d'A5) donne 22 assertions ok, et `test_bartels.R` 29 assertions ok. Sous Windows, ils restaient à relever à l'étape 3a *(relevés depuis : 22/22 et 29/29, `poste-windows/README.md`)*.
+- **Nombre de feuilles** : il diffère de celui du jalon 3.1.1 (57 022 pour premium). L'écart vient des feuilles ajoutées par S10 (Bartels, #386) et du champ `metadata$activite_perequation` d'A5 (patch non numérique `fa83766`). À la date de ce relevé, aucune de ces feuilles n'avait été mesurée au poste ; qu'elles restent sous le seuil était une *hypothèse* (82e point), *vérifiée depuis par l'étape 3a* (`poste-windows/README.md`).
 
 ## CI sur le SHA de la batterie
 
@@ -55,3 +55,15 @@ Exécution 46367240971 (pull request #639) : trois lots de tests unitaires, « R
 
 - **Problèmes gardés** : aucun. La batterie et la consultation sont des étapes du jalon, pas des problèmes. La batterie sous Windows est acceptée, sans PF-1 ; la consultation n'a apporté aucun fait nouveau, sans PF-3.
 - **Écartés** : aucun. Le relevé au poste ne fait apparaître aucun constat mineur.
+
+## Étapes 5 à 8 (01/12/2026, session locale au poste)
+
+- **Étape 5** : `docwriter` (fiche, circuit 4), brief borné, `e48bf71` : `\versiondoc` 5.2, `\datedoc` 1~décembre 2026, `\dateconsultation` inchangée ; règlement d'exécution (UE) 2015/2013 ajouté à E11 de `CONVENTIONS.md` sans ancrage (décision 3) ; deux entrées de `docs/suivi-documentation/IV.md`. Compilation de contrôle, `concordance_doc_moteur.R --strict` et contrôle ND (sous PowerShell) : code 0.
+- **Étape 6** : visa d'`actuary-approfondi` accordé au premier passage, sans renvoi : `etape-6-visa-actuary.md` (rapport intégral et synthèse).
+- **Étape 7** : PDF de fin de branche `877e1e5`, compilé depuis `e48bf71` : MiKTeX pdfTeX-1.40.29, 487 pages, une passe, code 0.
+- **Étape 8** : `/code-review` (`medium`) de `git diff main...HEAD` : aucun constat sur du code (gel). Deux constats importants sur les relevés, corrigés à l'étape 9 : décompte des feuilles d'enveloppe de #386 dans `poste-windows/README.md` (une feuille, non cinq ; conclusion inchangée) et contradiction sur l'attente de la visite à l'étape 3b ci-dessus. Deux remarques, corrigées aussi : relevé cloud dépassé par 3a (annoté), cases de la fiche JS3 cochées. `audit` et `app-review` non déclenchés.
+
+## Tri ADR 0018 de la revue finale
+
+- **Problèmes gardés** : aucun ; les constats corrigés portent sur les relevés de ce dossier et non sur le `.tex` ou le code.
+- **Écartés** (corps de la PR #639) : m1, `\datedoc` sans « er » (contrainte de la zone E10 du contrôle ND, `tests/` gelé ; piste `1\ier~` au mainteneur) ; m2, antécédent de « Elle » dans E11 de `CONVENTIONS.md` ; première regex d'A10 aveugle à `1\ier~<mois>` sans année.
