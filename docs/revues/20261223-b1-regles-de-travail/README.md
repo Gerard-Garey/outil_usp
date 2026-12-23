@@ -4,6 +4,7 @@
 
 - `architect-annotations-adr.md` : retour d'`architect-approfondi` (annotations d'ADR et `CONTEXT.md`), versé tel quel.
 - `audit-revue-finale.md` : revue finale complète d'`audit` (`high`) sur `da9f1b4`, versée telle quelle : **conforme avec réserves**, aucun bloquant.
+- `audit-corrections.md` : audit léger des corrections postérieures (`da9f1b4..fc767e9`), versé tel quel : **conforme avec réserves**, quatre mineurs (N1 à N4), tous corrigés par le commit `claude:` de la skill et le commit qui verse ce rapport.
 - `/code-review` (`medium`, même SHA) : quatre constats, tous corrigés :
   1. fiche `docwriter` sans les deux exceptions de la règle 9 : `6659b0a` ;
   2. skill, contrôle du code visé fait après le push : `a7e0b12` (contrôle sur l'index, avant tout commit) ;
