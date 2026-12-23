@@ -42,6 +42,8 @@ Onze consultations de lecture seule, lancées dans le même message, en effort `
 
 Chaque rapport ouvre sur ce qui a été lu, en entier, en partie ou pas du tout, rend un verdict par décision de son lot, puis ses constats de version avec leur preuve, ses défauts mineurs et ses questions pour un autre relecteur. Les rapports sont versés tels qu'ils ont été rendus : les chemins sous `/tmp/…/scratchpad/` qu'ils citent sont ceux de la session ; leurs scripts et sorties sont versés dans `mesures/<lot>/`.
 
+Le brief commun donné aux onze consultations (mission, « Ce que rend un relecteur », preuves, interdits) est versé tel quel : `brief-commun-etape-4.md` ; le lot de chaque consultation (décisions, lecture intégrale) est au tableau « Relecture de fond » de la rubrique 2 de `docs/revue-de-version.md`.
+
 **Synthèse (session principale).**
 
 - **Verdicts.** Les 276 verdicts attendus sont rendus (96 d'`actuary`, 33 de `regulatory`, 147 d'`architect`) : 222 confirmations, 54 renvois à un constat. Ils sont reportés dans la rubrique 2 de `docs/revue-de-version.md`, avec cinq rectifications de l'inventaire relevées par les relecteurs (D-34, D-64, D-164, D-170, D-245). Les décisions attribuées à `audit` et à `app-review` reçoivent leur verdict à l'étape 7.
