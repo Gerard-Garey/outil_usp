@@ -1,0 +1,10 @@
+8x8 (reserve2)           | tete contre depart 3dae8bb  | cles : 13 / 13 | stats_boot identical : TRUE | p_mc identical : TRUE | sigma_boot identical : TRUE
+8x8 (reserve2)           | tete contre A2 1abac22      | cles : 13 / 13 | stats_boot identical : TRUE | p_mc identical : TRUE | sigma_boot identical : TRUE
+8x7                      | tete contre depart 3dae8bb  | cles : 13 / 13 | stats_boot identical : TRUE | p_mc identical : TRUE | sigma_boot identical : TRUE
+8x7                      | tete contre A2 1abac22      | cles : 13 / 13 | stats_boot identical : TRUE | p_mc identical : TRUE | sigma_boot identical : TRUE
+8x6 (reserve2_trapeze)   | tete contre depart 3dae8bb  | cles : 13 / 13 | stats_boot identical : TRUE | p_mc identical : TRUE | sigma_boot identical : TRUE
+8x6 (reserve2_trapeze)   | tete contre A2 1abac22      | cles : 13 / 13 | stats_boot identical : TRUE | p_mc identical : TRUE | sigma_boot identical : TRUE
+8x6 tronque              | tete contre depart 3dae8bb  | cles : 13 / 13 | stats_boot identical : TRUE | p_mc identical : TRUE | sigma_boot identical : TRUE
+8x6 tronque              | tete contre A2 1abac22      | cles : 13 / 13 | stats_boot identical : TRUE | p_mc identical : TRUE | sigma_boot identical : TRUE
+8x5                      | tete contre depart 3dae8bb  | cles : 13 / 13 | stats_boot identical : TRUE | p_mc identical : TRUE | sigma_boot identical : TRUE
+8x5                      | tete contre A2 1abac22      | cles : 13 / 13 | stats_boot identical : TRUE | p_mc identical : TRUE | sigma_boot identical : TRUE

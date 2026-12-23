@@ -1,0 +1,81 @@
+md5 R/engine.R : 393cfe9d2ff8b4c1f355baf681a83740 
+git HEAD : 4943054 
+
+==== MESURE A : trapeze a colonne J-1 exactement degeneree contre le meme trapeze prive de sa derniere colonne ====
+
+-- T1 (8 x 6) : I = 7, J = 5 ; colonne J-1 degeneree : TRUE ; cas : degenere ; regle = 0.141928 ; direct = 0 ; tronque : J = 4
+   triangles retires : FALSE FALSE ; B effectif identiques : TRUE 
+   stats_obs, 12 autres cles : identical = TRUE ; ecart relatif max = 0
+   Alpha observee : 0.001080167413 (complet) ; 0.001227462969 (tronque) ; rapport = 0.880000000000 ; Sigma'n/Sigma n = 22/25 = 0.880000000000
+   stats_boot, 12 autres cles : colonnes identical() : 12 sur 12 ; ecart relatif max sur les 999 replications : 0 (cle Calendrier)
+   stats_boot, Alpha(complet) contre (Sigma'n/Sigma n) x Alpha(tronque) : ecart relatif max = 4.78e-13
+   p_mc identiques sur les 13 cles : TRUE 
+        Calendrier CorrDev    BP MinP4    DW Runs PenteIntra Origine HomogF
+complet      0.003   0.086 0.102 0.919 0.016 0.11      0.004   0.038  0.064
+tronque      0.003   0.086 0.102 0.919 0.016 0.11      0.004   0.038  0.064
+        Courbure Alpha ExpVar KruskalAcc
+complet    0.027 0.007   0.43      0.111
+tronque    0.027 0.007   0.43      0.111
+   sigma_boot (complet ; tronque) : mediane 0.017841 ; 0.019142 (attendu different : la MSEP du complet garde la regle sur la colonne J-1)
+
+-- T2 (8 x 5) : I = 7, J = 4 ; colonne J-1 degeneree : TRUE ; cas : degenere ; regle = 0.684464 ; direct = 0 ; tronque : J = 3
+   triangles retires : FALSE FALSE ; B effectif identiques : TRUE 
+   stats_obs, 12 autres cles : identical = TRUE ; ecart relatif max = 0
+   Alpha observee : 0.001141328885 (complet) ; 0.001394957526 (tronque) ; rapport = 0.818181818182 ; Sigma'n/Sigma n = 18/22 = 0.818181818182
+   stats_boot, 12 autres cles : colonnes identical() : 12 sur 12 ; ecart relatif max sur les 999 replications : 0 (cle Calendrier)
+   stats_boot, Alpha(complet) contre (Sigma'n/Sigma n) x Alpha(tronque) : ecart relatif max = 1.34e-12
+   p_mc identiques sur les 13 cles : TRUE 
+        Calendrier CorrDev   BP MinP4   DW  Runs PenteIntra Origine HomogF
+complet      0.002   0.118 0.28 0.839 0.01 0.042      0.004   0.032  0.043
+tronque      0.002   0.118 0.28 0.839 0.01 0.042      0.004   0.032  0.043
+        Courbure Alpha ExpVar KruskalAcc
+complet    0.029  0.01  0.504      0.118
+tronque    0.029  0.01  0.504      0.118
+   sigma_boot (complet ; tronque) : mediane 0.019373 ; 0.017930 (attendu different : la MSEP du complet garde la regle sur la colonne J-1)
+
+==== MESURE B : colonne J-1 degeneree a la tolerance (estimateur direct non nul) : p d'Alpha avec et sans la colonne ====
+
+-- T2 exact (delta = 0) : ecart relatif max a f = 0 ; premier volet : TRUE ; predicat : TRUE ; cas : degenere ; regle = 0.684464 ; direct = 0
+   appels journalises : 1000 (attendu B + 1 = 1000 )
+   colonne J-1 degeneree (predicat) dans 999 replications sur 999
+   amplitude de la colonne J-1 : observee 0 ; replications : max 3.86e-16, mediane 0
+   A observee = 0.001141328885 ; A sans la colonne = 0.001394957526
+   replications discordantes (indicateur A* >= A_obs) : 0 
+   rangs de (obs, replications) identiques avec et sans la colonne : TRUE 
+   plus petit ecart relatif |A_sans* - A_sans_obs| / A_sans_obs = 0.00322 ; perturbation relative max de A par la colonne = 1.1e-12
+
+-- T2, premier volet (delta = +-0,5e-12) : ecart relatif max a f = 5.13e-13 ; premier volet : TRUE ; predicat : TRUE ; cas : degenere ; regle = 0.684464 ; direct = 9.6208e-22
+   appels journalises : 1000 (attendu B + 1 = 1000 )
+   colonne J-1 degeneree (predicat) dans 918 replications sur 999
+   amplitude de la colonne J-1 : observee 2.7e-14 ; replications : max 8.15e-14, mediane 1.74e-14
+   A observee = 0.001141328885 ; A sans la colonne = 0.001394957526
+   replications discordantes (indicateur A* >= A_obs) : 0 
+   rangs de (obs, replications) identiques avec et sans la colonne : TRUE 
+   plus petit ecart relatif |A_sans* - A_sans_obs| / A_sans_obs = 0.00322 ; perturbation relative max de A par la colonne = 1.22e-10
+
+-- T2, second volet (delta = 0 ; 0,9 ; 1,8 ; 2,7 e-12) : ecart relatif max a f = 1.41e-12 ; premier volet : FALSE ; predicat : TRUE ; cas : degenere ; regle = 0.684464 ; direct = 3.92274e-21
+   appels journalises : 1000 (attendu B + 1 = 1000 )
+   colonne J-1 degeneree (predicat) dans 254 replications sur 999
+   amplitude de la colonne J-1 : observee 1.29e-13 ; replications : max 1.64e-13, mediane 3.49e-14
+   A observee = 0.001141328885 ; A sans la colonne = 0.001394957526
+   replications discordantes (indicateur A* >= A_obs) : 0 
+   rangs de (obs, replications) identiques avec et sans la colonne : TRUE 
+   plus petit ecart relatif |A_sans* - A_sans_obs| / A_sans_obs = 0.00322 ; perturbation relative max de A par la colonne = 2.46e-10
+
+-- T1, premier volet (delta = -0,9 ; 0 ; +0,9 e-12) : ecart relatif max a f = 9.35e-13 ; premier volet : TRUE ; predicat : TRUE ; cas : degenere ; regle = 0.141928 ; direct = 2.36227e-21
+   appels journalises : 1000 (attendu B + 1 = 1000 )
+   colonne J-1 degeneree (predicat) dans 582 replications sur 999
+   amplitude de la colonne J-1 : observee 7.16e-14 ; replications : max 1.26e-13, mediane 2.19e-14
+   A observee = 0.001080167413 ; A sans la colonne = 0.001227462969
+   replications discordantes (indicateur A* >= A_obs) : 0 
+   rangs de (obs, replications) identiques avec et sans la colonne : TRUE 
+   plus petit ecart relatif |A_sans* - A_sans_obs| / A_sans_obs = 0.00675 ; perturbation relative max de A par la colonne = 7.12e-11
+
+==== MESURE C : valeurs du .tex recalculees ====
+mw:m1c, puissance Student bilateral, ncp = 3 : ddl 1 a 5 % = 0.186 ; ddl 1 a 10 % = 0.361 ; ddl 2 a 10 % = 0.617 (tex : 0,186 ; 0,361 ; 0,617)
+mw:m1id, multiplicateurs m_n (n = 7..3) : 2.905 3.040 3.299 3.979 8.192  (tex : 2,905 ; 3,040 ; 3,299 ; 3,979 ; 8,192)
+mw:m4gr, qt(1 - 0.002, 1) = 159.15 (tex : 159) ; mw:m6sig, rapport des quantiles 95 % / 5 % du khi-deux(2) = 58.4 (tex : 58)
+mw:m3cal, E[Z] = 7.3750 ; Var[Z] = 2.3047 ; Z* = -3.541 ; intervalle de Mack [4.34 ; 10.41] ; p_min = 3.81e-06 (tex : 7,375 ; 2,3047 ; -3,54 ; [4,34 ; 10,41] ; 3,81e-6)
+mw:m3acc, p_min = 8.29e-15 (tex : 8,29e-15) ; mw:m3cor, p_min = 1.61e-07 (tex : 1,61e-7) ; mw:m1b, p_min = 1.53e-09 (tex : 1,53e-9)
+
+FIN
