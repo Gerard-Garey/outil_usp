@@ -24,7 +24,17 @@ Version 4.0.0 : de `3dae8bb` (fusion de la PR #619, jalon JS2, 25/11/2026 à 21:
 
 ## 2. Décisions structurantes
 
-*À remplir à l'étape 2.*
+**Répartition des sources de l'inventaire** (étape 2, lancée le 23/12/2026 ; les consultations d'expert sont découpées par thème, le volume à lire hors code dépassant 1,3 Mo ; mêmes réglages : Opus, effort `high`) :
+
+| Consultation | Sources confiées |
+|---|---|
+| `actuary-approfondi` 1 — branches A3, S8, S9, S10 | PR #623, #626, #629, #631, #632 et leurs commits `docs:`, `claude:`, `repo:` ; issues #620, #470, #471, #523, #544, #561, #367, #379, #420, #421, #494, #48, #386 ; feuille de route : fiches A3, S8, S9, S10 (§ 3), lignes E-25/11 (Q-75) à E-26/11 (A3, 11), E-26/11 (Q-77) à E-27/11 (étape 1 de S9), E-28/11 (§ 4) ; ADR 0005 et 0014 (annotations) ; synthèses de `docs/revues/` pour ces branches |
+| `actuary-approfondi` 2 — documentation de fond | diff de `docs/latex/doc_tests_usp.tex`, de `docs/suivi-documentation`, de `docs/latex/CONVENTIONS.md` et du `README.md` ; `docs/exigences.md` (inchangé) ; commits `docs:` correspondants |
+| `regulatory` 1 — fond réglementaire, S11, A5, JS3 | PR #633, #635, #638, #639 ; issues #377, #388, #501, #634, #636, #637, #463, #641 ; feuille de route : fiches S11, A5, JS3 (§ 3), lignes E-29/11 et E-30/11 (§ 4), lignes #639 et #640 (§ 6) ; ADR 0022 ; `docs/revues/` de S11, d'A5, de JS3 et du correctif #641 |
+| `regulatory` 2 — règles du projet et organisation | diff de `CLAUDE.md`, `CONTEXT.md`, `.claude`, `docs/agents`, `.github` ; ADR 0021 et 0023, annotations des ADR 0013 et 0015 ; PR #622, #624, #627, #628, #640, #643 ; issues #621, #625, #630, #523 ; feuille de route : fiche du jalon court 3.1.1, lignes E-26/11 (Q-76) à E-26/11 (fusion du jalon 3.1.1), E-27/11 (étiquettes), § 7 et § 8 |
+| `coder-approfondi` — code et tests | diff de `R/`, `app.R`, `DESCRIPTION`, `tests/` (références comprises) ; commits `moteur:`, `app:`, `tests:` ; échecs attendus |
+
+*Tableau des décisions : à remplir à la fin de l'étape 2.*
 
 | N° | Décision | Auteur | Quand | Consignée | Domaine | Relecteur | Verdict |
 |---|---|---|---|---|---|---|---|
