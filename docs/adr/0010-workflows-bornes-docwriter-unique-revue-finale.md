@@ -139,3 +139,18 @@ Les ajustements G (bornes du diff) et H (renumérotation étendue à `docs/suivi
 **Conséquences.** La dernière phrase du premier point de la règle 10 se lit : « réservée à la remise du dossier : relecture intégrale de JF, complétée par KR sur le diff cumulé depuis `9f7290f` ». `CLAUDE.md` est inchangé : l'`app-review` intégral et la matrice complète de `regulatory` qu'il demande avant la remise sont refaits en KR. Chaque PR de K1 à K6 liste les fonctions de `R/engine.R` et les `\label` du `.tex` qu'elle touche, et verse le rapport d'`actuary` de fin de branche dans `docs/revues/` (Q-54-10). Aucun effet sur les résultats. Le détail (liste exacte des fonctions relues, lots de la matrice, créneau du rendu réel, #504, `\versiondoc`) est fixé au plan de KR, après la fusion de K6. Feuille de route : § 4, lignes E-08/11 (après le 54e point) et E-08/11 (55e point) ; future fiche « Branche KR » du § 3 ; § 7 (consultation Fable). Refs #505 (entre dans le diff de KR s'il est fusionné avant), PR #511 (K1).
 
 *Annotation du 9 novembre 2026 (ADR 0017, #515) : `CLAUDE.md`, « Sous-agents », « Workflows », ne résume plus que le lancement par le mainteneur, les interdictions d'écriture et la question pour `actuary` ; les huit principes, le statut des questions et l'écart de concordance se lisent dans le présent ADR. Le principe 8 n'est plus recopié dans `CLAUDE.md`.*
+
+---
+
+## Annotation du 23 décembre 2026 — règle 9 : fiche d'attente pour un test nouveau, rappel borné de `docwriter` après la revue finale (CV-32, #649)
+
+**Fait.** Sur trois des six branches de la version 4.0.0, le passage unique a été dérogé au cas par cas. En S10, la session a écrit elle-même une « fiche minimale » du test de Bartels (`a5f94f9`), alors que M32 borne ce commit à « retirer ou renommer le nom cité, rien de plus ». En S9, un commit `docs:` a suivi le passage (`f06c484`). En S8, `docwriter` a été rappelé deux fois après la revue finale. Les deux situations reviendront : un test nouveau rompt la concordance avant `docwriter`, et une correction de revue finale peut toucher un texte documenté.
+
+**Décision** (mainteneur, 23/12/2026, première séance de la revue de version 4.0.0 ; `docs/feuille-de-route.md`, § 4, E-23/12 (CV-32)). La règle 9 a deux exceptions de plus, bornées :
+
+- **(a) Test nouveau.** Le commit `docs:` minimal de M32 couvre une **fiche d'attente** : les rubriques de la grille, vides, avec les seuls noms, rangées et décomptes que la concordance exige. `docwriter` l'écrit sur consigne bornée, **jamais la session**. La phrase de l'annotation du 24/09/2026 « Le commit minimal peut être fait par la session principale ou par `docwriter` » ne vaut plus que pour un nom à retirer ou à renommer et un décompte à corriger.
+- **(b) Après la revue finale.** Un **rappel de `docwriter`** est de droit, sans accord à demander, borné aux passages que la correction rend faux. Il est revu sur son diff (règle 10).
+
+**Portée.** La fiche d'attente ne compte pas comme le passage de `docwriter`, qui la remplit en fin de branche. Quand une régénération est due, elle se place comme tout commit M32 (ADR 0011, annotation du 29/09/2026, point 1). Le rappel (b) précède le commit de PDF de fin de branche ; sinon, ce commit est à refaire (ADR 0008 amendé).
+
+**Ce que l'annotation ne change pas.** Un seul passage complet, après le dernier commit de code, un commit `docs:` par issue ; `coder` ne touche pas le `.tex` ; `actuary` valide le diff du `.tex`. La concordance `--strict` reste bloquante : la rendre tolérante à un test sans fiche a été écarté. Aucun effet sur les résultats.
