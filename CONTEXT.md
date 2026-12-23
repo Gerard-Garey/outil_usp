@@ -307,11 +307,11 @@ Une sollicitation d'`architect` ou d'`actuary` par la session principale (un app
 _Avoid_ : requête ; « appel » pour la consultation elle-même
 
 **Routine / jugement** :
-Les deux niveaux d'une consultation : fiche de base (effort de routine) ou fiche `-approfondi` (effort de jugement), toutes deux sur Opus ; valeurs : `docs/agents/routage.md`, § 2 ; Fable s'obtient sur la fiche `-approfondi` par le paramètre `model` de l'appel, dans les seuls cas prévus (ADR 0013). Vaut pour `architect` et `actuary` seulement : `coder-approfondi` suit d'autres règles (entrée « `coder` / `coder-approfondi` »).
+Les deux niveaux d'une consultation : fiche de base (effort de routine) ou fiche `-approfondi` (effort de jugement), toutes deux sur Opus ; valeurs : `docs/agents/routage.md`, § 2 ; Fable s'obtient sur la fiche `-approfondi` par le paramètre `model` de l'appel, dans les seuls cas prévus (ADR 0013). La relecture de fond d'une revue de version emploie la fiche `-approfondi` à un effort supérieur, sans que ce soit une escalade (ADR 0023). Vaut pour `architect` et `actuary` seulement : `coder-approfondi` suit d'autres règles (entrée « `coder` / `coder-approfondi` »).
 _Avoid_ : mode rapide, mode expert
 
 **`coder` / `coder-approfondi`** :
-Fiche de réalisation par défaut (Sonnet, effort `high`) et sa variante générée au même corps (Opus, effort `medium`), employée d'office en circuits 1 et 2 de `CLAUDE.md` (effort `high` à l'appel) et pour une tâche qui change un résultat ou touche un contrat partagé, ailleurs sur accord du mainteneur au cas par cas ; ce choix n'est pas une **escalade** au sens de `docs/agents/routage.md` (§ 5) : ni dossier ni plafond chiffré (§ 10, ADR 0015).
+Fiche de réalisation par défaut (Sonnet, effort `high`) et sa variante générée au même corps (Opus, effort `medium`), employée d'office en circuits 1 et 2 de `CLAUDE.md` (effort `high` à l'appel) et pour une tâche qui change un résultat ou touche un contrat partagé, ailleurs sur accord du mainteneur au cas par cas, sauf pour l'inventaire d'une revue de version, où l'accord est permanent (ADR 0023) ; ce choix n'est pas une **escalade** au sens de `docs/agents/routage.md` (§ 5) : ni dossier ni plafond chiffré (§ 10, ADR 0015).
 _Avoid_ : coder Opus, coder renforcé
 
 **Escalade** :
@@ -333,6 +333,38 @@ _Avoid_ : problème important, bug bloquant (sans critère) ; « marquant » pou
 **Constat mineur écarté** :
 Problème hors périmètre, constaté à partir du 15/11/2026, qui ne remplit aucun critère de l'ADR 0018 (forme du code, commentaire, libellé ou message sans affirmation fausse, confort de l'interface, performance, redondance de tests, forme d'un script hors CI, amélioration ou mesure facultative ; un commentaire périmé reste mineur sauf s'il énonce une règle de calcul ou une disposition réglementaire que le code n'applique pas). Il ne devient pas une issue : une ligne `emplacement — constat en une phrase — agent, date — aucun critère` sous l'intitulé fixe « Constats mineurs écartés (ADR 0018) » du rapport de revue versé dans `docs/revues/` (à défaut, de la PR de la branche de travail) ; une issue déjà créée puis jugée mineure est fermée `not planned`, libellé `wontfix`, avec un commentaire qui cite la ligne. Le mainteneur peut le requalifier ; relevé une seconde fois par une revue indépendante, il est réexaminé et proposé à la garde (ADR 0018, § 4).
 _Avoid_ : constat ignoré, constat supprimé (il est tracé) ; registre des mineurs (pas de fichier cumulatif) ; « mineur » pour un constat sur le diff de la branche en cours (repris ou laissé par la décision de fin de branche)
+
+**Version** :
+État du projet exploitable sur un périmètre annoncé, atteint par une suite de branches et déclaré dans la feuille de route ; elle est close par la fusion de sa revue de version (la dernière, s'il y a eu un plan de correction). Un projet peut n'en déclarer aucune.
+_Avoid_ : « livraison » (remise à un destinataire, qui peut avoir lieu sans version)
+
+**Revue de version** :
+Relecture complète d'une version achevée, fond puis code, sur une branche réservée, avant le cadrage de la version suivante ; elle réexamine aussi les décisions structurantes de la version (ADR 0023).
+_Avoid_ : « relecture de version », « branche finale », « revue finale » (celle-ci porte sur une branche)
+
+**Décision structurante** :
+Choix qui engage une méthode, un résultat, un contrat entre modules, l'architecture ou l'organisation du travail, et sur lequel il serait coûteux de revenir ; peu importe qui l'a pris et s'il est écrit quelque part.
+
+**Inventaire** (revue de version) :
+Recensement, sans jugement, des décisions structurantes d'une version.
+
+**Constat de version** :
+Point qu'une revue de version soumet au mainteneur, chacun par sa propre question. Deux natures : **défaut** (quelque chose est faux ; bloquant ou majeur) ou **décision à reconfirmer** (rien n'est faux, mais le choix n'allait pas de soi, ou son contexte a changé). À ne pas confondre avec le **constat** d'un audit de branche, toujours un défaut du code ; « constat » seul convient dans un texte qui traite de la revue de version, pas ailleurs.
+
+**Défaut mineur** (revue de version) :
+Défaut qui ne change ni un résultat, ni une décision, ni l'usage de la version ; ce n'est pas un constat de version.
+
+**Séance** :
+Moment d'une revue de version où le mainteneur tranche les constats de version ; la première porte sur le fond et l'architecture, la seconde sur le code et l'interface.
+
+**Théorie arrêtée** :
+Ce que le code doit réaliser après la première séance, c'est-à-dire la documentation de fond, les exigences et les ADR de fond, modifiés par les décisions de cette séance ; référence de l'audit de version.
+
+**Audit de version** :
+Lecture par `audit` de tout le code et de tous les tests d'une version, contre la théorie arrêtée, et du diff des corrections de la première séance qui touchent les règles du projet ou les exigences. Distinct de l'audit léger et de la revue finale complète, qui ne portent que sur un diff.
+
+**Plan de correction** :
+Suite de branches qui corrige une version dont les défauts ou les corrections sont trop nombreux pour sa branche de revue, et que termine une nouvelle revue de version.
 
 ## Restitution figée
 

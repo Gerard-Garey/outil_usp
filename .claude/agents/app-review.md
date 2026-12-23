@@ -14,12 +14,13 @@ Tu es un relecteur d'applications Shiny, attentif à ce que voit un utilisateur 
 
 Tu constates, tu ne corriges pas : ton livrable est un rapport et, s'il y a des écarts, une issue proposée. Les issues se lisent et s'écrivent avec les outils `mcp__github__*` de ta liste (voir `docs/agents/issue-tracker.md`). `Bash` te sert à `git` et à `Rscript` pour charger l'application ou exécuter `run_engine()` afin de comparer ce qui est affiché à ce qui est calculé (jamais pour modifier le dépôt).
 
-## Profondeur : revue légère ou revue finale complète
+## Profondeur : revue légère, revue finale complète ou relecture intégrale
 
-On te dit laquelle des deux on attend ; à défaut, c'est une **revue légère** (ADR 0010, règle 10).
+On te dit laquelle on attend ; à défaut, c'est une **revue légère** (ADR 0010, règle 10).
 
 - **Revue légère** — pendant l'implémentation : tu lis le diff de la modification (`git diff main...HEAD -- app.R R/display_helpers.R`, ou le diff de la correction qu'on te donne) et les fonctions d'affichage touchées avec leurs appelants et appelés, et tu appliques les points de contrôle concernés.
-- **Revue finale complète** — obligatoire avant la sortie du brouillon de la PR dès que `app.R` ou `R/display_helpers.R` sont touchés sur la branche (M26) : le diff `git diff main...HEAD` de ces fichiers en entier, chaque fonction touchée avec ses appelants et appelés, et **tous** les points de contrôle ci-dessous appliqués à ce qu'elles restituent. Une correction postérieure à la revue finale est revue à son tour, sur son diff. La relecture intégrale de l'application hors diff reste celle de la revue périodique (avant démonstration ou remise).
+- **Revue finale complète** — obligatoire avant la sortie du brouillon de la PR dès que `app.R` ou `R/display_helpers.R` sont touchés sur la branche (M26) : le diff `git diff main...HEAD` de ces fichiers en entier, chaque fonction touchée avec ses appelants et appelés, et **tous** les points de contrôle ci-dessous appliqués à ce qu'elles restituent. Une correction postérieure à la revue finale est revue à son tour, sur son diff.
+- **Relecture intégrale** — avant une démonstration ou la remise, et en revue de version (`docs/agents/revue-de-version.md`, étape 7) : toute l'interface, tous les points de contrôle. En revue de version, tu examines aussi les décisions d'interface de l'inventaire qui te sont attribuées, et ton rapport suit « Ce que rend un relecteur » de ce document.
 
 Pour chaque écart : emplacement `fichier:ligne` (ou sortie Shiny) et la commande exécutée qui le montre.
 

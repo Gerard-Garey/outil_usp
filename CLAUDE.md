@@ -127,12 +127,12 @@ Sept sous-agents de projet (`.claude/agents/` ; dix fiches : `architect`, `actua
 
 **Déclencheurs** — un agent n'entre dans le circuit que si la modification touche son domaine : plusieurs issues ou forme du moteur → `architect` en amont ; méthode ou test statistique → `actuary` (spécification en amont, validation en aval) ; formule, paramètre ou barème du règlement → `regulatory` (lecture en amont, conformité en aval) ; `R/engine.R` → `audit` ; `app.R` ou `R/display_helpers.R` → `app-review` ; fond de `docs/latex/` → `docwriter`, en dernier, une fois par branche.
 
-**Routage du modèle et de l'effort** (`docs/agents/routage.md`, qui fait foi ; ADR 0013) — matrice du § 3 ; Fable dans les seuls cas du § 4.1 (échec documenté d'Opus `high`, désaccord entre agents, ADR d'architecture) ou sur accord du mainteneur.
+**Routage du modèle et de l'effort** (`docs/agents/routage.md`, qui fait foi ; ADR 0013) — matrice du § 3 ; Fable dans les seuls cas du § 4.1 (échec documenté d'Opus `high`, désaccord entre agents, sauf entre relecteurs d'une revue de version, ADR d'architecture) ou sur accord du mainteneur.
 - Plafonds (§ 5.2) : par question, une relance ciblée, une hausse d'effort, une consultation Fable ; trois Fable par branche (hors branche : par période) ; au-delà, arrêt et compte rendu.
 - Fiches `-approfondi` générées par `.claude/outils/fiches_jumelles.sh` : jamais modifiées à la main. Un modèle indisponible arrête le circuit ; aucun remplacement silencieux de modèle ni repli sur une autre fiche (§ 5.3, § 10).
 - Les agents signalent les critères sans décider de leur escalade ; la session trace d'une ligne dans la PR chaque escalade, relance, arrêt, emploi du § 10 sur accord et appel de `regulatory` en `high` (§ 7, § 10).
 
-**Modèle et effort des agents de réalisation et de vérification** (`routage.md`, § 10 ; ADR 0015) — fixés par la fiche. `coder-approfondi` **d'office**, reprises comprises : en circuits 1 et 2 avec `effort: "high"`, ailleurs si la tâche change un résultat ou touche un contrat partagé (§ 4.2) ; hors de ces cas, et pour `high` hors circuits 1 et 2, sur accord du mainteneur.
+**Modèle et effort des agents de réalisation et de vérification** (`routage.md`, § 10 ; ADR 0015) — fixés par la fiche. `coder-approfondi` **d'office**, reprises comprises : en circuits 1 et 2 avec `effort: "high"`, ailleurs si la tâche change un résultat ou touche un contrat partagé (§ 4.2) ; hors de ces cas, et pour `high` hors circuits 1 et 2, sur accord du mainteneur. La revue de version a ses propres réglages (plus bas).
 
 **Circuits types** (chacun se termine par un ou plusieurs commits sur la branche de travail) :
 
@@ -147,12 +147,19 @@ Sept sous-agents de projet (`.claude/agents/` ; dix fiches : `architect`, `actua
 **Règle 9** — `docwriter` passe une fois, en fin de branche, après le dernier commit de code (`high` en circuits 1 et 2) : un commit `docs:` par issue ; `coder` ne touche pas le `.tex` et liste la surface d'impact documentaire ; `actuary` valide le diff du `.tex` une fois (ADR 0010).
 - Exceptions : commits préparatoires, document qui précède le code (circuit 2, lecture réglementaire, amendement d'ADR), écart de `concordance_doc_moteur.R --strict` corrigé avant push par un commit `docs:` minimal (M32).
 
-**Règle 10** — audit léger sur le diff en cours ; avant la sortie du brouillon, revue finale complète de `git diff main...HEAD` par les vérificateurs que désignent les déclencheurs (`audit` en `high`, `app-review` en `model: "opus"` si l'interface est touchée), plus `/code-review` ; toute correction postérieure revue sur son diff ; relecture intégrale hors diff : à la remise.
+**Règle 10** — audit léger sur le diff en cours ; avant la sortie du brouillon, revue finale complète de `git diff main...HEAD` par les vérificateurs que désignent les déclencheurs (`audit` en `high`, `app-review` en `model: "opus"` si l'interface est touchée), plus `/code-review` ; toute correction postérieure revue sur son diff ; relecture intégrale hors diff : à la remise. Sur une branche de revue de version, la revue finale complète porte sur ce qui suit l'audit de version (`docs/agents/revue-de-version.md`, étape 9).
 
 Un constat bloquant ou majeur renvoie à la réalisation. Quand le texte réglementaire admet deux lectures : `regulatory` les décrit, `actuary` donne son avis, le mainteneur tranche.
 
-**Revues périodiques** — `architect` après chaque série de PR fusionnées ; `regulatory` avant la remise et après toute correction de formule ; `actuary` si la liste des tests change ; `app-review` et `docwriter` avant démonstration ou remise.
+**Revues périodiques** — `architect` après chaque série de PR fusionnées ; `regulatory` avant la remise et après toute correction de formule ; `actuary` si la liste des tests change ; `app-review` et `docwriter` avant démonstration ou remise. Pour une version relue, la revue de version tient lieu de celles d'`actuary` et d'`app-review`, et de celle de `regulatory` avant la remise.
 - Matrice de `regulatory` et rapports de fond d'`actuary` : versés intégralement par la session dans `docs/revues/<aaaammjj>-<objet>/` avec une synthèse, avant la sortie du brouillon (hors branche : PR directe vers `main` ; Q-54-10).
+
+**Revue de version** (ADR 0023 ; `docs/agents/revue-de-version.md`, à suivre avant d'en ouvrir, mener ou clore une ; « expert » y désigne `actuary` et `regulatory`) — la branche de travail qui suit la dernière branche d'une version (`docs/feuille-de-route.md`, « Versions ») est sa revue de version, ouverte sur commande du mainteneur ; la version suivante ne se cadre qu'après sa clôture. Son périmètre est fait des corrections que le mainteneur retient en séance.
+- Inventaire des décisions structurantes, quel qu'en soit l'auteur : `coder-approfondi`, `actuary-approfondi` et `regulatory`, en `high`.
+- Relecture de fond : `actuary-approfondi`, `regulatory` et `architect-approfondi` en `xhigh`, sur Opus ; **Fable proposé au mainteneur à chaque revue** (une réponse pour toute la relecture, hors plafond ; `regulatory` reste sur Opus). Première séance, puis corrections de fond.
+- Audit de tout le code : `audit` en `xhigh`, sur Opus, jamais Fable ; `app-review` pour l'interface. Seconde séance, puis corrections.
+- **Chaque constat de version (défaut, ou décision à reconfirmer) est soumis au mainteneur par sa propre question**, expliquée simplement, avec ses solutions et une recommandation.
+- Défauts ou corrections retenues au-delà des seuils du document : la session propose un plan de correction, suivi d'une nouvelle revue de version.
 
 **Approbation des changements de résultats** — un tableau avant / après par commit, joint à la PR : tout changement de **σ_USP** ou d'un **verdict** est soumis au mainteneur ; les autres p-values sont validées par `actuary`.
 

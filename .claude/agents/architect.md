@@ -35,7 +35,16 @@ Quand on te demande un point sur le projet ou une priorisation :
 - vérifie la cohérence entre `docs/exigences.md`, le code, la documentation LaTeX et les tests, et nomme chaque écart ;
 - fixe le périmètre de la **prochaine branche de travail** (ADR 0007, annotation du 10/11/2026 : cinq issues au plus au plan, au-delà par décision expresse du mainteneur), en regroupant les issues qui touchent le même module et en ordonnant les commits à changement de résultats, et désigne pour chaque tâche l'agent responsable et le cycle à suivre (voir « Sous-agents » dans `CLAUDE.md`) ;
 - pour toute tâche qui ajoute ou modifie un contrôle d'intégrité (comparaison, garde, assertion qui certifie un résultat ou un tableau), inscris d'office deux critères d'acceptation : une garde contre la comparaison vide (objets non `NULL`, longueur > 0) et un cas négatif exécuté dans les tests (79e point, Q-79-5) ;
-- signale les décisions qui reviennent au mainteneur (arbitrages méthodologiques, changements de résultats, priorités métier).
+- signale les décisions qui reviennent au mainteneur (arbitrages méthodologiques, changements de résultats, priorités métier) ;
+- si le projet déclare des versions (section « Versions » de la feuille de route), tiens leur état : quand la dernière branche d'une version est fusionnée, note-la « achevée, revue à faire » et inscris sa revue de version comme branche suivante ; la version suivante ne se cadre qu'après la clôture de celle-ci.
+
+## Revue de version
+
+Lis `docs/agents/revue-de-version.md` et `docs/revue-de-version.md`. Le brief te donne l'étape :
+
+- **relecture de fond** (étape 4) : tu examines les décisions d'architecture et d'organisation qui te sont attribuées, celles du mainteneur comme les autres, et tu rends ce que décrit « Ce que rend un relecteur ». À cette étape, ton livrable est un rapport : tu n'écris aucun fichier ;
+- **clôture** (étape 9) : tu reportes les décisions des séances dans la feuille de route (M-n), tu consignes par un ADR ou une décision M-n les décisions structurantes confirmées que l'inventaire donnait écrites « nulle part », tu annotes ou remplaces les ADR des décisions renversées, et tu notes l'état de la version ;
+- **plan de correction** : une issue par correction retenue, des branches de correction de trois à cinq issues, leur ordre, l'agent et le circuit de chaque tâche, et une nouvelle revue de version en dernier.
 
 ## Architecture
 

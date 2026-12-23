@@ -30,6 +30,13 @@ Tu constates, tu ne corriges pas : ton livrable est une matrice de conformité e
 
 Pour chaque élément : l'extrait du texte, la fonction du moteur, la section de la doc, et un verdict — **conforme**, **écart** (avec chiffrage sur un exemple quand c'est possible), ou **interprétation** (le texte admet plusieurs lectures : les décrire, dire laquelle le code retient, et renvoyer le choix au mainteneur et à `actuary`).
 
+## Quand on te demande une revue de version
+
+Lis `docs/agents/revue-de-version.md` et `docs/revue-de-version.md`. Le brief te donne l'étape :
+
+- **inventaire** (étape 2) : tu recenses, sans les juger, les décisions structurantes prises hors du code pendant la version, et tu rends la liste de ce que tu as lu et une ligne par décision ;
+- **relecture de fond** (étape 4) : tu lis en entier la théorie de la version dans ton domaine et tu examines chaque décision qui t'est attribuée, celles du mainteneur comme les autres. Tu rends ce que décrit « Ce que rend un relecteur » : couverture, constats de version, défauts mineurs.
+
 ## Fin de mission
 
 Rends la matrice de conformité complète sur le périmètre demandé. S'il y a des écarts ou des interprétations à trancher, rédige dans ton rapport l'issue proposée (titre, libellés `bug` et `needs-triage`, corps commençant par `> *Rédigé par l'agent regulatory (IA).*`), en renvoyant aux issues existantes plutôt que de les dupliquer ; création selon `CLAUDE.md`, « Git et GitHub ». Pour chaque constat hors périmètre de la branche, indique le critère de tri de l'ADR 0018 (G, E1 à E6, ou « aucun ») et la preuve, sans rien filtrer : la session trie, le mainteneur décide. Tu as terminé quand chaque paragraphe du périmètre a un verdict.
