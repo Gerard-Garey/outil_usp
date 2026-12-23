@@ -9,7 +9,7 @@ date: 2026-12-22
 >
 > **Correspondances dans ce dépôt**, ici et dans `docs/agents/revue-de-version.md` :
 > - « expert » : `actuary` (`actuary-approfondi`) et `regulatory`, qui n'a pas de fiche `-approfondi` : sa fiche est appelée avec l'effort de l'étape, sur Opus (ADR 0013, décision 1 ; ADR 0015) ;
-> - `docs/handoff.md`, `docs/agents/handoff.md` et l'ADR 0004 du modèle n'existent pas ici : handoff en commentaire de PR, sortie du brouillon selon `CLAUDE.md`, « Git et GitHub » ;
+> - `docs/handoff.md`, `docs/agents/handoff.md` et l'ADR 0004 du modèle n'existent pas ici : handoff en commentaire de PR, sortie du brouillon selon `CLAUDE.md`, « Git et GitHub ». À l'étape 1, l'export comprend donc les commentaires des PR de la version ; à l'étape 9, si le `.tex` a changé, le commit de PDF de fin de branche (ADR 0008) précède la sortie du brouillon ;
 > - la feuille de route tient ses branches au § 3, ses décisions au § 4 et ses versions au § 8.
 
 ## Contexte

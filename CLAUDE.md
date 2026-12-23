@@ -36,6 +36,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 - Plusieurs PR brouillon `claude/…` ouvertes vers `main` : seule la désignation explicite vaut ; à défaut, s'arrêter et demander, sans écrire.
 - Puis `git fetch origin <branche>`, `git checkout -B <branche> origin/<branche>`, `git push -u origin <branche>` ; supprimer la branche assignée (`git branch -D`, `git push origin --delete` si poussée).
 - Aucune branche de travail ouverte : demander au mainteneur.
+- **La sortie du brouillon relance la CI** (`ready_for_review`, ADR 0023) : la session ne rend la main au mainteneur qu'une fois ce second passage vert.
 - **Corps de PR : un `Closes #N` par ligne**, un par issue du périmètre, jamais une liste sur une ligne.
 - Cinq minutes après la fusion, vérifier que chaque issue annoncée est fermée ; sinon la fermer à la main (`completed`), commentaire citant PR et commit de fusion, incident horodaté au § 6 de la feuille de route.
 - **Aucun mot-clé de fermeture hors des lignes `Closes #N`** : ni message de commit, ni prose de PR, même entre guillemets ou en code (Q-45-12).
@@ -160,6 +161,7 @@ Un constat bloquant ou majeur renvoie à la réalisation. Quand le texte réglem
 - Audit de tout le code : `audit` en `xhigh`, sur Opus, jamais Fable ; `app-review` pour l'interface. Seconde séance, puis corrections.
 - **Chaque constat de version (défaut, ou décision à reconfirmer) est soumis au mainteneur par sa propre question**, expliquée simplement, avec ses solutions et une recommandation.
 - Défauts ou corrections retenues au-delà des seuils du document : la session propose un plan de correction, suivi d'une nouvelle revue de version.
+- Écarts de ce dépôt avec la procédure : les handoffs sont des commentaires de PR, à joindre à l'export de l'étape 1 (ni `docs/handoff.md` ni `docs/agents/handoff.md` ici) ; à l'étape 9, commit du PDF de fin de branche avant la sortie du brouillon, faite selon « Git et GitHub ».
 
 **Approbation des changements de résultats** — un tableau avant / après par commit, joint à la PR : tout changement de **σ_USP** ou d'un **verdict** est soumis au mainteneur ; les autres p-values sont validées par `actuary`.
 
