@@ -43,7 +43,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 - Visés : Close, Closes, Closed, Fix, Fixes, Fixed, Resolve, Resolves, Resolved suivis d'un numéro ; écrire ailleurs « Refs #N » ou « fermeture de #N ».
 - Quand un `Closes` devient `Refs`, chercher le motif dans `git log main..HEAD --format=%B` et dans le corps de PR avant la sortie du brouillon ; issue fermée à tort : rouverte après fusion, avec commentaire.
 - **Aucune réécriture de commit** (`--amend`, `rebase`, `reset` d'un commit fait), même avant le push : une correction est un nouveau commit (Q-43-13).
-- **Un commit par issue qui change un résultat**, avec son tableau avant / après (skill `verifier-reproductibilite`) et son visa.
+- **Un commit par issue qui change un résultat**, avec son tableau avant / après (skill `verifier-reproductibilite`) et son visa, obtenu avant tout commit de son code sur la branche de travail (« Approbation des changements de résultats »).
 - **Un problème hors périmètre n'est gardé que s'il est marquant** (ADR 0018) : bloquant ou majeur, ou effet sur σ_USP, un verdict, une p-value, la conformité réglementaire, une affirmation fausse de la documentation sur le code, la reproductibilité ; il devient alors une issue, que `architect` rattache au plan.
 - **Un mineur est écarté** : une ligne sous « Constats mineurs écartés (ADR 0018) » du rapport de revue (à défaut, de la PR), pas d'issue ; issue déjà créée : fermée `not planned`, libellé `wontfix`. L'agent rapporte tout, la session trie, le mainteneur décide.
 - **Correctif rapide** (références identiques, un seul domaine, pas de `.tex`) : branche temporaire de `main`, PR directe vers `main`.
@@ -163,7 +163,14 @@ Un constat bloquant ou majeur renvoie à la réalisation. Quand le texte réglem
 - Défauts ou corrections retenues au-delà des seuils du document : la session propose un plan de correction, suivi d'une nouvelle revue de version.
 - Écarts de ce dépôt avec la procédure : les handoffs sont des commentaires de PR, à joindre à l'export de l'étape 1 (ni `docs/handoff.md` ni `docs/agents/handoff.md` ici) ; à l'étape 9, commit du PDF de fin de branche avant la sortie du brouillon, faite selon « Git et GitHub ».
 
-**Approbation des changements de résultats** — un tableau avant / après par commit, joint à la PR : tout changement de **σ_USP** ou d'un **verdict** est soumis au mainteneur ; les autres p-values sont validées par `actuary`.
+**Approbation des changements de résultats** — un tableau avant / après par commit, joint à la PR : tout changement de **σ_USP** ou d'un **verdict** est soumis au mainteneur ; les autres p-values sont validées par `actuary`. Un σ_USP rendu qui devient un refus, ou l'inverse, est un changement de résultat.
+- **Point d'arrêt : le visa précède tout commit de code sur la branche de travail** (M30, ADR 0011). D'ici là, le code attend sur `claude/regeneration-<issue>`, y compris quand aucune référence n'est à régénérer (`references.yml` n'est alors pas déclenché).
+- **« Un seul commit »** : avec régénération, le code, ses tests et les `.rds` ensemble ; sans régénération, un commit `moteur:` avec ses tests (et le patch non numérique éventuel), puis, si l'interface change, un commit `app:`. La CI reste verte à chaque commit ; la revue finale le vérifie.
+
+**Régime du visa du mainteneur** — trois rangs :
+- (a) **Toujours exprès et préalable**, ni implicite ni a posteriori : visa de σ_USP ou d'un verdict, choix entre options, extension de périmètre, acceptation d'un constat bloquant ou majeur, ordre de régénération.
+- (b) **Autorisation d'avance** : admise si ses conditions sont des faits vérifiables ; la session consigne dans la PR chaque condition et sa vérification.
+- (c) **« Visa de session »** : admis hors du rang (a) seulement, avec la liste des actes couverts dans la PR et leur reconfirmation par le mainteneur avant la fusion.
 
 Le vocabulaire du domaine (test, diagnostic, verdict, test inopérant, p-value exacte…) est défini dans `CONTEXT.md` : l'employer tel quel.
 
