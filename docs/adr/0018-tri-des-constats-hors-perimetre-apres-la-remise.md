@@ -49,7 +49,7 @@ Un problème est **marquant**, et donc gardé, s'il remplit **au moins un** des 
 | E2 | effet sur un **verdict** | au sens de `CONTEXT.md` |
 | E3 | effet sur une **p-value** | exacte, Monte-Carlo ou non simulée ; retenue ou seulement restituée |
 | E4 | **conformité réglementaire** | écart au règlement délégué (UE) 2015/35, art. 218 à 220, annexes II, XIV et XVII : formule, paramètre, barème, exigence de données ; ou texte restitué qui prête au règlement ce qu'il ne dit pas |
-| E5 | **affirmation fausse de la documentation sur le code** | `.tex` et PDF, `README.md`, textes restitués par le moteur ou l'application (`detail`, `reference`, motifs de refus, aides) : la documentation dit que le code fait une chose qu'il ne fait pas |
+| E5 | **affirmation fausse de la documentation sur le code** | `.tex` et PDF, `README.md`, textes restitués par le moteur ou l'application (`detail`, `reference`, motifs de refus, aides) : la documentation dit que le code fait une chose qu'il ne fait pas *[étendu aux textes non lus : annotation du 23/12/2026]* |
 | E6 | **reproductibilité** | identité au bit près à graine égale, graines, références, comparateur et seuil, CI, critère de la batterie sous Windows |
 
 Trois précisions de lecture :
@@ -78,7 +78,7 @@ Est **mineur** tout le reste : forme du code, commentaire, libellé ou message s
 
 Une issue gardée est rattachée par `architect` (mission de routine « rattacher les nouvelles issues », `docs/agents/routage.md`, § 3), selon l'ordre suivant :
 
-1. **Urgente** — bloquante, ou σ_USP, verdict ou conformité faux sur une entrée admissible de l'état en service (dernière étiquette posée) : traitée avant tout le reste. Correctif rapide si elle en remplit les trois conditions (ADR 0007, point 3) ; sinon elle rejoint la branche en cours si elle touche le même module, ou devient la branche suivante. Dans les deux cas par décision expresse du mainteneur.
+1. **Urgente** — bloquante, ou σ_USP, verdict ou conformité faux sur une entrée admissible de l'état en service (dernière étiquette posée) *[verdict jugé au seuil par défaut 0,10 : annotation du 23/12/2026]* : traitée avant tout le reste. Correctif rapide si elle en remplit les trois conditions (ADR 0007, point 3) ; sinon elle rejoint la branche en cours si elle touche le même module, ou devient la branche suivante. Dans les deux cas par décision expresse du mainteneur.
 2. **Courante** — placée dans la première branche prévue qui touche le même module et dont le plan compte moins de cinq numéros (ADR 0007, annotation du 10/11/2026).
 3. **À défaut**, placée dans un **créneau d'absorption** : une branche réservée par le plan après chaque bloc de branches, de cinq numéros au plus, sautée si elle est vide.
 4. **Indicateur de dette**, relevé à chaque point d'étape : nombre d'issues gardées en attente et ancienneté de la plus ancienne. Au-delà de **cinq en attente**, ou si une issue gardée a attendu **plus de deux branches fusionnées**, `architect` propose d'avancer un créneau d'absorption devant la prochaine branche de moindre priorité (outillage, études, bibliographie).
@@ -112,3 +112,21 @@ La création d'issue sur accord ; la définition du correctif rapide ; une seule
 - `docs/feuille-de-route.md`, § 4 (E-15/11 (63e point) : Q-63-1, Q-63-2 ; E-15/11 (Q-63-3 à Q-63-12) : Q-63-4 (a)), § 5 (Q-63-4), § 3 (phase S, créneaux d'absorption).
 - `docs/agents/routage.md`, § 3 (rattachement d'issues), § 4.4 (obtenir une preuve) ; `docs/agents/triage-labels.md`.
 - Issues qui ont servi de mesure : #579 à #590 (revues de KR, PR #578).
+
+---
+
+## Annotation du 23 décembre 2026 — l'urgence d'un verdict faux se juge au seuil 0,10 ; E5 étendu aux textes non lus (CV-31, CV-21, #648)
+
+Décisions du mainteneur du 23/12/2026, première séance de la revue de version 4.0.0 (`docs/feuille-de-route.md`, § 4, E-23/12 (CV-31) et E-23/12 (CV-21)).
+
+**1. Verdict et seuil α (E2 ; § 5, point 1).** Le seuil α est saisi par l'utilisateur. Toute p-value qui change fait donc changer le verdict pour les α compris entre l'ancienne valeur et la nouvelle : sans précision, toute erreur de p-value d'un test serait urgente.
+
+- **Garde** : un verdict changé à un α saisi admissible, même s'il ne l'est pas au seuil par défaut, remplit E2.
+- **Urgence** : au § 5, point 1, « verdict faux » se juge **au seuil par défaut 0,10**, sauf décision expresse du mainteneur. À défaut, l'issue est courante (§ 5, point 2).
+- *Exemple : #620.* Sur le triangle T2, la p-value de la famille α vaut 0,023 au lieu de 0,010. À 0,10, le verdict est ECHEC des deux côtés ; il ne diffère que pour α ∈ ]0,010 ; 0,046]. Le problème est gardé (E2, E3) ; selon la présente règle il serait courant. Il a été traité en urgence par décision du mainteneur du 25/11/2026 (E-25/11 (Q-75)), qui reste valable.
+
+**2. Textes non lus (E5).** E5 couvre aussi **un résultat, une page ou une propriété prêtés à un texte que le projet n'a pas lu, sans le dire**. Une source non lue dont la non-relecture est écrite dans la notice ne remplit pas ce critère.
+
+- *Exemple : trois notices du `.tex`*, Mann (1945), `fiche:mann-kendall` ; Cox et Stuart (1955), `fiche:cox-stuart` ; Breusch et Pagan (1979), `fiche:breusch-pagan-1979`. Elles fondent un test et ne disent pas que le texte n'a pas été lu, alors que `docs/references/inventaire-non-relu.md` les classe [P]. Le constat, relevé le 29/11/2026, avait été écarté faute de critère ; il serait désormais gardé. Les mentions sont l'objet de #668.
+
+**Ce que l'annotation ne change pas.** Les autres critères ; au § 5, point 1, l'urgence d'une issue bloquante, d'un σ_USP ou d'une conformité faux ; la règle « dans le doute, gardé » ; qui décide (§ 3). Les tris passés ne sont pas repris. Aucun effet sur les résultats.
