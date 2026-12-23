@@ -351,3 +351,9 @@ Les plans, les circuits et les surfaces documentaires sont ceux des deux fiches 
 **Forme.** Les critères écrits, la répartition des décisions, la trace et la règle d'insertion des issues gardées dans le plan sont dans l'**ADR 0018**, dont la forme, proposée au mainteneur (Q-63-4), est **acceptée le 15/11/2026** (Q-63-4 (a) ; `docs/feuille-de-route.md`, § 4, ligne E-15/11 (Q-63-3 à Q-63-12)) : l'ADR 0018 fait foi pour l'application des deux points ci-dessus.
 
 **Ce que l'annotation ne change pas.** Le reste du point 3 (une issue, pas une branche ; le correctif rapide et ses trois conditions) ; le point 4 (création d'issue sur accord du mainteneur) ; les points 1, 2, 5 et 6 ; le plafond indicatif de cinq numéros au plan (annotation du 10/11/2026) ; le traitement des constats qui portent sur le diff de la branche en cours. Les quarante et une issues ouvertes le 15/11/2026 ne sont pas triées par cette règle : toutes sont rattachées au plan de la phase (Q-63-1). La décision Q-48-9 (a) (pendant un gel du code, un défaut de code devient une issue) se lit avec le même filtre.
+
+---
+
+## Annotation du 23 décembre 2026 — la branche éphémère porte aussi un résultat changé sans régénération (#646 ; ADR 0011, annotation du même jour)
+
+L'annotation du 24/09/2026 (M30) réserve la branche éphémère à la régénération. Elle sert aussi, avec les mêmes bornes (aucune PR, jamais fusionnée, ni `.rds`, ni `.tex`, ni autre issue, supprimée aussitôt), à faire attendre le visa au code d'une issue qui change un résultat **sans** régénération : seul le déclenchement de `references.yml` disparaît. Après le visa, l'issue tient en un commit `moteur:` avec ses tests, suivi s'il y a lieu d'un commit `app:` ; ce second commit ne change aucun résultat, et le point 2 reste tenu. Origine, motif et statut de ce choix : ADR 0011, annotation du 23/12/2026, point 3.
