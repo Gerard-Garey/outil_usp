@@ -75,6 +75,14 @@ Séance menée avec l'outil de questions par deux sessions cloud le même jour (
 - **Décompte.** 10 défauts reconnus : le seuil « au-delà de dix » n'est pas franchi. 31 corrections retenues (défauts à corriger et décisions renversées) : l'alerte, fixée à dix, est atteinte.
 - **Réponse du mainteneur à l'alerte.** Plan de correction maintenant, audit complet du code après les corrections ; la session recommandait d'auditer d'abord sur la branche de revue. Les étapes 6 à 8 n'ont donc pas lieu sur cette branche. La revue qui suivra le plan est ciblée pour le fond (décision sur CV-3) et comprend, par exception, l'audit complet du code (`audit` en `xhigh` sur Opus, `app-review` sur Opus, `/code-review` : décision sur CV-36).
 
+## Plan de correction (23/12/2026)
+
+Une consultation d'`architect-approfondi` (Opus, effort `high` de sa fiche ; `docs/agents/routage.md`, § 3, « Revue de version : plan de correction »), en lecture seule : le rapport est versé tel qu'il a été rendu, `architect-5-plan-de-correction.md`. Modèle servi relevé au journal des agents et dans la transcription : `claude-opus-5-6`, conforme.
+
+- **Ce que rend le plan.** 34 issues provisoires (P1 à P34) : 28 réparties en six branches de correction en séquence, de cinq issues au plus (B1, règles de travail ; B2, textes réglementaires ; B3, étiquettes et batterie ; B4, Bartels et lecture conjointe ; B5, document et mesures courtes ; B6, péréquation), et 6 hors branche (actes du mainteneur, mesure de CV-1, calibration complète, jalon de version). Viennent ensuite la revue `claude/revue-version-4.0.0-2`, ciblée pour le fond et complète pour le code, puis la PR d'étiquette. Le tableau de couverture (section f du rapport) rattache les 38 constats, la question jointe à CV-8 et les 56 défauts mineurs à corriger.
+- **Contrôles de la session sur le rapport.** Décompte des issues (5 + 5 + 4 + 5 + 5 + 4 + 6 = 34) et répartition des 56 lignes mineures par branche (2 + 17 + 6 + 1 + 9 + 16 + 5) recomptés ligne à ligne contre la rubrique 4 du fichier de revue : exacts. Le rapport signale que la référence locale `main` du conteneur était périmée (`e52d7c3`) : la revue finale de la branche compare à `origin/main...HEAD` (62 fichiers, tous sous `docs/`).
+- **Ce que le plan laisse au mainteneur.** Sept décisions (section g du rapport : numéro de la prochaine version et moment de son relèvement, place de l'étiquette, nombre de branches, moment de la calibration complète, place de la mesure de CV-1, remise à zéro du décompte des défauts dans la revue suivante), la proposition d'une consultation Fable sur le plan (critère du § 4.3 de `routage.md`, signalé par l'agent), et l'approbation du plan. Les réponses sont notées en tête de la rubrique 3 du fichier de revue.
+
 ## Étapes suivantes
 
-Les rapports de l'audit de version (étape 7) sont versés ici à leur retour, avec leur synthèse.
+L'audit de version n'a pas lieu sur cette branche (plan de correction décidé à la fin de la première séance) : il se fera dans la revue qui suivra le plan, dont les pièces auront leur propre dossier. L'état final du fichier de revue est versé ici avant son retrait (décision sur CV-33).
