@@ -16,9 +16,10 @@ name: PDF invariant
 # donne pas de faux positif sur un .tex modifie puis retabli a l'identique.
 # La liste des commits dans le message d'echec n'est qu'indicative.
 #
-# Workflow distinct de ci.yml : le type ready_for_review n'est pas dans les
-# types par defaut de pull_request, et l'y ajouter relancerait les tests R
-# au passage du brouillon a « pret pour revue ». Toutes bases (main,
+# Workflow distinct de ci.yml : a l'origine pour ne pas relancer les tests R
+# au passage du brouillon a « pret pour revue ». Depuis le 23/12/2026,
+# ci.yml ecoute aussi ready_for_review (ADR 0023) et les relance ; ce
+# workflow reste distinct pour le type edited. Toutes bases (main,
 # main-GPT, branches gpt/...). Pas de declenchement sur push vers main : le
 # constat apres fusion n'est pas decide.
 on:

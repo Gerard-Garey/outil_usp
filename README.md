@@ -63,7 +63,7 @@ Périmètres : annexe II (non-vie, 12 segments) et annexe XIV (santé non-SLT, 4
     tests/                      tests unitaires, de reproductibilité et de non-régression
     docs/exigences.md           cahier des charges
     docs/latex/                 documentation de l'outil (.tex et PDF compilé)
-    docs/agents/                configuration des agents (issues, libellés, domaine)
+    docs/agents/                configuration des agents (issues, libellés, domaine, routage, revue de version)
     .claude/                    Claude Code : sous-agents, règles, skills, workflows, hooks, outils
     AGENTS.md                   consignes de ChatGPT (Codex), contributeur épisodique
     .codex/                     Codex : fiches de rôle, procédures, script de setup (R, TeX Live)
@@ -305,6 +305,8 @@ artefacts de la CI) est lisible par tous et le reste dans l'historique.
 `architect` et `actuary` tournent sur Opus par défaut : effort `medium` pour la routine et `high` pour le jugement, Fable réservé à une liste fermée de cas ou à l'accord du mainteneur, avec des plafonds d'escalade (`docs/agents/routage.md`, ADR 0013). Politique issue du dépôt modèle `Gerard-Garey/Modele_vibe_code`, adaptée à ce projet ; ses critères se réévaluent à mesure que le projet évolue (après les dix premières consultations, puis à chaque point d'étape d'`architect`).
 
 Les agents de réalisation et de vérification ont leur modèle et leur effort fixés par leur fiche (`docs/agents/routage.md`, § 10, ADR 0015) : `coder` sur Sonnet en effort `high`, et `coder-approfondi` sur Opus en effort `medium`, d'office pour les évolutions méthodologiques et les corrections de conformité réglementaire (en effort `high`) et pour une tâche qui change un résultat ou touche un contrat partagé, ailleurs sur accord du mainteneur ; `audit` et `docwriter` sur Opus en effort `medium`, la revue finale complète d'`audit` et le passage de fin de branche de `docwriter` en circuits 1 et 2 en effort `high` ; `app-review` sur Sonnet en effort `high`, sa revue finale complète sur Opus quand l'interface change ; `regulatory` sur Opus en effort `medium`.
+
+La revue de version a ses réglages propres (`docs/agents/revue-de-version.md`, ADR 0023) : relecture de fond par `actuary-approfondi`, `regulatory` et `architect-approfondi` en effort `xhigh`, sur Opus, Fable étant proposé au mainteneur à chaque revue ; audit de tout le code par `audit` en effort `xhigh`, sur Opus, jamais Fable.
 
 - **Où** : critères (matrice, contrats partagés, seuil « macro », plafonds) dans `docs/agents/routage.md` ; effort et plafond de tours de routine dans le frontmatter des fiches de base, modèle et effort des agents de réalisation et de vérification dans celui de `coder.md`, `audit.md`, `docwriter.md`, `app-review.md` et `regulatory.md` (§ 10) ; rôles dédoublés, effort et plafond de jugement dans `.claude/outils/fiches_jumelles.sh` (`ROLES`, `EFFORT_APPROFONDI`, `TOURS_APPROFONDI`), réglages propres à `coder-approfondi` dans sa fonction `parametres`, puis `bash .claude/outils/fiches_jumelles.sh` pour régénérer les fiches `-approfondi`.
 - **Articulation** : les règles de `CLAUDE.md` priment (visa, décisions réservées au mainteneur, deux lectures d'une source).

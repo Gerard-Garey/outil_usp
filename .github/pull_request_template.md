@@ -8,7 +8,7 @@
 
 ## Escalades, relances et arrêts
 
-<!-- « Aucune », ou une ligne par escalade, relance ciblée ou arrêt (docs/agents/routage.md, § 7), et par emploi de coder-approfondi hors des cas d'office ou passage à l'effort high sur accord du mainteneur, et par appel de regulatory en effort high (§ 10) : fiche / modèle / critère déclenché / statut obtenu / suite. -->
+<!-- « Aucune », ou une ligne par escalade, relance ciblée ou arrêt (docs/agents/routage.md, § 7), et par emploi de coder-approfondi hors des cas d'office ou passage à l'effort high sur accord du mainteneur, et par appel de regulatory en effort high (§ 10) : fiche / modèle / critère déclenché / statut obtenu / suite. En revue de version : la réponse du mainteneur sur Fable (docs/agents/revue-de-version.md, étape 3). -->
 
 ## Constats mineurs écartés (ADR 0018)
 
@@ -23,3 +23,4 @@
 - [ ] Documentation LaTeX mise à jour selon `docs/latex/CONVENTIONS.md` ; si le `.tex` est modifié, commit de PDF de fin de branche fait après le dernier commit du `.tex` (ADR 0008 amendé)
 - [ ] Circuit d'agents suivi (voir « Sous-agents » dans `CLAUDE.md`) : vérificateurs concernés conformes (`audit`, `app-review`, `regulatory`), validation `actuary` pour toute évolution méthodologique
 - [ ] Changement de σ_USP ou d'un verdict : approuvé par le mainteneur
+- [ ] Revue de version (branche de revue de version ; sans objet ailleurs) : chaque constat de version porte la décision du mainteneur, `docs/revue-de-version.md` retiré avant la sortie du brouillon
