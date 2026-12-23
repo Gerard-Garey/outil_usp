@@ -1,0 +1,89 @@
+md5 R/engine.R : 393cfe9d2ff8b4c1f355baf681a83740 
+
+T1, graine 20260831 : ok = TRUE ; sigma_USP = 0.04757970671
+                                                         famille
+     M1. proportionnalite des cumules (annexe XVII D(2)(h)(iii))
+     M1. proportionnalite des cumules (annexe XVII D(2)(h)(iii))
+ M2. variance proportionnelle au cumul (annexe XVII D(2)(h)(iv))
+               M3. independance (annexe XVII D(2)(h)(i) et (ii))
+          LC. Lecture conjointe de la batterie (toutes familles)
+                                                      test       type p_retenue
+ Stabilite du facteur selon la ponderation (famille alpha)       test     0.007
+                    p de famille (minP, lecture conjointe) diagnostic        NA
+                    p de famille (minP, lecture conjointe) diagnostic        NA
+                    p de famille (minP, lecture conjointe) diagnostic        NA
+        p globale (minP, lecture conjointe de la batterie) diagnostic        NA
+ verdict
+   ECHEC
+    INFO
+    INFO
+    INFO
+    INFO
+  mention M6 (fin) : ... Trapeze (I > J) : la regle de minimum s'applique a sigma2_(J-1) par prescription de l'annexe XVII, D(5)(d)(ii), seconde ligne, bien que la colonne J-1 porte 3 facteurs, dont l'estimateur direct vaut 0 a 2 degre(s) de liberte ; cette colonne etant degeneree (voir l'avertissement sur les donnees), aucun de ses residus n'est retenu (tests, influence, vivier du bootstrap). Par convention de l'outil, non reglementaire, l'estimateur direct sert a simuler la colonne J-1 des triangles tires par le bootstrap ; il n'entre ni dans la MSEP ni dans sigma(res,s,USP) : valeur donnee pour information. 
+  usage_sigma : sigma = sigma_(J-1) regle de minimum : MSEP, sigma_USP, replications | sigma_residus = sigma_(J-1) direct : colonne degeneree, sans residu ; simulation (convention) 
+  ic_bootstrap : 0.0444099 ; 0.0447694 ; 0.0474264 ; 0.0500637 ; 0.0505205 
+
+T1, graine 20261125 : ok = TRUE ; sigma_USP = 0.04757970671
+                                                         famille
+     M1. proportionnalite des cumules (annexe XVII D(2)(h)(iii))
+     M1. proportionnalite des cumules (annexe XVII D(2)(h)(iii))
+ M2. variance proportionnelle au cumul (annexe XVII D(2)(h)(iv))
+               M3. independance (annexe XVII D(2)(h)(i) et (ii))
+          LC. Lecture conjointe de la batterie (toutes familles)
+                                                      test       type p_retenue
+ Stabilite du facteur selon la ponderation (famille alpha)       test     0.005
+                    p de famille (minP, lecture conjointe) diagnostic        NA
+                    p de famille (minP, lecture conjointe) diagnostic        NA
+                    p de famille (minP, lecture conjointe) diagnostic        NA
+        p globale (minP, lecture conjointe de la batterie) diagnostic        NA
+ verdict
+   ECHEC
+    INFO
+    INFO
+    INFO
+    INFO
+
+T2, graine 20260831 : ok = TRUE ; sigma_USP = 0.04948541798
+                                                         famille
+     M1. proportionnalite des cumules (annexe XVII D(2)(h)(iii))
+     M1. proportionnalite des cumules (annexe XVII D(2)(h)(iii))
+ M2. variance proportionnelle au cumul (annexe XVII D(2)(h)(iv))
+               M3. independance (annexe XVII D(2)(h)(i) et (ii))
+          LC. Lecture conjointe de la batterie (toutes familles)
+                                                      test       type p_retenue
+ Stabilite du facteur selon la ponderation (famille alpha)       test      0.01
+                    p de famille (minP, lecture conjointe) diagnostic        NA
+                    p de famille (minP, lecture conjointe) diagnostic        NA
+                    p de famille (minP, lecture conjointe) diagnostic        NA
+        p globale (minP, lecture conjointe de la batterie) diagnostic        NA
+ verdict
+   ECHEC
+    INFO
+    INFO
+    INFO
+    INFO
+  mention M6 (fin) : ... Trapeze (I > J) : la regle de minimum s'applique a sigma2_(J-1) par prescription de l'annexe XVII, D(5)(d)(ii), seconde ligne, bien que la colonne J-1 porte 4 facteurs, dont l'estimateur direct vaut 0 a 3 degre(s) de liberte ; cette colonne etant degeneree (voir l'avertissement sur les donnees), aucun de ses residus n'est retenu (tests, influence, vivier du bootstrap). Par convention de l'outil, non reglementaire, l'estimateur direct sert a simuler la colonne J-1 des triangles tires par le bootstrap ; il n'entre ni dans la MSEP ni dans sigma(res,s,USP) : valeur donnee pour information. 
+  usage_sigma : sigma = sigma_(J-1) regle de minimum : MSEP, sigma_USP, replications | sigma_residus = sigma_(J-1) direct : colonne degeneree, sans residu ; simulation (convention) 
+  ic_bootstrap : 0.0440793 ; 0.0447361 ; 0.0483299 ; 0.0514172 ; 0.0519318 
+
+T2, graine 20261125 : ok = TRUE ; sigma_USP = 0.04948541798
+                                                         famille
+     M1. proportionnalite des cumules (annexe XVII D(2)(h)(iii))
+     M1. proportionnalite des cumules (annexe XVII D(2)(h)(iii))
+ M2. variance proportionnelle au cumul (annexe XVII D(2)(h)(iv))
+               M3. independance (annexe XVII D(2)(h)(i) et (ii))
+          LC. Lecture conjointe de la batterie (toutes familles)
+                                                      test       type p_retenue
+ Stabilite du facteur selon la ponderation (famille alpha)       test     0.006
+                    p de famille (minP, lecture conjointe) diagnostic        NA
+                    p de famille (minP, lecture conjointe) diagnostic        NA
+                    p de famille (minP, lecture conjointe) diagnostic        NA
+        p globale (minP, lecture conjointe de la batterie) diagnostic        NA
+ verdict
+   ECHEC
+    INFO
+    INFO
+    INFO
+    INFO
+
+Clopper-Pearson 95 % de 218/2000 : [0.095673 ; 0.123485]
