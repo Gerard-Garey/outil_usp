@@ -2,7 +2,7 @@
 
 > *Tenu par la session principale (IA).* Fichier temporaire, retiré avant le handoff de fin de branche (`docs/agents/revue-de-version.md`, étape 9).
 >
-> **Étape en cours** : 4, relecture de fond, **non lancée**. Les étapes 1 à 3 sont faites ; le mainteneur a demandé l'arrêt le 23/12/2026, après ses réponses de l'étape 3 (rubrique 1). Reprise : handoff du 23/12/2026, en commentaire de la PR #644. Une session qui reprend refait l'export de l'étape 1, qui est hors du dépôt (recette en fin de rubrique 1).
+> **Étape en cours** : 4, relecture de fond, **lancée le 23/12/2026** (onze consultations, tableau en rubrique 2, « Relecture de fond ») ; les rapports s'écrivent hors du dépôt et sont versés à leur retour. Les étapes 1 à 3 sont faites. Reprise précédente : handoff du 23/12/2026, en commentaire de la PR #644 (commentaire 7984084807). Une session qui reprend refait l'export de l'étape 1, qui est hors du dépôt (recette en fin de rubrique 1).
 
 ## 1. Périmètre
 
@@ -78,6 +78,27 @@ Les cinq consultations ont rendu un rapport complet le 23/12/2026. Les rapports 
 - décisions prises contre une recommandation : D-218 à D-222, D-235 ;
 - décisions prises par la session, à confirmer par le mainteneur : D-224 et D-225 (définition d'une version et contenu de la version 4.0.0, § 8 de la feuille de route) ; D-213 (seuils de dix gardés tels que le dépôt modèle les propose) ;
 - en-têtes de `tests/unitaires/test_application.R` et de sa partie 2 : le nombre de blocs annoncé omettrait `.bloc_634` (relevé de `coder-approfondi`, hors inventaire).
+
+**Relecture de fond** (étape 4, lancée le 23/12/2026 par la session qui a repris le handoff ; onze consultations lancées dans le même message ; `actuary-approfondi` et `architect-approfondi` appelés avec le modèle Fable, `regulatory` sur Opus, effort `xhigh` passé à l'appel pour les trois ; le `.tex`, 23 722 lignes, est lu en entier, par partie, sans échantillonnage ; numéros de ligne à la tête `749cb1e`) :
+
+| Consultation | Fiche, modèle | Décisions | Lecture intégrale | Rapport (dossier des pièces) |
+|---|---|---|---|---|
+| Merz-Wüthrich | `actuary-approfondi`, Fable | 15 : D-1 à D-15 | `.tex` l. 16051-19763 (cadre, M1 à M6) et l. 6709-7129 (`sec:boot-mw`) ; ADR 0005 | `actuary-3-relecture-merz-wuthrich.md` |
+| Mesures de S9 | `actuary-approfondi`, Fable | 31 : D-16 à D-46 | `.tex` l. 10781-14149 (H1 à H4) et l. 19764-20147 (lecture conjointe) | `actuary-4-relecture-mesures-s9.md` |
+| Test de Bartels | `actuary-approfondi`, Fable | 29 : D-47 à D-70, D-170, D-262 à D-264, D-267 | `.tex` l. 6491-10780 (Partie II, cadre statistique général) | `actuary-5-relecture-bartels.md` |
+| Enveloppes, diagnostics et notations | `actuary-approfondi`, Fable | 8 : D-71 à D-77, D-269 | `.tex` l. 14150-16050 (stabilité, robustesse, diagnostics graphiques) et l. 3955-6490 (notations, contrôles de qualité des données) ; ADR 0014 | `actuary-6-relecture-enveloppes.md` |
+| Sources, validation et inventaire des fonctions | `actuary-approfondi`, Fable | 13 : D-78 à D-86, D-106, D-143, D-274, D-275 | `.tex` l. 20148-23087 (Partie IV) et l. 717-2538 (inventaire des fonctions, pour le fond) ; `docs/exigences.md` | `actuary-7-relecture-sources-validation.md` |
+| Péréquation (art. 149) | `regulatory`, Opus | 20 : D-90 à D-106, D-187, D-271, D-282 | art. 149 ; règlement d'exécution (UE) 2015/2013 ; ADR 0022 ; `.tex` l. 2539-3069 | `regulatory-3-relecture-perequation.md` |
+| Annexe XVII, paramètres standard et sources | `regulatory`, Opus | 13 : D-1, D-85, D-87 à D-89, D-107 à D-114 | annexe XVII, sections B, C et D ; art. 218 à 220 ; annexes II et XIV ; 2026/269 ; `.tex` l. 2539-3069, l. 3955-4706 et l. 16051-16754 | `regulatory-4-relecture-annexe-xvii.md` |
+| Architecture du moteur et contrats | `architect-approfondi`, Fable | 24 : D-72, D-93, D-94, D-148, D-149, D-151 à D-154, D-158, D-163, D-164, D-170, D-173, D-174, D-186, D-187, D-190 à D-192, D-251, D-255, D-260, D-261 | `.tex` l. 467-3954 (Partie I, architecture du moteur) et l. 23088-23722 (annexe des flux) ; `CLAUDE.md`, « Architecture » ; ADR 0014, 0016, 0022 | `architect-1-relecture-architecture.md` |
+| Organisation des branches A3, S8 à S11 et A5 | `architect-approfondi`, Fable | 39 : D-3, D-28, D-115 à D-121, D-150, D-155 à D-157, D-159 à D-162, D-165 à D-169, D-171, D-172, D-175 à D-185, D-188, D-189, D-193, D-194 | feuille de route (fiches, décisions et bilans de ces branches) ; ADR 0007, 0010, 0018 | `architect-2-relecture-organisation-branches.md` |
+| Jalons et étiquettes | `architect-approfondi`, Fable | 40 : D-85, D-122 à D-147, D-195 à D-207 | ADR 0021 et 0006 ; `etiquettes.yml`, `garde_etiquette.sh` ; fiches du jalon 3.1.1 et de JS3 | `architect-3-relecture-jalons-etiquettes.md` |
+| Revue de version, agents et routage | `architect-approfondi`, Fable | 44 : D-86, D-114, D-208 à D-249 | ADR 0023, 0013 et 0015 ; `docs/agents/` ; `CLAUDE.md` ; fiches d'agents ; `ci.yml` ; feuille de route § 7 et § 8 | `architect-4-relecture-revue-version-agents.md` |
+
+- **Couverture des décisions** : `actuary` 96 (15 + 31 + 29 + 8 + 13), `regulatory` 33 (20 + 13), `architect` 147 (24 + 39 + 40 + 44) : chaque décision attribuée à un relecteur de l'étape 4 est dans une consultation, et une seule par relecteur.
+- **Couverture du `.tex`** : l. 467-3954 `architect` (et, pour le fond, l. 717-2538 `actuary`, l. 2539-3069 `regulatory`) ; l. 3955-6490 `actuary` (l. 3955-4706 aussi `regulatory`) ; l. 6491-10780, l. 10781-14149, l. 14150-16050, l. 16051-19763 (l. 16051-16754 aussi `regulatory`), l. 19764-20147 et l. 20148-23087 `actuary` ; l. 23088-23722 `architect`. Les l. 1-466 sont le préambule LaTeX.
+- **Écarts au découpage proposé par le handoff** : la première consultation d'`architect-approfondi` (63 décisions) est coupée en deux, comme le handoff l'envisageait ; l'inventaire des fonctions et les périmètres de la Partie I, que le handoff donnait au seul `architect`, sont lus aussi par un expert, pour que tout le `.tex` soit relu sur le fond.
+- **Brief** : un brief commun (mission, « Ce que rend un relecteur », preuves, interdits) et, par consultation, son lot, ses sources et les signalements des inventaires qui la concernent ; rapport écrit hors du dépôt, versé tel quel à son retour.
 
 **Tableau des décisions** (286 ; par relecteur principal, puis par thème de la version) :
 
