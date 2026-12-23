@@ -1,0 +1,14 @@
+T1 | M1.  | Stabilite du facteur selon la ponderation (famille alpha)  | p_mc = 0.007 | verdict = ECHEC
+T1 | M1.  | p de famille (minP, lecture conjointe)                     | p_mc = 0.015 | verdict = INFO
+T1 | M2.  | p de famille (minP, lecture conjointe)                     | p_mc = 0.183 | verdict = INFO
+T1 | M3.  | p de famille (minP, lecture conjointe)                     | p_mc = 0.009 | verdict = INFO
+T1 | LC.  | p globale (minP, lecture conjointe de la batterie)         | p_mc = 0.027 | verdict = INFO
+Error in r$validation$avertissements %||% r$avertissements %||% character(0) : 
+  could not find function "%||%"
+Calls: cat
+Execution halted
+T2 | M1.  | Stabilite du facteur selon la ponderation (famille alpha)  | p_mc = 0.01 | verdict = ECHEC
+T2 | M1.  | p de famille (minP, lecture conjointe)                     | p_mc = 0.019 | verdict = INFO
+T2 | M2.  | p de famille (minP, lecture conjointe)                     | p_mc = 0.439 | verdict = INFO
+T2 | M3.  | p de famille (minP, lecture conjointe)                     | p_mc = 0.007 | verdict = INFO
+T2 | LC.  | p globale (minP, lecture conjointe de la batterie)         | p_mc = 0.023 | verdict = INFO

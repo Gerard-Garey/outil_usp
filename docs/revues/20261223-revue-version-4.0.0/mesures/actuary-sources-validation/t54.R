@@ -1,0 +1,12 @@
+source("R/charger_moteur.R"); charger_moteur()
+d <- read.csv("tests/donnees/donnees_ln.csv")
+res <- run_engine(xt = d$xt, yt = d$yt, methode = "premium", segment = 1, annexe = "II",
+                  nature_donnees = "brutes", date_reference = "2026-12-31", T = 8, B = 999, seed = 20260831)
+tt <- engine_table_tests(res)
+cat("lignes :", nrow(tt), "; colonnes :", ncol(tt), "; sigma_usp :", format(res$parametre_final$sigma_usp, digits = 10), "\n")
+print(table(nature = ifelse(is.na(tt$nature_p), "aucune p retenue", substr(tt$nature_p, 1, 28)), type = tt$type, useNA = "ifany"))
+ex <- which(!is.na(tt$nature_p) & grepl("^exact", tt$nature_p, ignore.case = TRUE))
+cat("p exactes retenues :", length(ex), "; dont avec p_mc finie non retenue :", sum(is.finite(tt$p_mc[ex])), "\n")
+print(names(tt)); pm <- grep("mc", names(tt), value = TRUE); print(pm); print(tt[ex, intersect(names(tt), c("test","p_exacte","p_mc","p_monte_carlo","verdict"))], row.names = FALSE)
+cat("verdicts :"); print(table(tt$verdict))
+cat("fin\n")

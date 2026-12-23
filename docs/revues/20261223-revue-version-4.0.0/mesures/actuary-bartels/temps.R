@@ -1,0 +1,16 @@
+setwd("/home/user/outil_usp")
+source("R/charger_moteur.R"); m <- charger_moteur("R/engine.R", dans = NULL)
+d <- read.csv("tests/donnees/donnees_ln.csv"); print(d)
+l <- readLines("tests/unitaires/test_controles_numeriques.R"); e <- new.env()
+for (v in c("xi", "yi")) eval(parse(text = grep(sprintf("^%s <- c\\(", v), l, value = TRUE)), envir = e)
+print(e$xi); print(e$yi)
+x1 <- d[[grep("^x", names(d))[1]]]; y1 <- d[[grep("^y", names(d))[1]]]
+f1 <- m$usp_ajuster(x1, y1); f2 <- m$usp_ajuster(e$xi, e$yi)
+cat(names(f1), "\n"); str(f1[c("delta", "gamma", "beta", "sigma", "pi")])
+str(f2[c("delta", "gamma", "beta", "sigma", "pi")])
+print(m$usp_regime(f1$delta, f1$x)); 
+set.seed(1); y <- m$usp_simuler(f2)
+print(system.time(for (i in 1:5) g <- m$usp_ajuster(e$xi, m$usp_simuler(f2))))
+print(args(m$usp_ajuster_rapide))
+print(system.time(for (i in 1:50) g2 <- m$usp_ajuster_rapide(e$xi, m$usp_simuler(f2), f2$delta, f2$gamma)))
+cat(names(g), "\n"); print(grep("resid|^usp_z|standard", ls(m), value = TRUE))
