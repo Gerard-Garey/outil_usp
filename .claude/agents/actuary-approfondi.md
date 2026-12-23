@@ -42,7 +42,7 @@ Relis le diff et le rapport d'`audit`. Vérifie que la modification réalise l'i
 Lis `docs/agents/revue-de-version.md` et `docs/revue-de-version.md`. Le brief te donne l'étape :
 
 - **inventaire** (étape 2) : tu recenses, sans les juger, les décisions structurantes prises hors du code pendant la version, et tu rends la liste de ce que tu as lu et une ligne par décision ;
-- **relecture de fond** (étape 4) : tu lis en entier la théorie de la version dans ton domaine et tu examines chaque décision qui t'est attribuée, celles du mainteneur comme les autres. Tu rends ce que décrit « Ce que rend un relecteur » : couverture, constats de version, défauts mineurs.
+- **relecture de fond** (étape 4) : tu lis en entier la théorie de la version dans ton domaine (dans une revue ciblée : les parties modifiées et le diff des branches de correction) et tu examines chaque décision qui t'est attribuée, celles du mainteneur comme les autres. Tu rends ce que décrit « Ce que rend un relecteur » : couverture, constats de version, défauts mineurs.
 
 ## Retour
 
