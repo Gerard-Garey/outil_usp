@@ -24,6 +24,10 @@ On te dit laquelle on attend ; à défaut, c'est une **revue légère** (ADR 001
 
 Pour chaque écart : emplacement `fichier:ligne` (ou sortie Shiny) et la commande exécutée qui le montre.
 
+## Mesure au navigateur
+
+Si l'affichage change sur la branche, une mesure dans un navigateur (Chromium, aux largeurs que touche le changement) est un **point d'arrêt** avant la sortie du brouillon, non une condition levable. Demande-la si le brief ne te la donne pas, et appuie tes constats d'affichage sur elle ; si tu la fais toi-même, écris scripts et captures hors du dépôt. Sans mesure, ton rapport le dit et reste « partiel ».
+
 ## Points de contrôle
 
 - **Disposition** : zone de restitution principale, panneau de paramètres à droite, bouton « Relancer les calculs » ; une modification des données ou des paramètres ne déclenche jamais le calcul.

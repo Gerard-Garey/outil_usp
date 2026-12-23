@@ -41,6 +41,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 - Cinq minutes après la fusion, vérifier que chaque issue annoncée est fermée ; sinon la fermer à la main (`completed`), commentaire citant PR et commit de fusion, incident horodaté au § 6 de la feuille de route.
 - **Aucun mot-clé de fermeture hors des lignes `Closes #N`** : ni message de commit, ni prose de PR, même entre guillemets ou en code (Q-45-12).
 - Visés : Close, Closes, Closed, Fix, Fixes, Fixed, Resolve, Resolves, Resolved suivis d'un numéro ; écrire ailleurs « Refs #N » ou « fermeture de #N ».
+- **Date butoir** : pas de ligne `Closes` pour une issue dont la fermeture dépend d'une pièce ou d'un acte extérieur, sauf si le plan fixe une date butoir et un repli.
 - Quand un `Closes` devient `Refs`, chercher le motif dans `git log main..HEAD --format=%B` et dans le corps de PR avant la sortie du brouillon ; issue fermée à tort : rouverte après fusion, avec commentaire.
 - **Aucune réécriture de commit** (`--amend`, `rebase`, `reset` d'un commit fait), même avant le push : une correction est un nouveau commit (Q-43-13).
 - **Un commit par issue qui change un résultat**, avec son tableau avant / après (skill `verifier-reproductibilite`) et son visa, obtenu avant tout commit de son code sur la branche de travail (« Approbation des changements de résultats »).
@@ -49,6 +50,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 - **Correctif rapide** (références identiques, un seul domaine, pas de `.tex`) : branche temporaire de `main`, PR directe vers `main`.
 - **Étiquette de jalon** : fichier `.github/etiquettes/v<Version>.txt` par une PR courte (`repo:`) après la fusion du jalon, posée par le workflow `etiquettes.yml` à la fusion (ADR 0021) ; une session cloud ne pousse jamais d'étiquette.
 - **Création d'issue sur accord du mainteneur** : rédigée dans le compte rendu, créée une fois approuvée, sauf autorisation explicite du brief.
+- **Session enfant** (accès réseau complet, par exemple pour relever une source) : sur accord du mainteneur, lecture seule ; elle rend chaque relevé avec requête, heure, réponse et SHA-256, que la session principale verse, et colle son bilan du journal dans la PR avant d'être archivée.
 - **Handoff demandé par le mainteneur** : en commentaire de la PR de la branche de travail, citant en tête les commentaires qu'il remplace ; sans PR ouverte, demander où le déposer, sans rien écrire.
 - Messages de commit en français, avec accents, renvoi à l'issue (`#3`), préfixés : `moteur:` (`R/engine.R`), `app:` (`app.R`, `R/display_helpers.R`), `tests:`, `docs:` (LaTeX, `docs/`, README), `claude:` (`CLAUDE.md`, `AGENTS.md`, `.claude/`, `.codex/`), `repo:` (`.github/`, `.gitignore`, `DESCRIPTION`, licence).
 - **Auteur des commits faits par Claude** : `Claude <noreply@anthropic.com>` (`git config user.name` / `user.email` dans le dépôt), jamais l'identité du mainteneur ni un `-c user.name=…` ; pied : `Co-Authored-By` et, en cloud, `Claude-Session`.
@@ -118,7 +120,7 @@ Sept sous-agents de projet (`.claude/agents/` ; dix fiches : `architect`, `actua
 
 | Famille | Agent | Écrit | Question |
 |---|---|---|---|
-| Pilotage | `architect` | `docs/adr/`, `CONTEXT.md` | Dans quel ordre, avec quels agents, sous quelle forme ? |
+| Pilotage | `architect` | `docs/adr/`, `CONTEXT.md`, `docs/feuille-de-route.md` (consignation) | Dans quel ordre, avec quels agents, sous quelle forme ? |
 | Fond | `actuary` | rien (avis, issues) | Statistiquement pertinent à T = 8 ? |
 | Fond | `regulatory` | rien (matrice, issues) | Exactement ce que prescrit le règlement ? |
 | Réalisation | `coder` | code R, tests (pas `docs/latex/`) ; surface d'impact documentaire dans le commit proposé | Comment l'implémenter ? |
@@ -133,7 +135,7 @@ Sept sous-agents de projet (`.claude/agents/` ; dix fiches : `architect`, `actua
 - Fiches `-approfondi` générées par `.claude/outils/fiches_jumelles.sh` : jamais modifiées à la main. Un modèle indisponible arrête le circuit ; aucun remplacement silencieux de modèle ni repli sur une autre fiche (§ 5.3, § 10).
 - Les agents signalent les critères sans décider de leur escalade ; la session trace d'une ligne dans la PR chaque escalade, relance, arrêt, emploi du § 10 sur accord et appel de `regulatory` en `high` (§ 7, § 10).
 
-**Modèle et effort des agents de réalisation et de vérification** (`routage.md`, § 10 ; ADR 0015) — fixés par la fiche. `coder-approfondi` **d'office**, reprises comprises : en circuits 1 et 2 avec `effort: "high"`, ailleurs si la tâche change un résultat ou touche un contrat partagé (§ 4.2) ; hors de ces cas, et pour `high` hors circuits 1 et 2, sur accord du mainteneur. La revue de version a ses propres réglages (plus bas).
+**Modèle et effort des agents de réalisation et de vérification** (`routage.md`, § 10 ; ADR 0015) — fixés par la fiche. Après un changement de branche ou une fiche modifiée, sonde des fiches avant toute consultation réelle (§ 2). `coder-approfondi` **d'office**, reprises comprises : en circuits 1 et 2 avec `effort: "high"`, ailleurs si la tâche change un résultat ou touche un contrat partagé (§ 4.2) ; hors de ces cas, et pour `high` hors circuits 1 et 2, sur accord du mainteneur. La revue de version a ses propres réglages (plus bas).
 
 **Circuits types** (chacun se termine par un ou plusieurs commits sur la branche de travail) :
 
