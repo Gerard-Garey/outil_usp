@@ -596,7 +596,7 @@ Les cinq consultations ont rendu un rapport complet le 23/12/2026. Les rapports 
 
 | N° | Séance | Relevé par | Nature et gravité | Importance | Objet | Décision du mainteneur (date) | Suite |
 |---|---|---|---|---|---|---|---|
-| CV-1 | 1 | `actuary` (enveloppes) ; lecture du texte confirmée par `regulatory` | défaut, majeur | **haute** | `.tex`, `sec:notations`, l. 4027-4028 ; `CONTEXT.md`, « Modèle réglementaire » | | |
+| CV-1 | 1 | `actuary` (enveloppes) ; lecture du texte confirmée par `regulatory` | défaut, majeur | **haute** | `.tex`, `sec:notations`, l. 4027-4028 ; `CONTEXT.md`, « Modèle réglementaire » | **Corriger** : déclarer dans cette revue, mesurer dans une branche à part ; aucun changement du moteur avant la mesure (23/12/2026) | issue (déclaration au `.tex` et à `CONTEXT.md`, étape 9, `docwriter` puis visa d'`actuary`) ; issue (mesure du niveau des lignes du moteur en réserve n° 1, remise à une branche à part) ; la question du marquage des lignes dans les résultats sera reposée une fois la mesure connue |
 | CV-2 | 1 | `regulatory` (annexe XVII) | défaut, majeur | **haute** | ADR 0005 ; `.tex` l. 2554-2558, 16107-16123, 16478-16481 ; D-88 | | |
 | CV-3 | 1 | `architect` (revue de version) | décision à reconfirmer | **haute** | D-213, D-221 | | |
 | CV-4 | 1 | `architect` (jalons ; revue de version) | décision à reconfirmer | **haute** | D-128, D-222, D-224 | | |
