@@ -83,6 +83,10 @@ Une consultation d'`architect-approfondi` (Opus, effort `high` de sa fiche ; `do
 - **Contrôles de la session sur le rapport.** Décompte des issues (5 + 5 + 4 + 5 + 5 + 4 + 6 = 34) et répartition des 56 lignes mineures par branche (2 + 17 + 6 + 1 + 9 + 16 + 5) recomptés ligne à ligne contre la rubrique 4 du fichier de revue : exacts. Le rapport signale que la référence locale `main` du conteneur était périmée (`e52d7c3`) : la revue finale de la branche compare à `origin/main...HEAD` (62 fichiers, tous sous `docs/`).
 - **Ce que le plan laisse au mainteneur.** Sept décisions (section g du rapport : numéro de la prochaine version et moment de son relèvement, place de l'étiquette, nombre de branches, moment de la calibration complète, place de la mesure de CV-1, remise à zéro du décompte des défauts dans la revue suivante), la proposition d'une consultation Fable sur le plan (critère du § 4.3 de `routage.md`, signalé par l'agent), et l'approbation du plan. Les réponses sont notées en tête de la rubrique 3 du fichier de revue.
 
+**Relecture du plan par Fable** (acceptée par le mainteneur le 23/12/2026), une consultation neuve d'`architect-approfondi`, effort `high` de la fiche, en lecture seule ; rapport versé tel quel, `architect-6-relecture-du-plan.md`. Modèle servi relevé au journal et dans la transcription : `claude-fable-5-2`, conforme. Verdict : plan bon à approuver avec onze amendements (A1 à A11), qui ne changent ni le nombre d'issues, ni celui des branches, ni leur ordre.
+
+- **Contrôle de la session** : preuves d'A1, A2, A4 et A10 relues par sondage, exactes. **Un critère rectifié** : A10 demande que `grep -n 'TRUE refuse' README.md` soit vide, or la ligne 108 du README porte la même expression sur `cdd_qualifiante`, que CV-10 ne change pas ; le critère ne vaut donc que pour le passage sur `activite_perequation` (l. 110-114).
+
 ## Étapes suivantes
 
 L'audit de version n'a pas lieu sur cette branche (plan de correction décidé à la fin de la première séance) : il se fera dans la revue qui suivra le plan, dont les pièces auront leur propre dossier. L'état final du fichier de revue est versé ici avant son retrait (décision sur CV-33).
