@@ -1,11 +1,11 @@
 # Suivi des issues : GitHub
 
-Les issues et les specs de ce dépôt sont des issues GitHub de `Gerard-Garey/outil_usp`. **La voie d'accès dépend de l'environnement**, et les deux coexistent : la CLI `gh` sur le poste local, les outils `mcp__github__*` en session cloud.
+Les issues et les specs de ce dépôt sont des issues GitHub de `Gerard-Garey/outil_usp`. Deux voies coexistent : la CLI `gh` et les outils `mcp__github__*` ; **leur disponibilité dépend de l'environnement et se vérifie en début de session**.
 
 | | Poste local | Session cloud |
 |---|---|---|
-| `gh` | installé (`winget install GitHub.cli`) et authentifié (`gh auth login`) | **absent** |
-| outils `mcp__github__*` | disponibles | disponibles |
+| `gh` | installé (`winget install GitHub.cli`) et authentifié (`gh auth login`) | présent, **`gh api` (REST) seulement** : `gh issue`, `gh pr` et GraphQL y sont refusés (*constaté le 23/12/2026* ; il était absent en septembre) |
+| outils `mcp__github__*` | disponibles | selon la session : injoignables le 23/12/2026 ; employer alors `gh api` |
 | `GH_TOKEN` / `GITHUB_TOKEN` | — | présents dans l'environnement |
 
 Les sept agents de `.claude/agents/` déclarent leurs outils GitHub dans leur frontmatter, selon deux profils : `coder` et `audit` en lecture seule (`mcp__github__issue_read`, `mcp__github__list_issues`), les cinq autres y ajoutant l'écriture d'issues (`mcp__github__issue_write`, `mcp__github__add_issue_comment`). Aucun ne reçoit d'outil touchant aux fichiers du dépôt, ce qui préserve la règle « ceux qui vérifient n'écrivent pas ».
@@ -14,7 +14,7 @@ Les sept agents de `.claude/agents/` déclarent leurs outils GitHub dans leur fr
 
 Chaque opération, dans les deux voies :
 
-| Opération | Outil MCP | Équivalent `gh` |
+| Opération | Outil MCP | Équivalent `gh` (poste local ; en session cloud, `gh api repos/Gerard-Garey/outil_usp/issues…`) |
 |---|---|---|
 | Créer une issue | `mcp__github__issue_write`, `method: "create"` (champs `title`, `body`, `labels`) | `gh issue create --title "..." --body "..."` |
 | Lire une issue | `mcp__github__issue_read`, `method: "get"` (puis `get_comments`, `get_labels`) | `gh issue view <n> --comments` |

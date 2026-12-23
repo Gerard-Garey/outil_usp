@@ -5,7 +5,7 @@ date: 2026-12-22
 
 # Revue de version : toute version achevée est relue en entier, fond puis code, et ses décisions structurantes réexaminées, avant le cadrage de la version suivante
 
-> **Repris de l'ADR 0005 du dépôt modèle (PR #13)**, `Gerard-Garey/Modele_vibe_code`, le 23/12/2026, sur instruction du mainteneur. Le texte est celui du modèle ; seuls les numéros d'ADR et de décision sont adaptés (0001 → 0013, dont la décision 4 → 3 ; 0002 → 0015 ; 0005 → 0023). « Session de rédaction », « entretien » et « branche `claude/revue-de-version` » sont ceux du dépôt modèle.
+> **Repris de l'ADR 0005 du dépôt modèle (PR #13)**, `Gerard-Garey/Modele_vibe_code`, le 23/12/2026, sur instruction du mainteneur. Le texte est celui du modèle ; seuls les numéros d'ADR et de décision sont adaptés (0001 → 0013, dont la décision 4 → 3 ; 0002 → 0015 ; 0005 → 0023). La date de l'en-tête, 22/12/2026, est celle de la décision dans le dépôt modèle ; l'ADR est entré ici le 23/12/2026 (`db9cf75`). « Session de rédaction », « entretien » et « branche `claude/revue-de-version` » sont ceux du dépôt modèle.
 >
 > **Correspondances dans ce dépôt**, ici et dans `docs/agents/revue-de-version.md` :
 > - « expert » : `actuary` (`actuary-approfondi`) et `regulatory`, qui n'a pas de fiche `-approfondi` : sa fiche est appelée avec l'effort de l'étape, sur Opus (ADR 0013, décision 1 ; ADR 0015) ;

@@ -368,6 +368,14 @@ Les plans, les circuits et les surfaces documentaires sont ceux des deux fiches 
 
 ---
 
+## Annotation du 23 décembre 2026 — la branche de sauvegarde du 27 novembre 2026, cas unique hors des six traits (m-90, D-236)
+
+**Fait.** Le 27/11/2026, aucune branche de travail n'étant ouverte (S9 attendait #625), le mainteneur a décidé de conserver le soixante-dix-huitième point d'étape par un commit `docs:` (`141f423`) sur `claude/sauvegarde-78e-point`, créée depuis `main` `5c52a2d` (`docs/feuille-de-route.md`, § 4, E-27/11 (Q-78), « Conservation »). Cet emploi sort des traits de l'annotation du 09/10/2026 : le nom ne porte pas d'issue, la base n'est pas un commit mesuré, le contenu est un document et non des sorties brutes. Il en garde l'essentiel : ni PR, ni fusion, ni branche issue d'elle. Le contenu est entré sur la branche de S9 par `51d3fbc`, son premier commit ; la branche n'existe plus sur le dépôt distant (*vérifié*, `git ls-remote`, 23/12/2026).
+
+**Portée.** Le cas vaut par la décision expresse du mainteneur ; il ne crée ni forme nouvelle ni précédent. Les six traits et la forme `claude/sauvegarde-<issue>` restent seuls en vigueur.
+
+---
+
 ## Annotation du 23 décembre 2026 — la branche éphémère porte aussi un résultat changé sans régénération (#646 ; ADR 0011, annotation du même jour)
 
 L'annotation du 24/09/2026 (M30) réserve la branche éphémère à la régénération. Elle sert aussi, avec les mêmes bornes (aucune PR, jamais fusionnée, ni `.rds`, ni `.tex`, ni autre issue, supprimée aussitôt), à faire attendre le visa au code d'une issue qui change un résultat **sans** régénération : seul le déclenchement de `references.yml` disparaît. Après le visa, l'issue tient en un commit `moteur:` avec ses tests, suivi s'il y a lieu d'un commit `app:` ; ce second commit ne change aucun résultat, et le point 2 reste tenu. Origine, motif et statut de ce choix : ADR 0011, annotation du 23/12/2026, point 3.

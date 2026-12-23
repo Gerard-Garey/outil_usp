@@ -9,3 +9,5 @@ Scripts écrits hors dépôt par `coder-approfondi` et copiés ici pour trace, t
 - `perturbation_ctl379.R` : contrôle de méthode, une réplication b = 10 par jeu et point ; une p_mc d'une ligne de LIG_B augmentée de 1e-12 est détectée (« ECHEC ») 8 fois sur 8, le témoin non perturbé reste « identique » 8 fois sur 8. Journal : `perturbation.log`. Limite : réplications toutes en V1, branche V3b non exercée par perturbation.
 
 Résultat : **240 identique, 0 exclusion (boucle), 0 exclusion (flux V3b), 0 ECHEC** ; 12 p_mc finies par réplication (2 880 / 2 880). Plateforme : R 4.3.3, Ubuntu 24.04.5, BLAS et LAPACK de référence 3.12.0 (celle du T0 de la campagne). Durée : 837 s d'horloge à 4 processus.
+
+*Note du 23/12/2026 (m-15 de la revue de version 4.0.0, #672) : les journaux `verif.log`, `compare_brut.log` et `perturbation.log` cités ci-dessus n'ont **pas** été versés et ont disparu avec la session ; le dossier `SP` de `verif_ctl379.R` aussi. Le décompte « 240 sur 240 » n'est donc porté que par la présente notice et par l'audit léger (`../audit-leger-correction-ctl379.md`). Pour le reproduire : adapter `SP`, puis relancer `verif_ctl379.R` au code de `18c8107`.*

@@ -1,20 +1,20 @@
 # Routage du modèle et de l'effort des agents
 
-Politique appliquée par la session principale quand elle consulte `architect` ou `actuary` (`regulatory`, sur Opus, n'est pas concerné). Décision : ADR 0013. Les agents de réalisation et de vérification (`coder`, `docwriter`, `audit`, `app-review`) suivent une règle plus simple, au § 10 (ADR 0015).
+Politique appliquée par la session principale quand elle consulte `architect` ou `actuary` (`regulatory`, toujours sur Opus, n'y figure que pour la revue de version, deux lignes du § 3 ; sinon § 10). Décision : ADR 0013. Les agents de réalisation et de vérification (`coder`, `docwriter`, `audit`, `app-review`) suivent une règle plus simple, au § 10 (ADR 0015).
 
 **Critères propres à ce projet**, dérivés de la politique du dépôt modèle `Gerard-Garey/Modele_vibe_code` (ADR 0001 de ce dépôt-là, PR Gerard-Garey/Modele_vibe_code#1) et adaptés au dossier USP soumis à l'ACPR (§ 9). Ils se réévaluent à mesure que le projet évolue (§ 8), au plus tard avant la remise du dossier (JF).
 
 ## 1. Principes
 
 1. **Opus par défaut, Fable rarement.** Fable est réservé aux cas du § 4.1, ou à l'accord du mainteneur ; il n'est jamais un réflexe devant une difficulté.
-2. **L'effort se règle indépendamment du modèle** : `medium` pour la routine, `high` pour le jugement, `xhigh` pour la seule relecture de fond d'une revue de version (§ 3).
+2. **L'effort se règle indépendamment du modèle** : `medium` pour la routine, `high` pour le jugement, `xhigh` pour la seule revue de version : relecture de fond (§ 3) et audit de version (§ 10).
 3. **Les sous-agents rendent des constats, des preuves et des points ouverts ; la session principale applique la politique et décide de la suite.** Un agent signale les critères qu'il a rencontrés (§ 6), il ne décide pas de sa propre escalade, et il ne peut lancer aucun autre agent (l'outil `Agent` est absent de sa liste d'outils).
 4. **Aucune escalade sans motif observable, aucune boucle** : plafonds du § 5.
 5. **Aucun remplacement silencieux** d'un modèle par un autre (§ 5.3).
 
 ## 2. Mécanisme
 
-Le paramètre `model` d'un appel `Agent` l'emporte sur le `model` de la fiche. L'effort vient de la fiche (champ `effort`), qui prime sur l'effort de la session (documentation Claude Code des sous-agents, champ `effort` : « Overrides the session effort level ») mais n'est pas observable dans le journal (§ 7). Quand l'ADR 0013 a été écrit, l'effort ne pouvait pas être passé à l'appel ; il le peut depuis Claude Code 2.1.292 (paramètre `effort` d'un sous-agent non-fork, qui l'emporte sur la fiche), possibilité employée au § 10 mais pas encore ici. D'où deux fiches par rôle, au même corps :
+Le paramètre `model` d'un appel `Agent` l'emporte sur le `model` de la fiche. L'effort vient de la fiche (champ `effort`), qui prime sur l'effort de la session (documentation Claude Code des sous-agents, champ `effort` : « Overrides the session effort level ») mais n'est pas observable dans le journal (§ 7). Quand l'ADR 0013 a été écrit, l'effort ne pouvait pas être passé à l'appel ; il le peut depuis Claude Code 2.1.292 (paramètre `effort` d'un sous-agent non-fork, qui l'emporte sur la fiche), possibilité employée au § 10 et, ici, pour la seule revue de version (dernière ligne du tableau). D'où deux fiches par rôle, au même corps :
 
 | Fiche | Modèle servi | Effort | `maxTurns` | Usage |
 |---|---|---|---|---|
@@ -107,7 +107,7 @@ Ordre selon la nature du blocage : information → preuve ; exploration → effo
 
 - **Par question** : au plus une relance ciblée, une hausse d'effort et une consultation Fable ; ensuite arrêt et compte rendu au mainteneur, statut `revue requise` ; l'accord du mainteneur lève le plafond (§ 5.5).
 - **Par branche de travail** : au-delà de **3 consultations Fable** (ADR compris), accord du mainteneur avant chaque nouvelle consultation. Les consultations de relecture de fond d'une revue de version, couvertes par la réponse du mainteneur à son étape 3, ne comptent pas. Hors de toute branche ouverte (point d'étape entre deux branches, par exemple), le même plafond court **par période entre deux points d'étape** ; ces consultations sont notées dans la feuille de route (§ 7).
-- **Par consultation** : `maxTurns` de la fiche (40, 60 ou 80). Ce plafond borne les tours, **pas les tokens** ; une réponse courte ne borne pas le raisonnement. Une reprise par `SendMessage` repart probablement avec un budget complet (à vérifier).
+- **Par consultation** : `maxTurns` de la fiche (60 ou 80). Ce plafond borne les tours, **pas les tokens** ; une réponse courte ne borne pas le raisonnement. Une reprise par `SendMessage` repart probablement avec un budget complet (à vérifier).
 
 ### 5.3 Modèle indisponible, plafond atteint
 

@@ -303,7 +303,7 @@ Le commit `docs:` qui porte, seul, le PDF compilé `docs/latex/doc_tests_usp.pdf
 _Avoid_ : « recompiler et commiter le PDF avec le `.tex` » (règle antérieure) ; « PDF à jour » pour le PDF versionné d'une branche avant ce commit ; « régénérer le PDF » (« régénération » est réservé aux références de non-régression) ; « commit de PDF » pour la compilation de contrôle, qui ne commite rien ; « aucun commit du `.tex` après le PDF » pour l'invariant (critère d'ascendance écarté, faux négatif sur la fusion de test)
 
 **Consultation** :
-Une sollicitation d'`architect` ou d'`actuary` par la session principale (un appel de l'outil `Agent`) ; se termine par un bloc « Retour » (statut `complet`, `partiel` ou `revue requise`). Voir `docs/agents/routage.md`.
+Une sollicitation d'`architect` ou d'`actuary` par la session principale (un appel de l'outil `Agent`), et, en revue de version, de `regulatory` comme relecteur ; se termine par un bloc « Retour » (statut `complet`, `partiel` ou `revue requise`). Voir `docs/agents/routage.md`.
 _Avoid_ : requête ; « appel » pour la consultation elle-même
 
 **Routine / jugement** :
