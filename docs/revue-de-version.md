@@ -2,7 +2,7 @@
 
 > *Tenu par la session principale (IA).* Fichier temporaire, retiré avant le handoff de fin de branche (`docs/agents/revue-de-version.md`, étape 9).
 >
-> **Étape en cours** : **plan de correction** (décidé par le mainteneur le 23/12/2026, à la fin de la première séance). La première séance est faite : les 38 constats portent la décision du mainteneur (tableau de la rubrique 3), de même que la question jointe à CV-8 et celle des défauts mineurs (rubrique 4). Décompte : 10 défauts reconnus (seuil « au-delà de dix » non franchi), 31 corrections retenues (alerte atteinte). **Les étapes 6 à 8 n'ont pas lieu sur cette branche** ; l'audit complet du code se fera, par exception, dans la revue ciblée qui suivra le plan (tête de la rubrique 3). Suite : plan d'`architect-approfondi`, approbation du mainteneur, inscription à la feuille de route et création des issues, puis étape 9, points 2 à 6. Aucune correction n'est commencée, aucune issue n'est créée. L'étape 4 est faite (onze rapports versés dans `docs/revues/20261223-revue-version-4.0.0/`).
+> **Étape en cours** : **plan de correction, rendu, à faire relire par Fable puis à approuver** (session arrêtée par le mainteneur le 23/12/2026 au soir). La première séance est faite : les 38 constats portent la décision du mainteneur (tableau de la rubrique 3), de même que la question jointe à CV-8 et celle des défauts mineurs (rubrique 4). Décompte : 10 défauts reconnus (seuil non franchi), 31 corrections retenues (alerte atteinte) ; réponse du mainteneur : plan de correction maintenant, audit complet du code après les corrections. **Les étapes 6 à 8 n'ont pas lieu sur cette branche.** Le plan d'`architect-approfondi` est versé (`docs/revues/20261223-revue-version-4.0.0/architect-5-plan-de-correction.md`) et ses sept décisions sont prises (tête de la rubrique 3) ; le mainteneur a accepté une relecture du plan par Fable, **non lancée**. Le plan n'est pas approuvé, aucune issue n'est créée, aucune correction n'est commencée, la feuille de route n'est pas touchée. Suite : tête de la rubrique 3, « Reste à faire sur cette branche », et handoff du 23/12/2026 au soir en commentaire de la PR #644.
 
 ## 1. Périmètre
 
@@ -623,6 +623,13 @@ Les cinq consultations ont rendu un rapport complet le 23/12/2026. Les rapports 
 2. *Moment du relèvement* : **dès la branche B2**, première branche qui touche le moteur.
 3. *Place de l'étiquette* : **après la revue `-2`, sur son commit de fusion** ; code gelé dans la revue après sa dernière correction, batterie sous Windows à ce moment (une seule visite au poste).
 4. *Nombre de branches* : **six, sans dépassement** du plafond de cinq issues.
+5. *Calibration complète (CV-19, option c)* : **après la fusion de B6, avant l'étiquette** ; résultats versés pendant la revue `-2`, à relancer si l'audit complet change une statistique.
+6. *Mesure de CV-1* : **oui, avant la remise** ; première branche ouverte après la clôture de la revue `-2` et l'étiquette.
+7. *Décompte des défauts dans la revue `-2`* : **il repart à zéro** ; règle à écrire dans la procédure (issue P1, branche B1).
+
+**Consultation Fable sur le plan** (critère du § 4.3 de `routage.md`, signalé par `architect` ; proposée par la session, qui recommandait de s'en passer) : **acceptée par le mainteneur le 23/12/2026**. Une consultation d'`architect-approfondi` avec `model: "fable"`, effort `high` de la fiche, sur un dossier court (`routage.md`, § 5.4) ; elle compte pour le plafond de trois consultations Fable de la branche, dont elle est la première. **Elle n'est pas lancée** : le mainteneur a arrêté la session juste après sa réponse (« Ne lance pas de nouvelle tâche puis rédige le handoff »).
+
+**Reste à faire sur cette branche**, dans l'ordre : (1) consultation Fable sur le plan, rapport versé tel quel ; (2) plan, amendé s'il y a lieu, soumis au mainteneur pour **approbation** ; (3) création des issues ; (4) inscription du plan et des décisions de la séance à la feuille de route par `architect`, version « en correction » ; (5) réglage de CV-35 par le mainteneur, puis cas négatif exécuté sur cette branche ; (6) étape 9, points 4 à 6 : revue finale de `git diff origin/main...HEAD`, état final de ce fichier versé dans `docs/revues/20261223-revue-version-4.0.0/` puis fichier retiré, sortie du brouillon, second passage de CI vert. Le détail est au handoff du 23/12/2026 au soir, en commentaire de la PR #644.
 
 | N° | Séance | Relevé par | Nature et gravité | Importance | Objet | Décision du mainteneur (date) | Suite |
 |---|---|---|---|---|---|---|---|
