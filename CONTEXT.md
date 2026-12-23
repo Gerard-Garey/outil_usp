@@ -339,7 +339,7 @@ _Avoid_ : constat ignoré, constat supprimé (il est tracé) ; registre des mine
 _Avoid_ : « livraison » (remise à un destinataire, qui peut avoir lieu sans version)
 
 **Revue de version** :
-Relecture complète d'une version achevée, fond puis code, sur une branche réservée, avant le cadrage de la version suivante ; elle réexamine aussi les décisions structurantes de la version (ADR 0023).
+Relecture complète d'une version achevée, fond puis code, sur une branche réservée, avant le cadrage de la version suivante ; elle réexamine aussi les décisions structurantes de la version (ADR 0023). Après un plan de correction, la nouvelle revue est **ciblée** : décisions prises pendant la correction, parties de la théorie modifiées, diff des branches de correction, et tout le code si la revue précédente ne l'a pas audité.
 _Avoid_ : « relecture de version », « branche finale », « revue finale » (celle-ci porte sur une branche)
 
 **Décision structurante** :
@@ -352,7 +352,7 @@ Recensement, sans jugement, des décisions structurantes d'une version.
 Point qu'une revue de version soumet au mainteneur, chacun par sa propre question. Deux natures : **défaut** (quelque chose est faux ; bloquant ou majeur) ou **décision à reconfirmer** (rien n'est faux, mais le choix n'allait pas de soi, ou son contexte a changé). À ne pas confondre avec le **constat** d'un audit de branche, toujours un défaut du code ; « constat » seul convient dans un texte qui traite de la revue de version, pas ailleurs.
 
 **Défaut mineur** (revue de version) :
-Défaut qui ne change ni un résultat, ni une décision, ni l'usage de la version ; ce n'est pas un constat de version.
+Défaut qui ne change ni un résultat, ni une décision, ni l'usage de la version ; ce n'est pas un constat de version. Le mainteneur décide en une question : les défauts à corriger font une seule issue pour le lot, les autres sont notés comme constats mineurs écartés.
 
 **Séance** :
 Moment d'une revue de version où le mainteneur tranche les constats de version ; la première porte sur le fond et l'architecture, la seconde sur le code et l'interface.
@@ -361,10 +361,10 @@ Moment d'une revue de version où le mainteneur tranche les constats de version 
 Ce que le code doit réaliser après la première séance, c'est-à-dire la documentation de fond, les exigences et les ADR de fond, modifiés par les décisions de cette séance ; référence de l'audit de version.
 
 **Audit de version** :
-Lecture par `audit` de tout le code et de tous les tests d'une version, contre la théorie arrêtée, et du diff des corrections de la première séance qui touchent les règles du projet ou les exigences. Distinct de l'audit léger et de la revue finale complète, qui ne portent que sur un diff.
+Lecture par `audit` de tout le code et de tous les tests d'une version, contre la théorie arrêtée, et du diff des corrections de la première séance qui touchent les règles du projet ou les exigences. Distinct de l'audit léger et de la revue finale complète, qui ne portent que sur un diff. Dans une revue ciblée qui suit un plan de correction, il se limite au diff des branches de correction si l'audit complet a déjà eu lieu.
 
 **Plan de correction** :
-Suite de branches qui corrige une version dont les défauts ou les corrections sont trop nombreux pour sa branche de revue, et que termine une nouvelle revue de version.
+Suite de branches qui corrige une version dont les défauts ou les corrections sont trop nombreux pour sa branche de revue, et que termine une nouvelle revue de version, ciblée.
 
 ## Restitution figée
 

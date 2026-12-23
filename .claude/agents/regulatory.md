@@ -35,7 +35,7 @@ Pour chaque élément : l'extrait du texte, la fonction du moteur, la section de
 Lis `docs/agents/revue-de-version.md` et `docs/revue-de-version.md`. Le brief te donne l'étape :
 
 - **inventaire** (étape 2) : tu recenses, sans les juger, les décisions structurantes prises hors du code pendant la version, et tu rends la liste de ce que tu as lu et une ligne par décision ;
-- **relecture de fond** (étape 4) : tu lis en entier la théorie de la version dans ton domaine et tu examines chaque décision qui t'est attribuée, celles du mainteneur comme les autres. Tu rends ce que décrit « Ce que rend un relecteur » : couverture, constats de version, défauts mineurs.
+- **relecture de fond** (étape 4) : tu lis en entier la théorie de la version dans ton domaine et tu examines chaque décision qui t'est attribuée, celles du mainteneur comme les autres. Tu rends ce que décrit « Ce que rend un relecteur » : couverture, constats de version, défauts mineurs, et la **matrice de conformité moteur ↔ règlement** sur tout ton périmètre de contrôle (dans une revue ciblée, sur ce qui a changé) : elle tient lieu de ta revue d'avant remise.
 
 ## Fin de mission
 

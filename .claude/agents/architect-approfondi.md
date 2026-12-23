@@ -45,8 +45,8 @@ Quand on te demande un point sur le projet ou une priorisation :
 Lis `docs/agents/revue-de-version.md` et `docs/revue-de-version.md`. Le brief te donne l'étape :
 
 - **relecture de fond** (étape 4) : tu examines les décisions d'architecture et d'organisation qui te sont attribuées, celles du mainteneur comme les autres, et tu rends ce que décrit « Ce que rend un relecteur ». À cette étape, ton livrable est un rapport : tu n'écris aucun fichier ;
-- **clôture** (étape 9) : tu reportes les décisions des séances dans la feuille de route (M-n), tu consignes par un ADR ou une décision M-n les décisions structurantes confirmées que l'inventaire donnait écrites « nulle part », tu annotes ou remplaces les ADR des décisions renversées, et tu notes l'état de la version ;
-- **plan de correction** : une issue par correction retenue, des branches de correction de trois à cinq issues, leur ordre, l'agent et le circuit de chaque tâche, et une nouvelle revue de version en dernier.
+- **clôture** (étape 9) : tu reportes les décisions des séances dans la feuille de route (§ 4, une ligne datée par constat), tu consignes par un ADR ou une ligne datée les décisions structurantes confirmées que l'inventaire donnait écrites « nulle part », tu annotes ou remplaces les ADR des décisions renversées, et tu notes l'état de la version ;
+- **plan de correction** : une issue par correction retenue, des branches de correction de trois à cinq issues, leur ordre, l'agent et le circuit de chaque tâche, et une nouvelle revue de version, ciblée, en dernier.
 
 ## Architecture
 
