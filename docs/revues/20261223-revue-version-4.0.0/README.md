@@ -56,6 +56,25 @@ Le brief commun donné aux onze consultations (mission, « Ce que rend un relect
 
 **Pièces de mesure** (`mesures/`, scripts et sorties tels qu'ils ont tourné, hors CI ; certains lisent des fichiers de travail de la session et ne se rejouent pas sans adaptation) : `actuary-merz-wuthrich/` (réduction au trapèze tronqué, AM-1) ; `actuary-mesures-s9/` (limites de Durbin-Watson) ; `actuary-bartels/` (loi exacte, recouvrement, effet de sélection) ; `actuary-enveloppes/` (niveau des bandes, illustration de la réserve n° 1) ; `actuary-sources-validation/` (D-106, vigilance V1) ; `regulatory-perequation/` ; `regulatory-annexe-xvii/` (recalcul indépendant de σ_USP ; règlement délégué (UE) 2016/467, PDF français de l'Office des publications, sha256 `05c520462026a15edca0a88eeb4e1e7b3e77a5c12d6ddd38da7ce090e0147736`, et image de sa page L 85/18) ; `architect-architecture/` ; `architect-organisation-branches/` (σ_USP avant et après A5 en XIV-1) ; `architect-jalons-etiquettes/` (message de l'étiquette tel que posé) ; `architect-revue-version-agents/` (comparaison des patchs de références).
 
+## Étape 5 : première séance (23/12/2026)
+
+Séance menée avec l'outil de questions par deux sessions cloud le même jour (CV-1 à CV-3, puis CV-4 à CV-38 après un arrêt demandé par le mainteneur). Chaque constat de version a eu sa propre question, composée à partir de sa fiche : de quoi il s'agit, pourquoi c'est important, une option par solution, la recommandation en premier, l'avis du relecteur s'il différait. Les quatre constats d'importance haute, puis CV-10 et CV-17, ont été posés seuls ; les autres par tours de trois ou quatre ; CV-9 avant CV-10, CV-17 avant CV-19. Chaque décision est datée au tableau de la rubrique 3 de `docs/revue-de-version.md`, dont l'état final est versé dans ce dossier avant le retrait du fichier.
+
+| Issue de la séance | Constats |
+|---|---|
+| Défaut reconnu, à corriger (10) | CV-1 (déclarer ici, mesurer dans une branche à part), CV-2, CV-5, CV-6, CV-13, CV-21, CV-25 (correction en profondeur), CV-33, CV-34, CV-35 (réglage à faire par le mainteneur) |
+| Décision renversée, en tout ou en partie (21) | CV-3, CV-4, CV-7, CV-10, CV-11, CV-12, CV-14, CV-15, CV-16, CV-17, CV-18, CV-19, CV-22, CV-23, CV-24, CV-29, CV-30, CV-31, CV-32, CV-36, CV-37 |
+| Décision maintenue, avec un complément à écrire (5) | CV-8, CV-20, CV-26, CV-28, CV-38 |
+| Décision maintenue, sans suite (2) | CV-9, CV-27 |
+| Défaut infirmé | aucun |
+
+- **Ce que la séance change dans les résultats.** Deux décisions : CV-10 (solution B : σ_USP rendu pour une activité entièrement soumise à un système de péréquation, les autres cas restant refusés) et CV-17 (option b : le test de Bartels devient un diagnostic par décision, hors de la famille E. et de la p globale). Chacune aura son tableau avant / après et le visa du mainteneur dans sa branche de correction. Aucune autre décision ne change un nombre ; quatre touchent `R/engine.R` sans changer un résultat (commentaires de CV-2 et de CV-11, textes de CV-14 et de CV-28).
+- **Version.** CV-4 : la revue changeant le moteur, la version reçoit un nouveau numéro, une batterie sous Windows et une nouvelle étiquette, dont le message porte l'erratum de `v4.0.0` (CV-26) ; pour la suite, une version n'est étiquetée qu'après sa revue.
+- **Écarts à la recommandation de la session.** CV-10 : le mainteneur a retenu la solution B, la session et `regulatory` recommandaient la solution A (garder le refus, corriger son motif). CV-9 : maintenue sans réponse à la question de fait. CV-27 : aucune règle GitHub sur les étiquettes. Partout ailleurs, la décision suit la recommandation, qui était l'avis du relecteur sauf pour CV-38 (deux avis contraires, solution 3 retenue).
+- **Questions jointes.** Référence de lecture (question de `regulatory`, portée avec CV-8) : la consolidation du 30.1.2027 du règlement délégué devient la référence de lecture pour les dates de référence à partir de cette date. Défauts mineurs (une seule question) : corriger ce qui est faux ou périmé, laisser le reste ; tri ligne à ligne en rubrique 4 (56 à corriger, 14 absorbées par une correction retenue, 17 laissées, 5 déjà rectifiées).
+- **Décompte.** 10 défauts reconnus : le seuil « au-delà de dix » n'est pas franchi. 31 corrections retenues (défauts à corriger et décisions renversées) : l'alerte, fixée à dix, est atteinte.
+- **Réponse du mainteneur à l'alerte.** Plan de correction maintenant, audit complet du code après les corrections ; la session recommandait d'auditer d'abord sur la branche de revue. Les étapes 6 à 8 n'ont donc pas lieu sur cette branche. La revue qui suivra le plan est ciblée pour le fond (décision sur CV-3) et comprend, par exception, l'audit complet du code (`audit` en `xhigh` sur Opus, `app-review` sur Opus, `/code-review` : décision sur CV-36).
+
 ## Étapes suivantes
 
 Les rapports de l'audit de version (étape 7) sont versés ici à leur retour, avec leur synthèse.
