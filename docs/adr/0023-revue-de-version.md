@@ -7,7 +7,7 @@ date: 2026-12-22
 
 > **Repris de l'ADR 0005 du dépôt modèle (PR #13)**, `Gerard-Garey/Modele_vibe_code`, le 23/12/2026, sur instruction du mainteneur. Le texte est celui du modèle ; seuls les numéros d'ADR et de décision sont adaptés (0001 → 0013, dont la décision 4 → 3 ; 0002 → 0015 ; 0005 → 0023). La date de l'en-tête, 22/12/2026, est celle de la décision dans le dépôt modèle ; l'ADR est entré ici le 23/12/2026 (`db9cf75`). « Session de rédaction », « entretien » et « branche `claude/revue-de-version` » sont ceux du dépôt modèle.
 >
-> **Correspondances dans ce dépôt**, ici et dans `docs/agents/revue-de-version.md` :
+> **Correspondances dans ce dépôt**, ici et dans `docs/agents/revue-de-version.md` *[23/12/2026, #645 : la procédure est accordée à ce dépôt et se lit désormais sans cette table, qui ne sert plus qu'au présent ADR]* :
 > - « expert » : `actuary` (`actuary-approfondi`) et `regulatory`, qui n'a pas de fiche `-approfondi` : sa fiche est appelée avec l'effort de l'étape, sur Opus (ADR 0013, décision 1 ; ADR 0015) ;
 > - `docs/handoff.md`, `docs/agents/handoff.md` et l'ADR 0004 du modèle n'existent pas ici : handoff en commentaire de PR, sortie du brouillon selon `CLAUDE.md`, « Git et GitHub ». À l'étape 1, l'export comprend donc les commentaires des PR de la version ; à l'étape 9, si le `.tex` a changé, le commit de PDF de fin de branche (ADR 0008) précède la sortie du brouillon ;
 > - la feuille de route tient ses branches au § 3, ses décisions au § 4 et ses versions au § 8.
