@@ -2,7 +2,7 @@
 
 Pièces de la revue de version 4.0.0 (ADR 0023, `docs/agents/revue-de-version.md`), PR #644, branche `claude/revue-version-4.0.0`. Version relue : de `3dae8bb` (fusion de JS2) à `3772147` (tête de `main` à l'ouverture).
 
-Les rapports des agents sont versés tels qu'ils ont été rendus, sans retouche. Le fichier de travail de la revue, `docs/revue-de-version.md`, est temporaire : il est retiré avant la sortie du brouillon. Ce dossier reste.
+Les rapports des agents sont versés tels qu'ils ont été rendus, sans retouche. Le fichier de travail de la revue, `docs/revue-de-version.md`, était temporaire : il est retiré, et son état final est ici.
 
 ## Étape 2 : inventaire des décisions structurantes (23/12/2026)
 
@@ -87,6 +87,12 @@ Une consultation d'`architect-approfondi` (Opus, effort `high` de sa fiche ; `do
 
 - **Contrôle de la session** : preuves d'A1, A2, A4 et A10 relues par sondage, exactes. **Un critère rectifié** : A10 demande que `grep -n 'TRUE refuse' README.md` soit vide, or la ligne 108 du README porte la même expression sur `cdd_qualifiante`, que CV-10 ne change pas ; le critère ne vaut donc que pour le passage sur `activite_perequation` (l. 110-114).
 
+**Approbation** : le mainteneur a approuvé le plan amendé le 23/12/2026. Les 34 issues sont ouvertes, P-n du plan = #(644 + n), soit #645 à #678 ; elles intègrent les amendements et font foi pour les critères. Trois précisions données avec l'approbation : l'étiquette attend la revue qui clôt la version ; la tranche du lot des mineurs ne compte pas dans le plafond d'une branche ; la clôture de cette branche n'attend pas le réglage de CV-35.
+
+## État final du fichier de revue
+
+`etat-final-revue-de-version.md` : dernier état de `docs/revue-de-version.md`, versé avant son retrait (décision sur CV-33) : décisions structurantes et verdicts, fiches des 38 constats avec les décisions du mainteneur, défauts mineurs, questions à reprendre par l'audit.
+
 ## Étapes suivantes
 
-L'audit de version n'a pas lieu sur cette branche (plan de correction décidé à la fin de la première séance) : il se fera dans la revue qui suivra le plan, dont les pièces auront leur propre dossier. L'état final du fichier de revue est versé ici avant son retrait (décision sur CV-33).
+L'audit de version n'a pas eu lieu sur cette branche : il se fera dans la revue qui suivra le plan, `claude/revue-version-4.0.0-2`, dont les pièces auront leur propre dossier.
