@@ -2,14 +2,14 @@
 
 > *Tenu par la session principale (IA).* Fichier temporaire, retiré avant le handoff de fin de branche (`docs/agents/revue-de-version.md`, étape 9).
 >
-> **Étape en cours** : 3, arrêt « inventaire et modèle » : l'inventaire est réuni (rubrique 2), les questions de l'étape 3 sont posées au mainteneur. Rien n'est lancé à l'étape 4 avant ses réponses. Une session qui reprend refait l'export de l'étape 1, qui est hors du dépôt (recette en fin de rubrique 1).
+> **Étape en cours** : 4, relecture de fond, **non lancée**. Les étapes 1 à 3 sont faites ; le mainteneur a demandé l'arrêt le 23/12/2026, après ses réponses de l'étape 3 (rubrique 1). Reprise : handoff du 23/12/2026, en commentaire de la PR #644. Une session qui reprend refait l'export de l'étape 1, qui est hors du dépôt (recette en fin de rubrique 1).
 
 ## 1. Périmètre
 
 Version 4.0.0 : de `3dae8bb` (fusion de la PR #619, jalon JS2, 25/11/2026 à 21:15:14 UTC) à `3772147` (tête de `main` à l'ouverture, fusion de la PR #643, 23/12/2026) ; 230 commits, 15 fusions sur le premier parent. Modèle de la relecture de fond : *à décider à l'étape 3*.
 
 - **Commande du mainteneur** : 23/12/2026, « Lis le handoff puis lance la revue. » Dernier handoff : commentaire `7293394888` de la PR #639 (JS3, 30/11 au soir), soldé par la fusion de #639, la PR d'étiquette #640 et le correctif rapide #643 (reliquat consigné au § 6 de la feuille de route).
-- **Section « Versions » (§ 8 de la feuille de route)** : remplie le 23/12 par la session du correctif #643 et marquée « à confirmer par le mainteneur ». La commande est lue comme portant sur la version 4.0.0 telle que ce § 8 la délimite ; la confirmation est demandée à l'étape 3.
+- **Section « Versions » (§ 8 de la feuille de route)** : remplie le 23/12 par la session du correctif #643 et marquée « à confirmer par le mainteneur ». La commande est lue comme portant sur la version 4.0.0 telle que ce § 8 la délimite ; **périmètre confirmé par le mainteneur le 23/12/2026** (réponses de l'étape 3, plus bas).
 - **PR fusionnées (15)** : #622 (étiquette `v3.1.0` posée par workflow, ADR 0021), #623 (créneau A3), #624 (jalon court 3.1.1), #626 (S8), #627 (versement de #625), #628 (étiquette `v3.1.1`, abandonnée ensuite), #629 (S9), #631 (correctif de la fiche `audit`), #632 (S10), #635 (durées unitaires), #633 (S11), #638 (créneau A5), #639 (jalon JS3), #640 (étiquette `v4.0.0`), #643 (correctif rapide : règle de la revue de version, #641).
 - **Après l'étiquette** : `v4.0.0` désigne `e25dc06` (fusion de #639). Les PR #640 et #643, fusionnées ensuite, sont dans l'intervalle `3dae8bb..origin/main` et entrent dans la revue ; ni l'une ni l'autre ne touche `R/`, `app.R` ou `tests/`.
 - **ADR de l'intervalle** (`git diff --stat 3dae8bb..origin/main -- docs/adr`) : ajoutés 0021 (étiquettes de jalon posées par workflow), 0022 (déclaration de péréquation), 0023 (revue de version) ; annotés 0005 (MSEP de la réserve n° 2), 0013 (routage), 0014 (enveloppes conditionnelles au régime intérieur), 0015 (modèle et effort des agents d'exécution).
@@ -19,6 +19,11 @@ Version 4.0.0 : de `3dae8bb` (fusion de la PR #619, jalon JS2, 25/11/2026 à 21:
 - **Versions antérieures** (2.1.0, 3.0.0, 3.1.0) : antérieures à la règle, sans revue de version (§ 8). L'inventaire porte sur l'intervalle ci-dessus ; la relecture de fond et l'audit de version lisent la théorie et le code de la version en entier (étapes 4 et 7).
 - **Revue précédente de la même version** : aucune (`git log --full-history --diff-filter=D -1 --format=%H -- docs/revue-de-version.md` ne rend rien). Signalé au mainteneur.
 - **Clone** : superficiel au démarrage de la session, complété par `git fetch --unshallow`.
+- **Réponses du mainteneur à l'étape 3** (23/12/2026, outil de questions) :
+  1. *Manque-t-il une décision ?* **Aucune ne manque.** L'inventaire part tel quel à la relecture de fond : 286 décisions, D-1 à D-286.
+  2. *Fable pour la relecture de fond ?* **Oui, Fable.** `actuary-approfondi` et `architect-approfondi` sont appelés avec le modèle Fable, `regulatory` reste sur Opus ; effort `xhigh` pour les trois. La réponse vaut pour toute la relecture de fond de cette revue (consultations de l'étape 4, leurs relances, consultations complémentaires demandées en séance), hors du plafond de trois consultations Fable par branche. L'audit de version (étape 7) reste sur Opus.
+  3. *Périmètre du § 8 de la feuille de route ?* **Confirmé.** La version 4.0.0 va de `3dae8bb` à la tête de `main` et réunit A3, le jalon 3.1.1, S8 à S11, A5 et JS3 ; les versions 2.1.0, 3.0.0 et 3.1.0 restent sans revue. La mention « à confirmer par le mainteneur » du § 8 reste à lever par `architect` (étape 9, ou point d'étape suivant). D-224 et D-225 restent à l'inventaire : leur relecteur dira si la définition tient.
+- **Arrêt demandé par le mainteneur** (23/12/2026, après ces réponses) : l'étape 4 n'est pas lancée, aucune consultation de relecture n'a eu lieu. Le mainteneur a été prévenu que la relecture de fond compterait une dizaine de consultations, le document LaTeX (2 Mo) étant relu en entier, par partie.
 
 **Export hors du dépôt** (corps et commentaires des 15 PR, dont les handoffs ; corps et commentaires des 26 issues), à refaire par une session qui reprend : pour chaque PR, `gh api repos/Gerard-Garey/outil_usp/pulls/<n>`, `issues/<n>/comments`, `pulls/<n>/comments`, `pulls/<n>/reviews` ; pour les issues, `gh api "repos/Gerard-Garey/outil_usp/issues?state=closed&since=2026-11-25T00:00:00Z&per_page=100&page=<p>"`, sans les PR, `closed_at` ≥ 2026-11-25T21:15:14Z, puis `issues/<n>` et `issues/<n>/comments`. Un fichier Markdown par PR et par issue ; le brief de chaque agent en donne le chemin.
 
