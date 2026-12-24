@@ -26,3 +26,7 @@ Chaque test est enregistré dans `usp_tests()` / `mw_tests()` via la fonction `a
 ## Références externes des tests
 
 `tests/unitaires/generer_valeurs_externes.R`, hors CI, recalcule les références externes écrites en dur avec lmtest, tseries, car et ChainLadder.
+
+## Fonctions partagées des scripts de mesure
+
+Des fonctions partagées par plusieurs scripts de mesure hors CI vont dans un fichier `tests/outils_mesure_<objet>.R`, chargé par `source()` par chacun, et dont le relevé cite l'empreinte md5 avec celle du script (précédent : `empreintes_code()` de `tests/outils_mesure_dw.R`). La règle vaut pour la suite (décision CV-20, #658). Exception : les quatre copies des six fonctions `fk_*` (`tests/calibration_mc_t8.R`, `tests/calibration_mc_mw_t8.R`, `tests/puissance_t8.R`, `tests/puissance_mw_t8.R`) restent ; `tests/unitaires/test_copies_fk.R` les tient identiques (code et commentaires) et refuse toute affectation de l'un de ces six noms dans un autre fichier R de `tests/`, `tests/unitaires/` compris (cinquième copie).
