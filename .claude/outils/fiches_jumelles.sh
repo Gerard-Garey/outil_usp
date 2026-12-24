@@ -66,13 +66,14 @@ corps() {
   awk 'n>=2 {print; next} $0=="---" {n++}' "$1"
 }
 
-# Fiche de base bien formee : champs admis seulement, effort present (et
-# maxTurns si le role a un plafond de tours), une seule mention « Fiche de
-# routine » dans la description (le suffixe retire par generer).
+# Fiche de base bien formee : champs admis seulement, effort et
+# autoCompactWindow presents (et maxTurns si le role a un plafond de tours),
+# une seule mention « Fiche de routine » dans la description (le suffixe
+# retire par generer).
 controler_base() {
-  local src="$agents/$1.md" c ok=0 requis="effort"
+  local src="$agents/$1.md" c ok=0 requis="effort autoCompactWindow"
   parametres "$1"
-  [ -n "$TOURS_J" ] && requis="effort maxTurns"
+  [ -n "$TOURS_J" ] && requis="$requis maxTurns"
   [ -f "$src" ] || { echo "::error file=.claude/agents/$1.md::fiche de base absente"; return 1; }
   for c in $(awk 'NR==1 && $0=="---" {f=1; next} f && $0=="---" {exit}
                   f && match($0, /^[A-Za-z_]+:/) {print substr($0, 1, RLENGTH-1)}' "$src"); do
