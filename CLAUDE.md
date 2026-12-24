@@ -7,9 +7,12 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 ## Contexte
 
 - Outil de calibrage des paramètres propres à l'entreprise (USP), Solvabilité II : règlement délégué (UE) 2015/35, art. 218-220 et annexe XVII.
-- Textes sources à la racine : `Règlement délégué.pdf` (JOUE L 12 du 17.1.2015) et `TEXTE consolidé_ 32015R0035 — FR — 14.11.2024.xhtml`.
-- Modificatif à la racine : `Règlement délégué 2026-269.pdf` (JO série L 2026/269 du 18.2.2026, applicable au 30.1.2027 ; #504, Q-65-3).
-- **La version consolidée est la référence de lecture** (sans effet juridique propre : font foi les versions du JOUE) ; sa MSEP de l'annexe XVII D(5) diffère de 2015 (ADR 0005).
+- Textes sources à la racine : `Règlement délégué.pdf` (JOUE L 12 du 17.1.2015) et deux versions consolidées, `TEXTE consolidé_ 32015R0035 — FR — 14.11.2024.xhtml` et `TEXTE consolidé_ 32015R0035 — FR — 30.01.2027.xhtml`.
+- Modificatifs à la racine : `Règlement délégué 2016-467.pdf` (JO L 85 du 1.4.2016 ; remplace la formule de la MSEP de l'annexe XVII, D(5), p. 18) et `Règlement délégué 2026-269.pdf` (JO série L 2026/269 du 18.2.2026, applicable au 30.1.2027 ; #504, Q-65-3).
+- **Référence de lecture, selon la date de référence du calcul** : consolidation du 14.11.2024 jusqu'au 29.1.2027, consolidation du 30.1.2027 à partir du 30.1.2027 (#653). Sans effet juridique propre : font foi les versions du JOUE ; la MSEP de l'annexe XVII D(5) y diffère de 2015 (acte 2016/467, ADR 0005).
+- **Veille réglementaire** (#654) : relecture datée le jour de chaque PDF de fin de branche, avant toute étiquette de version, et le 30.1.2027 quel que soit l'état des branches.
+  - Sources : actes modificatifs, rectificatifs et consolidations du règlement 2015/35 (Office des publications) ; orientations EIOPA-BoS-25/249 (date d'application), question 2580 et avis de conformité de l'ACPR ; règlements d'exécution (UE) 2015/498 et 2015/2013 ; code des assurances, art. R. 352-5 et R. 356-19.
+  - Consignation : commentaire daté de la PR ouverte (sans PR : compte rendu au mainteneur), une ligne par source, source non consultable signalée. Fait nouveau : lecture de `regulatory`, issue proposée au mainteneur.
 - Les formules sont des images : les lire en rendu graphique, jamais par extraction de texte (#7). Données `usp_*.csv/.xlsx` non versionnées.
 - Dépôt de référence public `https://github.com/Gerard-Garey/outil_usp`, employé en local et en session cloud.
 - Livrables destinés à un dossier soumis à l'ACPR : la traçabilité documentation LaTeX ↔ code R ↔ résultats prime sur tout le reste.
