@@ -51,7 +51,7 @@ Une table `TEXTES_APPLICABLES`, à côté d'`ANNEXE_II` et d'`ANNEXE_XIV`, une l
 | `"2019/981"` | `"2020-01-01"` | règlement délégué (UE) 2019/981, article 2 (JO L 161 du 18.6.2019, p. 40) : annexes II et XIV remplacées (M6) ; article 117, paragraphe 3, d'origine |
 | `"2026/269"` | `"2027-01-30"` | règlement délégué (UE) 2026/269, article 2 (JO série L, 2026/269 du 18.2.2026, p. 94) : articles 117 et 148 modifiés |
 
-Le texte applicable est celui de la dernière ligne dont la date est antérieure ou égale à la date de référence ; aucune ligne : hors du domaine (borne M6, #19, D-S3-9). Il n'y a **pas de borne supérieure** : le moteur ne connaît pas un acte postérieur, et c'est la veille datée (#463) qui porte ce risque. Un acte futur ajoute une ligne et sa règle. `ANNEXE_II`, `ANNEXE_XIV` et la colonne `np_standard` gardent leurs valeurs : c'est la **condition d'emploi** de `np_standard` qui change, non sa valeur.
+Le texte applicable est celui de la dernière ligne dont la date est antérieure ou égale à la date de référence ; aucune ligne : hors du domaine (borne M6, #19, D-S3-9). Il n'y a **pas de borne supérieure** : le moteur ne connaît pas un acte postérieur, et c'est la veille datée (#463) *[Annotation du 24/12/2026 : lire « la règle de veille réglementaire de `CLAUDE.md` » ; voir l'annotation du 24 décembre 2026 en fin d'ADR]* qui porte ce risque. Un acte futur ajoute une ligne et sa règle. `ANNEXE_II`, `ANNEXE_XIV` et la colonne `np_standard` gardent leurs valeurs : c'est la **condition d'emploi** de `np_standard` qui change, non sa valeur.
 
 ### 3. Une seule fonction porte la règle : `engine_valider_declarations()`
 
@@ -144,16 +144,16 @@ La lecture directe d'`infos$sigma_reserve` (l. 16310) disparaît : la branche Me
 - **Le moteur refuse désormais** tout appel sans date, toute date antérieure au 1er janvier 2020 et, sous le texte de 2026/269, une méthode de réserve avec couverture pour développements défavorables qualifiante. La borne du 30.1.2027, documentée mais non contrôlée, cesse d'être une borne ; le constat écarté de S2 (absence de garde de date) est levé.
 - **Environ 300 appels de tests** reçoivent la date (246 appels de `run_engine()`, 22 `do.call(run_engine, …)`, 27 appels d'`usp_parametre_standard()`, scripts de mesure hors CI compris).
 - **Limite connue.** Le moteur ne vérifie aucune des trois déclarations : ce sont des exigences de données non vérifiables, à présenter comme telles dans le `.tex`, avec le libellé d'interprétation de D-S3-2 et D-S3-3.
-- **Limite connue.** Aucune borne supérieure de date : un acte postérieur à 2026/269 ne se voit que par la veille (#463).
+- **Limite connue.** Aucune borne supérieure de date : un acte postérieur à 2026/269 ne se voit que par la veille (#463). *[Annotation du 24/12/2026 : même lecture ; voir l'annotation du 24 décembre 2026 en fin d'ADR.]*
 - **Documents à aligner** : `docs/exigences.md` § 5.6 (D-S3-10) ; `.tex` (étape 8 : `sec:segments`, paragraphe « Paramètre remplacé par la méthode du risque de primes », exemple d'appel, description de `res$metadata`, index des fonctions) ; README ; en-tête « LIMITE DE PERIMETRE » d'`engine.R` ; sur instruction du mainteneur, `CLAUDE.md` (« Flux du moteur ») et `.claude/rules/moteur.md` (« Données réglementaires »), qui disent encore la borne M6 documentée et non contrôlée.
-- **ADR antérieurs.** Aucun n'est contredit. ADR 0005 : la version consolidée du 14.11.2024 reste la référence de lecture pour le texte `"2019/981"`. ADR 0006 et 0011 : appliqués (patch non numérique). ADR 0016 : la substitution de test reste posée dans `environment(run_engine)`.
+- **ADR antérieurs.** Aucun n'est contredit. ADR 0005 : la version consolidée du 14.11.2024 reste la référence de lecture pour le texte `"2019/981"`. *[Annotation du 24/12/2026 : pour le texte `"2026/269"`, consolidation du 30.1.2027 ; voir l'annotation du 24 décembre 2026 en fin d'ADR.]* ADR 0006 et 0011 : appliqués (patch non numérique). ADR 0016 : la substitution de test reste posée dans `environment(run_engine)`.
 
 ## Renvois
 
 - Issue #504 ; PR #599 ; fiche « Branche S3 » de `docs/feuille-de-route.md` (« Plan de forme (étape 4) », questions Q-S3-1 à Q-S3-7).
 - `docs/revues/20261117-s3-reglement-2026-269/` : `regulatory-lecture-amont.md`, `actuary-avis-etape-2.md`, `decisions-mainteneur.md`.
 - `CONTEXT.md` : « Date de référence du calcul », « Texte applicable », « Réassurance non proportionnelle en place », « Couverture pour développements défavorables qualifiante ».
-- #19 (borne M6), #55 (M13, nature des données), #489 (arguments sans effet), #463 (veille).
+- #19 (borne M6), #55 (M13, nature des données), #489 (arguments sans effet), #463 (veille ; *fermée, règle de `CLAUDE.md` depuis le 24/12/2026*).
 
 ## Acceptation
 
@@ -167,3 +167,17 @@ La lecture directe d'`infos$sigma_reserve` (l. 16310) disparaît : la branche Me
 - **Q-S3-7** : date conventionnelle des tests `"2026-12-31"`.
 
 Source : réponses du mainteneur à la session principale, 17/11/2026 ; consignées au § 4 de `docs/feuille-de-route.md` (E-17/11 (Q-S3)) et dans `docs/revues/20261117-s3-reglement-2026-269/decisions-mainteneur.md`.
+
+## Annotation du 24 décembre 2026 — la veille suit la règle de `CLAUDE.md` ; la référence de lecture dépend de la date de référence (CV-11, #654 ; question jointe à CV-8, #653)
+
+Décisions du mainteneur du 23/12/2026 (revue de version 4.0.0) ; règles écrites dans `CLAUDE.md`, « Contexte », en `368de0e`.
+
+1. **Veille.** L'issue #463 est fermée et ne porte plus rien. Au point 2 et dans la « Limite connue » des Conséquences, « la veille (#463) » se lit « la règle de veille réglementaire de `CLAUDE.md` » : relecture datée le jour de chaque PDF de fin de branche, avant toute étiquette de version, et le 30.1.2027. La limite demeure : le moteur n'a pas de borne supérieure de date et n'avertit pas d'un acte postérieur à 2026/269.
+2. **Référence de lecture.** Elle suit la date de référence du calcul, avec la même coupure que `TEXTES_APPLICABLES` : consolidation du 14.11.2024 jusqu'au 29.1.2027 (texte `"2019/981"`), consolidation du 30.1.2027 à partir du 30.1.2027 (texte `"2026/269"`). Les deux fichiers sont à la racine du dépôt ; ni l'un ni l'autre n'a d'effet juridique propre (ADR 0005).
+3. **Reste à établir.** L'identité, dans la consolidation du 30.1.2027, des passages que cite l'outil n'est pas attestée à cette date ; `regulatory` doit la contrôler, formules lues à l'image (critère de #653). *[Complément du 24/12/2026 : **établi**, attestation de `regulatory` versée en `c146942` (`docs/revues/20261224-b2-textes-reglementaires/regulatory-attestation-consolidation.md`).*
+   - *Passages employés par l'outil : aucune différence de fond entre les deux consolidations, hors articles 117 et 148. Les articles 149 et 218 à 220, les annexes II et XIV et l'annexe XVII, sections A à G, sont identiques, formules comprises, à une coquille près : un « v » parasite devant σ̂²_j en D(5)(d)(ii), dans la version de 2027 seule, sans portée.*
+   - *Articles 117 et 148 : ils rendent le fond de 2026/269, avec deux écarts de présentation sans effet sur le sens (points de multiplication absents, « , » pour « ; ») ; le texte publié au JOUE fait foi et se cite.*
+   - *Articles 31, 210 et 211 : aussi modifiés par 2026/269 et cités par le `.tex` ; aucun calcul n'en dépend.*
+   - *Réserves : les formules des sections E, F1 et F2 de l'annexe XVII et de l'annexe XVIII sont attestées par l'identité des octets de leurs images, non relues au rendu ; un acte ou un rectificatif publié après la génération du fichier de 2027 (14.8.2026) n'a pas été recherché et relève de la veille (point 1) ; que le « v » soit une coquille de conversion est une hypothèse, ce caractère étant absent du JO L 12, p. 278, et de la version de 2024.]*
+
+**Ce qui ne change pas.** La décision du présent ADR, la règle date → texte, le code, σ_USP, les verdicts et les références.

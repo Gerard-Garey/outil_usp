@@ -7,7 +7,7 @@
 #  docs/revues/20261127-s9-mesures/actuary-protocoles-etape-1.md, par. 1.2) :
 #  sous l'AR(1) stationnaire de dw_puissance_ar1(), quand rho -> -1, la serie
 #  centree tend, a un facteur aleatoire non nul pres, vers le vecteur alterne
-#  centre ; DW, invariante d'echelle, tend presque surement vers
+#  centre ; DW, invariante d'echelle, tend en probabilite vers
 #  d* = DW(v_T), v_T = ((-1)^t), t = 1..T :
 #    d* = 4 (T - 1) / T (T pair), 4 T / (T + 1) (T impair),
 #  soit 3, 10/3 et 7/2 a T = 4, 5 et 8. Si dw_p_exacte(v_T) != alpha, la

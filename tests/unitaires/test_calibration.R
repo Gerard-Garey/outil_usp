@@ -7,9 +7,10 @@
 #  #61).
 #  Sources des valeurs :
 #  - annexes II et XIV : version consolidee du 14.11.2024 du reglement
-#    delegue (UE) 2015/35 (xhtml a la racine du depot, retenue par l'outil
-#    comme reference de lecture, sans effet juridique propre : font foi les
-#    textes publies au Journal officiel de l'Union europeenne), tableaux
+#    delegue (UE) 2015/35 (xhtml a la racine du depot, reference de lecture
+#    pour une date de reference jusqu'au 29.1.2027, sans effet juridique
+#    propre : font foi les textes publies au Journal officiel de l'Union
+#    europeenne), tableaux
 #    sous le marqueur M6, soit le reglement delegue (UE) 2019/981 de la
 #    Commission du 8 mars 2019, JO L 161 du 18.6.2019, p. 1 (issue #19).
 #    Annexe II : lignes 36887 a 37140 environ du xhtml ; annexe XIV : lignes
@@ -27,8 +28,10 @@
 #  PAGINATION (reserve levee) : les pages de l'annexe XVII ci-dessus ont ete
 #  verifiees le 22/09/2026 sur la version d'origine (JOUE L 12 du 17.1.2015 ;
 #  agent regulatory, commentaire de l'issue #26). Elles ne valent que pour
-#  cette version : le par. D(5) applique par le moteur est celui de la
-#  version consolidee, dont la formule differe de celle d'origine (ADR 0005).
+#  cette version : le par. D(5) applique par le moteur est celui dont la
+#  formule a ete remplacee par le reglement delegue (UE) 2016/467, annexe I,
+#  point 2) (JO L 85 du 1.4.2016, p. 18), et differe de celle d'origine
+#  (ADR 0005).
 ###############################################################################
 
 if (!exists("verifier", mode = "function")) {

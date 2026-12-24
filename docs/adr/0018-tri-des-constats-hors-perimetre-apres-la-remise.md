@@ -36,7 +36,7 @@ Elle ne vaut pas :
 
 - pour les **quarante et une issues ouvertes le 15/11/2026**, toutes rattachées au plan (Q-63-1) ;
 - pour les constats qui portent sur **le diff de la branche en cours** : un constat bloquant ou majeur y renvoie à la réalisation (`CLAUDE.md`, « Sous-agents »), un mineur y est repris ou laissé par la décision de fin de branche du mainteneur, comme aujourd'hui ;
-- pour la **veille réglementaire** (relecture datée de #463 et de #504 le jour de chaque PDF de fin de branche, Q-53-6 (a)), qui reste due quel qu'en soit le résultat.
+- pour la **veille réglementaire** (relecture datée de #463 et de #504 le jour de chaque PDF de fin de branche, Q-53-6 (a)), qui reste due quel qu'en soit le résultat. *[Annotation du 24/12/2026 : #463 et #504 sont fermées ; la veille suit la règle de `CLAUDE.md`. Voir l'annotation du même jour en fin d'ADR.]*
 
 ### 2. Critères
 
@@ -130,3 +130,7 @@ Décisions du mainteneur du 23/12/2026, première séance de la revue de version
 - *Exemple : trois notices du `.tex`*, Mann (1945), `fiche:mann-kendall` ; Cox et Stuart (1955), `fiche:cox-stuart` ; Breusch et Pagan (1979), `fiche:breusch-pagan-1979`. Elles fondent un test et ne disent pas que le texte n'a pas été lu, alors que `docs/references/inventaire-non-relu.md` les classe [P]. Le constat, relevé le 29/11/2026, avait été écarté faute de critère ; il serait désormais gardé. Les mentions sont l'objet de #668.
 
 **Ce que l'annotation ne change pas.** Les autres critères ; au § 5, point 1, l'urgence d'une issue bloquante, d'un σ_USP ou d'une conformité faux ; la règle « dans le doute, gardé » ; qui décide (§ 3). Les tris passés ne sont pas repris. Aucun effet sur les résultats.
+
+## Annotation du 24 décembre 2026 — la veille réglementaire suit la règle de `CLAUDE.md` (CV-11, #654)
+
+Au § 1, l'exception de la veille réglementaire demeure, mais son objet n'est plus la relecture de #463 et de #504, toutes deux fermées : c'est la **règle de veille réglementaire** de `CLAUDE.md`, « Contexte » (quand, quelles sources, où consigner), décidée par le mainteneur le 23/12/2026. Un fait nouveau relevé par la veille donne lieu à une lecture de `regulatory`, puis à une issue proposée au mainteneur. Les critères du § 2 et le reste de l'ADR sont inchangés.

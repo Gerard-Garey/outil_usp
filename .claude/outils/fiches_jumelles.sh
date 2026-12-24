@@ -4,7 +4,7 @@
 #
 #  Genere, pour chaque role de ROLES, la fiche .claude/agents/<role>-approfondi.md
 #  a partir de la fiche de base .claude/agents/<role>.md : meme corps, memes
-#  outils ; changent le nom, la description, l'effort, maxTurns et, pour les
+#  outils, meme autoCompactWindow ; changent le nom, la description, l'effort, maxTurns et, pour les
 #  roles qui le declarent dans parametres(), le modele. Politique :
 #  docs/agents/routage.md, § 2 et § 10 ; decisions : ADR 0013 et 0015.
 #
@@ -53,7 +53,7 @@ esac
 
 # Champs admis dans une fiche de base : tout autre champ ne serait pas reporte
 # dans la fiche -approfondi.
-CHAMPS_ADMIS="name description tools model effort maxTurns"
+CHAMPS_ADMIS="name description tools model effort maxTurns autoCompactWindow"
 
 # Valeur d'un champ du frontmatter (premiere occurrence, entre les deux ---)
 champ() {
@@ -66,13 +66,14 @@ corps() {
   awk 'n>=2 {print; next} $0=="---" {n++}' "$1"
 }
 
-# Fiche de base bien formee : champs admis seulement, effort present (et
-# maxTurns si le role a un plafond de tours), une seule mention « Fiche de
-# routine » dans la description (le suffixe retire par generer).
+# Fiche de base bien formee : champs admis seulement, effort et
+# autoCompactWindow presents (et maxTurns si le role a un plafond de tours),
+# une seule mention « Fiche de routine » dans la description (le suffixe
+# retire par generer).
 controler_base() {
-  local src="$agents/$1.md" c ok=0 requis="effort"
+  local src="$agents/$1.md" c ok=0 requis="effort autoCompactWindow"
   parametres "$1"
-  [ -n "$TOURS_J" ] && requis="effort maxTurns"
+  [ -n "$TOURS_J" ] && requis="$requis maxTurns"
   [ -f "$src" ] || { echo "::error file=.claude/agents/$1.md::fiche de base absente"; return 1; }
   for c in $(awk 'NR==1 && $0=="---" {f=1; next} f && $0=="---" {exit}
                   f && match($0, /^[A-Za-z_]+:/) {print substr($0, 1, RLENGTH-1)}' "$src"); do
@@ -91,7 +92,7 @@ controler_base() {
 generer() {
   local role="$1" src="$agents/$1.md"
   [ -f "$src" ] || { echo "fiche de base absente : $src" >&2; return 1; }
-  local desc outils modele
+  local desc outils modele fenetre
   desc="$(champ "$src" description)"
   desc="${desc%% Fiche de routine*}"
   outils="$(champ "$src" tools)"
@@ -108,6 +109,8 @@ generer() {
   printf 'effort: %s\n' "$EFFORT_J"
   [ -n "$TOURS_J" ] || TOURS_J="$(champ "$src" maxTurns)"
   [ -z "$TOURS_J" ] || printf 'maxTurns: %s\n' "$TOURS_J"
+  fenetre="$(champ "$src" autoCompactWindow)"
+  [ -z "$fenetre" ] || printf 'autoCompactWindow: %s\n' "$fenetre"
   printf -- '---\n'
   printf '<!-- Fiche générée par .claude/outils/fiches_jumelles.sh depuis %s.md : ne pas modifier à la main. -->\n' "$role"
   corps "$src"
@@ -135,6 +138,13 @@ for role in $ROLES; do
       statut=1
     fi
   fi
+done
+
+# Fenetre de compactage automatique presente dans toutes les fiches, roles non
+# dedoubles compris (docs/agents/routage.md, § 2)
+for f in "$agents"/*.md; do
+  [ -n "$(champ "$f" autoCompactWindow)" ] || {
+    echo "::error file=.claude/agents/$(basename "$f")::champ autoCompactWindow absent"; statut=1; }
 done
 
 # Fiche -approfondi orpheline (role retire de ROLES)
