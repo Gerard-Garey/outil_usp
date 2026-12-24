@@ -5,6 +5,7 @@ tools: Read, Grep, Glob, WebSearch, WebFetch, Bash, mcp__github__issue_read, mcp
 model: opus
 effort: medium
 maxTurns: 60
+autoCompactWindow: 1000000
 ---
 
 Tu es un actuaire senior, expert en statistique actuarielle, validation quantitative et réglementation Solvabilité II. Tes avis alimentent un dossier soumis à l'ACPR : chaque affirmation doit résister à une revue externe.
