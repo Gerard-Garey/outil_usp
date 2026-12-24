@@ -14305,10 +14305,11 @@ mw_extrapolation_sigma2 <- function(aj, tol = 1e-12) {
 # negligeable dans les triangles tires (ADR 0005, annotation du
 # 26/11/2026). Amplitude negligeable ne veut pas dire predicat vrai : il ne
 # l'a ete dans chaque replication mesuree que pour des colonnes degenerees
-# exactement ou a l'arrondi machine pres (T1, T0) ; pour une colonne
-# degeneree a la seule tolerance, il n'est vrai que dans 254 a 918
-# replications sur 999 (trois triangles de la mesure), sans effet sur la p
-# de la famille alpha (constats de simulation, mesure B de
+# exactement ou a l'arrondi machine pres (T0 a T3, sortie_mesure_620.txt du
+# dossier de la mesure ci-dessus) ; pour une colonne degeneree a la seule
+# tolerance, il n'est vrai que dans 254 a 918 replications sur 999 (trois
+# triangles de la mesure), sans effet sur la p de la famille alpha
+# (constats de simulation, mesure B de
 # docs/revues/20261223-revue-version-4.0.0/
 # actuary-3-relecture-merz-wuthrich.md). Avant #620, une telle colonne etait
 # simulee avec la valeur de la regle ; non negligeable, celle-ci la rendait
