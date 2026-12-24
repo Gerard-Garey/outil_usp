@@ -5,9 +5,9 @@ date: 2026-12-22
 
 # Revue de version : toute version achevée est relue en entier, fond puis code, et ses décisions structurantes réexaminées, avant le cadrage de la version suivante
 
-> **Repris de l'ADR 0005 du dépôt modèle (PR #13)**, `Gerard-Garey/Modele_vibe_code`, le 23/12/2026, sur instruction du mainteneur. Le texte est celui du modèle ; seuls les numéros d'ADR et de décision sont adaptés (0001 → 0013, dont la décision 4 → 3 ; 0002 → 0015 ; 0005 → 0023). « Session de rédaction », « entretien » et « branche `claude/revue-de-version` » sont ceux du dépôt modèle.
+> **Repris de l'ADR 0005 du dépôt modèle (PR #13)**, `Gerard-Garey/Modele_vibe_code`, le 23/12/2026, sur instruction du mainteneur. Le texte est celui du modèle ; seuls les numéros d'ADR et de décision sont adaptés (0001 → 0013, dont la décision 4 → 3 ; 0002 → 0015 ; 0005 → 0023). La date de l'en-tête, 22/12/2026, est celle de la décision dans le dépôt modèle ; l'ADR est entré ici le 23/12/2026 (`db9cf75`). « Session de rédaction », « entretien » et « branche `claude/revue-de-version` » sont ceux du dépôt modèle.
 >
-> **Correspondances dans ce dépôt**, ici et dans `docs/agents/revue-de-version.md` :
+> **Correspondances dans ce dépôt**, ici et dans `docs/agents/revue-de-version.md` *[23/12/2026, #645 : la procédure est accordée à ce dépôt et se lit désormais sans cette table, qui ne sert plus qu'au présent ADR]* :
 > - « expert » : `actuary` (`actuary-approfondi`) et `regulatory`, qui n'a pas de fiche `-approfondi` : sa fiche est appelée avec l'effort de l'étape, sur Opus (ADR 0013, décision 1 ; ADR 0015) ;
 > - `docs/handoff.md`, `docs/agents/handoff.md` et l'ADR 0004 du modèle n'existent pas ici : handoff en commentaire de PR, sortie du brouillon selon `CLAUDE.md`, « Git et GitHub ». À l'étape 1, l'export comprend donc les commentaires des PR de la version ; à l'étape 9, si le `.tex` a changé, le commit de PDF de fin de branche (ADR 0008) précède la sortie du brouillon ;
 > - la feuille de route tient ses branches au § 3, ses décisions au § 4 et ses versions au § 8.
@@ -159,3 +159,52 @@ Les raisons sont celles affichées ou données pendant l'entretien ; « sans rai
   - **projets déjà créés depuis le modèle** : la règle ne les atteint pas ; leur alignement se fait à la main, hors de ce dépôt.
 
 Issues : aucune (branche `claude/revue-de-version` du dépôt modèle, ouverte sur instruction du mainteneur).
+
+---
+
+## Annotation du 23 décembre 2026 — la procédure accordée à ce dépôt : revue ciblée après un plan, réglages, sept écarts (CV-3, CV-33, CV-36, CV-38, #645)
+
+Décisions du mainteneur du 23/12/2026 : première séance de la revue de version 4.0.0, puis approbation du plan de correction (`docs/feuille-de-route.md`, § 4, E-23/12 (CV-3), (CV-33), (CV-36), (CV-38), (mineurs), (réponse à l'alerte), (plan, 3), (plan, 7) et (plan, approbation)). `docs/agents/revue-de-version.md` est corrigé en conséquence et se suit sans table de correspondance ; celle de l'en-tête ne sert plus qu'à lire le corps du présent ADR, qui n'est pas réécrit.
+
+### Points du corps qui se lisent autrement
+
+| Point | Lecture dans ce dépôt |
+|---|---|
+| 9 | à l'étape 7, `app-review` est appelé **sur Opus** (`model: "opus"`), effort de sa fiche, comme pour une revue finale qui touche l'interface (CV-36) |
+| 12, k | `/code-review` relit le diff des corrections de l'étape 6 **avant** l'audit de version (CV-36) |
+| 13, 21 | la fusion clôt la version, sauf si la revue débouche sur un plan de correction ; l'étiquette suit la revue **qui clôt la version** (plus bas) |
+| 17 | sort des défauts mineurs : écart 5, plus bas |
+| 18, 26 | les deux valeurs de **dix** sont confirmées pour ce dépôt (CV-3) ; les deux décomptes **repartent à zéro** à chaque revue, y compris celle qui suit un plan (décision 7 sur le plan) |
+| 19, o | l'audit que le plan suspend a lieu dans la nouvelle revue, sur **tout** le code (ligne f) |
+| 20, m | l'état final du fichier de revue est **versé** dans `docs/revues/<aaaammjj>-revue-version-<N>/` avant son retrait ; la revue suivante l'y lit, et non plus dans l'historique git (CV-33) |
+| f | la revue qui suit un plan est **ciblée**, et non plus complète (CV-3 ; ci-dessous) |
+| h | « M-n » se lit « ligne datée au § 4 de la feuille de route » |
+| i | la dispense s'étend à la revue de `regulatory` avant la remise, parce que `regulatory` rend à l'étape 4 la **matrice de conformité moteur ↔ règlement** (CV-38) ; sa revue après toute correction de formule reste due |
+
+**Revue ciblée.** Elle porte sur les décisions prises pendant la correction, les parties de la théorie modifiées et le diff des branches de correction. **Base du diff** : le commit de fusion de la revue précédente ; le SHA de départ de la version ne change pas (point c). **Exception** : si l'étape 7 n'a pas eu lieu dans la revue précédente, `audit` relit tout le code et les tests, et `app-review` toute l'interface ; sinon, personne n'aurait lu le code en entier. C'est le cas de la 4.0.0.
+
+**Étiquette.** Dans la revue qui clôt la version, après la revue finale complète et ses corrections : code gelé, batterie sous Windows à ce SHA, puis fusion, dont le commit est la cible de l'étiquette. Une revue qui débouche sur un plan ne donne ni gel, ni visite au poste, ni étiquette.
+
+### Les sept écarts de CV-33 et leur sort
+
+| Écart entre la procédure du modèle et ce dépôt | Sort |
+|---|---|
+| 1. L'inventaire lit `docs/handoff.md`, absent : commande vide, sans erreur | les handoffs se lisent dans les commentaires de PR, joints à l'export de l'étape 1 |
+| 2. L'étape 9 renvoie à `docs/agents/handoff.md`, absent | renvoi à `CLAUDE.md`, « Git et GitHub » |
+| 3. Le handoff de fin de branche y est un commit | commentaire de PR, à la demande du mainteneur |
+| 4. Décisions des séances consignées en « M-n » | une ligne datée par constat au § 4 de la feuille de route, `E-jj/mm (CV-n)`, sans numéro M |
+| 5. Deux sorts pour un défaut mineur | le mainteneur décide en séance : les lignes à corriger font **une seule issue pour le lot**, par exception à l'ADR 0018, § 4 ; les lignes laissées vont sous « Constats mineurs écartés (ADR 0018) » de la PR |
+| 6. Exception au périmètre fermé absente de l'ADR 0007 | ADR 0007 annoté le même jour |
+| 7. Fichier de revue retiré sans copie | état final versé avant le retrait (points 20 et m) |
+
+### Rapport aux ADR propres à ce dépôt
+
+Le corps n'examinait que les ADR communs avec le dépôt modèle.
+
+- **ADR 0007** : exception au périmètre fermé d'avance et au décompte des numéros, annotée.
+- **ADR 0008** : inchangé. Si le `.tex` a changé, le commit de PDF de fin de branche précède la sortie du brouillon.
+- **ADR 0010** : règle 9 inchangée, `docwriter` passe une fois, à l'étape 9. Règle 10 **dérogée** sur une branche de revue de version : la revue finale complète ne porte que sur ce qui suit la tête auditée (point 14) ; sans audit de version, la règle ordinaire s'applique, sur tout le diff.
+- **ADR 0018** : inchangé pour les problèmes hors périmètre des autres branches ; exception du lot des mineurs (écart 5).
+- **ADR 0021** : procédure de pose inchangée ; seule la revue dont la fusion est la cible est précisée.
+
+**Ce que l'annotation ne change pas.** Les deux séances, une question par constat, les relecteurs, Fable proposé à chaque revue, `audit` jamais sur Fable, le mainteneur seul juge du plan. Aucun effet sur les résultats.

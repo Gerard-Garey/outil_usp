@@ -41,14 +41,16 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 - Cinq minutes après la fusion, vérifier que chaque issue annoncée est fermée ; sinon la fermer à la main (`completed`), commentaire citant PR et commit de fusion, incident horodaté au § 6 de la feuille de route.
 - **Aucun mot-clé de fermeture hors des lignes `Closes #N`** : ni message de commit, ni prose de PR, même entre guillemets ou en code (Q-45-12).
 - Visés : Close, Closes, Closed, Fix, Fixes, Fixed, Resolve, Resolves, Resolved suivis d'un numéro ; écrire ailleurs « Refs #N » ou « fermeture de #N ».
+- **Date butoir** : pas de ligne `Closes` pour une issue dont la fermeture dépend d'une pièce ou d'un acte extérieur, sauf si le plan fixe une date butoir et un repli.
 - Quand un `Closes` devient `Refs`, chercher le motif dans `git log main..HEAD --format=%B` et dans le corps de PR avant la sortie du brouillon ; issue fermée à tort : rouverte après fusion, avec commentaire.
 - **Aucune réécriture de commit** (`--amend`, `rebase`, `reset` d'un commit fait), même avant le push : une correction est un nouveau commit (Q-43-13).
-- **Un commit par issue qui change un résultat**, avec son tableau avant / après (skill `verifier-reproductibilite`) et son visa.
-- **Un problème hors périmètre n'est gardé que s'il est marquant** (ADR 0018) : bloquant ou majeur, ou effet sur σ_USP, un verdict, une p-value, la conformité réglementaire, une affirmation fausse de la documentation sur le code, la reproductibilité ; il devient alors une issue, que `architect` rattache au plan.
+- **Un commit par issue qui change un résultat**, avec son tableau avant / après (skill `verifier-reproductibilite`) et son visa, obtenu avant tout commit de son code sur la branche de travail (« Approbation des changements de résultats »).
+- **Un problème hors périmètre n'est gardé que s'il est marquant** (ADR 0018) : bloquant ou majeur, ou effet sur σ_USP, un verdict, une p-value, la conformité réglementaire, une affirmation fausse de la documentation sur le code, un contenu prêté à un texte non lu sans le dire, la reproductibilité ; il devient alors une issue, que `architect` rattache au plan.
 - **Un mineur est écarté** : une ligne sous « Constats mineurs écartés (ADR 0018) » du rapport de revue (à défaut, de la PR), pas d'issue ; issue déjà créée : fermée `not planned`, libellé `wontfix`. L'agent rapporte tout, la session trie, le mainteneur décide.
 - **Correctif rapide** (références identiques, un seul domaine, pas de `.tex`) : branche temporaire de `main`, PR directe vers `main`.
 - **Étiquette de jalon** : fichier `.github/etiquettes/v<Version>.txt` par une PR courte (`repo:`) après la fusion du jalon, posée par le workflow `etiquettes.yml` à la fusion (ADR 0021) ; une session cloud ne pousse jamais d'étiquette.
 - **Création d'issue sur accord du mainteneur** : rédigée dans le compte rendu, créée une fois approuvée, sauf autorisation explicite du brief.
+- **Session enfant** (accès réseau complet, par exemple pour relever une source) : sur accord du mainteneur, lecture seule ; elle rend chaque relevé avec requête, heure, réponse et SHA-256, que la session principale verse, et colle son bilan du journal dans la PR avant d'être archivée.
 - **Handoff demandé par le mainteneur** : en commentaire de la PR de la branche de travail, citant en tête les commentaires qu'il remplace ; sans PR ouverte, demander où le déposer, sans rien écrire.
 - Messages de commit en français, avec accents, renvoi à l'issue (`#3`), préfixés : `moteur:` (`R/engine.R`), `app:` (`app.R`, `R/display_helpers.R`), `tests:`, `docs:` (LaTeX, `docs/`, README), `claude:` (`CLAUDE.md`, `AGENTS.md`, `.claude/`, `.codex/`), `repo:` (`.github/`, `.gitignore`, `DESCRIPTION`, licence).
 - **Auteur des commits faits par Claude** : `Claude <noreply@anthropic.com>` (`git config user.name` / `user.email` dans le dépôt), jamais l'identité du mainteneur ni un `-c user.name=…` ; pied : `Co-Authored-By` et, en cloud, `Claude-Session`.
@@ -95,7 +97,7 @@ Si un résultat peut être calculé indépendamment de l'interface, il va dans `
 
 ## Documentation LaTeX (`docs/latex/doc_tests_usp.tex`)
 
-- Document unique (~20 500 lignes), synchronisé avec le code : noms de fonctions (`\code{}`), liste exacte des tests, méthode de calcul de chaque p-value.
+- Document unique (~23 700 lignes), synchronisé avec le code : noms de fonctions (`\code{}`), liste exacte des tests, méthode de calcul de chaque p-value.
 - Sections clés : index des fonctions, « Nature des p-values et validité à T = 8 » (tableaux 1 et 2), H1-H4, M1-M6 ; bibliographie manuelle (`\label{sec:biblio}`), sans BibTeX.
 - **Toute modification du `.tex` respecte `docs/latex/CONVENTIONS.md`** (plan fixe, fiches à six rubriques, plus `\Pertinence` pour un test, `\ref`, conservation du fond, pas de vie du dépôt, typographie).
 - La vie du dépôt (issues, décisions, ADR, SHA) et le détail que la grille sort du document vont dans `docs/suivi-documentation/`, sous le `\label` d'origine.
@@ -118,7 +120,7 @@ Sept sous-agents de projet (`.claude/agents/` ; dix fiches : `architect`, `actua
 
 | Famille | Agent | Écrit | Question |
 |---|---|---|---|
-| Pilotage | `architect` | `docs/adr/`, `CONTEXT.md` | Dans quel ordre, avec quels agents, sous quelle forme ? |
+| Pilotage | `architect` | `docs/adr/`, `CONTEXT.md`, `docs/feuille-de-route.md` (consignation) | Dans quel ordre, avec quels agents, sous quelle forme ? |
 | Fond | `actuary` | rien (avis, issues) | Statistiquement pertinent à T = 8 ? |
 | Fond | `regulatory` | rien (matrice, issues) | Exactement ce que prescrit le règlement ? |
 | Réalisation | `coder` | code R, tests (pas `docs/latex/`) ; surface d'impact documentaire dans le commit proposé | Comment l'implémenter ? |
@@ -133,7 +135,7 @@ Sept sous-agents de projet (`.claude/agents/` ; dix fiches : `architect`, `actua
 - Fiches `-approfondi` générées par `.claude/outils/fiches_jumelles.sh` : jamais modifiées à la main. Un modèle indisponible arrête le circuit ; aucun remplacement silencieux de modèle ni repli sur une autre fiche (§ 5.3, § 10).
 - Les agents signalent les critères sans décider de leur escalade ; la session trace d'une ligne dans la PR chaque escalade, relance, arrêt, emploi du § 10 sur accord et appel de `regulatory` en `high` (§ 7, § 10).
 
-**Modèle et effort des agents de réalisation et de vérification** (`routage.md`, § 10 ; ADR 0015) — fixés par la fiche. `coder-approfondi` **d'office**, reprises comprises : en circuits 1 et 2 avec `effort: "high"`, ailleurs si la tâche change un résultat ou touche un contrat partagé (§ 4.2) ; hors de ces cas, et pour `high` hors circuits 1 et 2, sur accord du mainteneur. La revue de version a ses propres réglages (plus bas).
+**Modèle et effort des agents de réalisation et de vérification** (`routage.md`, § 10 ; ADR 0015) — fixés par la fiche. Après un changement de branche ou une fiche modifiée, sonde des fiches avant toute consultation réelle (§ 2). `coder-approfondi` **d'office**, reprises comprises : en circuits 1 et 2 avec `effort: "high"`, ailleurs si la tâche change un résultat ou touche un contrat partagé (§ 4.2) ; hors de ces cas, et pour `high` hors circuits 1 et 2, sur accord du mainteneur. La revue de version a ses propres réglages (plus bas).
 
 **Circuits types** (chacun se termine par un ou plusieurs commits sur la branche de travail) :
 
@@ -146,24 +148,31 @@ Sept sous-agents de projet (`.claude/agents/` ; dix fiches : `architect`, `actua
 - La session vérifie `git status` et `git log` après chaque workflow, et porte à `actuary`, avant tout commit, toute question « termine avec questions ».
 
 **Règle 9** — `docwriter` passe une fois, en fin de branche, après le dernier commit de code (`high` en circuits 1 et 2) : un commit `docs:` par issue ; `coder` ne touche pas le `.tex` et liste la surface d'impact documentaire ; `actuary` valide le diff du `.tex` une fois (ADR 0010).
-- Exceptions : commits préparatoires, document qui précède le code (circuit 2, lecture réglementaire, amendement d'ADR), écart de `concordance_doc_moteur.R --strict` corrigé avant push par un commit `docs:` minimal (M32).
+- Exceptions : commits préparatoires, document qui précède le code (circuit 2, lecture réglementaire, amendement d'ADR), écart de `concordance_doc_moteur.R --strict` corrigé avant push par un commit `docs:` minimal (M32) ; pour un test nouveau, ce commit est une fiche d'attente aux rubriques vides, écrite par `docwriter` sur consigne bornée, jamais par la session ; après la revue finale, un rappel borné de `docwriter` est de droit, revu sur son diff (ADR 0010, annotation du 23/12/2026).
 
 **Règle 10** — audit léger sur le diff en cours ; avant la sortie du brouillon, revue finale complète de `git diff main...HEAD` par les vérificateurs que désignent les déclencheurs (`audit` en `high`, `app-review` en `model: "opus"` si l'interface est touchée), plus `/code-review` ; toute correction postérieure revue sur son diff ; relecture intégrale hors diff : à la remise. Sur une branche de revue de version, la revue finale complète porte sur ce qui suit l'audit de version (`docs/agents/revue-de-version.md`, étape 9).
 
 Un constat bloquant ou majeur renvoie à la réalisation. Quand le texte réglementaire admet deux lectures : `regulatory` les décrit, `actuary` donne son avis, le mainteneur tranche.
 
-**Revues périodiques** — `architect` après chaque série de PR fusionnées ; `regulatory` avant la remise et après toute correction de formule ; `actuary` si la liste des tests change ; `app-review` et `docwriter` avant démonstration ou remise. Pour une version relue, la revue de version tient lieu de celles d'`actuary` et d'`app-review`, et de celle de `regulatory` avant la remise.
+**Revues périodiques** — `architect` après chaque série de PR fusionnées ; `regulatory` avant la remise et après toute correction de formule ; `actuary` si la liste des tests change ; `app-review` et `docwriter` avant démonstration ou remise. Pour une version relue, la revue de version tient lieu de celles d'`actuary` et d'`app-review`, et de celle de `regulatory` avant la remise, sa matrice moteur ↔ règlement y étant rendue à l'étape 4.
 - Matrice de `regulatory` et rapports de fond d'`actuary` : versés intégralement par la session dans `docs/revues/<aaaammjj>-<objet>/` avec une synthèse, avant la sortie du brouillon (hors branche : PR directe vers `main` ; Q-54-10).
 
-**Revue de version** (ADR 0023 ; `docs/agents/revue-de-version.md`, à suivre avant d'en ouvrir, mener ou clore une ; « expert » y désigne `actuary` et `regulatory`) — la branche de travail qui suit la dernière branche d'une version (`docs/feuille-de-route.md`, « Versions ») est sa revue de version, ouverte sur commande du mainteneur ; la version suivante ne se cadre qu'après sa clôture. Son périmètre est fait des corrections que le mainteneur retient en séance.
+**Revue de version** (ADR 0023 ; `docs/agents/revue-de-version.md`, à suivre avant d'en ouvrir, mener ou clore une) — la branche de travail qui suit la dernière branche d'une version (`docs/feuille-de-route.md`, « Versions ») est sa revue de version, ouverte sur commande du mainteneur ; la version suivante ne se cadre qu'après sa clôture. Son périmètre est fait des corrections que le mainteneur retient en séance.
 - Inventaire des décisions structurantes, quel qu'en soit l'auteur : `coder-approfondi`, `actuary-approfondi` et `regulatory`, en `high`.
 - Relecture de fond : `actuary-approfondi`, `regulatory` et `architect-approfondi` en `xhigh`, sur Opus ; **Fable proposé au mainteneur à chaque revue** (une réponse pour toute la relecture, hors plafond ; `regulatory` reste sur Opus). Première séance, puis corrections de fond.
-- Audit de tout le code : `audit` en `xhigh`, sur Opus, jamais Fable ; `app-review` pour l'interface. Seconde séance, puis corrections.
+- Audit de tout le code (revue ciblée : voir la procédure) : `audit` en `xhigh`, sur Opus, jamais Fable ; `app-review` sur Opus pour l'interface ; `/code-review` sur le diff des corrections. Seconde séance, puis corrections.
 - **Chaque constat de version (défaut, ou décision à reconfirmer) est soumis au mainteneur par sa propre question**, expliquée simplement, avec ses solutions et une recommandation.
-- Défauts ou corrections retenues au-delà des seuils du document : la session propose un plan de correction, suivi d'une nouvelle revue de version.
-- Écarts de ce dépôt avec la procédure : les handoffs sont des commentaires de PR, à joindre à l'export de l'étape 1 (ni `docs/handoff.md` ni `docs/agents/handoff.md` ici) ; à l'étape 9, commit du PDF de fin de branche avant la sortie du brouillon, faite selon « Git et GitHub ».
+- Défauts ou corrections retenues au-delà des seuils du document : la session propose un plan de correction, suivi d'une nouvelle revue de version, **ciblée**, décompte remis à zéro ; l'étiquette suit la revue qui clôt la version.
+- L'état final de `docs/revue-de-version.md` est versé dans `docs/revues/` avant son retrait (étape 9).
 
-**Approbation des changements de résultats** — un tableau avant / après par commit, joint à la PR : tout changement de **σ_USP** ou d'un **verdict** est soumis au mainteneur ; les autres p-values sont validées par `actuary`.
+**Approbation des changements de résultats** — un tableau avant / après par commit, joint à la PR : tout changement de **σ_USP** ou d'un **verdict** est soumis au mainteneur ; les autres p-values sont validées par `actuary`. Un σ_USP rendu qui devient un refus, ou l'inverse, est un changement de résultat.
+- **Point d'arrêt : le visa précède tout commit de code sur la branche de travail** (M30, ADR 0011). D'ici là, le code attend sur `claude/regeneration-<issue>`, y compris quand aucune référence n'est à régénérer (`references.yml` n'est alors pas déclenché).
+- **« Un seul commit »** : avec régénération, le code, ses tests et les `.rds` ensemble ; sans régénération, un commit `moteur:` avec ses tests (et le patch non numérique éventuel), puis, si l'interface change, un commit `app:`. La CI reste verte à chaque commit ; la revue finale le vérifie.
+
+**Régime du visa du mainteneur** — trois rangs :
+- (a) **Toujours exprès et préalable**, ni implicite ni a posteriori : visa de σ_USP ou d'un verdict, choix entre options, extension de périmètre, acceptation d'un constat bloquant ou majeur, ordre de régénération.
+- (b) **Autorisation d'avance** : admise si ses conditions sont des faits vérifiables ; la session consigne dans la PR chaque condition et sa vérification.
+- (c) **« Visa de session »** : admis hors du rang (a) seulement, avec la liste des actes couverts dans la PR et leur reconfirmation par le mainteneur avant la fusion.
 
 Le vocabulaire du domaine (test, diagnostic, verdict, test inopérant, p-value exacte…) est défini dans `CONTEXT.md` : l'employer tel quel.
 

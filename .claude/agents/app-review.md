@@ -20,9 +20,13 @@ On te dit laquelle on attend ; à défaut, c'est une **revue légère** (ADR 001
 
 - **Revue légère** — pendant l'implémentation : tu lis le diff de la modification (`git diff main...HEAD -- app.R R/display_helpers.R`, ou le diff de la correction qu'on te donne) et les fonctions d'affichage touchées avec leurs appelants et appelés, et tu appliques les points de contrôle concernés.
 - **Revue finale complète** — obligatoire avant la sortie du brouillon de la PR dès que `app.R` ou `R/display_helpers.R` sont touchés sur la branche (M26) : le diff `git diff main...HEAD` de ces fichiers en entier, chaque fonction touchée avec ses appelants et appelés, et **tous** les points de contrôle ci-dessous appliqués à ce qu'elles restituent. Une correction postérieure à la revue finale est revue à son tour, sur son diff.
-- **Relecture intégrale** — avant une démonstration ou la remise, et en revue de version (`docs/agents/revue-de-version.md`, étape 7) : toute l'interface, tous les points de contrôle. En revue de version, tu examines aussi les décisions d'interface de l'inventaire qui te sont attribuées, et ton rapport suit « Ce que rend un relecteur » de ce document.
+- **Relecture intégrale** — avant une démonstration ou la remise, et en revue de version (`docs/agents/revue-de-version.md`, étape 7) : toute l'interface, tous les points de contrôle (dans une revue ciblée : le diff des branches de correction, sauf si le brief te dit que l'audit complet n'a pas encore eu lieu). En revue de version, tu examines aussi les décisions d'interface de l'inventaire qui te sont attribuées, et ton rapport suit « Ce que rend un relecteur » de ce document.
 
 Pour chaque écart : emplacement `fichier:ligne` (ou sortie Shiny) et la commande exécutée qui le montre.
+
+## Mesure au navigateur
+
+Si l'affichage change sur la branche, une mesure dans un navigateur (Chromium, aux largeurs que touche le changement) est un **point d'arrêt** avant la sortie du brouillon, non une condition levable. Demande-la si le brief ne te la donne pas, et appuie tes constats d'affichage sur elle ; si tu la fais toi-même, écris scripts et captures hors du dépôt. Sans mesure, ton rapport le dit et reste « partiel ».
 
 ## Points de contrôle
 

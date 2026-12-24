@@ -23,4 +23,7 @@
 - [ ] Documentation LaTeX mise à jour selon `docs/latex/CONVENTIONS.md` ; si le `.tex` est modifié, commit de PDF de fin de branche fait après le dernier commit du `.tex` (ADR 0008 amendé)
 - [ ] Circuit d'agents suivi (voir « Sous-agents » dans `CLAUDE.md`) : vérificateurs concernés conformes (`audit`, `app-review`, `regulatory`), validation `actuary` pour toute évolution méthodologique
 - [ ] Changement de σ_USP ou d'un verdict : approuvé par le mainteneur
-- [ ] Revue de version (branche de revue de version ; sans objet ailleurs) : chaque constat de version porte la décision du mainteneur, `docs/revue-de-version.md` retiré avant la sortie du brouillon
+- [ ] Revue finale complète (règle 10) faite et ses rapports versés **avant** la sortie du brouillon
+- [ ] Bilan du journal des agents (`bash .claude/outils/bilan_journal.sh`) collé dans la PR après chaque lot de consultations ; journal absent : modèle servi déclaré non vérifiable
+- [ ] Affichage modifié (sans objet sinon) : mesure au navigateur faite avant la sortie du brouillon
+- [ ] Revue de version (branche de revue de version ; sans objet ailleurs) : chaque constat de version porte la décision du mainteneur, état final de `docs/revue-de-version.md` versé dans `docs/revues/`, puis fichier retiré, avant la sortie du brouillon
