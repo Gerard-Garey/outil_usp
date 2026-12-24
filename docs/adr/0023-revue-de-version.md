@@ -208,3 +208,40 @@ Le corps n'examinait que les ADR communs avec le dépôt modèle.
 - **ADR 0021** : procédure de pose inchangée ; seule la revue dont la fusion est la cible est précisée.
 
 **Ce que l'annotation ne change pas.** Les deux séances, une question par constat, les relecteurs, Fable proposé à chaque revue, `audit` jamais sur Fable, le mainteneur seul juge du plan. Aucun effet sur les résultats.
+
+## Annotation du 24 décembre 2026 — ce qu'est une version, son étiquette et son numéro (CV-4, m-76, #657)
+
+> *Rédigée par l'agent architect (IA), fiche `architect-approfondi`, sur `claude/etiquettes-et-batterie` (PR brouillon #681), en application des décisions du mainteneur du 23/12/2026 (`docs/feuille-de-route.md`, § 4, E-23/12 (CV-4), (plan, 1), (plan, 2) et (plan, 3)). Le texte qui précède n'est pas réécrit.*
+
+**1. Une seule définition.** Celle de `CONTEXT.md`, « Version » ; le § 8 de la feuille de route, `CLAUDE.md` et la procédure y renvoient. La fusion de la revue clôt la version, et l'étiquette désigne ce même commit : la version close et la version étiquetée sont un seul état. Le point 21 tient : la clôture se note dans la feuille de route ; l'étiquette la désigne, elle ne la prononce pas.
+
+**2. Étiquette après la revue seulement.** Règle et procédure : ADR 0021, annotation du 24/12/2026. `v4.0.0`, posée avant sa revue, est l'exception documentée.
+
+**3. Quand un numéro nouveau est dû.** Une correction qui change `R/`, `app.R` ou un résultat donne un numéro nouveau, une batterie sous Windows et une étiquette nouvelle ; une correction qui ne touche que la documentation ou les règles n'en donne pas (CV-4).
+
+**4. Rang du numéro.** Règle tirée des décisions prises de 3.0.0 à 4.1.0, chaque fois par comparaison avec le numéro précédent ; le premier rang atteint, du haut vers le bas, l'emporte.
+
+| Rang | Critère | Précédents |
+|---|---|---|
+| **majeur** | un appel ou un objet valable sous le numéro précédent est refusé | 3.0.0, date de référence obligatoire (Q-67-1) ; 4.0.0, `activite_perequation` obligatoire en XIV-1 (Q-82-3) |
+| **mineur** | tout appel et tout objet valables le restent, et la version ajoute une capacité, une entrée ou un champ ; le refus d'une entrée mal formée ou forgée n'est pas une rupture | 3.1.0, trapèze I > J (Q-74-7) ; 4.1.0, sous condition (E-23/12 (plan, 1)) |
+| **correctif** | correction d'un défaut, sans changement d'interface : ni signature de fonction, ni champ de `usp_engine` ; des valeurs peuvent changer sur un domaine étroit | 3.1.1 (Q-76-2) |
+
+**Cas que ces décisions ne tranchent pas**, à soumettre au mainteneur avant le relèvement, sans choix par défaut :
+- (a) des valeurs changent au-delà d'un domaine étroit (σ_USP ou verdict d'un cas de référence), sans refus nouveau ni capacité ajoutée ;
+- (b) une entrée bien formée, acceptée à tort et dont le résultat était faux, est désormais refusée ;
+- (c) un champ de `usp_engine` ou une ligne de test est retiré, renommé ou change de sens, sans qu'aucun appel soit refusé ;
+- (d) `R/` change sans effet (commentaires), ou l'interface seule change : un numéro est dû (point 3), son rang n'est pas fixé.
+
+**5. Moment du relèvement.** La **première branche de correction qui touche `R/`** relève `Version` dans `DESCRIPTION`, par un commit `repo:` ; sinon `main` afficherait l'ancien numéro avec un moteur différent (E-23/12 (plan, 2)). Il en résulte que :
+- le numéro est ensuite porté par **plusieurs états de `main`** ; seule l'étiquette désigne celui de la version, et un chiffre calculé entre-temps se rattache à un SHA, non au numéro ;
+- le numéro est **confirmé au gel**, dans la revue qui clôt la version ;
+- s'il change en cours de correction, le message de l'étiquette dit qu'**aucun état n'a été étiqueté sous l'ancien**.
+
+Application : `Version` 4.1.0 relevée en B2 (`01246fa`), sous la condition d'E-23/12 (plan, 1), vérifiée à l'arrêt 2 de B6 (#670) et confirmée au gel (#678) ; si elle n'est pas tenue, la question revient au mainteneur (5.0.0).
+
+**Moment non décidé**, à soumettre au mainteneur dans deux cas :
+- version **sans plan de correction** : première branche qui suit une clôture, par exemple #676 ;
+- correction qui change `app.R` ou un résultat **sans toucher `R/`** : le numéro est dû (point 3), mais la branche qui le relève n'est pas fixée.
+
+**Effet sur les résultats** : aucun.

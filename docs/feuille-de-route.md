@@ -10433,7 +10433,7 @@ Escalades, relances ciblées et arrêts des consultations d'`architect` et d'`ac
 
 ## 8. Versions
 
-*Section reprise du dépôt modèle (`Modele_vibe_code`, PR #13) et remplie le 23/12/2026 par la session principale (IA) à partir des étiquettes de jalon (ADR 0021), de la fiche JS3 et de l'historique de `main` ; périmètre **confirmé par le mainteneur le 23/12/2026** (étape 3 de la revue de version, PR #644). Lecture retenue : une version est un état de `main` désigné par une étiquette `v<Version>`.*
+*Section reprise du dépôt modèle (`Modele_vibe_code`, PR #13) et remplie le 23/12/2026 par la session principale (IA) à partir des étiquettes de jalon (ADR 0021), de la fiche JS3 et de l'historique de `main` ; périmètre **confirmé par le mainteneur le 23/12/2026** (étape 3 de la revue de version, PR #644). Définition d'une version : `CONTEXT.md`, « Version », seule à faire foi (24/12/2026, #657 ; remplace la lecture inscrite ici le 23/12) ; numérotation et relèvement : ADR 0023, annotation du 24/12/2026 ; étiquette : ADR 0021.*
 
 Tant que cette section est vide ou porte « sans objet », la revue de version ne s'applique pas (`docs/agents/revue-de-version.md`, ADR 0023).
 
@@ -10445,6 +10445,8 @@ Tant que cette section est vide ou porte « sans objet », la revue de version n
 | 4.0.0 | Phase S, fin : A3, jalon court 3.1.1 (sans étiquette), S8 à S11, A5, dont le test de Bartels et la déclaration de péréquation (ADR 0022) ; jalon JS3 (étiquette `v4.0.0` → `e25dc06`) | #622 à #624, #626 à #629, #631 à #633, #635, #638 à #640, #643 | `3dae8bb` | en correction (revue : PR #644) |
 
 *23/12/2026 (quatre-vingt-quatrième point) :* les PR #640 (étiquette) et #643 (correctif rapide), fusionnées après la cible de l'étiquette `v4.0.0` (`e25dc06`), figurent dans la colonne « Branches (PR) » parce qu'elles sont dans l'intervalle relu, `3dae8bb..3772147`. Plan de correction approuvé le 23/12/2026 : branches B1 à B6, puis nouvelle revue de version (§ 3, « Plan de correction de la version 4.0.0 »).
+
+*24/12/2026 (#657) :* la version relue est inscrite sous le numéro qu'elle portait à l'ouverture de sa revue. Elle sera close, puis étiquetée, sous le numéro confirmé au gel : 4.1.0, sous condition (E-23/12 (plan, 1)), relevé en B2 (`01246fa`). `v4.0.0` désigne l'état d'avant la revue (exception documentée, ADR 0021, annotation du 24/12/2026) ; aucun état de `main` n'est étiqueté 4.1.0 d'ici là.
 
 - **SHA de départ** : commit de fusion qui clôt la version précédente ; pour la première version, premier commit du projet, inclus. Il reste le même pour une nouvelle revue de la version. Pour les versions antérieures à la règle : commit de fusion désigné par l'étiquette.
 - **État**, dans l'ordre (`en correction` seulement s'il y a un plan de correction) :

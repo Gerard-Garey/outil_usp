@@ -185,3 +185,94 @@ Le principe 2 de l'ADR 0010 vise les **workflows d'agents** de `.claude/workflow
 - Aucun résultat ni aucune référence ne sont touchés.
 
 **Renvois.** #630 ; PR #628 (fusion `9f9efc2`) ; exécution 45975575165 ; #621 ; #561 (S8) ; `docs/feuille-de-route.md` : § 3, fiche « Branche S11 », étape 1 ; § 4, E-27/11 (étiquettes) et E-29/11 (ouverture de S11) ; § 5, quatre-vingtième point (Q-80-7) ; § 6, incident de `v3.1.1`.
+
+## Annotation du 24/12/2026 — étiquette de version, posée après la revue ; toute la pose dans un script testé ; écart de `v4.0.0` (CV-4, CV-25, CV-26 ; #655, #657)
+
+> *Rédigée par l'agent architect (IA), fiche `architect-approfondi`, sur la branche de travail `claude/etiquettes-et-batterie` (PR brouillon #681), en application des décisions du mainteneur du 23/12/2026 (`docs/feuille-de-route.md`, § 4, E-23/12 (CV-4), (CV-25), (CV-26), (plan, 3) et (plan, approbation)). Le texte qui précède n'est pas réécrit.*
+
+**1. Quand : après la revue de la version, jamais avant.** L'étiquette `v<Version>` désigne le commit de fusion de la revue **qui clôt la version** (`CONTEXT.md`, « Version » ; ADR 0023). `v4.0.0`, posée le 01/12/2026 avant l'adoption de la revue de version, est la seule exception parmi les versions relues. En conséquence, dans ce qui précède :
+
+| Passage | Lecture depuis le 23/12/2026 |
+|---|---|
+| « jalon », « fusion du jalon », « fiche du jalon » (titre, § 1, § 6, § 7) | la revue qui clôt la version, sa fusion, l'issue ou la fiche qui porte l'étiquette ; plus aucun jalon n'est prévu (m-74) |
+| § 7, JS3 et jalons courts | sans objet |
+| annotation du 27/11, point 1 (« la seule étiquette à venir est celle de JS3 ») | levée : l'étiquette suivante est celle de la version corrigée (#678) |
+| annotation du 29/11, points 3, 5 et 6 (JS3, S11) | même procédure et même règle d'ordre, la cible étant la fusion de la revue qui clôt la version |
+
+**2. Pose : `.github/scripts/poser_etiquettes.sh`** (#655). Le job ne fait plus que le `checkout` et l'appel de ce script, qui appelle `garde_etiquette.sh`. Pour chaque fichier, dans l'ordre :
+1. nom `vX.Y.Z` ;
+2. en-tête (ligne `cible`, ligne vide) ;
+3. étiquette déjà sur `origin` : laissée telle quelle, sans autre contrôle ;
+4. message non vide ;
+5. cible ancêtre de `main` ;
+6. workflows de la cible et de `main` identiques (annotation du 29/11, point 1) ;
+7. `Version` de `DESCRIPTION` à la cible égale au nom sans « v » ;
+8. étiquette créée avec `--cleanup=verbatim`, puis relue dans l'objet : cible, nom, et message comparé au fichier octet à octet ;
+9. push de `refs/tags/<nom>` seul.
+
+Le premier échec arrête tout : l'étiquette en cause n'est pas poussée, et sa copie locale est retirée.
+
+**3. Garde-fous ajoutés à ceux du § 3**, à conserver comme eux :
+- message non vide ;
+- `Version` à la cible égale au nom ;
+- message et cible relus dans l'objet **avant** le push ;
+- aucun fichier d'étiquette : échec, non succès ;
+- erreur de lecture d'`origin` (`git ls-remote`) : échec, jamais lue comme « étiquette absente ».
+
+La règle du § 3 (modification par une PR fusionnée par le mainteneur) s'étend à `poser_etiquettes.sh` et à `garde_etiquette.sh`, qui portent désormais ces garde-fous. `tests/unitaires/test_garde_etiquettes.R` pose réellement une étiquette sur un dépôt temporaire et exécute les cas de refus.
+
+**4. Auteur (§ 4).** L'identité `Claude <noreply@anthropic.com>` est posée par le script, dans l'environnement de `git tag`, et non plus par la configuration du job. Le reste du § 4 est inchangé.
+
+**5. Préalables de la PR d'étiquette**, en plus du § 1, point 1, et de la comparaison des workflows (annotation du 29/11, point 2) :
+- la revue fusionnée est celle qui clôt la version ; une revue qui débouche sur un plan de correction ne donne pas d'étiquette ;
+- `git show <cible>:DESCRIPTION | grep '^Version:'` rend le numéro du nom de fichier ; la session colle la sortie dans la PR.
+
+Un numéro faux à la cible ne se corrige pas dans la PR d'étiquette : la question revient au mainteneur.
+
+**6. Voie de repli (§ 2) : commandes.** `git tag -a` seul retire du message toute ligne qui commence par « # » : `--cleanup=verbatim` est obligatoire. Le script ne sert pas ici, puisqu'il refuse les mêmes cas. Sous Git Bash, dans le dépôt, le bloc se colle en entier après avoir rempli sa deuxième ligne (SHA complet) :
+
+```
+(
+  nom=v<Version> cible=<cible>
+  set -euo pipefail
+  tmp=$(mktemp -d); trap 'rm -rf "$tmp"' EXIT
+  trap 'echo "ARRET, rien de pousse : $BASH_COMMAND" >&2' ERR
+  git fetch origin main
+  git merge-base --is-ancestor "$cible" origin/main
+  git show "$cible:DESCRIPTION" > "$tmp/description"
+  grep -Fqx "Version: ${nom#v}" "$tmp/description"
+  git show "origin/main:.github/etiquettes/$nom.txt" > "$tmp/fichier"
+  test "$(head -n 1 "$tmp/fichier")" = "cible $cible"
+  test -z "$(sed -n 2p "$tmp/fichier")"
+  tail -n +3 "$tmp/fichier" > "$tmp/message"
+  grep -q '[^[:space:]]' "$tmp/message"
+  git tag -a "$nom" "$cible" --cleanup=verbatim -F "$tmp/message"
+  trap 'echo "ARRET, rien de pousse : $BASH_COMMAND" >&2; git tag -d "$nom"' ERR
+  test "$(git cat-file -t "refs/tags/$nom")" = tag
+  test "$(git rev-parse "refs/tags/$nom^{commit}")" = "$cible"
+  git cat-file tag "refs/tags/$nom" > "$tmp/objet"
+  sed '1,/^$/d' "$tmp/objet" > "$tmp/relu"
+  test -s "$tmp/relu"
+  cmp "$tmp/message" "$tmp/relu"
+  git push origin "refs/tags/$nom"
+  echo "$nom posee sur $cible"
+)
+```
+
+Le push n'a lieu que si toutes les lignes qui le précèdent ont réussi, et l'étiquette n'est posée que si la dernière ligne s'affiche. À tout arrêt, la commande en cause est nommée et l'étiquette locale créée par le bloc est retirée ; une étiquette locale antérieure n'est pas touchée. Si le fichier de message n'est pas encore sur `main` (§ 2, second cas), la ligne `git show "origin/main:…"` est remplacée par une copie du fichier qui sera versé, à l'identique. La comparaison de l'objet au fichier vaut aussi pour la vérification du § 1, point 4, après une pose par le workflow.
+
+**7. Écart de `v4.0.0` (PF-4 ; CV-26).** L'étiquette posée (objet `ed82a12`, cible `e25dc06`, PR #640) **reste telle quelle** (§ 1, point 5). Son message diffère du fichier par une seule ligne, retirée par le nettoyage par défaut de `git tag` parce qu'elle commence par « # » :
+
+```
+#463 : dernière veille le 30/11 (commentaire 7273080167), aucune date
+```
+
+L'étiquette garde la suite, « parue ; fermée par la fusion de la PR #639. », sans son début (*vérifié* le 24/12/2026, `git cat-file tag v4.0.0` comparé au fichier). Aucune information de résultat n'est perdue. **Fait foi `.github/etiquettes/v4.0.0.txt` sur `main`**, absent de l'état étiqueté parce que versé après lui. `v3.1.0`, dont le message n'a pas de ligne en « # », est identique à son fichier (*vérifié*).
+
+Le message de la prochaine étiquette (#678) porte :
+- l'erratum : la ligne ci-dessus ;
+- le motif du numéro majeur 4.0.0, absent du message : un appel valable sous 3.1.1 est refusé (segment de l'annexe XIV-1 sans `activite_perequation`), de même qu'un objet antérieur relu par `.engine_trace_sigma()` (Q-82-3 ; ADR 0022).
+
+**Effet sur les résultats** : aucun.
+
+**Renvois.** #655, #657, #678 ; `docs/revues/20261223-revue-version-4.0.0/etat-final-revue-de-version.md`, fiches CV-4, CV-25, CV-26 et mineur m-74 ; `docs/feuille-de-route.md`, § 4, E-01/12 (fin de JS3), § 6, ligne #640, § 8.
