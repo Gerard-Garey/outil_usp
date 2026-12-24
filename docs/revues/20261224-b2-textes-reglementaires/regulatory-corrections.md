@@ -1,0 +1,8 @@
+**Revue bornée des corrections de fin de branche, B2** (`regulatory`, IA, 24/12/2026 ; `git diff a63a2db..7c9951b`, `docs/latex` et `docs/suivi-documentation`). **Verdict : conforme, aucun constat bloquant, majeur ou mineur.**
+
+1. **Mineur 1, levé** : B(2)(c) et (d) sont donnés comme « issus du règlement délégué (UE) 2016/467, que reprennent les versions consolidées ». Exact (JO L 85, p. 18, point 1)).
+2. **Mineur 2, levé** : vérifié sur le PDF de l'acte 2019/981 (texte extrait). Le point 57) (p. 36-37) remplace l'article 218, paragraphe 1, points a) iii) et c) iii) ; le point 76) (p. 40) renvoie à l'annexe XI (p. 66), qui renomme la partie F en F1 et ajoute F2. L'application au 1.1.2020 reste limitée, à juste titre, aux points 66) et 74). Non cités, sans rien fausser et hors périmètre de l'outil : le point 57) modifie aussi les paragraphes 2 et 3, et le point 58) l'article 220, paragraphe 1, point c).
+3. **Articles 31, 210 et 211** : exact. Ils sont modifiés par 2026/269 (points 6), 70) et 71)) et marqués M13 dans la seule consolidation de 2027. Le document les cite bien (l. 2714 et 22240), sans effet sur un calcul.
+4. **Couverture déclarée** : exact. L'article 117, paragraphe 3, n'exige aucune description ; « L'outil demande […] sans que le texte l'exige » le dit. Lecture « traité commun admis » inchangée ; critères de #652 toujours remplis.
+5. **Autres retouches** (convention (B) « retenue par l'outil et non prescrite par le texte », « trois voies de vérification », note de suivi `I.md`) : exactes et cohérentes avec l'ADR 0005.
+6. **Non vérifié** : compilation, PDF, batteries de tests.

@@ -11,3 +11,5 @@ PR #680, branche `claude/textes-reglementaires` (plan de correction de la versio
 - `/code-review` (`medium`) sur `a63a2db` : aucun constat important.
 
 **Suites.** R-1 à R-3, les deux mineurs de `regulatory` et la question d'`audit` sur les articles 31, 210 et 211 : rappel borné de `docwriter`. R-4 : commentaire du moteur. F-1 : cases de #672 cochées. F-2 : feuille de route complétée. F-3 (reste d'A-4) : le contrôle d'`autoCompactWindow` porte désormais sur toutes les fiches.
+
+**Revue des corrections** (`a63a2db..7c9951b`), rapports versés tels quels : `audit-corrections.md`, **conforme**, aucun constat ; `regulatory-corrections.md`, **conforme**, aucun constat ; `actuary-corrections.md`, réserves R-1 à R-4 levées, **visa sans réserve**.
