@@ -335,8 +335,8 @@ Problème hors périmètre, constaté à partir du 15/11/2026, qui ne remplit au
 _Avoid_ : constat ignoré, constat supprimé (il est tracé) ; registre des mineurs (pas de fichier cumulatif) ; « mineur » pour un constat sur le diff de la branche en cours (repris ou laissé par la décision de fin de branche)
 
 **Version** :
-État du projet exploitable sur un périmètre annoncé, atteint par une suite de branches et déclaré dans la feuille de route ; elle est close par la fusion de sa revue de version (la dernière, s'il y a eu un plan de correction). Un projet peut n'en déclarer aucune.
-_Avoid_ : « livraison » (remise à un destinataire, qui peut avoir lieu sans version)
+État de `main` exploitable sur un périmètre annoncé, atteint par une suite de branches et déclaré dans la feuille de route (§ 8) ; la fusion de sa revue de version la clôt (la dernière, s'il y a eu un plan de correction), et l'étiquette `v<Version>`, jamais posée avant, désigne ce commit de fusion. Le numéro `Version` de `DESCRIPTION` peut être porté par plusieurs états de `main` : seule l'étiquette dit lequel est la version. Exceptions : 2.1.0, 3.0.0 et 3.1.0, antérieures à la règle et sans revue, sont les états que leur étiquette désigne ; `v4.0.0` a été posée avant la revue de sa version. Numérotation et relèvement : ADR 0023, annotation du 24/12/2026 ; pose : ADR 0021. Un projet peut n'en déclarer aucune.
+_Avoid_ : « livraison » (remise à un destinataire, qui peut avoir lieu sans version) ; « jalon » pour une version (terme de la phase S) ; le numéro seul pour désigner un état non étiqueté (citer le SHA)
 
 **Revue de version** :
 Relecture complète d'une version achevée, fond puis code, sur une branche réservée, avant le cadrage de la version suivante ; elle réexamine aussi les décisions structurantes de la version (ADR 0023). Après un plan de correction, la nouvelle revue est **ciblée** : décisions prises pendant la correction, parties de la théorie modifiées, diff des branches de correction, et tout le code si la revue précédente ne l'a pas audité.

@@ -16,7 +16,9 @@
 #       mesure est affiche meme quand le cas est conforme.
 #
 #  Code de sortie 0 si tout passe, 1 sinon (utilise par l'integration
-#  continue). Duree : quelques minutes.
+#  continue). Duree : quelques minutes. La derniere ligne, succes comme echec,
+#  est "FIN : n echec(s)" : son absence signale une sortie coupee
+#  (tests/juger_batterie_windows.R, issue #656).
 #
 #  Usage (depuis la racine du depot) :
 #      Rscript tests/test_reproductibilite.R
@@ -57,7 +59,9 @@ for (nom in names(CAS)) {
 
 if (length(echecs)) {
   cat("\nECHEC\n", paste0("  - ", echecs, collapse = "\n"), "\n", sep = "")
+  cat(sprintf("FIN : %d echec(s)\n", length(echecs)))
   quit(status = 1)
 }
 cat("\nOK : reproductibilite et non-regression verifiees pour",
     length(CAS), "cas.\n")
+cat("FIN : 0 echec(s)\n")

@@ -261,6 +261,12 @@ connus demeurent :
   p-value au-delà du seuil, p-values Monte-Carlo identiques au bit près, aucun
   verdict ni libellé modifié (#548 ; relevé :
   `docs/revues/20261114-passage-de-remise/etape-3-releve-poste.md`).
+  Ce critère est appliqué par `tests/juger_batterie_windows.R` à un relevé
+  déjà produit ; la batterie sous Windows n'est acceptée que si, en outre, la
+  batterie unitaire complète (`tests/test_unitaires.R`) y est verte, ce que le
+  script ne juge pas
+  ([ADR 0006](docs/adr/0006-plateforme-de-production-des-references.md),
+  annotation du 24/12/2026).
 
 Lancée depuis Git Bash, dont le `pdftotext` (xpdf) ne connaît pas `-bbox`,
 `tests/unitaires/test_controle_doc_nd.R` saute la passe de mesure du
