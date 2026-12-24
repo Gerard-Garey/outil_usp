@@ -45,8 +45,8 @@
 \newcommand{\annee}{2026}
 % Date d'établissement du document, figée au jour où la version est établie
 % (seule la page de garde s'y ancre) ; ne se recalcule pas.
-\newcommand{\datedoc}{23~décembre 2026}
-\newcommand{\versiondoc}{5.3}
+\newcommand{\datedoc}{24~décembre 2026}
+\newcommand{\versiondoc}{5.4}
 % Date de la dernière consultation consignée des sources dont le document
 % constate l'état (introduction de la partie III, sec:biblio), distincte de
 % \datedoc ; ne se recalcule pas.
@@ -2546,32 +2546,37 @@ vie, dits « non-SLT »).
 
 \noindent
 \emph{Version du règlement retenue par l'outil.} L'outil lit le règlement délégué (UE)~2015/35
-dans sa \emph{version consolidée du 14~novembre 2024}, qu'il retient comme référence de lecture.
-Ce texte n'a pas d'effet juridique propre~: l'avertissement qui l'ouvre précise qu'il
+dans une \emph{version consolidée}, référence de lecture qui dépend de la date de référence du
+calcul~: celle du 14~novembre 2024 jusqu'au 29.1.2027, celle du 30.1.2027 à partir de cette date.
+Aucune des deux n'a d'effet juridique propre~: l'avertissement qui ouvre chacune précise qu'elle
 «~constitue seulement un outil de documentation et n'a aucun effet juridique~», les versions
-qui font foi étant celles publiées au \emph{Journal officiel de l'Union européenne}. Chaque
-modification qu'il signale par un marqueur renvoie à un acte publié au \emph{Journal officiel},
-dont il donne la référence~; ainsi des annexes~II et~XIV, ci-dessous. La formule de la MSEP, en
+qui font foi étant celles publiées au \emph{Journal officiel de l'Union européenne}. Les
+articles~149 et~218 à~220 et les annexes~II, XIV et~XVII, formules comprises, y sont identiques, à
+un caractère parasite près (paragraphe «~Anomalies rédactionnelles du texte~», ci-dessous)~; les
+articles~117 et~148 y diffèrent, la seconde intégrant le règlement délégué (UE)~2026/269, seul
+acte modificatif qu'elle ajoute à la première. Chaque
+modification qu'elles signalent par un marqueur renvoie à un acte publié au \emph{Journal officiel},
+dont elles donnent la référence~; ainsi des annexes~II et~XIV, ci-dessous. La formule de la MSEP, en
 tête de l'annexe~XVII, section~D, paragraphe~5, diffère en revanche de celle publiée en 2015 sans
-aucun marqueur, et l'acte correcteur n'est pas identifié~: aucun des cinq rectificatifs
-qu'énumère le texte consolidé ne porte sur la section~D. L'outil applique ce libellé consolidé
-(§\ref{sec:mw}), identiquement égal à l'erreur de prédiction à un an de Merz--Wüthrich
+aucun marqueur~: elle a été remplacée par le règlement délégué (UE)~2016/467 de la Commission du
+30~septembre 2015, annexe~I, point~2) (\emph{Journal officiel de l'Union européenne}, L~85 du
+1\textsuperscript{er}~avril 2016, p.~18), en vigueur depuis le 2~avril 2016. L'outil applique cette
+formule (§\ref{sec:mw}), identiquement égale à l'erreur de prédiction à un an de Merz--Wüthrich
 (2008)~; l'égalité est vérifiée numériquement (section~\ref{sec:verif})~; sur un trapèze $I > J$,
 calculé sous une convention de l'outil, elle n'est établie que par concordance numérique avec
 l'implémentation de l'auteur (encadré «~Géométrie $I > J$~», §\ref{sec:mw}). Les articles~117 et~148
-dans leur version modifiée par le règlement délégué (UE)~2026/269, postérieure à cette version
-consolidée, sont lus dans le texte publié au \emph{Journal officiel} (paragraphe «~Date de
+dans leur version modifiée par le règlement délégué (UE)~2026/269 sont lus dans le texte publié au \emph{Journal officiel} (paragraphe «~Date de
 référence du calcul et texte applicable~», ci-dessous)~; cet acte ne modifie ni les articles~218
 à~220, ni les annexes~II, XIV et~XVII.
 
 \noindent
-Les écarts-types standard ci-dessous sont ceux de cette version consolidée. Les annexes~II
+Les écarts-types standard ci-dessous sont ceux des deux versions consolidées. Les annexes~II
 et~XIV y portent le marqueur $\blacktriangledown$\,M6~: elles ont été remplacées par le règlement
 délégué (UE)~2019/981 de la Commission du 8~mars 2019, \emph{Journal officiel de l'Union
 européenne}, L~161 du 18~juin 2019, p.~1 (article~1\textsuperscript{er}, points~66) et~74),
 p.~39~; annexes~I et~IX de l'acte, p.~41 et~64), ces deux points étant applicables à partir du
-1\textsuperscript{er}~janvier 2020 (article~2, p.~40). Les trente-deux écarts-types de la version
-consolidée sont ceux de cette publication, et le seul rectificatif de cet acte qui vise sa version française (\emph{Journal
+1\textsuperscript{er}~janvier 2020 (article~2, p.~40). Les trente-deux écarts-types des deux versions
+consolidées sont ceux de cette publication, et le seul rectificatif de cet acte qui vise sa version française (\emph{Journal
 officiel}, L~168 du 25.6.2019, p.~16) porte sur un autre article. Ces écarts-types sont codés dans les tables
 \code{ANNEXE\_II} et \code{ANNEXE\_XIV} de \code{R/engine.R}, qui ne conservent
 pas les valeurs antérieures. \textbf{Limite de périmètre}~: l'outil ne vaut que
@@ -2629,13 +2634,14 @@ ci-dessous)~; il n'a pas de borne supérieure.
 \end{center}
 
 \noindent
-Libellés, lignes d'activité de l'annexe~I et valeurs sont ceux de la version
-consolidée. Les tables \code{ANNEXE\_II}, \code{ANNEXE\_XIV} et \code{SEGMENTS} portent en
+Libellés, lignes d'activité de l'annexe~I et valeurs sont ceux des deux versions
+consolidées. Les tables \code{ANNEXE\_II}, \code{ANNEXE\_XIV} et \code{SEGMENTS} portent en
 outre la colonne \code{np\_standard}, facteur d'ajustement standard pour la réassurance non
 proportionnelle~: $0{,}8$ pour les segments 1, 4 et 5 de l'annexe~II, $1$ pour les autres
-(article~117, paragraphe~3, $\blacktriangledown$\,B, \emph{Journal officiel}, L~12,
+(article~117, paragraphe~3, $\blacktriangledown$\,B dans la version consolidée du 14~novembre
+2024, \emph{Journal officiel}, L~12,
 p.~75), $1$ pour tous les segments de l'annexe~XIV (article~148, paragraphe~3,
-$\blacktriangledown$\,B, p.~94)~; le renvoi de l'article~117 aux segments 1, 4 et~5 reste exact
+$\blacktriangledown$\,B dans la même version, p.~94)~; le renvoi de l'article~117 aux segments 1, 4 et~5 reste exact
 après le remplacement de l'annexe~II par M6, leurs intitulés et lignes d'activité étant
 inchangés. Le règlement délégué (UE)~2026/269 ne change pas ces valeurs~; il en change la
 condition d'emploi (paragraphe «~Texte «~2026/269~», risque de primes~», ci-dessous). Neuf des trente-deux valeurs diffèrent de la version d'origine de
@@ -2948,7 +2954,7 @@ nature des données qui le désigne (lecture retenue, ci-dessous)~; la nature es
 valeur par défaut~: \code{run\_engine()} rend \code{ok = FALSE} avec le motif si elle manque).
 \emph{Texte} (annexe~XVII, version consolidée)~: selon B(2)(c), remplacé par le règlement
 délégué (UE)~2016/467 (marqueur $\blacktriangledown$\,M1, \emph{Journal officiel de l'Union
-européenne}, L~85 du 1\textsuperscript{er}~avril 2016, p.~6), lorsque la méthode est appliquée
+européenne}, L~85 du 1\textsuperscript{er}~avril 2016, annexe~I, point~1), p.~18), lorsque la méthode est appliquée
 pour remplacer les paramètres standard de l'article~218, paragraphe~1, points~a)~ii) et c)~ii),
 «~les pertes agrégées et les primes acquises ne sont pas ajustées pour tenir compte des montants
 recouvrables au titre des contrats de réassurance et des véhicules de titrisation ou des primes
@@ -3043,8 +3049,8 @@ le rapport figé, sous l'intitulé «~Paramètre standard remplacé (art.~218, p
 barème de crédibilité (annexe~XVII, section~G)~».
 
 \smallskip
-\emph{Anomalies rédactionnelles du texte}, relevées sur la version consolidée du
-14~novembre~2024, sans incidence sur les calculs, et présentes aussi dans la version d'origine
+\emph{Anomalies rédactionnelles du texte}, relevées sur les versions consolidées du
+14~novembre~2024 et du 30.1.2027, sans incidence sur les calculs, et présentes aussi dans la version d'origine
 (\emph{Journal officiel}, L~12 du 17~janvier 2015, p.~75, 96, 142, 143 et~275)~: C(4)(e) nomme $\sigma_{(\text{prem},s)}$ le
 paramètre à remplacer de la méthode de réserve n\textsuperscript{o}~1, alors que la formule du
 paragraphe~4 écrit $\sigma_{(\text{res},s)}$ et que la méthode remplace le point~a)~iv) ou c)~iv)
@@ -3059,7 +3065,9 @@ n'en dépend pas~; l'article~149, paragraphe~4, second alinéa, fait utiliser «
 risque de primes en santé non-SLT du segment concerné~», alors que la formule de
 $\sigma'_{(\text{res},s)}$ qui suit et ses définitions portent sur le risque de réserve~: lu
 comme «~réserve~», sens évident, ce mot est sans effet sur l'outil, qui ne calcule pas cet
-écart-type (paragraphe «~Activités soumises à un système de péréquation~», ci-dessus). S'y ajoute une anomalie du règlement délégué (UE)~2026/269 (p.~29)~:
+écart-type (paragraphe «~Activités soumises à un système de péréquation~», ci-dessus). La version consolidée du
+30.1.2027 porte en outre, en D(5)(d)(ii), un «~v~» parasite devant $\hat\sigma_j^2$, absent de la
+version d'origine et de la version consolidée du 14~novembre 2024, et sans portée. S'y ajoute une anomalie du règlement délégué (UE)~2026/269 (p.~29)~:
 l'article~148, paragraphe~4, deuxième alinéa, renvoie aux conditions énoncées au «~quatrième
 alinéa~», qui figurent au troisième, le quatrième fixant le facteur de $100~\%$~; lu comme le
 troisième alinéa, sens évident, ce renvoi est sans effet sur l'outil, dont la couverture
@@ -4068,9 +4076,10 @@ les années d'accident étant numérotées de~1 à~$T$ (B(3)(a)).
 \noindent
 \emph{Version du texte et pagination.} Les formules ont été lues en rendu graphique dans la
 version d'origine (\emph{Journal officiel}, L~12 du 17~janvier 2015) et dans la version
-consolidée du 14~novembre 2024, référence de lecture de l'outil (§\ref{sec:segments})~: elles
+consolidée du 14~novembre 2024~: elles
 sont identiques, et le texte consolidé ne marque aucune modification des paragraphes~1 et~3 à~6
-des sections~B et~C. La pagination du \emph{Journal officiel} vaut donc pour le texte
+des sections~B et~C~; la version consolidée du 30.1.2027 reprend ces sections sans changement,
+images de formules comprises (références de lecture de l'outil~: §\ref{sec:segments}). La pagination du \emph{Journal officiel} vaut donc pour le texte
 qu'applique le moteur~: B(1) en p.~272, B(4) en p.~273, B(5) en p.~273--274, B(6) en p.~274~;
 C(1) en p.~274, C(4) et~C(5) en p.~275, C(6) en p.~276.
 
@@ -5351,8 +5360,9 @@ réserve, le refus ne procède pas d'un choix entre méthodes au sens de ce para
 que la méthode n\textsuperscript{o}~1 ne fournit pas de paramètre sur ces données~; le choix
 éventuel avec la méthode n\textsuperscript{o}~2 relève de l'entreprise et n'est pas fait par
 l'outil.
-Ces passages sont ceux du texte d'origine, que la version consolidée du 14~novembre 2024,
-référence de lecture de l'outil (section~\ref{sec:segments}), reprend sans modification.
+Ces passages sont ceux du texte d'origine, que les versions consolidées du 14~novembre 2024 et du
+30.1.2027, références de lecture de l'outil selon la date de référence du calcul
+(section~\ref{sec:segments}), reprennent sans modification.
 \emph{Deux lectures de B(2)(g)(iv) et C(2)(e)(iv).} Lecture~(a), \textbf{retenue par l'outil}~: une exigence sur les données, rattachée à l'article~219, paragraphe~1,
 point~d), ci-dessus, malgré son rattachement au chapeau de B(2) (C(2)). Lecture~(b)~: un
 postulat de la méthode, que l'entreprise n'aurait pas à
@@ -6301,8 +6311,8 @@ qu'elles «~sont cohérentes avec les hypothèses suivantes concernant la nature
 montants de sinistres cumulés~» (D(2)(h)), ni qu'elles «~sont représentatives du risque de
 réserve auquel l'entreprise d'assurance ou de réassurance est exposée pour les douze mois à
 venir~» (D(2)(a))~; ce sont des exigences de données, que l'article~219, paragraphe~1, point~d)
-rend obligatoires (citations de la version consolidée du 14~novembre 2024, référence de lecture
-de l'outil, section~\ref{sec:segments}). Le refus
+rend obligatoires (citations de la version consolidée du 14~novembre 2024, identiques dans celle du 30.1.2027~;
+références de lecture de l'outil, section~\ref{sec:segments}). Le refus
 est une \textbf{décision de l'outil}, qui retient la
 lecture~L2~: il applique une exigence de données existante, il n'ajoute pas de condition
 mathématique, et il n'affirme pas que le calcul est interdit par le texte. Il a la même structure
@@ -16100,25 +16110,22 @@ les sinistres cumulés.
 \medskip
 \noindent
 \emph{Version du texte et pagination.} Les formules ont été relevées sur la
-version consolidée de l'annexe~XVII au 14~novembre 2024, référence de lecture de l'outil
-(section~\ref{sec:segments}). Les paragraphes~1 à~4 de la section~D sont identiques dans
-la version d'origine et dans la version consolidée~: le texte consolidé
-(format xhtml) ne marque aucune modification dans la section~D, et la comparaison de
-leurs formules, faite en rendu graphique, ne relève aucune différence. Seule la formule de la MSEP, en tête du paragraphe~5, le dernier de la section, diffère (les points~(a) à~(d) de ce paragraphe sont identiques dans les deux versions)~: le
-libellé publié en 2015 n'est pas celui du texte consolidé, et c'est ce dernier qui est
-reproduit ci-dessous et qu'implémente \code{mw\_msep()}. L'acte qui a opéré
-cette correction n'est pas identifié à ce jour~: le texte consolidé ne porte aucun marqueur dans
-la section~D, et aucun des cinq rectificatifs qu'il énumère (C1 à C5), lus à l'image sur leur
-publication au \emph{Journal officiel}, ne porte sur cette section~; deux seulement visent
-l'annexe~XVII, en ses sections~C et~F. La
-pagination au \emph{Journal officiel} (L~12 du 17 janvier 2015) a été vérifiée
-à l'image~: la section~D occupe les p.~276--278 et le
-paragraphe~5 les p.~277--278. Cette pagination est celle de la \emph{version
-d'origine}, dont le paragraphe~5 imprime en p.~277 la formule de la MSEP de 2015 et non celle
-reproduite ci-dessous~; la version consolidée, qu'applique \code{mw\_msep()},
-n'est pas une publication paginée du \emph{Journal officiel}. La formule de la MSEP
-reproduite ci-dessous n'est donc pas une transcription de la p.~277~: un relecteur
-qui s'y reporterait y lirait une autre formule~; les définitions de $S_j$, $S'_j$, $\hat Q_j$ et
+version consolidée de l'annexe~XVII au 14~novembre 2024~; celle du 30.1.2027 imprime les mêmes
+images de formules (références de lecture de l'outil~: section~\ref{sec:segments}). Les paragraphes~1 à~4 de la section~D sont identiques dans
+la version d'origine (\emph{Journal officiel}, L~12 du 17~janvier 2015, p.~276--277) et dans les
+versions consolidées~: la comparaison de
+leurs formules, faite en rendu graphique, ne relève aucune différence. Au paragraphe~5, le dernier
+de la section (p.~277--278), seule la formule de la MSEP diffère (les points~(a) à~(d) de ce
+paragraphe sont identiques)~: celle de la p.~277 a été remplacée par le règlement délégué
+(UE)~2016/467, annexe~I, point~2) (\emph{Journal officiel},
+L~85 du 1\textsuperscript{er}~avril 2016, p.~18), en vigueur depuis le 2~avril 2016, donc avant
+toute date de référence du calcul que l'outil admet. C'est la formule de cette p.~18, lue en rendu
+graphique, qui est reproduite ci-dessous et qu'implémente \code{mw\_msep()}. Les versions
+consolidées l'impriment sans porter de marqueur dans la section~D~; aucun des cinq rectificatifs
+qu'elles énumèrent (C1 à C5), lus à l'image sur leur publication au \emph{Journal officiel}, ne
+porte sur cette section (deux seulement visent l'annexe~XVII, en ses sections~C et~F). Un relecteur
+doit donc se reporter à la p.~18 de l'acte de 2016 et non à la p.~277, où il
+lirait la formule remplacée~; les définitions de $S_j$, $S'_j$, $\hat Q_j$ et
 $\hat\sigma_j^2$, règle de minimum comprise (points~(b) à~(d), p.~277--278), y sont en revanche
 identiques à celles reproduites ci-dessous.
 
@@ -16476,9 +16483,10 @@ méthode standard de l'article~220, paragraphe~1, point~b), sous ses propres exi
 (section~C)~; le choix entre les deux méthodes relève de l'article~220, paragraphe~2.
 
 \medskip
-\textbf{Limites sur un trapèze.} (i)~Le résultat repose sur la formule de la MSEP de la version
-consolidée, référence de lecture sans effet juridique propre, celle de 2015 ne s'étendant pas au
-trapèze (ci-dessus). (ii)~M.~Merz et M.\,V. Wüthrich (2008, p.~546, section~\ref{sec:biblio})
+\textbf{Limites sur un trapèze.} (i)~La formule de la MSEP appliquée est publiée
+(règlement délégué (UE)~2016/467, L~85 du 1\textsuperscript{er}~avril 2016, p.~18), mais les
+trois termes indéfinis pour $I > J$ (ci-dessus) ne sont fixés que par la convention~(B), propre à
+l'outil. (ii)~M.~Merz et M.\,V. Wüthrich (2008, p.~546, section~\ref{sec:biblio})
 supposent $I = J$, par simplicité, et notent que leurs résultats se généralisent au cas $I > J$,
 sans en imprimer la formule~; aucune source relue n'établit l'égalité de la MSEP restreinte avec
 leur erreur de prédiction à un an sur un trapèze~: elle l'est par une concordance numérique avec
@@ -22078,8 +22086,9 @@ partie~III).
   \item Règlement délégué (UE)~2015/35 de la Commission du 10~octobre 2014 complétant la
   directive 2009/138/CE du Parlement européen et du Conseil sur l'accès aux activités de
   l'assurance et de la réassurance et leur exercice (solvabilité~II), \emph{Journal officiel de
-  l'Union européenne}, L~12 du 17.1.2015, p.~1 (version consolidée du 14~novembre 2024, sans
-  effet juridique propre, retenue par l'outil comme référence de lecture~: section~\ref{sec:segments}).
+  l'Union européenne}, L~12 du 17.1.2015, p.~1 (références de lecture de l'outil, sans effet juridique
+  propre~: version consolidée du 14~novembre 2024 pour une date de référence du calcul jusqu'au
+  29.1.2027, version consolidée du 30.1.2027 à partir de cette date~; section~\ref{sec:segments}).
   \emph{Portée.} Articles~218 à~220 (paramètres remplaçables, critères relatifs aux données,
   méthodes standardisées, dont, à l'article~220, paragraphe~2, le choix de la méthode la plus
   précise, à défaut la plus prudente)~; annexes~II et~XIV (paramètres standard) et annexe~XVII
@@ -22089,8 +22098,29 @@ partie~III).
   matière de données nécessaires à l'utilisation de chaque méthode standard), lu par l'outil
   comme renvoyant à ces exigences~; c'est aux critères de l'article~219 que renvoie
   l'article~1\textsuperscript{er}, paragraphe~3, point~f), du règlement d'exécution
-  (UE)~2015/498. Relu sur la version consolidée et sur la version d'origine du \emph{Journal
-  officiel}, formules en rendu graphique.
+  (UE)~2015/498. Relu sur la version consolidée du 14~novembre 2024 et sur la version d'origine du
+  \emph{Journal officiel}, formules en rendu graphique~; articles~218 à~220 et annexes~II, XIV et~XVII
+  comparés à la version consolidée du 30.1.2027, texte et images de formules.
+
+  \item Règlement délégué (UE)~2016/467 de la Commission du 30~septembre 2015 modifiant le règlement
+  délégué (UE)~2015/35 en ce qui concerne le calcul des exigences réglementaires de capital pour
+  plusieurs catégories d'actifs détenus par les entreprises d'assurance et de réassurance,
+  \emph{Journal officiel de l'Union européenne}, L~85 du 1.4.2016, p.~6.
+  \emph{Portée.} Annexe~I, p.~18~: point~1) (annexe~XVII, B(2)(c) et chapeau de B(2)(d)~:
+  ajustement des données de la réassurance selon le paramètre remplacé, section~\ref{sec:segments})
+  et point~2) (formule de la MSEP de D(5), appliquée par l'outil, section~\ref{sec:mw})~; article~3,
+  p.~17 (entrée en vigueur le jour suivant la publication). Passages cités relus sur le
+  \emph{Journal officiel}, formule en rendu graphique.
+
+  \item Règlement délégué (UE)~2019/981 de la Commission du 8~mars 2019 modifiant le règlement
+  délégué (UE)~2015/35 complétant la directive 2009/138/CE du Parlement européen et du Conseil sur
+  l'accès aux activités de l'assurance et de la réassurance et leur exercice (solvabilité~II),
+  \emph{Journal officiel de l'Union européenne}, L~161 du 18.6.2019, p.~1.
+  \emph{Portée.} Article~1\textsuperscript{er}, points~66) et~74), et annexes~I et~IX (annexes~II
+  et~XIV remplacées~: écarts-types standard)~; article~2 (application de ces points à partir du
+  1\textsuperscript{er}~janvier 2020)~; fonde le texte applicable «~2019/981~» et la borne
+  inférieure du domaine de l'outil (section~\ref{sec:segments}). Passages cités relus sur le
+  texte publié au \emph{Journal officiel}.
 
   \item Règlement délégué (UE)~2026/269 de la Commission du 29~octobre 2025 modifiant le règlement
   délégué (UE)~2015/35 en ce qui concerne les provisions techniques, les mesures relatives aux
