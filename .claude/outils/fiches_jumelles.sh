@@ -140,6 +140,13 @@ for role in $ROLES; do
   fi
 done
 
+# Fenetre de compactage automatique presente dans toutes les fiches, roles non
+# dedoubles compris (docs/agents/routage.md, § 2)
+for f in "$agents"/*.md; do
+  [ -n "$(champ "$f" autoCompactWindow)" ] || {
+    echo "::error file=.claude/agents/$(basename "$f")::champ autoCompactWindow absent"; statut=1; }
+done
+
 # Fiche -approfondi orpheline (role retire de ROLES)
 for f in "$agents"/*-approfondi.md; do
   [ -e "$f" ] || continue
