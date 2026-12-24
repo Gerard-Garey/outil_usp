@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Pose des etiquettes annotees de jalon (ADR 0021 ; issues #621, #630, #655).
+# Pose des etiquettes annotees de version (ADR 0021 ; issues #621, #630, #655).
 # Seul appel du workflow etiquettes.yml, apres le checkout (historique complet).
 #
 # Usage, depuis un clone dont le remote « origin » recoit les etiquettes, HEAD

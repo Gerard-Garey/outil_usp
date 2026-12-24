@@ -2,7 +2,7 @@ name: Étiquettes annotées
 
 # Issue #621 : une session cloud ne peut pas pousser d'étiquette (le proxy git
 # de la session n'admet que sa branche assignée). Une étiquette annotée de
-# jalon se pose donc par une PR courte qui ajoute .github/etiquettes/<nom>.txt :
+# version se pose donc par une PR courte qui ajoute .github/etiquettes/<nom>.txt :
 #   ligne 1 : « cible <SHA complet du commit à étiqueter> » ;
 #   ligne 2 : vide ;
 #   lignes suivantes : message de l'étiquette.

@@ -1,5 +1,5 @@
 ###############################################################################
-#  tests/unitaires/test_garde_etiquettes.R  --  POSE DES ETIQUETTES DE JALON
+#  tests/unitaires/test_garde_etiquettes.R  --  POSE DES ETIQUETTES DE VERSION
 #  (issues #630 et #655, ADR 0021)
 #
 #  Teste .github/scripts/garde_etiquette.sh et poser_etiquettes.sh sur des
