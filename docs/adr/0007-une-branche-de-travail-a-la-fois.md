@@ -351,3 +351,31 @@ Les plans, les circuits et les surfaces documentaires sont ceux des deux fiches 
 **Forme.** Les critères écrits, la répartition des décisions, la trace et la règle d'insertion des issues gardées dans le plan sont dans l'**ADR 0018**, dont la forme, proposée au mainteneur (Q-63-4), est **acceptée le 15/11/2026** (Q-63-4 (a) ; `docs/feuille-de-route.md`, § 4, ligne E-15/11 (Q-63-3 à Q-63-12)) : l'ADR 0018 fait foi pour l'application des deux points ci-dessus.
 
 **Ce que l'annotation ne change pas.** Le reste du point 3 (une issue, pas une branche ; le correctif rapide et ses trois conditions) ; le point 4 (création d'issue sur accord du mainteneur) ; les points 1, 2, 5 et 6 ; le plafond indicatif de cinq numéros au plan (annotation du 10/11/2026) ; le traitement des constats qui portent sur le diff de la branche en cours. Les quarante et une issues ouvertes le 15/11/2026 ne sont pas triées par cette règle : toutes sont rattachées au plan de la phase (Q-63-1). La décision Q-48-9 (a) (pendant un gel du code, un défaut de code devient une issue) se lit avec le même filtre.
+
+---
+
+## Annotation du 23 décembre 2026 — branche de revue de version : périmètre constitué en séance ; lot des mineurs hors du décompte des numéros (CV-33, #645 ; ADR 0023)
+
+**Fait.** L'ADR 0023 fait d'une revue de version la branche de travail, mais son périmètre n'est connu qu'après les séances. Cette exception au point 1 (« périmètre fermé d'issues ») n'était pas annotée ici, et rien ne disait si une décision prise en séance vaut la décision expresse exigée au-delà de cinq numéros (annotation du 10/11/2026).
+
+**Décision** (mainteneur, 23/12/2026 ; `docs/feuille-de-route.md`, § 4, E-23/12 (CV-33) et E-23/12 (plan, approbation), (ii)).
+
+1. **Périmètre.** Une branche de revue de version s'ouvre sans périmètre fermé ; il se constitue des corrections que le mainteneur retient en séance.
+2. **Au-delà de cinq numéros**, la décision prise en séance sur un constat **tient lieu de décision expresse** : elle est déjà datée au § 4 de la feuille de route, et l'issue reçoit sa ligne de fermeture dans la PR.
+3. **Lot des mineurs.** La tranche du lot des défauts mineurs que porte une branche **ne compte pas comme un numéro** à son plan. L'issue du lot y est citée en « Refs » ; seule la dernière branche porte la ligne de fermeture. Première application : #672, de B1 à B6.
+
+**Ce que l'annotation ne change pas.** Une seule branche de travail à la fois ; le plafond de cinq numéros pour toute autre branche, branches d'un plan de correction comprises ; le bilan à partir de huit numéros ; une ligne de fermeture par issue ; un commit par issue qui change un résultat ; la fusion par le mainteneur.
+
+---
+
+## Annotation du 23 décembre 2026 — la branche de sauvegarde du 27 novembre 2026, cas unique hors des six traits (m-90, D-236)
+
+**Fait.** Le 27/11/2026, aucune branche de travail n'étant ouverte (S9 attendait #625), le mainteneur a décidé de conserver le soixante-dix-huitième point d'étape par un commit `docs:` (`141f423`) sur `claude/sauvegarde-78e-point`, créée depuis `main` `5c52a2d` (`docs/feuille-de-route.md`, § 4, E-27/11 (Q-78), « Conservation »). Cet emploi sort des traits de l'annotation du 09/10/2026 : le nom ne porte pas d'issue, la base n'est pas un commit mesuré, le contenu est un document et non des sorties brutes. Il en garde l'essentiel : ni PR, ni fusion, ni branche issue d'elle. Le contenu est entré sur la branche de S9 par `51d3fbc`, son premier commit ; la branche n'existe plus sur le dépôt distant (*vérifié*, `git ls-remote`, 23/12/2026).
+
+**Portée.** Le cas vaut par la décision expresse du mainteneur ; il ne crée ni forme nouvelle ni précédent. Les six traits et la forme `claude/sauvegarde-<issue>` restent seuls en vigueur.
+
+---
+
+## Annotation du 23 décembre 2026 — la branche éphémère porte aussi un résultat changé sans régénération (#646 ; ADR 0011, annotation du même jour)
+
+L'annotation du 24/09/2026 (M30) réserve la branche éphémère à la régénération. Elle sert aussi, avec les mêmes bornes (aucune PR, jamais fusionnée, ni `.rds`, ni `.tex`, ni autre issue, supprimée aussitôt), à faire attendre le visa au code d'une issue qui change un résultat **sans** régénération : seul le déclenchement de `references.yml` disparaît. Après le visa, l'issue tient en un commit `moteur:` avec ses tests, suivi s'il y a lieu d'un commit `app:` ; ce second commit ne change aucun résultat, et le point 2 reste tenu. Origine, motif et statut de ce choix : ADR 0011, annotation du 23/12/2026, point 3.

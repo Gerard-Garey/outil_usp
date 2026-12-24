@@ -303,7 +303,7 @@ Le commit `docs:` qui porte, seul, le PDF compilé `docs/latex/doc_tests_usp.pdf
 _Avoid_ : « recompiler et commiter le PDF avec le `.tex` » (règle antérieure) ; « PDF à jour » pour le PDF versionné d'une branche avant ce commit ; « régénérer le PDF » (« régénération » est réservé aux références de non-régression) ; « commit de PDF » pour la compilation de contrôle, qui ne commite rien ; « aucun commit du `.tex` après le PDF » pour l'invariant (critère d'ascendance écarté, faux négatif sur la fusion de test)
 
 **Consultation** :
-Une sollicitation d'`architect` ou d'`actuary` par la session principale (un appel de l'outil `Agent`) ; se termine par un bloc « Retour » (statut `complet`, `partiel` ou `revue requise`). Voir `docs/agents/routage.md`.
+Une sollicitation d'`architect` ou d'`actuary` par la session principale (un appel de l'outil `Agent`), et, en revue de version, de `regulatory` comme relecteur ; se termine par un bloc « Retour » (statut `complet`, `partiel` ou `revue requise`). Voir `docs/agents/routage.md`.
 _Avoid_ : requête ; « appel » pour la consultation elle-même
 
 **Routine / jugement** :
@@ -327,7 +327,7 @@ Question résiduelle, contraintes, conclusions établies, sources, tentatives, c
 _Avoid_ : contexte, historique
 
 **Problème marquant** :
-Problème hors périmètre de la branche en cours, constaté à partir du 15/11/2026, qui remplit au moins un critère de la liste fermée de l'ADR 0018 (§ 2) : **G** gravité bloquante ou majeure sur l'échelle du vérificateur qui constate ; **E1** effet sur σ_USP (valeur changée, rendue à tort ou refusée à tort) ; **E2** sur un **verdict** ; **E3** sur une p-value (exacte, Monte-Carlo ou non simulée, retenue ou seulement restituée) ; **E4** conformité réglementaire ; **E5** affirmation fausse de la documentation sur le code (`.tex` et PDF, README, textes restitués par le moteur ou l'application) ; **E6** reproductibilité. L'effet se juge sur toute entrée admissible, pas sur les seuls cas de référence, et il est montré (mesure, sonde ou chemin de code), non supposé ; dans le doute, le problème est présenté comme gardé. Il est **gardé** : issue rédigée dans le compte rendu, créée sur accord du mainteneur, corps citant le critère et la preuve, puis rattachée au plan par `architect` (urgente, branche du même module à moins de cinq numéros, ou créneau d'absorption). L'agent qui constate rapporte tout, la session trie, le mainteneur décide (ADR 0018, ADR 0007 annoté le 15/11/2026).
+Problème hors périmètre de la branche en cours, constaté à partir du 15/11/2026, qui remplit au moins un critère de la liste fermée de l'ADR 0018 (§ 2) : **G** gravité bloquante ou majeure sur l'échelle du vérificateur qui constate ; **E1** effet sur σ_USP (valeur changée, rendue à tort ou refusée à tort) ; **E2** sur un **verdict**, y compris à un seuil α saisi autre que 0,10 ; **E3** sur une p-value (exacte, Monte-Carlo ou non simulée, retenue ou seulement restituée) ; **E4** conformité réglementaire ; **E5** affirmation fausse de la documentation sur le code (`.tex` et PDF, README, textes restitués par le moteur ou l'application), ou résultat, page ou propriété prêtés à un texte que le projet n'a pas lu, sans le dire ; **E6** reproductibilité. L'effet se juge sur toute entrée admissible, pas sur les seuls cas de référence, et il est montré (mesure, sonde ou chemin de code), non supposé ; dans le doute, le problème est présenté comme gardé. Il est **gardé** : issue rédigée dans le compte rendu, créée sur accord du mainteneur, corps citant le critère et la preuve, puis rattachée au plan par `architect` (urgente, branche du même module à moins de cinq numéros, ou créneau d'absorption) ; un verdict faux ne la rend urgente que s'il l'est au seuil par défaut 0,10, sauf décision expresse du mainteneur. L'agent qui constate rapporte tout, la session trie, le mainteneur décide (ADR 0018, annoté le 23/12/2026 ; ADR 0007, annoté le 15/11/2026).
 _Avoid_ : problème important, bug bloquant (sans critère) ; « marquant » pour un constat sur le diff de la branche en cours (traité par la branche) ou pour les quarante et une issues ouvertes le 15/11/2026 (toutes au plan, Q-63-1) ; tri par l'agent qui constate
 
 **Constat mineur écarté** :
@@ -339,7 +339,7 @@ _Avoid_ : constat ignoré, constat supprimé (il est tracé) ; registre des mine
 _Avoid_ : « livraison » (remise à un destinataire, qui peut avoir lieu sans version)
 
 **Revue de version** :
-Relecture complète d'une version achevée, fond puis code, sur une branche réservée, avant le cadrage de la version suivante ; elle réexamine aussi les décisions structurantes de la version (ADR 0023).
+Relecture complète d'une version achevée, fond puis code, sur une branche réservée, avant le cadrage de la version suivante ; elle réexamine aussi les décisions structurantes de la version (ADR 0023). Après un plan de correction, la nouvelle revue est **ciblée** : décisions prises pendant la correction, parties de la théorie modifiées, diff des branches de correction, et tout le code si la revue précédente ne l'a pas audité.
 _Avoid_ : « relecture de version », « branche finale », « revue finale » (celle-ci porte sur une branche)
 
 **Décision structurante** :
@@ -352,7 +352,7 @@ Recensement, sans jugement, des décisions structurantes d'une version.
 Point qu'une revue de version soumet au mainteneur, chacun par sa propre question. Deux natures : **défaut** (quelque chose est faux ; bloquant ou majeur) ou **décision à reconfirmer** (rien n'est faux, mais le choix n'allait pas de soi, ou son contexte a changé). À ne pas confondre avec le **constat** d'un audit de branche, toujours un défaut du code ; « constat » seul convient dans un texte qui traite de la revue de version, pas ailleurs.
 
 **Défaut mineur** (revue de version) :
-Défaut qui ne change ni un résultat, ni une décision, ni l'usage de la version ; ce n'est pas un constat de version.
+Défaut qui ne change ni un résultat, ni une décision, ni l'usage de la version ; ce n'est pas un constat de version. Le mainteneur décide en une question : les défauts à corriger font une seule issue pour le lot, les autres sont notés comme constats mineurs écartés.
 
 **Séance** :
 Moment d'une revue de version où le mainteneur tranche les constats de version ; la première porte sur le fond et l'architecture, la seconde sur le code et l'interface.
@@ -361,10 +361,10 @@ Moment d'une revue de version où le mainteneur tranche les constats de version 
 Ce que le code doit réaliser après la première séance, c'est-à-dire la documentation de fond, les exigences et les ADR de fond, modifiés par les décisions de cette séance ; référence de l'audit de version.
 
 **Audit de version** :
-Lecture par `audit` de tout le code et de tous les tests d'une version, contre la théorie arrêtée, et du diff des corrections de la première séance qui touchent les règles du projet ou les exigences. Distinct de l'audit léger et de la revue finale complète, qui ne portent que sur un diff.
+Lecture par `audit` de tout le code et de tous les tests d'une version, contre la théorie arrêtée, et du diff des corrections de la première séance qui touchent les règles du projet ou les exigences. Distinct de l'audit léger et de la revue finale complète, qui ne portent que sur un diff. Dans une revue ciblée qui suit un plan de correction, il se limite au diff des branches de correction si l'audit complet a déjà eu lieu.
 
 **Plan de correction** :
-Suite de branches qui corrige une version dont les défauts ou les corrections sont trop nombreux pour sa branche de revue, et que termine une nouvelle revue de version.
+Suite de branches qui corrige une version dont les défauts ou les corrections sont trop nombreux pour sa branche de revue, et que termine une nouvelle revue de version, ciblée.
 
 ## Restitution figée
 
