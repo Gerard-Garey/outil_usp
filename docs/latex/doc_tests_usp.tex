@@ -3051,7 +3051,7 @@ barème de crédibilité (annexe~XVII, section~G)~».
 \smallskip
 \emph{Anomalies rédactionnelles du texte}, relevées sur les versions consolidées du
 14~novembre~2024 et du 30.1.2027, sans incidence sur les calculs, et présentes aussi dans la version d'origine
-(\emph{Journal officiel}, L~12 du 17~janvier 2015, p.~75, 96, 142, 143 et~275)~: C(4)(e) nomme $\sigma_{(\text{prem},s)}$ le
+(\emph{Journal officiel}, L~12 du 17~janvier 2015, p.~75, 96, 142, 143, 275 et~278)~: C(4)(e) nomme $\sigma_{(\text{prem},s)}$ le
 paramètre à remplacer de la méthode de réserve n\textsuperscript{o}~1, alors que la formule du
 paragraphe~4 écrit $\sigma_{(\text{res},s)}$ et que la méthode remplace le point~a)~iv) ou c)~iv)
 (article~220, paragraphe~1, point~b))~:
@@ -3065,7 +3065,10 @@ n'en dépend pas~; l'article~149, paragraphe~4, second alinéa, fait utiliser «
 risque de primes en santé non-SLT du segment concerné~», alors que la formule de
 $\sigma'_{(\text{res},s)}$ qui suit et ses définitions portent sur le risque de réserve~: lu
 comme «~réserve~», sens évident, ce mot est sans effet sur l'outil, qui ne calcule pas cet
-écart-type (paragraphe «~Activités soumises à un système de péréquation~», ci-dessus). La version consolidée du
+écart-type (paragraphe «~Activités soumises à un système de péréquation~», ci-dessus)~;
+D(5)(d)(ii), première ligne, imprime $I-i-1$ la borne supérieure de la somme sur~$i$ qui définit
+$\hat\sigma_j^2$, lue $I-j-1$ par l'outil, pour les deux raisons données avec la formule
+(§\ref{sec:mw}). La version consolidée du
 30.1.2027 porte en outre, en D(5)(d)(ii), un «~v~» parasite devant $\hat\sigma_j^2$, absent de la
 version d'origine et de la version consolidée du 14~novembre 2024, et sans portée. S'y ajoute une anomalie du règlement délégué (UE)~2026/269 (p.~29)~:
 l'article~148, paragraphe~4, deuxième alinéa, renvoie aux conditions énoncées au «~quatrième
@@ -16100,7 +16103,8 @@ semi-paramétrique, par rééchantillonnage des résidus \\
 
 \subsection{Spécification réglementaire}
 
-Les formules ci-dessous sont la transcription littérale de l'annexe~XVII,
+Les formules ci-dessous sont, à une borne près, signalée après la formule de $\hat\sigma_j^2$, la
+transcription littérale de l'annexe~XVII,
 section~D, paragraphes~3 à~5, sous leur \emph{forme imprimée} et non sous une
 forme algébriquement équivalente plus compacte~: un relecteur doit pouvoir les
 comparer au texte terme à terme. Les années de survenance sont indexées
@@ -16127,7 +16131,7 @@ porte sur cette section (deux seulement visent l'annexe~XVII, en ses sections~C 
 doit donc se reporter à la p.~18 de l'acte de 2016 et non à la p.~277, où il
 lirait la formule remplacée~; les définitions de $S_j$, $S'_j$, $\hat Q_j$ et
 $\hat\sigma_j^2$, règle de minimum comprise (points~(b) à~(d), p.~277--278), y sont en revanche
-identiques à celles reproduites ci-dessous.
+identiques à celles reproduites ci-dessous, à la même borne près.
 
 \paragraph{Facteurs de développement.}
 \[
@@ -16146,6 +16150,14 @@ et, pour la dernière année de développement, la valeur est fixée par la règ
   \hat\sigma_{J-1}^2 = \min\!\left(\hat\sigma_{J-2}^2,\ \hat\sigma_{J-3}^2,\
   \frac{\hat\sigma_{J-2}^4}{\hat\sigma_{J-3}^2}\right).
 \]
+
+\noindent
+\emph{Borne imprimée, et lecture retenue par l'outil.} Le texte imprime $I-i-1$, et non $I-j-1$, la
+borne supérieure de la somme qui définit $\hat\sigma_j^2$ pour $j = 0,\dots,J-2$ (point~(d)(ii)),
+dans la version d'origine (p.~278) comme dans les deux versions consolidées. L'outil lit $I-j-1$, pour
+deux raisons~: la borne d'une somme sur~$i$ ne peut pas dépendre de~$i$~; $I-j-1$ est le diviseur
+de la même formule et la borne imprimée des sommes qui définissent $\hat f_j$ (paragraphe~4,
+point~(c)) et $S_j$ (paragraphe~5, point~(b)).
 
 \paragraph{Le cas $\hat\sigma_{J-3}^2 = 0$.}
 Le troisième argument divise alors par zéro. Le texte ne prévoit aucune clause
@@ -20896,10 +20908,15 @@ $\ln \hat C^{I+1}(i,J)$ par rapport à $\ln F(I-j,j)$ au point $F = \hat f$~: d�
 par différences centrées sur un chain-ladder élémentaire à un an, qui ne la suppose pas
 (tableau ci-dessus~; sous $h \approx 2{,}5\times10^{-4}$, l'erreur d'arrondi, de l'ordre de la précision machine
 divisée par $h$, pèse autant que l'erreur de troncature et fausse le rapport des écarts, qui n'est donc pas mesuré à $h = 10^{-4}$). Sur
-les trois triangles, \code{msep\_matrice} s'écarte de $+49$, $+15$ et $+55~\%$ du libellé
-publié en 2015 et de $-27$, $-44$ et $-22~\%$ d'une transcription fautive de la formule consolidée de D(5), qui
-omet les termes diagonaux $\hat C(i,J)^2\,\Delta_i$ et le facteur~2, recalculés localement~: la vérification
-détecte ces deux erreurs. Ces trois voies sont des
+les trois triangles, le libellé publié en 2015 s'écarte de $+49$, $+15$ et $+55~\%$ de
+\code{msep\_matrice}, et une transcription fautive de la formule consolidée de D(5), qui
+omet les termes diagonaux $\hat C(i,J)^2\,\Delta_i$ et le facteur~2, s'en écarte de $-27$, $-44$ et
+$-22~\%$ (les deux recalculés localement)~: la vérification
+détecte ces deux erreurs. La formule en vigueur, celle du règlement délégué (UE)~2016/467
+(§\ref{sec:mw}), donne donc sur ces trois triangles une MSEP plus faible que celle de 2015, qu'elle
+remplace~: constat numérique, non résultat général. Sur le triangle de contrôle (segment~1 de
+l'annexe~II, $c = 0{,}59$), $\sigma_{\mathrm{USP}}$ vaut $0{,}0498$ avec la formule en vigueur, et
+vaudrait $0{,}0507$ avec celle de 2015. Ces trois voies sont des
 \emph{vérifications numériques} d'une même définition, la MSEP du texte consolidé~; aucune n'est
 une validation statistique de la MSEP à $T = 8$, approximation linéaire dont la qualité à
 $T = 8$ n'est établie par aucun résultat identifié. Nous n'avons pas identifié de valeur
