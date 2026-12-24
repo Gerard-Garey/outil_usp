@@ -206,16 +206,16 @@ plus_de_deux <- unlist(lapply(names(res514), function(cas)
 # mesure du 21/11/2026) : 4 lignes de plus, les deux de reserve2 et
 # l'homogeneite de f_j (M11, verdict proche du seuil), et l'extrapolation de
 # sigma (M23, mention du trapeze), d'ou 42. Ligne de Bartels (#48, R7, deux
-# phrases propres, mention M20a a delta = 1 et M17a sur premium_interieur) :
-# une ligne de plus par cas lognormal, d'ou 47.
+# phrases propres) : diagnostic par decision depuis #659, sans mention a
+# delta = 1 et avec M17b sur premium_interieur, seul cas de plus, d'ou 43.
 r7_514 <- c("Independance ratio S/P vs volume", "Tendance monotone du ratio S/P",
             "Tendance par signes du ratio S/P", "Autocorrelation d'ordre 1 (Durbin-Watson)",
-            "Test des suites (aleatoire des signes)", "Test de Bartels (rangs de von Neumann)")
+            "Test des suites (aleatoire des signes)")
 attendu514 <- c(
   unlist(lapply(c("premium", "premium_ii6", "premium_net", "reserve1"),
                 function(cas) paste(cas, r7_514, sep = " x "))),
   paste("premium_interieur", c(
-    r7_514[-1], "Test des suites sur ratios bruts", "Correlation ratio S/P vs temps",
+    r7_514[-1], "Test de Bartels (rangs de von Neumann)", "Test des suites sur ratios bruts", "Correlation ratio S/P vs temps",
     "Egalite des lois petits vs gros volumes (2 ech.)", "Shapiro-Wilk sur residus standardises",
     "Shapiro-Francia", "Anderson-Darling", "Cramer-von Mises", "Kolmogorov-Smirnov contre N(0,1)",
     "Lilliefors (KS a parametres estimes)", "Jarque-Bera", "Asymetrie (D'Agostino, T >= 8)",
@@ -226,8 +226,8 @@ attendu514 <- c(
                               "Nullite de l'ordonnee a l'origine, colonne par colonne",
                               "Homogeneite de f_j entre annees de survenance",
                               "Extrapolation de sigma pour la derniere annee de developpement"), sep = " x "))
-verifier("A2 lignes a plus de deux phrases mentions comprises : exactement les 47 lignes attendues (Bartels, #48)",
-         if (setequal(plus_de_deux, attendu514) && length(attendu514) == 47L) TRUE
+verifier("A2 lignes a plus de deux phrases mentions comprises : exactement les 43 lignes attendues (Bartels en diagnostic, #659)",
+         if (setequal(plus_de_deux, attendu514) && length(attendu514) == 43L) TRUE
          else paste("en trop :", paste(setdiff(plus_de_deux, attendu514), collapse = " | "),
                     "; manquantes :", paste(setdiff(attendu514, plus_de_deux), collapse = " | ")))
 # Phrases du detail = phrases du texte propre + phrases des mentions
@@ -447,8 +447,9 @@ verifier("S17 phrases d'exclusion de colonnes (K fini et NA) : une phrase chacun
 # Pose des mentions de regime (specification finale, par. 2 et 8, A4).
 nom_r7 <- c("Independance ratio S/P vs volume", "Tendance monotone du ratio S/P",
             "Tendance par signes du ratio S/P", "Autocorrelation d'ordre 1 (Durbin-Watson)",
-            "Test des suites (aleatoire des signes)", "Test de Bartels (rangs de von Neumann)")
-nom_diag_r7 <- c("Correlation ratio S/P vs temps", "Egalite des lois petits vs gros volumes (2 ech.)")
+            "Test des suites (aleatoire des signes)")
+nom_diag_r7 <- c("Correlation ratio S/P vs temps", "Egalite des lois petits vs gros volumes (2 ech.)",
+                 "Test de Bartels (rangs de von Neumann)")   # diagnostic par decision depuis #659
 nom_r15 <- c("Autocorrelation d'ordre 1 (Durbin-Watson) sur ratios bruts",
              "Test des suites sur ratios bruts", "Rupture de niveau (sup-F) sur ratios bruts",
              "Stabilite cumulee (OLS-CUSUM) sur ratios bruts",
@@ -502,8 +503,10 @@ verifier("A4 M19 sur les lignes H3 a pi_t variable dont la p non simulee est fin
          all(c("Shapiro-Wilk sur residus standardises", "Jarque-Bera", "Cramer-von Mises",
                "Kolmogorov-Smirnov contre N(0,1)") %in% lignes_avec(t_v, "M19")) &&
            !length(lignes_avec(t_d1, "M19")))
-verifier("A4 M18 dans la bande (lignes R7 a p exacte, diagnostics compris), M20b a volumes constants, ni l'un ni l'autre sur R15",
-         length(lignes_avec(t_b, "M18")) >= 5L && !any(lignes_avec(t_b, "M18") %in% nom_r15) &&
+verifier("A4 M18 dans la bande (lignes R7 a p exacte, diagnostics compris, dont Bartels, #659), M20b a volumes constants, ni l'un ni l'autre sur R15",
+         length(lignes_avec(t_b, "M18")) >= 5L &&
+           "Test de Bartels (rangs de von Neumann)" %in% lignes_avec(t_b, "M18") &&
+           !any(lignes_avec(t_b, "M18") %in% nom_r15) &&
            !length(lignes_avec(t_b, "M20a")) &&
            all(lignes_avec(t_vc, "M20b") %in% nom_r7) && length(lignes_avec(t_vc, "M20b")) >= 1L)
 verifier("A4 M21 sur les deux lignes Spearman a T = 10",
@@ -513,7 +516,7 @@ verifier("A4 M22 sur la ligne de Pitman en permutations aleatoires (T = 10), jam
          identical(lignes_avec(t_10, "M22"), "Test de Pitman sur la pente (lien positif pertes / volume)") &&
            !length(lignes_avec(t_d1, "M22")))
 # M21b (#48) : ligne de Bartels a T > T_MAX_ENUM_PERMUTATION, sans condition
-# de regime (pi_t variable : apres M17a ; pi_t constant : seule mention, la p
+# de regime (pi_t variable : apres M17b, diagnostic depuis #659 ; pi_t constant : seule mention, la p
 # exacte n'etant pas attribuee) ; jamais a T = 8 (objets de ce fichier et
 # cas de reference).
 t_10c <- ut514(force514(x10, y10, 1))
@@ -522,7 +525,7 @@ verifier("A4 M21b sur la seule ligne de Bartels a T = 10 (pi_t variable et const
          identical(lignes_avec(t_10, "M21b"), nom_bart514) &&
            identical(lignes_avec(t_10c, "M21b"), nom_bart514) &&
            identical(mentions_presentes(Filter(function(l) identical(l$test, nom_bart514),
-                                               t_10)[[1]]$detail), c("M17a", "M21b")) &&
+                                               t_10)[[1]]$detail), c("M17b", "M21b")) &&
            identical(mentions_presentes(Filter(function(l) identical(l$test, nom_bart514),
                                                t_10c)[[1]]$detail), "M21b") &&
            !length(lignes_avec(t_d1, "M21b")) && !length(lignes_avec(t_v, "M21b")) &&

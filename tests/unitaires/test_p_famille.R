@@ -422,15 +422,16 @@ verifier("#297 engine_table_tests() : lignes de famille en INFO, fonction engine
 # Numerateurs du par. 6 de la specification (p = numerateur / 1000, B_eff de
 # famille 999), oracles du prototype d_proto.R (annexe C), dans l'ordre des
 # lignes ajoutees ; decomptes de lignes 54, 54 et 25 (ligne Student, #423 ;
-# ligne de Bartels, #48). Depuis #48, Bartels est membre de E. et de LC :
-# E. 316 -> 350 et LC 131 -> 136 (delta = 1), E. 423 -> 460 et LC 650 -> 653
-# (premium_interieur), valeurs validees par actuary le 28/11/2026.
+# ligne de Bartels, #48). De #48 a #659, Bartels etait membre de E. et de LC
+# (E. 350 et LC 136 a delta = 1, E. 460 et LC 653 pour premium_interieur) ;
+# diagnostic par decision depuis #659 (decision CV-17 du 23/12/2026), il en
+# est sorti et les numerateurs d'avant #48 reviennent.
 ORACLES297 <- list(
-  premium = c(B. = 950L, D. = 438L, E. = 350L, F. = 961L, LC = 136L),
-  reserve1 = c(B. = 950L, D. = 438L, E. = 350L, F. = 961L, LC = 136L),
-  premium_ii6 = c(B. = 950L, D. = 438L, E. = 350L, F. = 961L, LC = 136L),
-  premium_net = c(B. = 950L, D. = 438L, E. = 350L, F. = 961L, LC = 136L),
-  premium_interieur = c(B. = 955L, D. = 579L, E. = 460L, F. = 290L, LC = 653L),
+  premium = c(B. = 950L, D. = 438L, E. = 316L, F. = 961L, LC = 131L),
+  reserve1 = c(B. = 950L, D. = 438L, E. = 316L, F. = 961L, LC = 131L),
+  premium_ii6 = c(B. = 950L, D. = 438L, E. = 316L, F. = 961L, LC = 131L),
+  premium_net = c(B. = 950L, D. = 438L, E. = 316L, F. = 961L, LC = 131L),
+  premium_interieur = c(B. = 955L, D. = 579L, E. = 423L, F. = 290L, LC = 650L),
   reserve2 = c(M1 = 23L, M2 = 471L, M3 = 8L, LC = 24L))
 verifier("#297 references : lignes de famille aux numerateurs du par. 6 (sur 1000), recalcul independant, decomptes 54 / 25 (ligne Student, #423 ; Bartels, #48)",
          {

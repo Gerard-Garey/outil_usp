@@ -101,7 +101,12 @@
 #      et de tests/grille_regime_t8.R restent sans Bartels (sa reference y
 #      serait le seuil ; grille_regime_t8.R, et J1 et J2 de
 #      p_conditionnelle_regime_t8.R, ne sont plus executables depuis #48,
-#      faute de colonne p_mc:Bartels dans les valeurs brutes de #221) ;
+#      faute de colonne p_mc:Bartels dans les valeurs brutes de #221).
+#      Depuis #659 (decision CV-17, 23/12/2026), la ligne de Bartels est un
+#      diagnostic par decision : T1 et T1 bis mesurent encore sa p_mc contre
+#      sa taille lissee ; en T2, sans p retenue, elle tombe dans "sans objet
+#      (aucune p retenue)", et elle n'est plus membre de la p de famille E.
+#      ni de la p globale ;
 #    - lignes sans niveau : test de Pitman sur la pente (H0
 #      d'echangeabilite, y independant de x, fausse sous le modele
 #      reglementaire a volumes variables, #169), TOST (H0 |a| >= Delta fausse

@@ -187,10 +187,10 @@ verifier("Volumes exactement constants : memes types que dans la bande, ligne pa
 # limitee aux lignes de lecture conjointe : leur presence depend des donnees.
 # Ici la famille B. n'a plus qu'un membre (Mann-Kendall, MK) et C. aucun
 # (mesure du 25/10/2026) : pas de ligne B. ni C. ; D., E., F. et la ligne
-# globale (13 tests ; 14 depuis l'ajout de la ligne de Bartels a la famille
-# E., #48) sont presentes, apres les lignes existantes, dans l'ordre des
+# globale (13 tests ; 14 de #48 a #659, quand la ligne de Bartels etait un
+# test de la famille E.) sont presentes, apres les lignes existantes, dans l'ordre des
 # prefixes.
-verifier("#297 volumes exactement constants (x = rep(110, 8), B = 99) : lignes de famille D., E., F. puis LC a k = 14 (Bartels, #48), sans ligne B. ni C. (exception a I5 limitee a la lecture conjointe, decision du 25/10/2026)",
+verifier("#297 volumes exactement constants (x = rep(110, 8), B = 99) : lignes de famille D., E., F. puis LC a k = 13 (Bartels en diagnostic, #659), sans ligne B. ni C. (exception a I5 limitee a la lecture conjointe, decision du 25/10/2026)",
          {
            L <- res_bande[["x = rep(110, 8)"]]$tests
            k <- vapply(L, function(l) identical(l$fonction, "engine_p_famille"), NA)
@@ -198,7 +198,7 @@ verifier("#297 volumes exactement constants (x = rep(110, 8), B = 99) : lignes d
            pf <- substr(vapply(f, `[[`, "", "famille"), 1L, 2L)
            identical(which(k), seq.int(sum(!k) + 1L, length(L))) &&
              identical(pf, c("D.", "E.", "F.", PREFIXE_LECTURE_CONJOINTE)) &&
-             identical(f[[4]]$estim, 14) &&
+             identical(f[[4]]$estim, 13) &&
              all(vapply(f, function(l) is.finite(l$p_mc) && identical(l$verdict, "INFO"), NA))
          })
 verifier("Volumes constants : bootstrap sans erreur, B_effectif = 0 et motif Monte-Carlo pose pour les neuf statistiques (regle R14)",

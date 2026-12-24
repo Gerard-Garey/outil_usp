@@ -153,8 +153,10 @@ tj <- list(J1 = lignes_j(d181$xt, d181$yt), J2 = lignes_j(xi181, yi181))
 # Depuis #48 : test de Bartels sans p non simulee (specification d'actuary,
 # par. 1.6) ; a pi_t variable (J2), sans p exacte ni p Monte-Carlo, c'est un
 # test sans p-value de plus (7 -> 8) ; a pi_t constant (J1), sa p exacte est
-# retenue (inchange).
-attendu <- list(J1 = c(diag = 11L, sans_p = 1L), J2 = c(diag = 14L, sans_p = 8L))
+# retenue (inchange). Depuis #659, diagnostic par decision : il n'est plus un
+# test sans p-value (J2 : 8 -> 7), et son motif Monte-Carlo, comme celui des
+# autres diagnostics par decision, est hors du prefixe de #181.
+attendu <- list(J1 = c(diag = 11L, sans_p = 1L), J2 = c(diag = 14L, sans_p = 7L))
 for (j in names(tj)) local({
   tt <- tj[[j]]; a <- attendu[[j]]
   pre <- pre181(MOTIF_MC_REPLIC_INSUFFISANTES)

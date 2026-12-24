@@ -3421,7 +3421,9 @@ test_mann_kendall <- function(v, plancher = 1) {
 
 # --- Test de Bartels : rapport de von Neumann sur les rangs (#48) -----------
 # Specification d'actuary du 28/11/2026 (S10, etape 2, par. 1), decisions du
-# mainteneur a PM-1 (Q-S10-1 a Q-S10-4 en (a)). Source citee par la ligne :
+# mainteneur a PM-1 (Q-S10-1 a Q-S10-4 en (a)). Depuis #659 (decision CV-17
+# du mainteneur, 23/12/2026), la ligne est un diagnostic par decision, sans
+# verdict ni p-value retenue. Source citee par la ligne :
 # Bartels (1982), JASA 77 (non verifiee sur piece ; seule la definition de
 # RVN est utilisee, la loi exacte est calculee ici).
 #   RVN = sum_{t=1}^{T-1} (R_t - R_{t+1})^2 / sum_t (R_t - (T+1)/2)^2,
@@ -4817,7 +4819,10 @@ USP_CATALOGUE_MC <- list(
   # (.bartels_extremes()), NA avec ex aequo ou hors du domaine de la loi
   # exacte. Ne leve aucune erreur sur un z fini et ne consomme aucun alea :
   # l'ensemble des replications retenues par usp_bootstrap() (V1 et flux
-  # V3b) est inchange.
+  # V3b) est inchange. Entree conservee par #659 (decision CV-17) : la ligne
+  # est un diagnostic par decision, qui affiche sa p Monte-Carlo ; ses
+  # extremites ne sont plus lues par la regle R1 (type "test" seul), et
+  # bootstrap$p_min_mc garde le plancher.
   Bartels = .mc_entree(function(e) stat_bartels(e$z), "deux",
                        extremes = function(e) .bartels_extremes(e$z))
 )
@@ -5202,7 +5207,7 @@ MENTION_PI_VARIABLE_TEST_SANS_MC <- paste(
   "echangeables ni les ratios r_t identiquement distribues, la loi exacte de la",
   "statistique ne s'applique donc pas.")
 # M17b : pi_t variable, diagnostics par decision du groupe R7 (Spearman
-# ratio / temps, Smirnov).
+# ratio / temps, Smirnov, Bartels depuis #659).
 MENTION_PI_VARIABLE_DIAG <- paste(
   "pi_t variable (delta < 1, volumes non constants) : les residus z ne sont pas",
   "echangeables ni les ratios r_t identiquement distribues, la loi exacte de la",
@@ -5241,7 +5246,7 @@ MENTION_PERMUTATIONS_ALEATOIRES <- sprintf(paste(
   T_MAX_ENUM_PERMUTATION)
 # M21b : test de Bartels a T > T_MAX_ENUM_PERMUTATION (#48).
 MENTION_BARTELS_HORS_ENUMERATION <- sprintf(paste(
-  "T > %d : la loi de permutation de RVN n'est plus enumeree, la p exacte n'est",
+  "T > %d : la loi de permutation de RVN n'est plus calculee, la p exacte n'est",
   "donc pas attribuee."), T_MAX_ENUM_PERMUTATION)
 
 # Jonction de deux textes de detail (#264) : fonction unique, appelee par
@@ -6652,7 +6657,7 @@ usp_tests <- function(fit, boot, alpha = 0.10,
   # phrase 2, lignes liees). Mentions de regime M17 a M21 (constantes
   # MENTION_*) posees en tete du texte, hors compte.
   # Mention de regime d'une ligne R7 (#70) : diag = TRUE pour les diagnostics
-  # par decision du groupe R7 (Spearman ratio / temps, Smirnov). A pi_t
+  # par decision du groupe R7 (Spearman ratio / temps, Smirnov, Bartels). A pi_t
   # variable : M17a (ligne de type test) ou M17b (diagnostic). A pi_t constant
   # dans la bande de tolerance, p exacte finie : M18, quel que soit le type. A
   # pi_t exactement constant, p exacte finie, hors diagnostic : M20b si les
@@ -6696,9 +6701,10 @@ usp_tests <- function(fit, boot, alpha = 0.10,
   # Diagnostics poses par usp_tests() (type = "diagnostic" passe a add(),
   # qui en pose le prefixe de motif Monte-Carlo, #358) : regle R15 (#303,
   # diagnostic par regle) et diagnostics par decision de #302
-  # (Kolmogorov-Smirnov contre N(0,1), Cramer-von Mises) et de #299
+  # (Kolmogorov-Smirnov contre N(0,1), Cramer-von Mises), de #299
   # (Breusch-Pagan 1979, White, Goldfeld-Quandt,
-  # Brown-Forsythe, Smirnov, Spearman ratio / temps). Motif Monte-Carlo de
+  # Brown-Forsythe, Smirnov, Spearman ratio / temps) et de #659 (Bartels).
+  # Motif Monte-Carlo de
   # la statistique nm, lu au bootstrap (NA si la p Monte-Carlo est calculee).
   motif_mc_lu <- function(nm) .engine_motif_mc_lu(boot, nm)
   # Priorite des motifs non applicables : une ligne dont la statistique
@@ -6710,8 +6716,8 @@ usp_tests <- function(fit, boot, alpha = 0.10,
   # type_r15() et detail_r15()). regle : condition propre au diagnostic, TRUE
   # pour un diagnostic par decision (#302 : Kolmogorov-Smirnov, Cramer-von
   # Mises ; #299 : Breusch-Pagan 1979, White, Goldfeld-Quandt,
-  # Brown-Forsythe, Smirnov, Spearman ratio / temps), pi_constant pour la
-  # regle R15. La ligne est un diagnostic si la regle vaut et si la
+  # Brown-Forsythe, Smirnov, Spearman ratio / temps ; #659 : Bartels),
+  # pi_constant pour la regle R15. La ligne est un diagnostic si la regle vaut et si la
   # statistique observee est definie ; sinon type "test" laisse a add()
   # (regle R15 a pi_t variable : test ordinaire ; statistique non definie :
   # add() rend la ligne non applicable, priorite des motifs non
@@ -7803,48 +7809,58 @@ usp_tests <- function(fit, boot, alpha = 0.10,
         if (is.na(ru$cause))
           stop("usp_tests() : test des suites non defini sur z, cause inconnue", call. = FALSE)
         else paste0(ru$cause, ", test non applicable"))
-  # Test de Bartels (#48 ; specification d'actuary du 28/11/2026, par. 1.1
-  # a 1.9 ; decisions du mainteneur a PM-1, Q-S10-1 a Q-S10-4 en (a)) :
-  # complement de la ligne des suites, sur z seule, bilateral (doublement sur
-  # les entiers N). Loi de permutation exacte (bartels_p_exacte()),
-  # attribuee a pi_t constant seulement (regle R7) : a pi_t constant, z_t est
-  # une fonction croissante de r_t, i.i.d. sous le modele, et les T! ordres
-  # des rangs sont equiprobables ; T <= T_MAX_ENUM_PERMUTATION (au-dela,
-  # mention de regime M21b en tete, apres celle de la regle R7, comme M21
-  # sur les lignes Spearman, sans condition de regime ni d'ex aequo). Ex aequo dans
-  # z (#112, option (i)) : ni p exacte ni p_min, p Monte-Carlo retenue, motif
-  # porte par effectifs. Aucune p non simulee (par. 1.6) : la ligne a
-  # toujours une p Monte-Carlo prevue (#181) et l'approximation normale est
-  # mauvaise dans les queues a T = 8 ; si la p Monte-Carlo manque sans motif
-  # de degenerescence, la ligne devient un test sans p-value (#181). Detail
-  # des lignes existantes inchange (pas de renvoi croise ajoute, par. 1.9).
+  # Test de Bartels (#48) : diagnostic par decision dans tous les regimes
+  # (#659, decision CV-17 du mainteneur, 23/12/2026) : un seul test
+  # d'autocorrelation d'ordre 1 est designe par base, Durbin-Watson, dont le
+  # type et le verdict font foi (mesure de #48 : aucun gain de puissance
+  # etabli sur Durbin-Watson). p exacte, p Monte-Carlo et p_min conservees ;
+  # inoperant FALSE ; hors de la famille E. et de la p globale
+  # (engine_p_famille(), type "test" seul). Specification d'actuary du
+  # 28/11/2026, par. 1.1 a 1.9 (decisions du mainteneur a PM-1, Q-S10-1 a
+  # Q-S10-4 en (a)) : sur z seule, bilateral (doublement sur les entiers N).
+  # Loi de permutation exacte (bartels_p_exacte()), calculee par
+  # programmation dynamique, attribuee a pi_t constant seulement (regle R7) :
+  # a pi_t constant, z_t est une fonction croissante de r_t, i.i.d. sous le
+  # modele, et les T! ordres des rangs sont equiprobables ;
+  # T <= T_MAX_ENUM_PERMUTATION (au-dela, mention de regime M21b en tete,
+  # apres celle de la regle R7, comme M21 sur les lignes Spearman, sans
+  # condition de regime ni d'ex aequo). Ex aequo dans z (#112, option (i)) :
+  # ni p exacte ni p_min, p Monte-Carlo seule ; motif porte par effectifs et
+  # joint au detail apres le texte propre, hors compte, comme sur la ligne
+  # Spearman ratio / temps (add() ne restitue effectifs qu'aux lignes de type
+  # test). Aucune p non simulee (par. 1.6) : l'approximation normale est
+  # mauvaise dans les queues a T = 8. Statistique non definie : type "test"
+  # laisse a add(), qui rend la ligne non applicable (type_diag()).
   ea_bartels <- engine_ex_aequo(z)
   p_bartels <- p_ex_si_pi_constant(bartels_p_exacte(z))
+  raison_bartels <- "la ligne \"Autocorrelation d'ordre 1 (Durbin-Watson)\" fait foi"
+  eff_bartels <- if (ea_bartels)
+    sprintf(paste("T = %d, ex aequo dans z : loi conditionnelle non tabulee,",
+                  "p_min et p exacte non attribuees"), T)
+    else sprintf("T = %d, sans ex aequo", T)
   add(fam, "Test de Bartels (rangs de von Neumann)", "Bartels (1982), JASA 77",
       fonction = "stat_bartels",
+      type = type_diag("Bartels"),
       base = "z",
       H0 = "l'ordre chronologique des rangs des residus est aleatoire",
       H1 = "tendance ou autocorrelation positive (RVN petit) ou alternance (RVN grand)",
       stat_nom = "RVN", stat = boot$stats_obs$Bartels,
-      # Libelle qualifie comme les lignes Spearman : la loi n'est enumeree
+      # Libelle qualifie comme les lignes Spearman : la loi n'est calculee
       # (p exacte attribuee) qu'a T <= T_MAX_ENUM_PERMUTATION et sans ex aequo
       # dans z ; hors de ces conditions, p_exacte vaut NA (revue finale S10).
-      loi = loi_r7("loi de permutation EXACTE de RVN (T <= 9, sans ex aequo ; enumeration des T! ordres)",
+      loi = loi_r7("loi de permutation EXACTE de RVN sur les T! ordres (T <= 9, sans ex aequo)",
                    "loi de permutation de RVN (T <= 9, sans ex aequo)"),
       p_ex = p_bartels, mc_nom = "Bartels",
       p_min = if (ea_bartels) NA_real_ else bartels_p_min(T),
-      effectifs = if (ea_bartels)
-        sprintf(paste("T = %d, ex aequo dans z : loi conditionnelle non tabulee,",
-                      "p_min et p exacte non attribuees"), T)
-        else sprintf("T = %d, sans ex aequo", T),
-      detail = joindre(mention_r7(p_bartels, mc = "Bartels"),
-                       joindre(if (T > T_MAX_ENUM_PERMUTATION)
-                                 MENTION_BARTELS_HORS_ENUMERATION else "",
-                               paste(
-        "Un ECHEC ou une ALERTE signale une tendance ou une autocorrelation positive (RVN",
-        "petit) ou une alternance (RVN grand) des rangs des residus standardises, contraire",
-        "a l'independance. A lire avec \"Autocorrelation d'ordre 1 (Durbin-Watson)\" et",
-        "\"Test des suites (aleatoire des signes)\"."))))
+      effectifs = eff_bartels,
+      detail = joindre(joindre(mention_r7(p_bartels, diag = TRUE),
+                               joindre(if (T > T_MAX_ENUM_PERMUTATION)
+                                         MENTION_BARTELS_HORS_ENUMERATION else "",
+                                       detail_diag("Bartels", paste(
+        "Compare les rangs des residus standardises d'annees successives (RVN petit :",
+        "tendance ou autocorrelation positive ; RVN grand : alternance), pour information."),
+        raison_bartels))),
+        if (ea_bartels) paste0(eff_bartels, ".") else ""))
   # Centrage et variance unitaire : DIAGNOSTICS, sans verdict ni p-value
   # retenue (ADR 0001 ; issues #3 et #5). La condition du premier ordre en
   # ln(beta) impose TOUJOURS somme(sqrt(pi_t) z_t) = 0 (identite) et rive la
