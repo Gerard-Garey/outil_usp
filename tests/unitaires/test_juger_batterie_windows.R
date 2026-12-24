@@ -824,6 +824,36 @@ local({
             "commence avant la fin")
 })
 
+## --- Batterie unitaire : non jugee, signalee et rappelee -----------------------
+local({
+  l <- R0$codes$lignes
+  ligne_unitaire <- function(code)
+    sprintf(paste0("Rscript tests/test_unitaires.R | debut 2026-11-30T19:36:41Z | ",
+                   "fin 2026-11-30T20:10:00Z | code de sortie %d"), code)
+  juger <- function(lignes) jb$juger_releve(avec(R0, "codes", lignes), VUES, CAS_JS3)
+  signales <- function(j) grep("code de sortie non nul", j$avertissements, value = TRUE)
+  echec <- juger(c(l, ligne_unitaire(1L)))
+  verifier("batterie unitaire en code 1 : releve toujours accepte, sans motif",
+           echec$accepte && !nrow(echec$motifs))
+  verifier("batterie unitaire en code 1 : un avertissement, avec la commande et son code",
+           identical(signales(echec), paste0("autre commande en code de sortie non nul, non jugee par ce ",
+                                             "script : Rscript tests/test_unitaires.R (code 1)")))
+  verifier("batterie unitaire en code 0 : aucun avertissement de ce type",
+           { j <- juger(c(l, ligne_unitaire(0L))); j$accepte && !length(signales(j)) })
+  # JS3 : les deux commandes jugees sont en code 1, sans avertissement.
+  verifier("releve de JS3 : les deux commandes jugees, en code 1, ne sont pas signalees",
+           sum(grepl("code de sortie 1$", l)) == 2L && !length(signales(juger(l))))
+  # Ligne imprimee juste apres le verdict.
+  apres_verdict <- function(j) {
+    s <- utils::capture.output(jb$imprimer_jugement(j))
+    s[grep("^VERDICT : ", s) + 1L]
+  }
+  verifier("rappel de la batterie unitaire imprime juste apres le verdict, ligne presente ou non, accepte ou refuse",
+           grepl("tests/test_unitaires.R", jb$RAPPEL_UNITAIRE, fixed = TRUE) &&
+             all(vapply(list(juger(l), echec, juger(c(l, ligne_unitaire(0L))), juger(l[!grepl("rev-parse", l)])),
+                        function(j) identical(apres_verdict(j), jb$RAPPEL_UNITAIRE), logical(1))))
+})
+
 ## --- Script lance par Rscript : codes de sortie --------------------------------
 local({
   references <- tempfile("references_"); dir.create(references)
@@ -856,6 +886,9 @@ local({
   e <- lancer(character(0))
   verifier("Rscript : sans argument -> code 1, usage",
            e$statut == 1L && any(grepl("usage :", e$sortie)))
+  verifier("Rscript : rappel de la batterie unitaire apres le verdict (accepte, refuse, jugement impossible)",
+           all(vapply(list(a, b, e), function(x)
+             identical(x$sortie[grep("^VERDICT : ", x$sortie) + 1L], jb$RAPPEL_UNITAIRE), logical(1))))
 })
 
 fin_fichier()

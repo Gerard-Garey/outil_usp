@@ -13,8 +13,9 @@
 #  (b) sous-commande entete : code 0 et SHA sur stdout pour un en-tete conforme,
 #      code 2 sinon ;
 #  (c) usage : sous-commande inconnue, arguments manquants, hors depot : code 2 ;
-#  (d) structure : etiquettes.yml ne fait que le checkout et l'appel de
-#      poser_etiquettes.sh, declencheur et droits exactement ceux attendus ; une
+#  (d) structure : les lignes de code d'etiquettes.yml sont exactement celles
+#      attendues (declencheur, droits, checkout et appel de poser_etiquettes.sh ;
+#      seuls le SHA et le commentaire de version du checkout sont libres) ; une
 #      seule commande de push, de la seule etiquette ; dans ce script, ordre des gardes (nom, en-tete,
 #      existence, ancetre, workflows, DESCRIPTION, git tag -a, comparaison,
 #      push) et arret sur l'echec de la garde des workflows ; cas negatifs
@@ -69,14 +70,17 @@ if (EN_CI) verifier("bash et git disponibles (obligatoires en CI : jamais un sau
 # Lignes de code seules : les commentaires sont vides.
 code_seul <- function(lignes) sub("^[[:space:]]*#.*$", "", lignes)
 
-# etiquettes.yml : une seule commande « run », l'appel nu du script (ni « || », ni
-# bloc), une seule action (checkout epinglee par SHA), aucune commande git, aucun
-# pas conditionnel ou dont l'echec serait ignore. Les lignes de code de « on: » a
-# « jobs: » (declencheur, droits, concurrence) sont exactement celles attendues,
-# sans ajout possible (ADR 0021, § 3 et § 5), et « permissions: » n'apparait
-# qu'une fois (aucun droit pose au niveau du job).
+# etiquettes.yml : toutes ses lignes de code (commentaires et lignes vides
+# exclus) sont exactement celles attendues, dans l'ordre : declencheur, droits,
+# concurrence (ADR 0021, § 3 et § 5), puis le seul job, le checkout et l'appel
+# nu du script. Aucune ligne ne peut etre ajoutee (env:, defaults:, ref:, if:,
+# pas de plus...), retiree ni modifiee (shell:...). Seule latitude : le SHA (40
+# caracteres hexadecimaux) et le commentaire de version de actions/checkout, que
+# Dependabot change.
 APPEL <- "run: bash .github/scripts/poser_etiquettes.sh"
-BLOC_ATTENDU <- c(
+RX_CHECKOUT <- "^(      - uses: actions/checkout@)[0-9a-f]{40}( # v[0-9]+(\\.[0-9]+)*)?$"
+YML_ATTENDU <- c(
+  "name: \u00c9tiquettes annot\u00e9es",
   "on:",
   "  push:",
   "    branches: [main]",
@@ -85,21 +89,24 @@ BLOC_ATTENDU <- c(
   "  contents: write",
   "concurrency:",
   "  group: etiquettes",
-  "  cancel-in-progress: false")
-bloc_entete <- function(code) {
-  code <- sub("[[:space:]]+$", "", code[nzchar(trimws(code))])
-  i <- which(code == "on:"); j <- which(code == "jobs:")
-  if (length(i) == 1L && length(j) == 1L && i < j) code[i:(j - 1L)] else character(0)
-}
+  "  cancel-in-progress: false",
+  "jobs:",
+  "  etiquettes:",
+  "    name: etiquettes",
+  "    runs-on: ubuntu-22.04",
+  "    timeout-minutes: 5",
+  "    steps:",
+  "      - uses: actions/checkout@<SHA>",
+  "        with:",
+  "          fetch-depth: 0",
+  "      - name: Pose des \u00e9tiquettes absentes",
+  "        shell: bash",
+  paste0("        ", APPEL))
 yml_conforme <- function(lignes) {
-  code <- code_seul(lignes)
-  un <- function(motif) sum(grepl(motif, code)) == 1L
-  i_run <- grep("^[[:space:]]*(- )?run:", code)
-  length(i_run) == 1L && identical(trimws(code[i_run]), APPEL) &&
-    un("uses:") && un("uses: actions/checkout@[0-9a-f]{40}([[:space:]]|$)") &&
-    un("^[[:space:]]*fetch-depth: 0$") &&
-    identical(bloc_entete(code), BLOC_ATTENDU) && un("permissions:") &&
-    !any(grepl("git tag|git push|git config|ls-remote|continue-on-error|^[[:space:]]*(- )?if:", code))
+  code <- sub("[[:space:]]+$", "", code_seul(lignes))
+  code <- code[nzchar(code)]
+  sum(grepl(RX_CHECKOUT, code)) == 1L &&
+    identical(sub(RX_CHECKOUT, "\\1<SHA>", code), YML_ATTENDU)
 }
 yml <- readLines(YML, encoding = "UTF-8", warn = FALSE)
 verifier("etiquettes.yml : checkout et appel du script, rien d'autre ; declencheur et droit inchanges",
@@ -121,6 +128,16 @@ verifier("etiquettes.yml, cas negatifs executes : declencheur ajoute (workflow_d
              ajouter_apres(yml, "  contents: write", "  actions: write"),
              ajouter_apres(yml, "    timeout-minutes: 5", c("    permissions:", "      actions: write")))
            all(vapply(variantes, function(v) length(v) > length(yml) && !yml_conforme(v), logical(1))) })
+verifier("etiquettes.yml, cas negatifs executes : shell: neutralisant sur le pas de pose, ref: sous le checkout, env: au niveau du job, defaults: avant on: : refuses",
+         { variantes <- list(
+             remplacer(yml, "        shell: bash", "        shell: bash -c 'true' {0}"),
+             ajouter_apres(yml, "          fetch-depth: 0", "          ref: dev"),
+             ajouter_apres(yml, "    timeout-minutes: 5", c("    env:", "      BASH_ENV: /dev/null")),
+             append(yml, "defaults: {run: {shell: 'bash -c true {0}'}}", after = 0L))
+           all(vapply(variantes, function(v) !identical(v, yml) && !yml_conforme(v), logical(1))) })
+verifier("etiquettes.yml : montee de version de actions/checkout (autre SHA, autre commentaire) acceptee",
+         { v <- sub("actions/checkout@[0-9a-f]{40}.*$", paste0("actions/checkout@", strrep("0123456789", 4L), " # v4.99.1"), yml)
+           !identical(v, yml) && yml_conforme(v) })
 
 # poser_etiquettes.sh : un exemplaire de chaque motif, dans l'ordre.
 MOTIFS_ORDRE <- c(nom = "=~ $MOTIF_NOM", entete = "bash \"$GARDE\" entete",

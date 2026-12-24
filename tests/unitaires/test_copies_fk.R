@@ -19,8 +19,10 @@
 #      script precede l'ancre, donc n'est pas compare.
 #
 #  Aucun autre fichier R de tests/, tests/unitaires/ compris, ne doit affecter
-#  l'un des six noms, quelle que soit la valeur (cinquieme copie). Les noms
-#  cites dans des chaines ne sont pas des affectations.
+#  l'un des six noms par <-, =, <<- (donc aussi -> et ->>) ou assign(), quelle
+#  que soit la valeur (cinquieme copie). Les autres voies (delayedAssign(),
+#  base::`<-`(), list2env(), nom passe a assign() par une variable...) ne sont
+#  pas relevees. Les noms cites dans des chaines ne sont pas des affectations.
 ###############################################################################
 
 if (!exists("verifier", mode = "function")) {
@@ -35,9 +37,10 @@ FICHIERS_FK <- c("calibration_mc_t8.R", "calibration_mc_mw_t8.R", "puissance_t8.
 ANCRE_FK <- "^# Champs d'une ligne de resultat"
 
 # Affectations d'un des six noms, a toute profondeur de l'arbre syntaxique,
-# quelle que soit la valeur : <-, = et <<- (parse() rend -> et ->> sous les deux
-# premieres formes) et assign() ; liste de list(nom, valeur). Une affectation a
-# gauche d'un appel (body(f) <- ...) n'est pas relevee.
+# quelle que soit la valeur : <-, = et <<- (parse() rend -> et ->> sous les formes
+# <- et <<-), assign() et base::assign() au nom ecrit en clair, et elles seules ;
+# liste de list(nom, valeur). Une affectation a gauche d'un appel (body(f) <- ...)
+# n'est pas relevee.
 affectations_fk <- function(expressions) {
   trouve <- list()
   noter <- function(nom, valeur) trouve[[length(trouve) + 1L]] <<- list(nom = nom, valeur = valeur)

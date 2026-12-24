@@ -59,6 +59,12 @@
 #  fichiers soient les sorties brutes de ces commandes, et tout ce que le
 #  critere ne contient pas (batterie unitaire, releves informatifs).
 #
+#  La batterie unitaire complete sous Windows (tests/test_unitaires.R, seconde
+#  condition de l'ADR 0006, annotation du 24/12/2026, point 4) n'est pas jugee
+#  ici : un rappel est imprime juste apres le verdict. Toute autre commande de
+#  codes_de_sortie.txt en code non nul est signalee par un avertissement, sans
+#  effet sur le verdict ni sur le code de sortie.
+#
 #  Source (plutot que lance par Rscript), le fichier ne juge rien : il definit
 #  ses fonctions (testees par
 #  tests/unitaires/test_juger_batterie_windows.R), apres avoir charge
@@ -90,6 +96,11 @@ FICHIERS_RELEVE <- c(codes = "codes_de_sortie.txt",
 # test_reproductibilite.R (JS3 et 3.1.1) : liste fermee.
 SHA_SANS_FIN <- c("fc023a370359d93015730515c0d94b5045fb62ce",
                   "7ad4e2f7b9875c0692d5b7d3f32dae26173da8e4")
+
+# Ligne imprimee juste apres le verdict, quel qu'il soit.
+RAPPEL_UNITAIRE <- paste0(
+  "RAPPEL : la batterie unitaire complete sous Windows (tests/test_unitaires.R, seconde ",
+  "condition de l'ADR 0006) n'est pas jugee ici et se verifie a part.")
 
 LIBELLES_POINTS <- c("1" = "structure et part non numerique vides",
                      "2" = "parametre_final et sigma_USP",
@@ -131,7 +142,8 @@ groupes_uniques <- function(lignes, rx) {
 }
 
 # codes_de_sortie.txt : SHA, arbre propre avant et apres, les deux commandes
-# dans l'ordre. Renvoie list(sha, code_comparer, code_repro, motifs).
+# dans l'ordre. Renvoie list(sha, code_comparer, code_repro, motifs,
+# avertissements (autres commandes en code de sortie non nul, non jugees)).
 lire_codes <- function(lignes) {
   motifs <- character(0)
   sha <- groupes_uniques(lignes, "^git rev-parse HEAD : ([0-9a-f]{40})$")
@@ -163,7 +175,13 @@ lire_codes <- function(lignes) {
                  sprintf("^Rscript [^|]+ \\| debut %s \\| fin %s \\| code de sortie [0-9]+$", instant, instant))
   inconnues <- lignes[nzchar(lignes) & !grepl(paste(reconnues, collapse = "|"), lignes, perl = TRUE)]
   if (length(inconnues)) motifs <- c(motifs, paste("ligne non reconnue :", texte_code(inconnues, 120L)))
-  list(sha = sha, code_comparer = cmp$code, code_repro = rep$code, motifs = motifs)
+  autres <- grep(reconnues[3L], lignes, value = TRUE, perl = TRUE)
+  autres <- autres[!grepl("^Rscript tests/(comparer_references|test_reproductibilite)\\.R ", autres) &
+                     !grepl("code de sortie 0+$", autres)]
+  avertissements <- sprintf("autre commande en code de sortie non nul, non jugee par ce script : %s (code %s)",
+                            sub(" \\| debut .*$", "", autres), sub("^.*code de sortie ", "", autres))
+  list(sha = sha, code_comparer = cmp$code, code_repro = rep$code, motifs = motifs,
+       avertissements = avertissements)
 }
 
 # Bloc d'un cas dans la sortie de comparer_references.R --deux-parts, lu ligne
@@ -559,6 +577,7 @@ juger_releve <- function(releve, vues, cas = names(CAS)) {
   if (is.null(releve$codes$motif)) {
     codes <- lire_codes(releve$codes$lignes)
     if (length(codes$motifs)) refuser("-", "releve", codes$motifs)
+    avertissements <- c(avertissements, codes$avertissements)
   }
   cmp <- lire_comparer(releve$comparer$lignes)
   rep <- lire_repro(releve$repro$lignes)
@@ -749,6 +768,7 @@ imprimer_jugement <- function(j) {
     }
   }
   cat(sprintf("\nVERDICT : releve %s\n", if (j$accepte) "ACCEPTE" else "REFUSE"))
+  cat(RAPPEL_UNITAIRE, "\n", sep = "")
   invisible(j)
 }
 
@@ -772,6 +792,7 @@ if (sys.nframe() == 0L) {
     if (j$accepte) 0L else 1L
   }, error = function(e) {
     cat("VERDICT : releve REFUSE (jugement impossible) :", conditionMessage(e), "\n")
+    cat(RAPPEL_UNITAIRE, "\n", sep = "")
     1L
   })
   quit(status = code)
