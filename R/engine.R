@@ -3,7 +3,8 @@
 #
 #  Paramètres propres à l'entreprise (USP) - Solvabilité II
 #  Règlement délégué (UE) 2015/35, articles 218-220 et annexe XVII
-#  Méthodes "risque de prime" (section B) et "risque de réserve 1" (section C).
+#  Methodes "risque de prime" (section B), "risque de reserve 1" (section C)
+#  et "risque de reserve 2" (section D, Merz-Wuthrich).
 #
 #  ARCHITECTURE
 #  Ce fichier contient l'INTEGRALITE de la logique quantitative du projet :
@@ -43,14 +44,17 @@
 ## =============================================================================
 
 # SOURCE DES ECARTS-TYPES STANDARD (annexes II et XIV, issue #19)
-# Version en vigueur : reglement delegue (UE) 2015/35 dans sa version
-# consolidee du 14.11.2024 (fichier "TEXTE consolide_ 32015R0035 - FR -
-# 14.11.2024.xhtml" a la racine du depot, retenue par l'outil comme
-# reference de lecture, sans effet juridique propre : font foi les textes
-# publies au Journal officiel de l'Union europeenne ; ADR 0005). Les annexes
-# II et XIV y portent le marqueur M6 : elles ont ete remplacees par le
-# reglement delegue (UE) 2019/981 de la Commission du 8 mars 2019, JO L 161
-# du 18.6.2019, p. 1.
+# Reference de lecture du reglement delegue (UE) 2015/35, selon la date de
+# reference du calcul (issue #653 ; CLAUDE.md, "Contexte") : version
+# consolidee du 14.11.2024 jusqu'au 29.1.2027, version consolidee du
+# 30.1.2027 a partir du 30.1.2027 (fichiers "TEXTE consolide_ 32015R0035 -
+# FR - 14.11.2024.xhtml" et "... - 30.01.2027.xhtml" a la racine du depot).
+# Aucune n'a d'effet juridique propre : font foi les textes publies au
+# Journal officiel de l'Union europeenne (ADR 0005). Les valeurs ci-dessous
+# et les numeros de ligne cites renvoient a la version consolidee du
+# 14.11.2024, ou les annexes II et XIV portent le marqueur M6 : elles ont ete
+# remplacees par le reglement delegue (UE) 2019/981 de la Commission du 8
+# mars 2019, JO L 161 du 18.6.2019, p. 1.
 # Les valeurs de la version d'origine (JOUE L 12 du 17.1.2015, annexe II
 # p. 230, annexe XIV p. 269) ont ete remplacees ici et ne sont pas conservees :
 # neuf valeurs different (II-6, II-7, II-8 primes et reserve ; XIV-1 reserve,
@@ -77,7 +81,8 @@
 # de reserve en sa presence restant ouverte (paragraphes 4 et 5, decision
 # D-S3-4). ANNEXE_II et ANNEXE_XIV restent celles de M6 sous les deux
 # textes (detail : sec:segments du .tex). Aucune borne superieure : un acte
-# posterieur ne se voit que par la veille (issue #463).
+# posterieur ne se voit que par la veille (CLAUDE.md, "Contexte", "Veille
+# reglementaire" ; #654).
 # LIMITE DE PERIMETRE (art. 149, issue #634, ADR 0022) : une activite soumise,
 # en tout ou en partie, a un systeme de perequation des risques en matiere de
 # sante designe par l'acte d'execution de l'art. 109 bis, paragraphe 4, de la
@@ -188,7 +193,8 @@ SEGMENTS$cle <- paste0(SEGMENTS$annexe, "-", SEGMENTS$segment)
 # est celui de la ligne de date d'application la plus recente parmi celles
 # qui sont anterieures ou egales a la date de reference du calcul ; aucune
 # ligne : hors du domaine (borne M6, issue #19). Aucune borne superieure : un
-# acte posterieur ajoute une ligne et sa regle (veille datee, issue #463).
+# acte posterieur ajoute une ligne et sa regle (veille datee : CLAUDE.md,
+# "Contexte", "Veille reglementaire" ; #654).
 # Seule engine_valider_declarations() lit cette table. Valeurs d'ANNEXE_II,
 # d'ANNEXE_XIV et de np_standard identiques sous les deux textes.
 # Sources :
@@ -3130,7 +3136,7 @@ dw_puissance_ar1 <- function(T, rho, alpha) {
   # docs/tableaux/20261031-issue164-dw-rho-negatif.md, lignes de T = 8
   # reprises a l'identique par la sortie de #421). Au-dela de la garde
   # (1 - |rho| < 1e-6), le calcul n'est evalue par aucune mesure versionnee.
-  # Limite quand rho -> -1 (resultat exact, #421) : DW tend presque surement
+  # Limite quand rho -> -1 (resultat exact, #421) : DW tend en probabilite
   # vers sa valeur DW(v_T) sur le vecteur alterne centre, v_T = ((-1)^t)
   # (4(T - 1)/T si T est pair, 4T/(T + 1) s'il est impair), et la puissance
   # vers L- = 1{p_v < alpha}, p_v = dw_p_exacte(v_T), des que p_v != alpha :
@@ -12963,7 +12969,7 @@ engine_contours_cook <- function(T, k = 1L, niveaux = c(0.5, 1), n = 200) {
 #   100    NA   -                  -
 #   200    1    5,5 a 7,5 %        4,3 a 9,2 %   (6,7 %)
 #   300    2    7,7 a 9,3 %        6,9 a 10,7 %  (8,3 %)
-#   400    2-3  7,2 a 10 %         7,9 a 11,3 %  (9,5 %)
+#   400    2-3  7,25 a 10 %        7,9 a 11,3 %  (9,5 %)
 #   500    3-4  8 a 9,8 %          6,8 a 11,6 %  (9,5 %)
 #   1000   7-8  9 a 9,9 %          8,8 a 10,6 %  (9,5 %)
 # Sur ces 40 couples (B, graine) a k* fini, k* vaut exactement un de moins
@@ -13506,11 +13512,15 @@ engine_plots_data <- function(fit, boot, profil, jackknife = NULL,
 ##     17.1.2015, p. 276-277) et dans la version consolidee au 14.11.2024
 ##     (aucune marque de modification dans la section D ; comparaison des
 ##     formules en rendu graphique le 22/09/2026).
-##     Paragraphe 5 (MSEP, mw_msep()) : transcription de la version consolidee
-##     retenue par l'outil comme reference de lecture, sans effet juridique
-##     propre (EUR-Lex, CELEX 32015R0035, consolidee au 14.11.2024), qui
-##     n'a pas de pagination au JOUE ; la formule d'origine (JOUE
-##     L 12/277-278) en differe (ADR 0005).
+##     Paragraphe 5 (MSEP, mw_msep()) : sa premiere phrase et sa premiere
+##     formule ont ete remplacees par le reglement delegue (UE) 2016/467 de
+##     la Commission du 30 septembre 2015, annexe I, point 2) (JO L 85 du
+##     1.4.2016, p. 18 ; acte M1, PDF a la racine du depot), dont la version
+##     consolidee ne porte pas le marqueur en D(5). Transcription faite sur
+##     la version consolidee au 14.11.2024 (EUR-Lex, CELEX 32015R0035 ;
+##     reference de lecture jusqu'au 29.1.2027, voir la section 0), sans
+##     effet juridique propre et sans pagination au JOUE ; la formule
+##     d'origine (JOUE L 12/277-278) en differe (ADR 0005).
 ##
 ##     NOTATION DU REGLEMENT (section D, paragraphe 3)
 ##       i = 0, ..., I : annees d'accident (0 = la plus ancienne)
@@ -14293,10 +14303,17 @@ mw_extrapolation_sigma2 <- function(aj, tol = 1e-12) {
 # construction de .mw_colonne_degeneree() (nul sur T1 a T3, 1,2e-28 sur
 # T0, triangles construits de la mesure), la garde d'amplitude
 # negligeable dans les triangles tires (ADR 0005, annotation du
-# 26/11/2026). Avant #620, une telle colonne etait simulee avec la valeur
-# de la regle ; non negligeable, celle-ci la rendait dispersee dans chaque
-# replication et majorait la p Monte-Carlo de la famille alpha (constat de
-# simulation de la mesure, trapezes construits T1 et T2).
+# 26/11/2026). Amplitude negligeable ne veut pas dire predicat vrai : il ne
+# l'a ete dans chaque replication mesuree que pour des colonnes exactement
+# degenerees ; pour une colonne degeneree a la seule tolerance, il n'est
+# vrai que dans 254 a 918 replications sur 999, sans effet sur la p
+# (constats de simulation, mesure B de
+# docs/revues/20261223-revue-version-4.0.0/
+# actuary-3-relecture-merz-wuthrich.md). Avant #620, une telle colonne etait
+# simulee avec la valeur de la regle ; non negligeable, celle-ci la rendait
+# dispersee dans chaque replication et majorait la p Monte-Carlo de la
+# famille alpha (constat de simulation de la mesure, trapezes construits T1
+# et T2, exactement degeneres).
 # Point d'entree unique de la regle de simulation, appele par mw_bootstrap()
 # seul. Il ne distingue plus les cas restitues : .mw_cas_sigma_direct()
 # lit la degenerescence directement.
@@ -14387,8 +14404,9 @@ MW_USAGE_SIGMA_DEGENERE <- c(
          stop(".mw_usage_sigma() : cas de la colonne J-1 inconnu"))
 
 # --- Erreur quadratique moyenne de prediction : paragraphe 5 -----------------
-# Formule telle qu'imprimee au paragraphe 5 de la version consolidee retenue
-# par l'outil comme reference de lecture, sans effet juridique propre
+# Formule du paragraphe 5 telle que remplacee par le reglement delegue (UE)
+# 2016/467, annexe I, point 2) (JO L 85 du 1.4.2016, p. 18), et imprimee dans
+# la version consolidee au 14.11.2024, sans effet juridique propre
 # (ADR 0005). Dans la version d'origine, le paragraphe 5 couvre les
 # p. 277-278 du JOUE L 12 du 17.1.2015 (pagination verifiee le 22/09/2026,
 # issue #26) ; la formule qui y est imprimee differe de celle appliquee ici.

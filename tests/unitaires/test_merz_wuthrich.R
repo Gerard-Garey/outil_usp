@@ -3,8 +3,10 @@
 #
 #  mw_ajuster(), mw_msep(), mw_residus() : annexe XVII, section D.
 #  Par. 4 : identique dans la version d'origine (JOUE L 12/277) et dans la
-#  version consolidee au 14.11.2024. Par. 5 : version consolidee retenue par
-#  l'outil comme reference de lecture, sans effet juridique propre (ADR 0005) ;
+#  version consolidee au 14.11.2024. Par. 5 : formule remplacee par le
+#  reglement delegue (UE) 2016/467 de la Commission du 30 septembre 2015,
+#  annexe I, point 2) (JO L 85 du 1.4.2016, p. 18), imprimee dans la version
+#  consolidee au 14.11.2024, sans effet juridique propre (ADR 0005) ;
 #  dans la version d'origine, le par. 5 couvre le JOUE
 #  L 12/277-278 (pagination verifiee le 22/09/2026, issue #26) et sa formule
 #  differe de celle appliquee.
@@ -1018,7 +1020,8 @@ verifier("Taylor & Ashe : reserve totale = IBNR ChainLadder (18 680 855,61)",
          proche(at$reserve, 18680855.6119243, rel = 1e-12))
 
 ## --- MSEP a un an : conformite au texte (par. D(5)) -------------------------
-# Transcription litterale du par. D(5) tel qu'imprime dans la version consolidee :
+# Transcription litterale du par. D(5) tel qu'imprime dans la version consolidee
+# (formule du reglement delegue (UE) 2016/467) :
 #   MSEP = somme_(i=1..I) C^(i,J)^2 * ( Q_(I-i)/C(i,I-i) + Delta_i )
 #        + 2 * somme_(i=1..I) somme_(k=i+1..I) C^(i,J) C^(k,J) Delta_i,
 #   Delta_i = Q_(I-i)/S_(I-i) + somme_(j=I-i+1..J-1) C(I-j,j)/S'_j * Q_j/S_j.
