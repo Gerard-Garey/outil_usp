@@ -1,8 +1,9 @@
 ###############################################################################
-#  tests/unitaires/test_garde_etiquettes.R  --  GARDE DES WORKFLOWS DE
-#  etiquettes.yml (issue #630, ADR 0021 annote le 29/11/2026)
+#  tests/unitaires/test_garde_etiquettes.R  --  POSE DES ETIQUETTES DE JALON
+#  (issues #630 et #655, ADR 0021)
 #
-#  Teste .github/scripts/garde_etiquette.sh sur des depots git temporaires :
+#  Teste .github/scripts/garde_etiquette.sh et poser_etiquettes.sh sur des
+#  depots git temporaires, et la structure d'etiquettes.yml :
 #  (a) sous-commande workflows : code 0 si .github/workflows/ est identique a
 #      la cible et a la reference ; code 3 (avec message qui cite l'ADR 0021,
 #      § 2 et le fichier) si un workflow est modifie, ajoute ou retire ; code 2
@@ -10,15 +11,21 @@
 #      passerait pour identique, jamais 0), si la cible n'est pas un SHA de 40
 #      caracteres minuscules, ou si un commit est introuvable ;
 #  (b) sous-commande entete : code 0 et SHA sur stdout pour un en-tete conforme,
-#      code 2 sinon (meme expression que celle qu'etiquettes.yml portait en
-#      ligne) ;
+#      code 2 sinon ;
 #  (c) usage : sous-commande inconnue, arguments manquants, hors depot : code 2 ;
-#  (d) structure de .github/workflows/etiquettes.yml : controle d'en-tete, puis
-#      controle d'existence de l'etiquette (ls-remote), puis garde des
-#      workflows (dont l'echec arrete la boucle : « || exit 1 »), puis git tag -a ;
-#      cas negatifs executes sur un texte modifie en memoire. La garde avant le
-#      controle d'existence est interdite : la cible d'une etiquette deja posee
-#      a pu avoir des workflows differents de main.
+#  (d) structure : etiquettes.yml ne fait que le checkout et l'appel de
+#      poser_etiquettes.sh, declencheur et droits exactement ceux attendus ; une
+#      seule commande de push, de la seule etiquette ; dans ce script, ordre des gardes (nom, en-tete,
+#      existence, ancetre, workflows, DESCRIPTION, git tag -a, comparaison,
+#      push) et arret sur l'echec de la garde des workflows ; cas negatifs
+#      executes sur un texte modifie en memoire ;
+#  (e) pose reelle sur un origin nu et un clone : etiquette annotee poussee, a la
+#      bonne cible, message identique au fichier octet a octet (lignes en « # »
+#      comprises) ; etiquette existante jamais deplacee ; cas negatifs executes,
+#      chacun sans aucune reference ajoutee ni deplacee sur origin ni dans le
+#      clone ; une etiquette locale etrangere n'est jamais poussee.
+#      L'alteration du message est injectee par un « git » enveloppe place en
+#      tete du PATH du test, sans porte derobee dans le script.
 #  bash et git sont requis : absents hors CI, les cas sont sautes avec message ;
 #  absents en CI (GITHUB_ACTIONS == "true"), la verification echoue.
 ###############################################################################
@@ -33,10 +40,12 @@ debut_fichier("test_garde_etiquettes.R")
   .f <- sub("^--file=", "", grep("^--file=", commandArgs(FALSE), value = TRUE))
   if (length(.f)) dirname(.f) else "tests/unitaires"
 }
-RACINE_GARDE <- normalizePath(file.path(.dossier, "..", ".."), mustWork = TRUE)
+RACINE_GARDE <- normalizePath(file.path(.dossier, "..", ".."), winslash = "/", mustWork = TRUE)
 SCRIPT <- file.path(RACINE_GARDE, ".github", "scripts", "garde_etiquette.sh")
+SCRIPT_POSE <- file.path(RACINE_GARDE, ".github", "scripts", "poser_etiquettes.sh")
 YML <- file.path(RACINE_GARDE, ".github", "workflows", "etiquettes.yml")
-verifier("garde_etiquette.sh et etiquettes.yml presents dans le depot", file.exists(SCRIPT) && file.exists(YML))
+verifier("garde_etiquette.sh, poser_etiquettes.sh et etiquettes.yml presents dans le depot",
+         file.exists(SCRIPT) && file.exists(SCRIPT_POSE) && file.exists(YML))
 
 ## --- Prerequis : bash (pas celui de WSL) et git -------------------------------
 # Sous Windows, Sys.which("bash") peut trouver le bash de WSL (System32), qui ne
@@ -56,66 +65,122 @@ EN_CI <- identical(Sys.getenv("GITHUB_ACTIONS"), "true")
 OUTILS_OK <- BASH_OK && GIT_OK
 if (EN_CI) verifier("bash et git disponibles (obligatoires en CI : jamais un saut silencieux)", OUTILS_OK)
 
-## --- (d) Structure de etiquettes.yml (texte seul, sans bash ni git) -----------
-# Lignes de code (commentaires exclus) ou chaque motif apparait ; l'ordre exige
-# un exemplaire de chaque, dans l'ordre : entete < ls-remote < workflows < tag.
-MOTIFS_ORDRE <- c("garde_etiquette.sh entete", "ls-remote --exit-code", "garde_etiquette.sh workflows", "git tag -a")
-positions <- function(lignes) {
-  code <- sub("^[[:space:]]*#.*$", "", lignes)
-  lapply(MOTIFS_ORDRE, function(m) grep(m, code, fixed = TRUE))
+## --- (d) Structure (texte seul, sans bash ni git) ----------------------------
+# Lignes de code seules : les commentaires sont vides.
+code_seul <- function(lignes) sub("^[[:space:]]*#.*$", "", lignes)
+
+# etiquettes.yml : une seule commande « run », l'appel nu du script (ni « || », ni
+# bloc), une seule action (checkout epinglee par SHA), aucune commande git, aucun
+# pas conditionnel ou dont l'echec serait ignore. Les lignes de code de « on: » a
+# « jobs: » (declencheur, droits, concurrence) sont exactement celles attendues,
+# sans ajout possible (ADR 0021, § 3 et § 5), et « permissions: » n'apparait
+# qu'une fois (aucun droit pose au niveau du job).
+APPEL <- "run: bash .github/scripts/poser_etiquettes.sh"
+BLOC_ATTENDU <- c(
+  "on:",
+  "  push:",
+  "    branches: [main]",
+  "    paths: [\".github/etiquettes/*.txt\"]",
+  "permissions:",
+  "  contents: write",
+  "concurrency:",
+  "  group: etiquettes",
+  "  cancel-in-progress: false")
+bloc_entete <- function(code) {
+  code <- sub("[[:space:]]+$", "", code[nzchar(trimws(code))])
+  i <- which(code == "on:"); j <- which(code == "jobs:")
+  if (length(i) == 1L && length(j) == 1L && i < j) code[i:(j - 1L)] else character(0)
 }
-# L'echec de la garde doit arreter la boucle : la ligne de la garde des
-# workflows se termine par « || exit 1 » (« || true » la rendrait sans effet).
-garde_arrete_boucle <- function(lignes) {
-  p <- positions(lignes)[[3L]]
-  length(p) == 1L &&
-    grepl("garde_etiquette.sh workflows \"$cible\" HEAD || exit 1", lignes[p], fixed = TRUE) &&
-    grepl("\\|\\| exit 1[[:space:]]*$", lignes[p])
+yml_conforme <- function(lignes) {
+  code <- code_seul(lignes)
+  un <- function(motif) sum(grepl(motif, code)) == 1L
+  i_run <- grep("^[[:space:]]*(- )?run:", code)
+  length(i_run) == 1L && identical(trimws(code[i_run]), APPEL) &&
+    un("uses:") && un("uses: actions/checkout@[0-9a-f]{40}([[:space:]]|$)") &&
+    un("^[[:space:]]*fetch-depth: 0$") &&
+    identical(bloc_entete(code), BLOC_ATTENDU) && un("permissions:") &&
+    !any(grepl("git tag|git push|git config|ls-remote|continue-on-error|^[[:space:]]*(- )?if:", code))
+}
+yml <- readLines(YML, encoding = "UTF-8", warn = FALSE)
+verifier("etiquettes.yml : checkout et appel du script, rien d'autre ; declencheur et droit inchanges",
+         yml_conforme(yml))
+remplacer <- function(lignes, motif, par) sub(motif, par, lignes, fixed = TRUE)
+verifier("etiquettes.yml, cas negatifs executes : appel suivi de « || true », continue-on-error, git tag en ligne, checkout non epingle : refuses",
+         { variantes <- list(
+             remplacer(yml, APPEL, paste(APPEL, "|| true")),
+             append(yml, "        continue-on-error: true"),
+             append(yml, "      - run: git tag -a v1.0.0"),
+             sub("actions/checkout@[0-9a-f]{40}", "actions/checkout@v4", yml),
+             remplacer(yml, "branches: [main]", "branches: [main, dev]"))
+           all(vapply(variantes, function(v) !identical(v, yml) && !yml_conforme(v), logical(1))) })
+ajouter_apres <- function(lignes, ligne, ajout) append(lignes, ajout, after = which(lignes == ligne)[1L])
+verifier("etiquettes.yml, cas negatifs executes : declencheur ajoute (workflow_dispatch, pull_request_target), droit ajoute (actions: write), permissions au niveau du job : refuses",
+         { variantes <- list(
+             ajouter_apres(yml, "on:", "  workflow_dispatch:"),
+             ajouter_apres(yml, "on:", "  pull_request_target:"),
+             ajouter_apres(yml, "  contents: write", "  actions: write"),
+             ajouter_apres(yml, "    timeout-minutes: 5", c("    permissions:", "      actions: write")))
+           all(vapply(variantes, function(v) length(v) > length(yml) && !yml_conforme(v), logical(1))) })
+
+# poser_etiquettes.sh : un exemplaire de chaque motif, dans l'ordre.
+MOTIFS_ORDRE <- c(nom = "=~ $MOTIF_NOM", entete = "bash \"$GARDE\" entete",
+                  existence = "ls-remote --exit-code", ancetre = "merge-base --is-ancestor",
+                  workflows = "bash \"$GARDE\" workflows", version = "git show \"$cible:DESCRIPTION\"",
+                  tag = "git tag -a \"$nom\" \"$cible\"", comparaison = "cmp -s", push = "git push origin")
+positions <- function(lignes) lapply(MOTIFS_ORDRE, function(m) grep(m, code_seul(lignes), fixed = TRUE))
+# L'echec de la garde des workflows arrete le script (« || true » la rendrait
+# sans effet).
+garde_arrete <- function(lignes) {
+  p <- positions(lignes)[["workflows"]]
+  length(p) == 1L && grepl("\\|\\| exit \\$\\?[[:space:]]*$", lignes[p]) &&
+    any(code_seul(lignes) == "set -euo pipefail")
 }
 ordre_conforme <- function(lignes) {
   p <- positions(lignes)
-  all(lengths(p) == 1L) && !is.unsorted(unlist(p), strictly = TRUE) && garde_arrete_boucle(lignes)
+  all(lengths(p) == 1L) && !is.unsorted(unlist(p), strictly = TRUE) && garde_arrete(lignes)
 }
-yml <- readLines(YML, encoding = "UTF-8", warn = FALSE)
-verifier("etiquettes.yml : chaque appel cherche (entete, ls-remote, workflows, tag) trouve exactement une fois",
-         all(lengths(positions(yml)) == 1L))
-verifier("etiquettes.yml : entete, puis ls-remote, puis workflows, puis git tag -a",
-         ordre_conforme(yml))
-verifier("etiquettes.yml : l'expression du SHA n'est plus dupliquee en ligne (elle vit dans le script)",
-         !any(grepl("{40}", yml, fixed = TRUE)) && !any(grepl("\\{40\\}", yml, fixed = TRUE)))
-# Cas negatif, execute : la garde des workflows placee avant le controle
-# d'existence (ordre interdit) est refusee.
-yml_inverse <- local({
-  p <- unlist(positions(yml))
-  l <- yml
-  i_r <- p[2L]; i_w <- p[3L]
-  # la garde est remontee juste avant la ligne « if git ls-remote ... » (i_w
-  # suit i_r : l'indice i_r reste valide apres le retrait)
-  garde_w <- l[i_w]
-  l <- l[-i_w]
-  append(l, garde_w, after = i_r - 1L)
-})
-verifier("etiquettes.yml, cas negatif execute : garde des workflows avant le controle d'existence, ordre refuse",
-         !ordre_conforme(yml_inverse) && ordre_conforme(yml))
-verifier("etiquettes.yml, cas negatif execute : un appel supprime (workflows), refuse",
-         !ordre_conforme(yml[-unlist(positions(yml))[3L]]))
-# Cas negatif execute : l'echec de la garde n'arrete plus la boucle
-# (« || true » a la place de « || exit 1 ») ; le texte est modifie en memoire.
-yml_sans_arret <- local({
-  l <- yml
-  i_w <- positions(l)[[3L]]
-  l[i_w] <- sub("|| exit 1", "|| true", l[i_w], fixed = TRUE)
-  l
-})
-verifier("etiquettes.yml, cas negatif execute : garde suivie de « || true » (echec sans arret de la boucle), refusee",
-         grepl("|| true", yml_sans_arret[positions(yml_sans_arret)[[3L]]], fixed = TRUE) &&
-           !garde_arrete_boucle(yml_sans_arret) && !ordre_conforme(yml_sans_arret) && garde_arrete_boucle(yml))
-verifier("etiquettes.yml : la garde des workflows se termine par « || exit 1 » (son echec arrete la boucle)",
-         garde_arrete_boucle(yml))
+# Une seule commande « git ... push », ecrite exactement ainsi : une seule
+# reference, sans option (--tags, --force) ni second refspec.
+PUSH_ATTENDU <- "if ! git push origin \"refs/tags/$nom\"; then"
+push_exact <- function(lignes) {
+  p <- grep("git.*[[:space:]]push([[:space:]]|$)", code_seul(lignes))
+  length(p) == 1L && identical(trimws(lignes[p]), PUSH_ATTENDU)
+}
+pose <- readLines(SCRIPT_POSE, encoding = "UTF-8", warn = FALSE)
+verifier("poser_etiquettes.sh : chaque motif des gardes trouve exactement une fois",
+         all(lengths(positions(pose)) == 1L))
+verifier("poser_etiquettes.sh : gardes dans l'ordre, puis git tag -a, comparaison, push",
+         ordre_conforme(pose))
+# Deplace la ligne du motif « quoi » juste avant celle du motif « avant ».
+deplacer <- function(lignes, quoi, avant) {
+  p <- unlist(positions(lignes))
+  l <- lignes[-p[[quoi]]]
+  append(l, lignes[p[[quoi]]], after = p[[avant]] - 1L - (p[[quoi]] < p[[avant]]))
+}
+verifier("poser_etiquettes.sh, cas negatif execute : garde des workflows avant le controle d'existence, ordre refuse",
+         !ordre_conforme(deplacer(pose, "workflows", "existence")))
+verifier("poser_etiquettes.sh, cas negatif execute : push avant la comparaison, ordre refuse",
+         !ordre_conforme(deplacer(pose, "push", "comparaison")))
+verifier("poser_etiquettes.sh, cas negatif execute : garde des workflows supprimee, refuse",
+         !ordre_conforme(pose[-positions(pose)[["workflows"]]]))
+pose_sans_arret <- remplacer(pose, "|| exit $?", "|| true")
+verifier("poser_etiquettes.sh, cas negatif execute : garde suivie de « || true » (echec sans arret), refusee",
+         !identical(pose_sans_arret, pose) && !garde_arrete(pose_sans_arret) && !ordre_conforme(pose_sans_arret) &&
+           garde_arrete(pose))
+verifier("poser_etiquettes.sh : une seule commande de push, celle de refs/tags/<nom> seul",
+         push_exact(pose))
+verifier("poser_etiquettes.sh, cas negatifs executes : push --tags, --force, second refspec, second push : refuses",
+         { cible_push <- "git push origin \"refs/tags/$nom\""
+           variantes <- list(
+             remplacer(pose, cible_push, "git push origin --tags"),
+             remplacer(pose, cible_push, "git push --force origin \"refs/tags/$nom\""),
+             remplacer(pose, cible_push, paste(cible_push, "HEAD:refs/heads/x")),
+             append(pose, "git push origin --tags"))
+           all(vapply(variantes, function(v) !identical(v, pose) && !push_exact(v), logical(1))) })
 
 ## --- Depots temporaires -------------------------------------------------------
 if (!OUTILS_OK) {
-  cat("  [saute] garde_etiquette.sh sur depots git temporaires : bash ou git introuvable\n")
+  cat("  [saute] garde_etiquette.sh et poser_etiquettes.sh sur depots git temporaires : bash ou git introuvable\n")
 } else {
   ancien_nosystem <- Sys.getenv("GIT_CONFIG_NOSYSTEM", unset = NA)
   ancien_plafond <- Sys.getenv("GIT_CEILING_DIRECTORIES", unset = NA)
@@ -255,5 +320,247 @@ if (!OUTILS_OK) {
              identical(lancer(c("entete", file.path(base, "v1.0.0.txt")), hors)$code, 2L))
   }, finally = nettoyer())
 }
+
+## --- (e) Pose reelle sur un origin nu et un clone ------------------------------
+if (OUTILS_OK) local({
+  variables <- c("GIT_CONFIG_NOSYSTEM", "GIT_CONFIG_GLOBAL", "GIT_COMMITTER_NAME", "GIT_COMMITTER_EMAIL",
+                 "MUTATION", "AUTRE_CIBLE", "TEMOIN")
+  anciennes <- Sys.getenv(variables, unset = NA)
+  base <- tempfile("pose_etiquettes_")
+  dir.create(base)
+  base <- normalizePath(base, winslash = "/")
+  on.exit({
+    for (v in variables) {
+      if (is.na(anciennes[[v]])) Sys.unsetenv(v) else do.call(Sys.setenv, as.list(anciennes[v]))
+    }
+    unlink(base, recursive = TRUE)
+  })
+  # Configuration git isolee de celle du poste (signature, hooks, nettoyage).
+  ecrire_octets <- function(f, x) writeBin(charToRaw(enc2utf8(x)), f)
+  ecrire_octets(file.path(base, "gitconfig"), "")
+  Sys.setenv(GIT_CONFIG_NOSYSTEM = "1", GIT_CONFIG_GLOBAL = file.path(base, "gitconfig"),
+             GIT_COMMITTER_NAME = "autre auteur", GIT_COMMITTER_EMAIL = "autre@example.invalid")
+
+  origine <- file.path(base, "origine.git")
+  clone <- file.path(base, "clone")
+  git_dans <- function(d, ..., sortie = FALSE)
+    suppressWarnings(system2("git", c("-C", shQuote(d), ...), stdout = sortie, stderr = FALSE))
+  g <- function(...) git_dans(clone, ...)
+  ecrire <- function(f, x) {
+    dir.create(dirname(file.path(clone, f)), recursive = TRUE, showWarnings = FALSE)
+    ecrire_octets(file.path(clone, f), paste0(x, "\n"))
+  }
+  valider <- function(msg) {
+    g("add", "-A"); g("commit", "-q", "-m", shQuote(msg))
+    g("rev-parse", "HEAD", sortie = TRUE)
+  }
+  dir.create(origine); dir.create(clone)
+  init <- c(git_dans(origine, "init", "-q", "--bare"), g("init", "-q"),
+            g("symbolic-ref", "HEAD", "refs/heads/main"),
+            g("config", "user.name", "test"), g("config", "user.email", "test@example.invalid"),
+            g("remote", "add", "origin", shQuote(origine)))
+
+  # C1 : workflows differents de main ; C2 : sans DESCRIPTION ; C3 : sans
+  # Version ; C4 : Version illisible ; C5 : 1.2.3 ; C6 : 1.3.0 (tete de main) ;
+  # CH : 1.2.3 sur une branche hors de main.
+  ecrire(".github/workflows/ci.yml", "a")
+  ecrire("DESCRIPTION", "Title: essai\nVersion: 1.2.3")
+  C1 <- valider("C1")
+  ecrire(".github/workflows/ci.yml", "b")
+  file.remove(file.path(clone, "DESCRIPTION"))
+  C2 <- valider("C2")
+  ecrire("DESCRIPTION", "Title: essai")
+  C3 <- valider("C3")
+  ecrire("DESCRIPTION", "Version: abc")
+  C4 <- valider("C4")
+  ecrire("DESCRIPTION", "Title: essai\nVersion: 1.2.3")
+  C5 <- valider("C5")
+  g("checkout", "-q", "-b", "cote")
+  ecrire("README.md", "hors de main")
+  CH <- valider("CH")
+  g("checkout", "-q", "main")
+  ecrire("DESCRIPTION", "Title: essai\nVersion: 1.3.0")
+  C6 <- valider("C6")
+  # Etiquette temoin, posee a la main : la liste des etiquettes d'origin n'est
+  # jamais vide, une comparaison avant / apres ne peut pas etre vide (Q-79-5).
+  init <- c(init, g("push", "-q", "origin", "main"),
+            g("tag", "-a", "v0.0.1", C1, "-m", "temoin"),
+            g("push", "-q", "origin", "refs/tags/v0.0.1"),
+            # Etiquette locale etrangere : elle ne doit jamais etre poussee.
+            g("tag", "-a", "etrangere", C5, "-m", "locale"))
+  verifier("pose : origin nu et clone montes, sept commits, etiquette temoin poussee",
+           all(init == 0L) && { s <- c(C1, C2, C3, C4, C5, C6, CH); all(grepl("^[0-9a-f]{40}$", s)) && !anyDuplicated(s) })
+
+  # Toutes les references (branches comprises), sans filtre.
+  references <- function(d) git_dans(d, "for-each-ref", shQuote("--format=%(refname) %(objectname)"),
+                                     sortie = TRUE)
+  # Vrai si la seule difference est l'ajout de l'etiquette « nom » sur origin.
+  seule_ajoutee <- function(avant, apres, nom)
+    all(avant %in% apres) && identical(sub(" .*$", "", setdiff(apres, avant)), paste0("refs/tags/", nom))
+  dossier <- file.path(clone, ".github", "etiquettes")
+  dir.create(dossier)
+  entete <- function(cible) paste0("cible ", cible, "\n\n")
+  # Le dossier ne contient que les fichiers nommes (contenus complets).
+  deposer <- function(...) {
+    contenus <- list(...)
+    unlink(list.files(dossier, full.names = TRUE))
+    for (nom in names(contenus)) ecrire_octets(file.path(dossier, paste0(nom, ".txt")), contenus[[nom]])
+  }
+  # Lanceur et « git » enveloppe : l'enveloppe n'altere que « git tag -a », selon
+  # MUTATION, et laisse un temoin de son passage.
+  ecrire_octets(file.path(base, "lancer.sh"), paste(c(
+    "#!/usr/bin/env bash",
+    "set -u",
+    "if [ \"$1\" != \"-\" ]; then",
+    "  REAL_GIT=$(command -v git); export REAL_GIT",
+    "  d=\"$1\"",
+    "  if command -v cygpath > /dev/null 2>&1; then d=$(cygpath -u \"$d\"); fi",
+    "  PATH=\"$d:$PATH\"",
+    "fi",
+    "exec bash \"$2\"", ""), collapse = "\n"))
+  dir.create(file.path(base, "enveloppe"))
+  ecrire_octets(file.path(base, "enveloppe", "git"), paste(c(
+    "#!/usr/bin/env bash",
+    "set -eu",
+    "args=(\"$@\")",
+    "if [ \"${1-}\" = tag ] && [ \"${2-}\" = -a ]; then",
+    "  [ \"${args[5]}\" = -F ] || exit 99",
+    "  msg=\"${args[6]}\"",
+    "  : > \"$TEMOIN\"",
+    "  case \"$MUTATION\" in",
+    "    ajout) cp \"$msg\" \"$msg.alt\"; echo 'ligne injectee' >> \"$msg.alt\"; args[6]=\"$msg.alt\" ;;",
+    "    fin) head -c -1 \"$msg\" > \"$msg.alt\"; args[6]=\"$msg.alt\" ;;",
+    "    nettoyage) args=(\"${args[@]:0:4}\" \"${args[@]:5}\") ;;",
+    "    cible) args[3]=\"$AUTRE_CIBLE\" ;;",
+    "    *) exit 98 ;;",
+    "  esac",
+    "fi",
+    "exec \"$REAL_GIT\" \"${args[@]}\"", ""), collapse = "\n"))
+  Sys.chmod(file.path(base, "enveloppe", "git"), "755")
+  temoin <- file.path(base, "temoin")
+  Sys.setenv(TEMOIN = temoin, AUTRE_CIBLE = C4, MUTATION = "")
+
+  poser <- function(mutation = "") {
+    Sys.setenv(MUTATION = mutation)
+    ancien <- setwd(clone)
+    on.exit(setwd(ancien))
+    o <- suppressWarnings(system2(BASH, c(shQuote(file.path(base, "lancer.sh")),
+                                          shQuote(if (nzchar(mutation)) file.path(base, "enveloppe") else "-"),
+                                          shQuote(SCRIPT_POSE)), stdout = TRUE, stderr = TRUE))
+    st <- attr(o, "status")
+    list(o = paste(o, collapse = "\n"), code = if (is.null(st)) 0L else as.integer(st))
+  }
+  # Cas negatif : code et motif attendus, et aucune reference ajoutee ni
+  # deplacee, sur origin comme dans le clone.
+  refus <- function(nom, code, motif, mutation = "") {
+    avant <- list(references(origine), references(clone))
+    unlink(temoin)
+    r <- poser(mutation)
+    ok <- identical(r$code, code) && grepl(motif, r$o, fixed = TRUE) && grepl("::error", r$o, fixed = TRUE) &&
+      length(avant[[1L]]) >= 2L && identical(list(references(origine), references(clone)), avant) &&
+      (!nzchar(mutation) || file.exists(temoin))
+    verifier(paste("pose refusee :", nom),
+             if (ok) TRUE else sprintf("code %d ; sortie : %s", r$code, r$o))
+  }
+
+  # Message : lignes en « # », lignes vides repetees et finales, espaces finaux.
+  message <- paste0("v1.2.3 \u2014 jalon d'essai\n\nVersion : 1.2.3.\n# ligne qui commence par un di\u00e8se\n",
+                    "#463 : veille\n\n\n   retrait et espaces finaux   \n\n\n")
+
+  ## cas negatifs
+  deposer(v1.2.3 = paste0(entete(C5), message))
+  refus("message altere (ligne ajoutee a la creation)", 4L, "diff\u00e8re du fichier", "ajout")
+  refus("nettoyage par defaut de git (lignes en « # » retirees)", 4L, "diff\u00e8re du fichier", "nettoyage")
+  refus("dernier saut de ligne perdu", 4L, "diff\u00e8re du fichier", "fin")
+  refus("etiquette creee sur un autre commit", 4L, "ne d\u00e9signe pas la cible", "cible")
+  deposer(v1.2.4 = paste0(entete(C5), message))
+  refus("Version de DESCRIPTION (1.2.3) differente du nom (v1.2.4)", 2L, "Version de DESCRIPTION")
+  deposer(v1.2.3 = paste0(entete(C2), message))
+  refus("DESCRIPTION absent a la cible", 2L, "DESCRIPTION absent")
+  deposer(v1.2.3 = paste0(entete(C3), message))
+  refus("DESCRIPTION sans ligne Version", 2L, "Version illisible")
+  deposer(v1.2.3 = paste0(entete(C4), message))
+  refus("Version illisible", 2L, "Version illisible")
+  deposer(v1.2.3 = paste0("cible ", substr(C5, 1, 39), "\n\n", message))
+  refus("en-tete faux (SHA de 39 caracteres)", 2L, "ligne 1")
+  deposer(v1.2.3 = paste0("cible ", C5, "\n", message))
+  refus("en-tete faux (ligne 2 non vide)", 2L, "ligne 1")
+  deposer(v1.2.3 = paste0(entete(CH), message))
+  refus("cible hors de main", 2L, "anc\u00eatre de main")
+  deposer(v1.2.3 = paste0(entete(strrep("0", 40)), message))
+  refus("cible introuvable", 2L, "anc\u00eatre de main")
+  deposer(v1.2.3 = paste0(entete(C1), message))
+  refus("workflows de la cible differents de ceux de main", 3L, "ADR 0021")
+  deposer(v1.2 = paste0(entete(C5), message))
+  refus("nom invalide (v1.2)", 2L, "invalide")
+  deposer("v1.2.3-rc" = paste0(entete(C5), message))
+  refus("nom invalide (v1.2.3-rc)", 2L, "invalide")
+  deposer(v1.2.3 = entete(C5))
+  refus("message vide (en-tete seul)", 2L, "message d'\u00e9tiquette vide")
+  deposer(v1.2.3 = paste0(entete(C5), "\n  \n\t\n"))
+  refus("message de blancs seuls", 2L, "message d'\u00e9tiquette vide")
+  deposer()
+  refus("aucun fichier d'etiquette (jamais un succes silencieux)", 2L, "aucun fichier")
+
+  deposer(v1.2.3 = paste0(entete(C5), message))
+  g("remote", "set-url", "origin", shQuote(file.path(base, "inexistant.git")))
+  refus("origin inaccessible : ls-remote en erreur, pas une absence", 5L, "lecture des \u00e9tiquettes d'origin impossible")
+  g("remote", "set-url", "origin", shQuote(origine))
+  crochet <- file.path(origine, "hooks", "pre-receive")
+  dir.create(dirname(crochet), showWarnings = FALSE)
+  ecrire_octets(crochet, "#!/bin/sh\nexit 1\n")
+  Sys.chmod(crochet, "755")
+  refus("push refuse par origin, etiquette locale retiree", 5L, "push refus\u00e9")
+  unlink(crochet)
+
+  ## cas positifs : memes depots, meme fichier que les cas d'alteration
+  # Message relu dans l'objet d'origin, en octets (apres la premiere ligne vide).
+  message_origine <- function(nom) {
+    f <- file.path(base, "objet")
+    system2("git", c("-C", shQuote(origine), "cat-file", "tag", nom), stdout = f, stderr = FALSE)
+    o <- readBin(f, "raw", file.size(f))
+    n <- which(o[-length(o)] == as.raw(10L) & o[-1L] == as.raw(10L))[1L]
+    # Objet absent (pose refusee a tort) : echec des assertions, pas une erreur.
+    if (is.na(n)) return(list(entete = "", message = raw(0)))
+    list(entete = rawToChar(o[seq_len(n)]), message = o[-seq_len(n + 1L)])
+  }
+  cible_de <- function(nom) as.character(git_dans(origine, "rev-parse", shQuote(paste0(nom, "^{commit}")), sortie = TRUE))
+  type_de <- function(nom) as.character(git_dans(origine, "cat-file", "-t", nom, sortie = TRUE))
+
+  avant <- references(origine)
+  r <- poser()
+  verifier("pose : code 0, etiquette annotee poussee sur origin, a la bonne cible, aucune autre reference",
+           if (identical(r$code, 0L) && identical(type_de("v1.2.3"), "tag") && identical(cible_de("v1.2.3"), C5) &&
+               seule_ajoutee(avant, references(origine), "v1.2.3")) TRUE
+           else sprintf("code %d ; sortie : %s", r$code, r$o))
+  lu <- message_origine("v1.2.3")
+  verifier("pose : message de l'objet identique au fichier octet a octet, lignes en « # » comprises",
+           identical(lu$message, charToRaw(enc2utf8(message))) && length(lu$message) > 0L)
+  verifier("pose : auteur Claude <noreply@anthropic.com>, malgre l'environnement et la configuration du clone",
+           grepl("\ntagger Claude <noreply@anthropic.com> ", lu$entete, fixed = TRUE, useBytes = TRUE))
+  verifier("pose : la configuration git du clone n'est pas modifiee",
+           identical(g("config", "user.name", sortie = TRUE), "test"))
+
+  # Etiquettes existantes : fichiers modifies (autre cible, autre message ;
+  # workflows differents et Version differente pour le temoin) : rien ne bouge.
+  deposer(v0.0.1 = paste0(entete(C2), "autre"), v1.2.3 = paste0(entete(C6), "autre message\n"))
+  avant <- references(origine)
+  r <- poser()
+  verifier("etiquettes existantes : code 0, « existe deja », aucune deplacee ni reecrite",
+           identical(r$code, 0L) && length(gregexpr("existe d\u00e9j\u00e0", r$o, fixed = TRUE)[[1L]]) == 2L &&
+             identical(references(origine), avant))
+
+  # Fichier sans saut de ligne final, a cote d'une etiquette deja posee.
+  sans_fin <- "v1.3.0\n\n#dernier : sans saut de ligne"
+  deposer(v1.2.3 = paste0(entete(C5), message), v1.3.0 = paste0(entete(C6), sans_fin))
+  avant <- references(origine)
+  r <- poser()
+  lu <- message_origine("v1.3.0")
+  verifier("pose d'une seconde etiquette, fichier sans saut de ligne final : message identique, cible C6",
+           if (identical(r$code, 0L) && identical(cible_de("v1.3.0"), C6) &&
+               identical(lu$message, charToRaw(sans_fin)) &&
+               seule_ajoutee(avant, references(origine), "v1.3.0")) TRUE
+           else sprintf("code %d ; sortie : %s", r$code, r$o))
+})
 
 fin_fichier()
