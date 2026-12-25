@@ -1105,30 +1105,57 @@ testServer(app, {
     is.null(resultat()) && length(m) == 1L && grepl("i = 0, annee de developpement j = 0", m, fixed = TRUE))
 })
 )---"
-  # Declaration d'activite soumise a un systeme de perequation (issue #634,
-  # ADR 0022, point 6) : choix sans preselection, dans un panneau conditionnel
-  # lu sur output$perequation_requise, lui-meme lu au moteur
-  # (engine_valider_declarations()$perequation_requise) ; masque : NULL
-  # transmis, meme si un choix y est reste ; refus du moteur relaye ;
-  # restitution par engine_parametre_standard() (onglet Calibration, rapport
-  # fige), sans code propre.
+  # Declaration d'activite soumise a un systeme de perequation (issues #634 et
+  # #670, ADR 0022, point 6, et 0024, point 9) : trois choix sans
+  # preselection, jamais TRUE transmis, textes de fond lus dans le moteur,
+  # dans un panneau conditionnel lu sur output$perequation_requise, lui-meme
+  # lu au moteur (engine_valider_declarations()$perequation_requise) ; masque :
+  # NULL transmis, meme si un choix y est reste ; refus et avertissement du
+  # moteur relayes ; restitution par engine_parametre_standard() (onglet
+  # Calibration, rapport fige), sans code propre.
   .bloc_634 <- r"---(
-## Declaration de perequation (issue #634, ADR 0022)
+## Declaration de perequation (issues #634 et #670, ADR 0022 et 0024)
 ui634 <- paste(as.character(ea$ui), collapse = "")
 radios634 <- regmatches(ui634, gregexpr('<input type="radio" name="activite_perequation"[^>]*>',
                                         ui634))[[1]]
-a("panneau : declaration activite_perequation, deux choix, sans preselection, dans un panneau conditionnel lu sur output.perequation_requise (#634)",
-  length(radios634) == 2L && !any(grepl("checked", radios634, fixed = TRUE)) &&
+valeurs634 <- sub('.*value="([^"]*)".*', "\\1", radios634)
+a("panneau : declaration activite_perequation, trois choix (entierement, en_partie, non), sans preselection, dans un panneau conditionnel lu sur output.perequation_requise (#634, #670)",
+  identical(valeurs634, c("entierement", "en_partie", "non")) &&
+    !any(grepl("checked", radios634, fixed = TRUE)) &&
     grepl('data-display-if="output.perequation_requise"', ui634, fixed = TRUE))
+# Le panneau, du depart du conditionalPanel a la question suivante.
+panneau634 <- sub('id="nature_donnees".*', "",
+                  sub('.*data-display-if="output.perequation_requise"', "", ui634))
+a("panneau : intitules des trois choix, objet declare, definition des trois etats et exigences de donnees, constantes du moteur affichees telles quelles (#670)",
+  nchar(panneau634) > 500L && nchar(panneau634) < nchar(ui634) &&
+    all(vapply(c("Entierement soumise", "Soumise en partie seulement", "Non soumise",
+                 substring(LIBELLE_ACTIVITE_PEREQUATION, 2L), DEFINITIONS_ETATS_PEREQUATION,
+                 EXIGENCES_DONNEES_PEREQUATION),
+               function(t) nzchar(t) && grepl(htmltools::htmlEscape(t), panneau634, fixed = TRUE),
+               logical(1))))
+# Le texte vient du moteur : aucune des constantes n'est recopiee dans app.R.
+code634 <- gsub("\"[[:space:],]*\"", " ",
+                paste(readLines("app.R", warn = FALSE), collapse = " "))
+a("app.R nomme les trois constantes du moteur et ne recopie ni exigences ni definitions (#670)",
+  all(vapply(c("LIBELLE_ACTIVITE_PEREQUATION", "DEFINITIONS_ETATS_PEREQUATION",
+               "EXIGENCES_DONNEES_PEREQUATION"), grepl, logical(1), x = code634, fixed = TRUE)) &&
+    !grepl("effets du systeme de perequation", code634, fixed = TRUE) &&
+    !grepl("engagements y sont soumis", code634, fixed = TRUE))
 lib634 <- "Activite soumise a un systeme de perequation (art. 149)"
 txt634 <- function(r) { d <- engine_parametre_standard(r); d$texte[d$grandeur == lib634] }
 saisie634 <- c(setNames(as.list(ea$DONNEES_DEFAUT$xt), paste0("x_", 1:8)),
                setNames(as.list(ea$DONNEES_DEFAUT$yt), paste0("y_", 1:8)))
+rapport634 <- function(r) {
+  f <- tempfile(fileext = ".html")
+  rapport_html(r, NULL, f, interactif = FALSE)
+  paste(readLines(f, warn = FALSE, encoding = "UTF-8"), collapse = "\n")
+}
+debut_avert634 <- "Activite declaree entierement soumise a un systeme de perequation"
 testServer(app, {
   do.call(session$setInputs, c(base, list(reinit = 1)))
   do.call(session$setInputs, saisie634)
   # II-1, un choix reste dans le panneau masque : non transmis.
-  session$setInputs(activite_perequation = "oui")
+  session$setInputs(activite_perequation = "entierement")
   a("II-1 : question masquee (output$perequation_requise FALSE, comme le moteur), choix reste non transmis (NULL), aucun motif d'avant clic (#634)",
     identical(output$perequation_requise, FALSE) &&
       identical(perequation_requise(),
@@ -1156,40 +1183,68 @@ testServer(app, {
   a("XIV-1, aucun choix, clic : refus du moteur relaye (titre des refus, motif d'absence en tete), aucun resultat, sans erreur R (#634)",
     is.null(resultat()) && identical(ref$titre, ea$TITRE_REFUSE) &&
       grepl("(activite_perequation absente)", ref$motifs[1], fixed = TRUE))
-  session$setInputs(activite_perequation = "oui", go = 2)
+  transmis <- lapply(valeurs634, function(v) {
+    session$setInputs(activite_perequation = v); declaration_saisie("activite_perequation")
+  })
+  a("XIV-1 : valeurs transmises pour les trois choix de l'interface : \"entierement\", \"en_partie\", FALSE ; jamais TRUE (#670)",
+    identical(transmis, list("entierement", "en_partie", FALSE)))
+  session$setInputs(activite_perequation = "en_partie", go = 2)
   ref <- dernier_refus()
-  a("XIV-1, \"Oui\" : transmis TRUE ; refus du moteur relaye (declaration a preciser, art. 149, 2015/2013), aucun resultat (#634)",
-    identical(declaration_saisie("activite_perequation"), TRUE) && is.null(resultat()) &&
-      identical(ref$titre, ea$TITRE_REFUSE) &&
-      grepl("Declaration a preciser (activite_perequation = TRUE)", ref$motifs[1], fixed = TRUE) &&
-      grepl("2015/2013", ref$motifs[1], fixed = TRUE))
-  session$setInputs(activite_perequation = "non", go = 3)
+  a("XIV-1, \"Soumise en partie seulement\" : refus du moteur relaye (moyenne ponderee, art. 149, choix de perimetre), aucun resultat (#670)",
+    is.null(resultat()) && identical(ref$titre, ea$TITRE_REFUSE) &&
+      identical(ref$motifs, engine_valider_declarations("premium", 1L, "XIV", "brutes",
+                                                        DATE_REFERENCE_TESTS,
+                                                        activite_perequation = "en_partie")$erreurs) &&
+      grepl("choix de perimetre de l'outil", ref$motifs[1], fixed = TRUE))
+  session$setInputs(activite_perequation = "entierement", go = 3)
   r <- resultat()
-  f <- tempfile(fileext = ".html")
-  rapport_html(r, NULL, f, interactif = FALSE)
-  h <- paste(readLines(f, warn = FALSE, encoding = "UTF-8"), collapse = "\n")
-  a("XIV-1, \"Non\" : transmis FALSE, calcul abouti, sigma standard de l'annexe XIV ; ligne restituee dans l'onglet Calibration et le rapport fige (#634)",
+  h <- rapport634(r)
+  av <- as.character(output$bandeau_avertissements$html)
+  k <- startsWith(r$validation$avertissements, debut_avert634)
+  a("XIV-1, \"Entierement soumise\" : calcul abouti, sigma standard de l'acte (0,027), ligne et effet restitues dans l'onglet Calibration et le rapport fige (#670)",
+    isTRUE(r$ok) && identical(r$metadata$activite_perequation, "entierement") &&
+      identical(r$parametre_final$sigma_standard, 0.027) &&
+      identical(txt634(r), "declaree entierement soumise ; exigee pour ce segment : ecart type de l'acte d'execution (lecture retenue par l'outil)") &&
+      all(vapply(list(as.character(output$tab_param_std), h), function(x)
+        grepl(htmltools::htmlEscape(txt634(r)), x, fixed = TRUE) | grepl(txt634(r), x, fixed = TRUE),
+        logical(1))) &&
+      grepl("Effet de la declaration sur sigma_USP", as.character(output$tab_param_std), fixed = TRUE) &&
+      grepl("Effet de la declaration sur sigma_USP", h, fixed = TRUE) &&
+      grepl("-0,0044", as.character(output$tab_param_std), fixed = TRUE))
+  a("XIV-1, \"Entierement soumise\" : avertissement du moteur present, une fois, au bandeau (replie) et dans le rapport fige (#670)",
+    sum(k) == 1L && lengths(regmatches(av, gregexpr(debut_avert634, av, fixed = TRUE))) == 1L &&
+      grepl("<details", av, fixed = TRUE) &&
+      lengths(regmatches(h, gregexpr(debut_avert634, h, fixed = TRUE))) == 1L)
+  session$setInputs(activite_perequation = "non", go = 4)
+  r <- resultat()
+  h <- rapport634(r)
+  a("XIV-1, \"Non soumise\" : transmis FALSE, calcul abouti, sigma standard de l'annexe XIV ; ligne restituee dans l'onglet Calibration et le rapport fige ; aucun avertissement de declaration (#634, #670)",
     isTRUE(r$ok) && identical(r$metadata$activite_perequation, FALSE) &&
       identical(r$parametre_final$sigma_standard, ANNEXE_XIV$sigma_prime_brut[1]) &&
       identical(txt634(r), "declaree non soumise ; exigee pour ce segment : sigma de l'annexe XIV") &&
       grepl(txt634(r), as.character(output$tab_param_std), fixed = TRUE) &&
-      grepl(txt634(r), h, fixed = TRUE))
+      grepl(txt634(r), h, fixed = TRUE) && !grepl(debut_avert634, h, fixed = TRUE))
   session$setInputs(segment = "2")
-  a("XIV-2, \"Non\" reste dans le panneau masque : question masquee, non transmise (NULL), aucun motif (#634)",
+  a("XIV-2, \"Non soumise\" reste dans le panneau masque : question masquee, non transmise (NULL), aucun motif (#634)",
     identical(output$perequation_requise, FALSE) && is.null(declaration_saisie("activite_perequation")) &&
       identical(motifs_declarations(), character(0)))
   # Reserve no 2 (premier appel de run_engine()), XIV-1.
   session$setInputs(segment = "1", methode = "reserve2", reinit = 2)
   tri <- ea$triangle_defaut(8); k <- which(mw_cellules_observees(tri), arr.ind = TRUE)
   do.call(session$setInputs, setNames(as.list(tri[k]), sprintf("c_%d_%d", k[, 1] - 1L, k[, 2] - 1L)))
-  session$setInputs(activite_perequation = "oui", go = 4)
+  session$setInputs(activite_perequation = "en_partie", go = 5)
   ref <- dernier_refus()
-  a("reserve no 2, XIV-1, \"Oui\" : question montree, refus du moteur relaye par le premier appel de run_engine() (#634)",
+  a("reserve no 2, XIV-1, \"Soumise en partie seulement\" : question montree, refus du moteur relaye par le premier appel de run_engine() (#634, #670)",
     identical(output$perequation_requise, TRUE) && is.null(resultat()) &&
       identical(ref$titre, ea$TITRE_REFUSE) &&
-      grepl("Declaration a preciser (activite_perequation = TRUE)", ref$motifs[1], fixed = TRUE))
-  session$setInputs(activite_perequation = "non", go = 5)
-  a("reserve no 2, XIV-1, \"Non\" : calcul abouti, declaration transmise FALSE, sigma(res,s) de l'annexe XIV (#634)",
+      grepl("(activite_perequation = \"en_partie\")", ref$motifs[1], fixed = TRUE))
+  session$setInputs(activite_perequation = "entierement", go = 6)
+  a("reserve no 2, XIV-1, \"Entierement soumise\" : calcul abouti, declaration transmise telle quelle, ecart type de l'acte (0,05), avertissement (#670)",
+    isTRUE(resultat()$ok) && identical(resultat()$metadata$activite_perequation, "entierement") &&
+      identical(resultat()$parametre_final$sigma_standard, 0.05) &&
+      sum(startsWith(resultat()$validation$avertissements, debut_avert634)) == 1L)
+  session$setInputs(activite_perequation = "non", go = 7)
+  a("reserve no 2, XIV-1, \"Non soumise\" : calcul abouti, declaration transmise FALSE, sigma(res,s) de l'annexe XIV (#634)",
     isTRUE(resultat()$ok) && identical(resultat()$metadata$activite_perequation, FALSE) &&
       identical(resultat()$parametre_final$sigma_standard, ANNEXE_XIV$sigma_reserve[1]))
 })
@@ -1423,8 +1478,8 @@ liaison_auto <- TRUE
                         setwd(.ici)
                       })
   .lignes <- grep("^ASSERT\t", .sortie, value = TRUE)
-  verifier("processus Shiny (partie 2 sur 2) : 146 assertions rendues", length(.lignes) == 146L)
-  if (length(.lignes) != 146L) cat(utils::tail(.sortie, 10), sep = "\n")
+  verifier("processus Shiny (partie 2 sur 2) : 152 assertions rendues", length(.lignes) == 152L)
+  if (length(.lignes) != 152L) cat(utils::tail(.sortie, 10), sep = "\n")
   for (.l in strsplit(.lignes, "\t", fixed = TRUE))
     verifier(paste("Application :", .l[2]), identical(.l[3], "TRUE"))
 } else {
