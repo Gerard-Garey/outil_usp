@@ -19834,21 +19834,27 @@ globale~; \code{base} \code{commun}, variante principale, champ \code{reference}
 \emph{Textes du commentaire} (\code{engine\_p\_famille()}~; aucun nombre issu du bootstrap~;
 les fiches les désignent par leur nom~; la construction, la composition et la portée qu'ils
 résument sont décrites ci-dessus et dans les deux fiches). Texte T-1, ligne de famille
-(\code{DETAIL\_P\_FAMILLE})~: «~\code{Diagnostic sans verdict} \code{: une p de famille} \code{faible signale
-qu'au} \code{moins une hypothese} \code{de la famille est mise} \code{en cause sous le modele} \code{ajuste (p plug-in non}
-\code{exacte), une p} \code{elevee n'atteste} \code{pas l'adequation} \code{(puissance non}
-\code{mesuree).} \code{Tests de la famille} \code{(cles mc\_nom) : [}\ldots\code{],
-voir aussi "p globale} \code{(minP, lecture conjointe} \code{de la batterie)".}~», la liste donnant les clés
+(\code{DETAIL\_P\_FAMILLE})~: «~\code{Diagnostic sans verdict} \code{: une p de famille} \code{faible met en
+cause} \code{le modele ajuste} \code{(p plug-in non exacte)} \code{sans designer} \code{d'hypothese en defaut,}
+\code{une p elevee n'atteste} \code{pas l'adequation} \code{(puissance le plus} \code{souvent faible}
+\code{ou non mesuree,} \code{etudes prealables} \code{sur 8 annees).} \code{Tests (cles mc\_nom) :
+[}\ldots\code{],} \code{voir aussi "p globale} \code{(minP, lecture conjointe} \code{de la batterie)".}~», la liste donnant les clés
 \code{mc\_nom} des membres dans l'ordre des lignes (sur \code{premium}, famille~B.~:
 \code{Intercept}, \code{RESET}, \code{SpearVol}, \code{MK}). Texte T-2, ligne globale
-(\code{DETAIL\_P\_GLOBALE})~: «~\code{Diagnostic sans verdict} \code{: une p globale faible} \code{signale qu'au
-moins} \code{une hypothese de la} \code{batterie est mise en} \code{cause sous le modele} \code{ajuste, compte tenu} \code{des [k]
-tests et de} \code{leur dependance (p} \code{plug-in non exacte,} \code{sur les p Monte-Carlo} \code{et non les p retenues).} \code{Une
-p elevee} \code{n'atteste pas} \code{l'adequation} \code{du modele} \code{(puissance non}
-\code{mesuree), voir} \code{les lignes} \code{"p de famille (minP,} \code{lecture conjointe)".}~», où [k] est le
-nombre de membres. «~Puissance non mesurée~» s'entend des données traitées~: les mesures sous plan
-de la puissance (plus bas) ne s'y transposent pas, et celle de D., M2, C., G. et M4 n'est mesurée
-sous aucun plan.
+(\code{DETAIL\_P\_GLOBALE})~: «~\code{Diagnostic sans verdict} \code{: une p globale faible} \code{met en
+cause} \code{le modele ajuste,} \code{compte tenu} \code{des [k] tests et de} \code{leur dependance (p}
+\code{plug-in non exacte,} \code{sur les p Monte-Carlo,} \code{non les p retenues),} \code{sans designer}
+\code{d'hypothese en defaut.} \code{Une p elevee} \code{n'atteste pas} \code{l'adequation} \code{(puissance le
+plus} \code{souvent faible} \code{ou non mesuree,} \code{etudes prealables} \code{sur 8 annees),} \code{voir "p de
+famille} \code{(minP, lecture conjointe)".}~», où [k] est le nombre de membres. Une p faible met en
+cause le modèle ajusté dans son ensemble~: les familles n'étant pas spécifiques (mesures ci-dessous),
+elle ne dit pas laquelle des hypothèses est en défaut. Le texte «~\code{puissance le plus souvent
+faible} \code{ou non mesuree,} \code{etudes prealables sur 8 annees}~» résume les mesures par simulation sous plan données
+plus bas, à $T = 8$ et sur un triangle $8 \times 8$, qui ne se transposent pas aux données traitées~:
+au seuil $0{,}10$, la puissance est faible, ou non distinguée du niveau, dans la plupart des cellules
+mesurées pour B., E., F., M1, M3 et les lignes globales~; elle n'est pas mesurée pour D. et M2 contre
+les écarts qu'elles visent (non-normalité, hétéroscédasticité), ni pour un triangle en trapèze~; C.,
+G. et M4 n'ont pas de ligne.
 Texte T-3a (\code{PHRASE\_FAMILLE\_B\_EFF\_REDUIT}), joint à T-1 ou T-2 quand le $B$ effectif
 de famille est inférieur au $B$ effectif d'au moins un membre~: «~\code{Calculee sur} \code{les seules}
 \code{replications ou les} \code{statistiques de} \code{tous les} \code{tests de la} \code{famille sont finies,}
@@ -20056,8 +20062,8 @@ commentaire de la ligne est le texte T-1, qui rappelle la portée d'une p élev�
 \Usage
 \emph{Lecture.} Une p de famille faible dit que la plus petite p-value de Monte-Carlo de la
 famille est plus petite que ce que le modèle ajusté produit, compte tenu du nombre de tests et de
-leur dépendance~: au moins une hypothèse de la famille paraît contredite par les données, sans
-qu'elle dise laquelle. Le contrôle du taux d'erreur de la famille est \emph{au sens faible}~: il
+leur dépendance~: elle met en cause le modèle ajusté, sans désigner d'hypothèse en défaut
+(tête de section). Le contrôle du taux d'erreur de la famille est \emph{au sens faible}~: il
 vaut quand toutes ses hypothèses nulles sont vraies, et \emph{sous le modèle ajusté}. Aucune
 p-value ajustée n'est restituée par membre (pas de contrôle au sens fort), et un verdict
 \code{ALERTE} ou \code{ECHEC} d'un membre reste celui de sa ligne. La sélection de restitution de
@@ -20134,7 +20140,8 @@ faible que celle de Breusch--Pagan studentisé ($0{,}018$, seul \code{ECHEC} du 
 environ 13~\% des jeux simulés sous le modèle ajusté, compte tenu des dix-sept membres et de leur
 dépendance. Elle ne dit pas que cet \code{ECHEC} est une fausse alerte~: le verdict reste celui de
 la ligne (famille C. d'un seul test, sans ligne de famille), et une p globale élevée n'atteste pas
-l'adéquation (puissance le plus souvent faible sous les plans mesurés).
+l'adéquation (puissance le plus souvent faible sous les plans mesurés), pas plus qu'une valeur
+faible ne désigne l'hypothèse en défaut.
 Mêmes limites que la fiche précédente~: contrôle au sens faible, sous le modèle
 ajusté~; aucune p-value ajustée par ligne~; aucun verdict de ligne modifié~; affichage «~p globale
 (Monte-Carlo) = \dots{} --- diagnostic, aucune p retenue~» dans la vue Synthèse~; mêmes raisons
