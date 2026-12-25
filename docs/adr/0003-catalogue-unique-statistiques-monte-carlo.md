@@ -313,3 +313,26 @@ Issues : #330, #297, #285, #125, #111, #129, #169 ; PR #374.
 **2. Bilan des provenances, état après #302.** Le bilan de l'annotation du 14/10/2026 (point 1), « 5 vérifiées + 1 par grandeur dérivée + 1 par graphe d'appels + 1 maintenue », est **périmé depuis #302** : `5b9c13f` (branche Fh) a retiré du registre `DECOMPTES` les deux phrases de provenance `.shapiro_sur()` (« alimente deux entrées », « (2 entrées) »), la loi nulle simulée de Shapiro-Wilk ayant quitté la branche lognormale (`d363721`). **État en vigueur** : 3 phrases de provenance directe vérifiées, 1 par grandeur dérivée, 1 par le graphe d'appels (`.fisher_combine()`, #232), 1 exemption maintenue (nœud (q4) « M3 (2 entrées) ») ; il est tenu dans `CONTEXT.md`, entrée « `fonction` (champ d'une ligne de test) » (`04ce765`), qui fait foi pour ce décompte. Le risque résiduel de l'exemption restante est celui de l'annotation du 14/10.
 
 Issues : #358, #302, #232, #111 ; feuille de route, fiche Fg (étape 3).
+
+---
+
+## Annotation du 25 décembre 2026 — décomptes du catalogue après l'entrée `Bartels` (#48), conservée en diagnostic (#659) (m-54, Refs #672, branche B4)
+
+**1. Décomptes en vigueur.** #48 (`1c07f68`) a ajouté l'entrée `Bartels` en fin de `USP_CATALOGUE_MC`, sans annotation du présent ADR. Mesure sur le moteur, au commit précédent, à `1c07f68` et à `c1b0470` :
+
+| Catalogue | avant #48 | #48 | #659 |
+|---|---|---|---|
+| `USP_CATALOGUE_MC`, entrées | 31 | 32 | 32 |
+| `USP_CATALOGUE_MC`, entrées à `extremes` | 7 | 8 | 8 |
+| `MW_CATALOGUE_MC`, entrées | 13 | 13 | 13 |
+| `MW_CATALOGUE_MC`, entrées à `extremes` | 6 | 6 | 6 |
+
+Les statistiques discrètes à `extremes` passent donc de 13 à 14, les deux méthodes réunies. Les « 34 entrées lognormales » des annotations antérieures décrivent l'état à leur date ; elles ne sont pas réécrites.
+
+**2. L'entrée est conservée après #659.** La ligne de Bartels est devenue un diagnostic par décision (ADR 0001, annotation du même jour). Le point 6 reste tenu : la statistique est exploitée par une ligne, qui restitue sa p Monte-Carlo. Même situation que `CvM`, `KS`, `BP79`, `White`, `GQ`, `BF`, `Smirnov` et `SpearTps`. Retirer l'entrée n'aurait changé aucune autre p et aurait ôté la p Monte-Carlo de la ligne à π̂_t variable.
+
+**3. Aucun tirage n'est touché.** L'entrée ne consomme aucun aléa. Entre les références de `c1b0470` et celles de son parent, l'objet `bootstrap` est identique (`identical()`) dans les cinq cas lognormaux ; la comparaison avec le moteur d'avant #48 (31 colonnes communes identiques) est celle de la spécification d'`actuary`, partie A.4.
+
+**4. La règle R1 ne lit plus les `extremes` de `Bartels`**, faute de type test. Le plancher reste calculé dans `bootstrap$p_min_mc` ; le champ `p_min_mc` de la ligne est `NA`.
+
+Issues : #672 (m-54), #48, #659.

@@ -136,3 +136,22 @@ Issues : #24 (constat, avis d'`actuary`, décision M7), #22 (emplacement, M11), 
 - **Vocabulaire** : `CONTEXT.md`, entrée « Indice d'identifiabilité de la pente » renommée « Puissance approchée a posteriori de la pente (λ̂, π̂_b) » ; entrée nouvelle « Équivalence non démontrable (règle R14) » ; « Diagnostic », « P-value retenue », « Verdict », « Test de permutation (pente) », « Modèle auxiliaire MCO » et « `inoperant` » alignées le 15/10/2026. L'entrée « Test inopérant », touchée par Fd (C3‴), n'est pas modifiée : elle sera alignée au point d'étape qui suit la fusion de la seconde branche.
 
 Issues : #218, #230 (R4), #298 (R14), #314 (seuil de rejet de la constante, sans effet sur le classement), #165 (prédicat repris par R14), #222 (régression pondérée partagée, préalable). Voir ADR 0002, annotation du même jour.
+
+---
+
+## Annotation du 25 décembre 2026 — le test de Bartels devient un diagnostic par décision ; le classement par l'atteignabilité n'est pas rouvert (CV-17, #659, branche B4)
+
+**Origine.** Décision CV-17 (b) du mainteneur du 23/12/2026 (revue de version 4.0.0) ; `c1b0470`, visa du mainteneur du 24/12/2026. Spécification : `docs/revues/20261224-b4-bartels-lecture-conjointe/actuary-1-specification.md`, parties A et E.4.
+
+**Ce qui semblait s'y opposer.** La revue de clôture de S11 avait maintenu la ligne « Test de Bartels (rangs de von Neumann) » en test « au titre de l'ADR 0001, qui classe test et diagnostic sur l'atteignabilité » (`docs/revues/20261129-s11-cloture/actuary-revue-cloture-s11.md`). Or ce test est atteignable : p_min = 4/8! ≈ 9,9e-5 à T = 8 sans ex æquo.
+
+**Pourquoi il n'y a pas de contradiction.**
+- L'annotation du 15/10/2026 (D1-Fb) interdit de classer **sur une puissance estimée**. CV-17 (b) ne le fait pas : aucun seuil de puissance n'intervient.
+- La décision applique un autre titre, déjà en vigueur : **un seul test est désigné par base contre une même alternative**, les autres sont restitués en diagnostic **par décision** (#299, #302). Pour l'autocorrélation d'ordre 1 des résidus standardisés, la ligne désignée est Durbin-Watson.
+- L'atteignabilité reste nécessaire pour qu'une ligne soit un test ; elle ne suffit pas quand une autre ligne est désignée. La règle R1 est inchangée.
+
+**Restitution.** La ligne reste calculée et affichée, dans tous les régimes : p exacte (à π̂_t constant), p Monte-Carlo et p_min conservées ; verdict INFO ; `sens`, `p_retenue` et `nature_p` à `NA` ; `inoperant = FALSE`. Elle sort de la famille E. et de la p globale, qui n'admettent que les lignes de type test.
+
+**Effet mesuré sur les cinq références lognormales** (`c1b0470` contre son parent) : verdict OK → INFO ; σ_USP et `bootstrap` identiques au bit près ; lignes de type test, 19 → 18 (`premium_interieur` : 25 → 24) ; p de famille E. 0,316 et p globale 0,131 (`premium_interieur` : 0,423 et 0,650).
+
+Issues : #659, #48, #299, #302. Voir ADR 0003, annotation du même jour.
