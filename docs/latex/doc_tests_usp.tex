@@ -46,7 +46,7 @@
 % Date d'établissement du document, figée au jour où la version est établie
 % (seule la page de garde s'y ancre) ; ne se recalcule pas.
 \newcommand{\datedoc}{25~décembre 2026}
-\newcommand{\versiondoc}{5.5}
+\newcommand{\versiondoc}{5.6}
 % Date de la dernière consultation consignée des sources dont le document
 % constate l'état (introduction de la partie III, sec:biblio), distincte de
 % \datedoc ; ne se recalcule pas.
@@ -4041,8 +4041,11 @@ ces textes comme le modèle suivant (lecture retenue par l'outil)~: $Y_t \mid x_
   \operatorname{Var}(Y_t \mid x_t) = \sigma^2\big[(1-\delta)\,\bar x\, x_t + \delta\, x_t^2\big],
   \qquad \delta\in[0,1],\ \ \sigma = \beta e^{\gamma},
 \]
-les $Y_t$ étant indépendants conditionnellement aux $x_t$ (hypothèse que l'annexe~XVII n'énonce
-pas, et que suppose la forme additive en~$t$ du montant à minimiser de B(6) et C(6)).
+les $Y_t$ étant, en méthode de primes, indépendants conditionnellement à la série des $x_t$. En
+méthode de réserve n\textsuperscript{o}~1, la définition des données contredit cette indépendance,
+et l'outil suppose la factorisation séquentielle énoncée à la fin de cette sous-section (volumes
+prédéterminés). L'annexe~XVII n'énonce ni l'une ni l'autre~: ce sont des hypothèses de l'outil, que
+suppose la forme additive en~$t$ du montant à minimiser de B(6) et C(6).
 Sous ce modèle, $\psi_t = \ln\big(1 + \operatorname{Var}(Y_t \mid x_t)/\mathbb{E}[Y_t \mid x_t]^2\big) = 1/\pi_t$,
 le paramètre de position est $\mu_t = \ln(\beta x_t) - \psi_t/2$
 et $\hat\sigma(\hat\delta,\hat\gamma) = \hat\beta\,e^{\hat\gamma}$, ce qui redonne les formules
@@ -4063,13 +4066,42 @@ $\psi_t = 1/\pi_t$. La translation inverse donne la réciproque.~$\square$
 \noindent
 Sachant $x_t$, le ratio $Y_t/x_t$ a donc pour espérance $\beta$ et pour variance
 $\beta^2\big(e^{1/\pi_t} - 1\big) = \sigma^2\big[\delta + (1-\delta)\,\bar x/x_t\big]$~; ses
-paramètres ne dépendent de $t$ que par $x_t$. Sachant les $x_t$, les ratios sont indépendants et
-de même espérance~$\beta$, mais ne sont identiquement distribués que si $\pi_t$ est constant, soit
+paramètres ne dépendent de $t$ que par $x_t$. Les ratios ont donc même espérance~$\beta$~; en
+section~B, ils sont indépendants sachant les $x_t$~; en section~C, la loi de chacun sachant le passé
+ne dépend que de~$x_t$. Ils ne sont identiquement distribués que si $\pi_t$ est constant, soit
 $\delta = 1$, soit des $x_t$ tous égaux (condition sur les paramètres vrais~; son pendant estimé
 est le régime $\hat\pi_t$ constant, $\hat\delta$ au bord~1 ou volumes constants au sens de
 \code{usp\_volumes\_constants()}, section~\ref{sec:base-residus})~: une loi commune des $\ln r_t$ n'est pas une hypothèse du
 modèle, et H3 ne se teste pas sur les $\ln r_t$ mis en commun (sections~\ref{sec:base-residus}
 et~\ref{sec:h3}).
+
+\phantomsection
+\label{sec:volumes-predetermines}
+\emph{Réserve n\textsuperscript{o}~1~: volumes prédéterminés.} C(1)(a) définit le montant noté $y_t$ (C(3)(c))
+comme la somme de la meilleure estimation, établie à la fin de l'exercice, de la provision pour les
+sinistres qui étaient à payer à son début, et des paiements de l'exercice pour ces sinistres~;
+C(1)(b) définit le montant noté $x_t$ (C(3)(d)) comme la meilleure estimation de la provision pour
+sinistres à payer au début de l'exercice. Quand deux exercices se suivent (C(2)(b) demande cinq
+exercices consécutifs au moins, et l'outil suppose que toute la série l'est), la provision
+d'ouverture $x_{t+1}$ couvre, avec les sinistres survenus pendant l'exercice~$t$, ceux qui étaient à
+payer à son début et ne sont pas éteints, dont la provision de clôture est un terme de~$y_t$. Les
+deux grandeurs partagent donc ce terme, et connaître $x_{t+1}$ renseigne en général sur~$y_t$.
+C'est une déduction de ces définitions~: l'annexe ne l'écrit pas. Le terme commun est nul si tous
+ces sinistres sont éteints dans l'exercice~; il pèse d'ordinaire d'autant plus que le segment se
+liquide lentement. Ses deux montants ne sont égaux que si la provision de clôture est reprise telle
+quelle à l'ouverture~: une réestimation, un transfert de portefeuille ou un ajustement différent au
+titre de la réassurance (C(2)(c)) les sépare, sans supprimer le recouvrement pour les sinistres
+conservés. Les volumes de la section~C sont ainsi \emph{prédéterminés},
+connus au début de l'exercice mais dépendants des montants antérieurs, et non fixés.
+\emph{Hypothèse de l'outil}~: sachant $x_t$ et les exercices antérieurs, $Y_t$ suit la loi
+ci-dessus, qui ne dépend du passé que par~$x_t$ (factorisation séquentielle)~; $\bar x$, moyenne de
+tous les volumes, y compris de ceux qui suivent l'exercice~$t$, y est tenu pour une constante, ce
+qui ne compte que si $\delta < 1$. Le montant à minimiser de C(6) correspond alors au produit des
+lois de $Y_t$ sachant~$x_t$, les facteurs propres aux volumes étant laissés de côté. Rien ne change
+dans le calcul de C(4) à~C(6), ni donc dans $\sigma_{\mathrm{USP}}$~; ce que cela change pour les
+tests est dit en section~\ref{sec:t8}. En méthode de primes, aucun terme de $y_t$ n'entre dans la
+définition de $x_{t+1}$ (B(1))~; un lien économique y reste possible (révision des tarifs, primes de
+réassurance) et n'est pas examiné.
 
 \subsection*{Méthodes lognormales : spécification réglementaire}
 \phantomsection
@@ -6532,7 +6564,9 @@ On dispose d'un modèle paramétrique entièrement estimé
 $\widehat{M} = (\hat\delta,\hat\gamma,\hat\beta)$ et d'une statistique $S$ dont la loi exacte sous
 $H_0$ est inconnue ou mal approchée. L'hypothèse de validité, non testée, est que $\widehat{M}$
 constitue une approximation suffisante du vrai modèle sous $H_0$ (bootstrap \emph{paramétrique},
-par opposition au rééchantillonnage non paramétrique).
+par opposition au rééchantillonnage non paramétrique). Dans la branche lognormale, les volumes sont
+en outre tenus pour fixés, ce que la définition des données contredit en réserve
+n\textsuperscript{o}~1 (section~\ref{sec:t8}).
 \Hzero
 Celle du test sous-jacent, inchangée~: la statistique $S$ a été calculée sur des données conformes
 au modèle.
@@ -6661,7 +6695,8 @@ conditionnement à $T = 8$ (Cox, 1958, et Buehler, 1959, ne fondent que le princ
 de l'inférence conditionnelle, sur une statistique ancillaire, section~\ref{sec:biblio})~; que cette p-value soit calibrée conditionnellement au régime
 intérieur est un \emph{constat de simulation} sur deux jeux à $T = 8$, J2 et J3 (les 75
 réplications intérieures de J1 sont descriptives~; section~\ref{sec:calibration-mc}), non un résultat, et son extension à la méthode de réserve
-n\textsuperscript{o}~1, que la mesure ne couvre pas, est une hypothèse.
+n\textsuperscript{o}~1, que la mesure ne couvre pas et dont les volumes ne sont pas fixés
+(section~\ref{sec:t8}), est une hypothèse.
 
 \medskip
 La portée de l'ajout de~1 au numérateur et au dénominateur mérite d'être énoncée avec précision,
@@ -6686,8 +6721,8 @@ de~1 corrige la seule discrétisation liée à un $B$ fini~; il ne corrige pas l
 sous $\widehat{M}$ et la loi sous le vrai modèle, dont la disparition, quand $T \to \infty$,
 n'est établie que dans des cadres réguliers (Bickel \& Freedman, 1981~; Singh, 1981, pour le
 bootstrap non paramétrique d'échantillons i.i.d.~; Hall, 1992, ouvrage non relu), dont la
-transposition au présent modèle, à volumes fixés et à $\hat\delta$ souvent au bord, n'est pas
-démontrée. La validité du
+transposition au présent modèle, à volumes tenus pour fixés et à $\hat\delta$ souvent au bord, n'est
+pas démontrée. La validité du
 dispositif reste par conséquent asymptotique, et l'étude de simulation de la
 section~\ref{sec:calibration-mc} en constitue la seule mesure disponible à $T = 8$.
 \Usage
@@ -7194,7 +7229,9 @@ $\sigma_\varepsilon^2$ (homoscédasticité)~; (iv)~ils suivent la loi $\mathcal{
 \sigma_\varepsilon^2)$~; (v)~$S_{xx} > 0$ et $T \ge 3$. Seule la condition~(v) est contrôlée par
 le moteur~: à volumes constants au sens d'\code{usp\_volumes\_constants()}, ou quand \code{lm()}
 écarte $x_t$ pour colinéarité, les lignes concernées sont non applicables
-(sous-section~\ref{sec:modele-auxiliaire-regles}). Avec $\hat b = S_{xy}/S_{xx}$,
+(sous-section~\ref{sec:modele-auxiliaire-regles}). En réserve n\textsuperscript{o}~1, la
+condition~(i) n'est pas seulement non testée~: la définition des données la contredit
+(section~\ref{sec:notations}, p.~\pageref{sec:volumes-predetermines}). Avec $\hat b = S_{xy}/S_{xx}$,
 $\hat a = \bar y - \hat b\,\bar x$ et $\hat s^2 = \mathrm{SCR}/(T-2)$, on note
 $\widehat{\mathrm{se}}(\hat b) = \hat s/\sqrt{S_{xx}}$ et
 $\widehat{\mathrm{se}}(\hat a) = \hat s\sqrt{1/T + \bar x^{\,2}/S_{xx}}$.
@@ -8422,7 +8459,45 @@ de l'ordre de la granularité.
   fausse alerte de l'ordre de $0{,}12$ à $0{,}13$ au seuil de $0{,}10$. Aucun théorème ne fonde la
   calibration conditionnelle au régime, qui n'est pas une statistique ancillaire~: à $\hat\delta$
   intérieur, sa validité est un constat de simulation sur deux jeux, J2 et J3, et son extension à
-  la méthode de réserve n\textsuperscript{o}~1, que la mesure ne couvre pas, reste une hypothèse.
+  la méthode de réserve n\textsuperscript{o}~1, que la mesure ne couvre pas, reste une hypothèse
+  (volumes prédéterminés, alinéa suivant).
+  \item \textbf{Réserve n\textsuperscript{o}~1~: lignes dont le niveau n'est pas établi.} Les lois de
+  référence de la branche lognormale, exactes, de permutation, de Student ou simulées par
+  \code{usp\_simuler()}, tiennent la série des volumes pour fixée, et les mesures de niveau et de
+  puissance du document sont faites à volumes fixés. En section~C, les volumes sont
+  prédéterminés~: $x_{t+1}$ et $y_t$ partagent un terme par la définition des données
+  (section~\ref{sec:notations}, p.~\pageref{sec:volumes-predetermines}).
+  \emph{(a)~Lignes qui croisent pertes et volumes}~: ces lois n'y sont pas fondées, et le niveau
+  n'est pas établi, quel que soit $\hat\delta$. Ce sont celles de la
+  section~\ref{sec:volumes-constants}, qui régressent sur le volume ou partitionnent par lui~:
+  nullité de la constante (\code{test\_intercept()}), TOST (\code{test\_tost\_intercept()}), test de
+  Pitman sur la pente (\code{usp\_permutation\_pente()}), test de Student sur la pente, Fisher et
+  $R^2$ (\code{test\_lm\_complet()}~; le $R^2$ n'a pas de p-value), RESET (\code{test\_reset()}),
+  Spearman ratio contre volume et Smirnov (\code{usp\_tests()}), Breusch--Pagan studentisé
+  (\code{test\_breusch\_pagan()}) et original (\code{test\_breusch\_pagan\_original()}), White
+  (\code{test\_white()}), Goldfeld--Quandt (\code{test\_goldfeld\_quandt()}) et Brown--Forsythe
+  (\code{test\_brown\_forsythe()}). S'y ajoutent le rapport de
+  vraisemblance aux deux bornes de~$\delta$ (\code{usp\_lr\_delta()}), qui lit la relation entre
+  dispersion et volume, et, par leurs membres, la p de famille de~H1 et la p globale
+  (\code{engine\_p\_famille()}). Six peuvent porter un verdict~: constante, TOST, Pitman, RESET,
+  Spearman ratio contre volume et Breusch--Pagan studentisé. Leur niveau peut s'écarter du
+  nominal~; ni le sens ni l'ampleur de l'écart ne sont mesurés sur les lignes de l'outil, et aucune
+  source lue ne traite ce point pour l'annexe~XVII. Les natures \code{exacte} de Spearman ratio
+  contre volume et \code{exacte par permutation} de la pente, comme la p-value exacte de Smirnov,
+  supposent les volumes fixés~: elles ne sont pas fondées en section~C.
+  \emph{(b)~Lignes que ce mécanisme ne touche pas à $\delta = 1$.} Sous la factorisation
+  séquentielle, la loi de $r_t$ sachant le passé ne dépend alors ni de~$t$ ni des volumes~: les
+  $r_t$ sont i.i.d., quelle que soit la dépendance des volumes au passé (résultat exact, argument
+  élémentaire). À $\hat\pi_t$ constant, les vingt-trois autres statistiques
+  d'\code{USP\_CATALOGUE\_MC} ne lisent que les $r_t$, ou les $z_t$, alors fonction affine des
+  $\ln r_t$~: Spearman ratio contre temps, Mann--Kendall, Cox--Stuart, tests de normalité
+  de~H3, Durbin--Watson, Ljung--Box, suites, Bartels, sup-F, OLS-CUSUM, Grubbs, et les variantes sur
+  ratios bruts. Leur loi y est celle qu'elles ont à volumes fixés~; seul le classement par le régime
+  de $\hat\delta$, qui lit les volumes, peut ne pas y être le même.
+  \emph{(c)~À $\delta < 1$}, $\pi_t$ dépend de $x_t$, et le bootstrap paramétrique à volumes fixés
+  n'est fondé en section~C pour aucune ligne~: l'utilisateur, qui ne connaît que $\hat\delta$, ne peut
+  écarter ce cas. L'intervalle bootstrap de $\sigma_{\mathrm{USP}}$, simulé de même, appelle la même
+  réserve.
   \item \textbf{Niveau conditionnel à l'admission du triangle des p-values de Monte-Carlo de la
   méthode Merz--Wüthrich.} Leur loi de référence inclut les réplications à réserve simulée
   $\le 0$, alors que le triangle observé n'est testé que si $\hat R > 0$~: leur niveau
@@ -8647,7 +8722,7 @@ recommandé~; non applicable à moins de trois volumes distincts \\
 
 Spearman ratio / volume & LN & $S$ & Oui ($T\le 9$, sans ex \ae quo) & Oui & Oui & \textbf{Exacte} si
 $\hat\pi_t$ constant, $T \le 9$ et sans ex \ae quo, Monte-Carlo sinon &
-Inutile : l'exacte est calculable & Loi exacte sous $\pi_t$ constant~; niveau sachant $\hat\pi_t$ constant mesuré en section~\ref{sec:base-residus} \\
+Inutile : l'exacte est calculable & Loi exacte sous $\pi_t$ constant et volumes fixés~; niveau sachant $\hat\pi_t$ constant mesuré en section~\ref{sec:base-residus}, non établi en réserve n\textsuperscript{o}~1 (section~\ref{sec:t8}) \\
 
 Spearman ratio / temps & LN & $S$ & Oui ($T\le 9$, sans ex \ae quo) & Oui & Oui &
 \textbf{Diagnostic} par décision~: p-value exacte (mêmes conditions) ou Monte-Carlo
@@ -9097,7 +9172,8 @@ informatif~; minorant du niveau \\
 
 Pitman (pente) & \emph{Aucune} : loi de permutation exacte à $T$ fini ($T \le 9$), par
 énumération des $T!$ appariements & --- & Exacte (second fondement, §\ref{sec:nature}) & --- &
-$H_0$ d'échangeabilité des $Y_t$, $x_t$ fixés~; aucune hypothèse de forme de loi &
+$H_0$ d'échangeabilité des $Y_t$, $x_t$ fixés (non fondé en réserve n\textsuperscript{o}~1,
+§\ref{sec:t8})~; aucune hypothèse de forme de loi &
 Valide à $T = 8$ sous $H_0$ seule, non sous le modèle réglementaire~; rejet possible par
 dispersion liée au volume ou tendance commune (réserve d'échangeabilité) \\
 
@@ -9802,8 +9878,8 @@ Durbin--Watson exact par \code{dw\_p\_exacte()} sur la série centrée~; rejet s
 0{,}10$. À $\hat\pi_t$ constant, $z_t$ est une transformation affine croissante des log-ratios et
 les deux p-values y sont invariantes (contrôle d'intégrité du script)~: la mesure vaut pour les
 lignes de ce régime. Statut~: \emph{constat de simulation, hors modèle réglementaire} ---
-le critère de B(6) et C(6), somme de contributions par année, suppose des années indépendantes
-(lecture de l'outil, section~\ref{sec:h4}), l'AR(1) est une alternative choisie pour mesurer
+le critère de B(6) et C(6), somme de contributions par année, suppose des erreurs $\varepsilon_t$
+indépendantes (lecture de l'outil, section~\ref{sec:h4}), l'AR(1) est une alternative choisie pour mesurer
 la puissance. Une variante secondaire à départ nul ($u_1 = e_1$), non stationnaire, donne des
 puissances plus faibles ou égales (même fichier). \emph{C2, niveau de la formule de
 Kolmogorov}~: 3\,000 échantillons de taille~8, rejet si la p-value de Kolmogorov de la ligne est
@@ -10151,7 +10227,7 @@ de forme de la grille~: inventaire des fonctions (section~\ref{sec:inventaire},
 aucun en échec.
 Variante à départ nul non calculée. \emph{Statut}~: les puissances et les niveaux
 des volets~A et~B sont des \emph{constats de simulation sous des alternatives choisies, hors modèle
-réglementaire} (le critère de B(6) et C(6) suppose des années indépendantes, lecture de l'outil, section~\ref{sec:h4})~; le niveau du volet~A sous le
+réglementaire} (le critère de B(6) et C(6) suppose des erreurs $\varepsilon_t$ indépendantes, lecture de l'outil, section~\ref{sec:h4})~; le niveau du volet~A sous le
 point nul est le contrôle d'un niveau exact connu~; la puissance de Durbin--Watson par Imhof est
 une quantité exacte évaluée par quadrature numérique (intégrale d'Imhof), et non une approximation
 numérique au sens du tableau des quatre statuts (formule d'ajustement), à distinguer des
@@ -10270,7 +10346,7 @@ Résidus logarithmiques & $v_t = \ln r_t + \tfrac{1}{2\hat\pi_t} - \ln\hat\beta$
 normaux, liés par le terme commun $\ln\hat\beta$, de variances inégales dès que
 $\hat\pi_t$ varie avec $x_t$ \\
 Ratios centrés & $u_t = r_t - \bar r$, avec $r_t = y_t/x_t$ &
-issus de $r_t$ indépendants, mais liés par le centrage, ni normaux ni de même
+issus de $r_t$ indépendants (en réserve n\textsuperscript{o}~1, à $\pi_t$ constant seulement), mais liés par le centrage, ni normaux ni de même
 variance \\
 \end{tabular}
 \end{center}
@@ -10314,7 +10390,9 @@ et ratio contre temps, Mann--Kendall et Cox--Stuart, qui supposent les $r_t$ ide
 distribués («~sur~» désigne l'argument de la statistique, non le champ \code{base} de la table,
 qui ne vaut \code{z} ou \code{r} que pour les lignes doublées sur ratios bruts et \code{commun}
 ailleurs). \textbf{À $\hat\pi_t$ constant}, ces lois sont exactes au sens de l'outil (section~\ref{sec:nature})~:
-$z$ est proportionnel à $M\varepsilon$ et les $r_t$ sont i.i.d. \textbf{À $\hat\pi_t$
+$z$ est proportionnel à $M\varepsilon$ et les $r_t$ sont i.i.d. Pour Smirnov et Spearman ratio contre
+volume, qui croisent la série avec les volumes, elles supposent en outre ceux-ci fixés, ce qui
+n'est pas fondé en réserve n\textsuperscript{o}~1 (section~\ref{sec:t8}). \textbf{À $\hat\pi_t$
 variable}, ce ne sont que des approximations~; aucune borne d'erreur n'a été trouvée dans la
 littérature consultée pour un projecteur $P$ non uniforme, et le document n'affirme rien sur
 l'ampleur de l'écart. Le moteur n'attribue donc ces p-values exactes qu'à $\hat\pi_t$ constant
@@ -10561,7 +10639,8 @@ tests de normalité usuels dès que $\hat\pi_t$ varie, c'est-à-dire dès que
 $\hat\delta < 1$ \emph{et} que les volumes $x_t$ ne sont pas constants. \\
 H4 --- indépendance & \textbf{oui} &
 L'indépendance est une propriété que le modèle attribue aux $Y_t$
-\emph{conditionnellement} aux $x_t$~: elle se transmet aux trois séries. Les
+\emph{conditionnellement} aux $x_t$~: elle se transmet aux trois séries (en réserve
+n\textsuperscript{o}~1, à $\pi_t$ constant seulement, section~\ref{sec:t8}). Les
 deux bases testent donc la même hypothèse. \\
 Stabilité et valeurs aberrantes & \textbf{oui} &
 Idem. Sur $u_t$, une valeur aberrante s'interprète directement comme un
@@ -10995,7 +11074,8 @@ de référence). \emph{Pourquoi
 pondérer}~: la régression non pondérée ignore l'hypothèse~H2, que le modèle ajusté quantifie
 (R.\,J. Carroll et D.~Ruppert, 1988, section~\ref{sec:biblio}). Hypothèses non testées~:
 $\varepsilon_t$ indépendants, normaux, de variance $\sigma_\varepsilon^2/w_t$ à poids
-\emph{connus}, $x_t$ exogènes~; poids \emph{estimés} et pertes lognormales, aucune n'est vérifiée
+\emph{connus}, $x_t$ exogènes (contredit en réserve n\textsuperscript{o}~1, section~\ref{sec:t8})~;
+poids \emph{estimés} et pertes lognormales, aucune n'est vérifiée
 exactement. Nécessite $T \ge 3$
 et $S_{xx} > 0$. Si les poids ne sont pas finis et strictement positifs, ou si $t_a$ n'est pas
 fini, la ligne est non applicable avec le motif «~\code{statistique t non definie (poids de la
@@ -11213,7 +11293,8 @@ Statistical Society}, 4(2), 1937, p.~225--232. Statistique $t_b$ restituée~: St
 \Cadre
 Test de permutation de Pitman sur la corrélation $r$ entre volumes et pertes~; la statistique
 $t_b$ de la régression $y_t = a + b\,x_t + \varepsilon_t$ (section~\ref{sec:modele-auxiliaire})
-est restituée seulement. Les $x_t$ sont fixés~; ni normalité, ni homoscédasticité, ni forme de
+est restituée seulement. Les $x_t$ sont tenus pour fixés (réserve n\textsuperscript{o}~1~:
+section~\ref{sec:t8})~; ni normalité, ni homoscédasticité, ni forme de
 loi~: la seule hypothèse est l'hypothèse nulle, l'échangeabilité. La ligne teste une
 \emph{condition nécessaire} de~H1 (annexe~XVII, B(2)(g)(i) et C(2)(e)(i)~;
 section~\ref{sec:h1}), un lien positif~; ni la proportionnalité
@@ -12515,7 +12596,8 @@ volume. À $x_t$ connu, elle s'énonce sous deux formes équivalentes, $Y_t$ log
 $x_t$ ou $\ln(Y_t/x_t)$ normal~: l'une se déduit de l'autre par la translation de $\ln Y_t$
 par $\ln x_t$. Avec l'espérance et la variance du modèle (H1 et H2), les paramètres sont
 $(\mu_t, \psi_t)$ pour $Y_t$, soit, pour $\ln(Y_t/x_t)$, l'espérance $\ln\beta - 1/(2\pi_t)$ et
-la variance $1/\pi_t$, propres à l'année. Avec de plus l'indépendance des années (que
+la variance $1/\pi_t$, propres à l'année. Avec de plus l'indépendance des années,
+ou en section~C la factorisation séquentielle de la section~\ref{sec:notations} (que
 l'annexe~XVII n'énonce pas, mais que suppose la forme additive en~$t$ du montant à minimiser de
 B(6) et C(6)), l'ensemble équivaut à $\varepsilon_t = \sqrt{\pi_t}\,\big(\ln r_t - \ln\beta +
 1/(2\pi_t)\big)$ i.i.d. $\mathcal{N}(0,1)$ aux paramètres vrais~; cette équivalence est exacte
@@ -13182,16 +13264,19 @@ et C(6) excluent, et pour une valeur non finie, de $\delta$, de $\gamma$ ou du c
 section~\ref{sec:inventaire})~; ce critère est $-2\ln L$ du modèle lognormal, profilée en
 $\ln\beta$, à la constante $T\ln(2\pi) + 2\sum_t \ln y_t$ près, où $\pi$ désigne la constante
 et non les poids $\pi_t$.
-Son adéquation suppose notamment l'indépendance des $Y_t$ conditionnellement aux $x_t$, sans
+Son adéquation suppose notamment l'indépendance des $Y_t$ conditionnellement aux $x_t$ (en
+section~C, la factorisation séquentielle de la section~\ref{sec:notations},
+p.~\pageref{sec:volumes-predetermines}), sans
 autocorrélation résiduelle~: le critère est une somme de contributions par année, c'est-à-dire la
-log-vraisemblance d'observations indépendantes~; sous dépendance sérielle, son minimiseur n'est
+log-vraisemblance d'observations indépendantes (en section~C, la somme des log-vraisemblances de
+chaque exercice sachant $x_t$ et le passé)~; sous dépendance sérielle, son minimiseur n'est
 plus un estimateur du maximum de vraisemblance. Le titre de la section, «~indépendance et validité du maximum de
 vraisemblance~», est cette lecture, non une citation~: les tests d'autocorrélation et les
 diagnostics de validité de l'estimation qui suivent la mettent en œuvre.
 
 \textbf{Correspondance entre B(2)(g)(iv) et les vérifications de l'outil} (lecture de l'outil,
-non du texte). \emph{(a) Indépendance conditionnelle aux volumes, sans autocorrélation
-résiduelle}~: lignes de la présente section, Durbin--Watson (fiche~\ref{fiche:durbin-watson}),
+non du texte). \emph{(a) Indépendance conditionnelle aux volumes (en section~C,
+factorisation séquentielle), sans autocorrélation résiduelle}~: lignes de la présente section, Durbin--Watson (fiche~\ref{fiche:durbin-watson}),
 Ljung--Box au retard~2 (fiche~\ref{fiche:ljung-box}), suites de Wald--Wolfowitz
 (fiche~\ref{fiche:suites-wald-wolfowitz}), Bartels, diagnostic par décision
 (fiche~\ref{fiche:bartels}), et les variantes sur ratios bruts de Durbin--Watson et des suites
@@ -14037,7 +14122,7 @@ $u_t = r_t - \bar r$, $r_t = y_t/x_t$, ordonnés chronologiquement (base « rati
 section~\ref{sec:base-residus}). La base ne dépend d'aucun ajustement~: elle sert à vérifier
 que la conclusion d'indépendance tirée des $z_t$ n'est pas un artefact de la pondération
 $\hat\pi_t$. Hypothèse non testée~: le modèle ajusté, sous lequel la loi de référence est simulée.
-Sous ce modèle, les $r_t$ sont indépendants et lognormaux, de variance dépendant de $x_t$ dès
+Sous ce modèle, à volumes fixés, les $r_t$ sont indépendants et lognormaux, de variance dépendant de $x_t$ dès
 que $\hat\pi_t$ varie~: les $u_t$ ne sont ni gaussiens ni de même variance.
 \Hzero
 $H_0$~: absence d'autocorrélation d'ordre~1 du ratio S/P, contre $H_1$~: autocorrélation du
@@ -14081,8 +14166,8 @@ les rangs de $z_t$, est un diagnostic par décision, sans verdict (fiche~\ref{fi
 mesures qui suivent
 portent sur $z_t$~: $z_t$ i.i.d. $\mathcal{N}(0,1)$ sous $H_0$ et AR(1) gaussien stationnaire de
 corrélation $\rho$ sous les alternatives, à $T = 8$, sans réajustement, \textbf{hors modèle
-réglementaire} (le critère de B(6) et C(6), somme de contributions par année, suppose des années
-indépendantes~: lecture de l'outil, section~\ref{sec:h4}), Durbin--Watson bilatéral exact et
+réglementaire} (le critère de B(6) et C(6), somme de contributions par année, suppose des $\varepsilon_t$
+indépendants~: lecture de l'outil, section~\ref{sec:h4}), Durbin--Watson bilatéral exact et
 Ljung--Box au retard~1 calibré exactement (rejet si $|\hat\rho_1| > c$, $c = 0{,}5103$ au seuil
 $0{,}10$)~; valeurs d'Imhof, quantités exactes évaluées par quadrature numérique et non
 approximations numériques au sens des quatre statuts (\code{.imhof\_p\_sup0()}, \code{dw\_puissance\_ar1()}), recoupées par simulation sur
@@ -14149,10 +14234,10 @@ alors non applicable, avec le motif de la cause, comme sur $z_t$.
 \Loi
 Loi combinatoire exacte de $R$ à $(n_1, n_2)$ fixés si les $\binom{n}{n_1}$ arrangements sont
 équiprobables, ce qui suppose les $r_t$ i.i.d.~: c'est le cas sous le modèle ajusté à
-$\hat\pi_t$ constant seulement. À $\hat\pi_t$ variable, les $r_t$ sont indépendants mais de
+$\hat\pi_t$ constant seulement. À $\hat\pi_t$ variable et volumes fixés, les $r_t$ sont indépendants mais de
 médianes et d'échelles propres à chaque année, et la loi combinatoire n'est qu'une
-approximation, sans borne d'erreur connue à $T = 8$~; la loi de référence est alors simulée par
-le bootstrap paramétrique.
+approximation, sans borne d'erreur connue à $T = 8$~; la loi de référence est alors celle du
+bootstrap paramétrique.
 \Pval
 Sous la double condition de \code{usp\_runsr\_p\_exacte()} --- $\hat\pi_t$ constant au sens de
 \code{usp\_regime()} \emph{et} signes de $u_t - \operatorname{med}(u)$ et de
@@ -14673,8 +14758,8 @@ soi, mais elle le devient si son résidu est également grand -- c'est exactemen
 distance de Cook. En contexte USP, un levier élevé signale généralement une année de forte
 croissance ou une intégration de portefeuille, à rapprocher du contrôle d'amplitude du volume de
 la section~\ref{sec:controles}. \emph{Pourquoi aucun verdict} (règle de sortie,
-section~\ref{sec:nature})~: $h_t$ ne dépend que des volumes, que le modèle réglementaire traite comme des
-covariables fixes et sur lesquels aucune de ses hypothèses ne porte~; il n'existe donc ni
+section~\ref{sec:nature})~: $h_t$ ne dépend que des volumes, que l'outil traite comme des
+covariables fixes et dont aucune hypothèse de l'annexe~XVII ne fixe la loi~; il n'existe donc ni
 hypothèse nulle ni loi de référence, et le repère $2k/T$ --- deux fois le levier moyen $k/T$ ---
 est une règle de lecture, empirique, proposée par Hoaglin et Welsch (1978). Mesuré sur le jeu de
 contrôle~: $\max_t h_t = 0{,}160$, aucune observation au-dessus du repère. Les leviers ne
@@ -20703,7 +20788,8 @@ variante V3h, retenue parce qu'elle domine V1 sur les quatre conditions mesurée
 inconditionnelle, calibration au régime intérieur, p-values présentes, puissance), alors que V3b et
 V3a, conservatrices aux bords, sont écartées. Elle vaut pour la méthode de primes et pour la
 méthode de réserve n\textsuperscript{o}~1~; pour cette dernière, que la mesure ne couvre pas (J1 et
-J2 sont des modèles de primes, J3 un plan synthétique), c'est une hypothèse~; la méthode
+J2 sont des modèles de primes, J3 un plan synthétique, tous à volumes fixés, alors qu'ils sont
+prédéterminés en section~C~; section~\ref{sec:t8}), c'est une hypothèse~; la méthode
 Merz--Wüthrich n'est pas concernée. \textbf{Avec la seule p-value marginale V1}, un verdict
 \code{OK} des huit statistiques du point~(i) à $\hat\delta$ intérieur est peu informatif (constat
 sur ces jeux)~: c'est ce que la règle corrige (paragraphe suivant). \emph{Statut}~: constat de simulation sous les modèles
@@ -23216,7 +23302,9 @@ rupture (section~\ref{sec:lecture-conjointe}). Les puissances de Durbin--Watson 
 constant) et de~H2 (sous un modèle limite) sont calculées sans tirage~; celles de Shapiro--Wilk (p-value
 de Royston, que le moteur ne retient pas) et de la p globale sont des constats de simulation. La p globale de lecture conjointe
 (fiche~\ref{fiche:p-globale}) ne situe pas ce compte~: elle situe la plus petite p-value de
-Monte-Carlo de la batterie dans sa loi sous le modèle ajusté, sans démontrer l'adéquation.
+Monte-Carlo de la batterie dans sa loi sous le modèle ajusté, sans démontrer l'adéquation. En
+réserve n\textsuperscript{o}~1, le niveau des lignes qui croisent pertes et volumes n'est pas établi
+(section~\ref{sec:t8}).
 \end{encadre}
 
 \partie{Annexe}{Flux détaillés entre fonctions}

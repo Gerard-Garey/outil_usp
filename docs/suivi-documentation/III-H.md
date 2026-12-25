@@ -114,6 +114,7 @@ Texte retiré cité, par `\label`, dans l'ordre du `.tex` (même passage que l'e
 - Règle R5 (p-value de Monte-Carlo retenue) depuis #44 ; jusqu'à #44, la p-value de Student était retenue sous la nature `exacte`.
 - p-value de Monte-Carlo conditionnelle au régime intérieur de δ̂ depuis #240 ; auparavant, p-value marginale retenue (0,692 sur le jeu à δ̂ intérieur).
 - Diagnostic quand la p-value de Monte-Carlo manque : #181. Seuil de rejet de la constante dans le commentaire : #314. Renvoi croisé avec la ligne Spearman ratio contre volume : #215. Lecture conjointe : #297.
+**Historique (B5, #664, 25/12/2026, passage de fin de branche de `docwriter`).** V14 : « $x_t$ exogènes » complété de « contredit en réserve n° 1 ».
 **Décisions.** Pondération : décision du mainteneur du 07/10/2026, sur la spécification d'`actuary` du 06/10/2026 (#215). Seuil de rejet : décision Q-D1-Fb-6 du mainteneur du 15/10/2026 (#314). Renvoi croisé : décision du mainteneur du 07/10/2026 (#215). Repli interdit sur la p de Student : ADR 0001.
 **Mesures retirées du guide.**
 - Identité des poids avec l'inverse de la variance réglementaire : rapport constant à 2,2·10⁻¹⁶ près en relatif sur le jeu de contrôle et sur le jeu à δ̂ intérieur (mesure actuelle, sans script versionné).
@@ -160,6 +161,7 @@ Texte retiré cité, par `\label`, dans l'ordre du `.tex` (même passage que l'e
 - Qualification de la p de Student comme approximation asymptotique de la p de permutation, et ligne distincte de la p de Student bilatérale : #423. Phrase du commentaire, citée en entier jusqu'au nettoyage : « `p de Student unilaterale (t(T-2), exacte sous le modele auxiliaire MCO seulement : autre test, autre loi de reference) restituee dans p asymptotique, non retenue : approximation asymptotique de la p de permutation, par le theoreme central limite combinatoire sous des conditions sur x et y (hypothese, voir la fiche), non etablie a T = 8 et mauvaise en queue, ou elle peut etre inferieure a la plus petite p de permutation atteignable (champ p_min).` » (valeur restituée inchangée par #423).
 - Retrait de la règle R4 : #218, #230 (voir « Règle retirée (R4) »). Simulations du constat C6 : #220.
 - Référence de la p-value à $T \ge 10$, 08/11/2026 (JF, `docwriter`, constat 1 de la revue finale d'`actuary-approfondi`) : « $p = (1 + k)/(B + 1)$ (M.~Dwass, 1957) » devient « (échantillon aléatoire de permutations~: M.~Dwass, 1957) ». Motif : Dwass traite des tests fondés sur un échantillon aléatoire de permutations ; la forme $(1+k)/(B+1)$ n'y est pas relevée (notice de `sec:biblio`).
+**Historique (B5, #664, 25/12/2026, passage de fin de branche de `docwriter`).** V13 : « Les $x_t$ sont fixés » → « sont tenus pour fixés », avec renvoi à `sec:t8`.
 **Décisions.**
 - Nom de la ligne : retenu par le mainteneur le 07/10/2026 (#169). Reformulation de H0 en indépendance : décision du mainteneur (#169). Passage du jeu de contrôle de INFO à ALERTE : visé par le mainteneur (#169).
 - Rattachement des choix de test, de sens et de niveau à l'article 219, § 1, e) iii) : lecture réglementaire du projet du 06/10/2026. Contrainte β > 0 déduite du texte : même lecture, ADR 0002.
@@ -358,6 +360,7 @@ Texte retiré cité, par `\label`, dans l'ordre du `.tex` (même passage que l'e
 ## `sec:h3` — Hypothèse H3, lognormalité de la variable modélisée (partie III, § Hypothèse H3)
 
 **Historique.** Encadré « Point commun à toute cette section » : l'égalité de lois avec un échantillon i.i.d. tombe à π̂_t variable, et Kolmogorov–Smirnov contre N(0,1) et Cramér–von Mises sont des diagnostics par décision, depuis #302.
+**Historique (B5, #664, 25/12/2026, passage de fin de branche de `docwriter`).** K6 : la factorisation séquentielle ajoutée à l'indépendance des années, pour la section C.
 
 ## `fiche:shapiro-wilk` — Test de Shapiro–Wilk (partie III, § Hypothèse H3)
 
@@ -426,6 +429,7 @@ Résidus constants (K3b, #534, décision 4 du mainteneur du 12/11/2026, `docs/re
 
 **Historique.** Existence de l'estimateur et refus d'`usp_valider_ajustement()` : #188 ; condition de Kuhn et Tucker sur tous les démarrages à l'optimum : #227.
 **Historique (B4, 25/12/2026, passage de fin de branche de `docwriter`).** #659 : Bartels nommé diagnostic par décision dans la correspondance B(2)(g)(iv).
+**Historique (B5, #664, 25/12/2026, passage de fin de branche de `docwriter`).** V15, K4 et K5 : l'adéquation du maximum de vraisemblance suppose, en section C, la factorisation séquentielle et non l'indépendance conditionnelle.
 **Décisions.** Démonstration élémentaire de l'existence de l'estimateur : spécification d'`actuary` (#188).
 
 ## `fiche:durbin-watson` — Test de Durbin–Watson (partie III, § Hypothèse H4)
@@ -518,6 +522,7 @@ Résidus constants (K3b, #534, décision 4 du mainteneur du 12/11/2026, `docs/re
 - Ligne Ljung–Box au retard 1 sur ratios bruts retirée par #303, avec son entrée « LB1r » du catalogue `USP_CATALOGUE_MC`, dans tous les régimes, comme Ljung–Box au retard 1 sur z_t (#302). Jusqu'à #303, elle retenait sa p-value de Monte-Carlo en queue haute.
 - Une rédaction antérieure de la fiche citait des puissances sur les ratios bruts, une espérance et une part des rejets vers ρ̂_1 < 0 tirées d'une simulation hors dépôt (constat d'`actuary-approfondi` du 19/10/2026), qui ne se reproduit pas à partir du dépôt : ces valeurs ont été retirées comme preuve, faute de traçabilité, sans être dites fausses ; elles ne contredisent pas le tableau des puissances sur z_t. Une rédaction antérieure fondait ce retrait sur une « égalité des puissances à 0,01 près » des deux statistiques (#229, #116) : c'était une égalité de niveau, non de puissance, qui ne fonde pas le retrait.
 **Historique (B4, 25/12/2026, passage de fin de branche de `docwriter`).** #672 (m-17) : phrase ajoutée, Bartels étant un diagnostic (#659), « un seul test d'autocorrélation d'ordre 1 par base » est exact.
+**Historique (B5, #664, 25/12/2026, passage de fin de branche de `docwriter`).** K8a et K7c : « à volumes fixés » ajouté ; « années indépendantes » → « $\varepsilon_t$ indépendants ».
 **Décisions.** Retrait de Ljung–Box au retard 1 sur ratios bruts : décision Q-D1-Fh-9 du mainteneur du 19/10/2026, option (A) (#303). Retrait des valeurs non traçables : décision du mainteneur du 20/10/2026 ; erratum de la spécification. Règle R15 : ADR 0001.
 **Mesures retirées du guide.**
 - Ligne LB1r retirée, jeu de contrôle (sans script versionné) : Q = 1,3·10⁻⁴, `p_mc` = 0,996, contre Q = 9,2·10⁻³ et 0,937 sur z_t.
@@ -535,6 +540,7 @@ Résidus constants (K3b, #534, décision 4 du mainteneur du 12/11/2026, `docs/re
 - Statistique non définie sur u_t : même changement que pour la ligne sur z_t (#486) ; motif lu sur `test_runs(u, plancher = plancher_u)$cause`.
 - Phrase retirée le 12/11/2026 (K3b, #532), fausse : « quand un seul côté de la médiane est représenté, il dit « `sans p exacte (un seul cote de la mediane represente)` » ». Ce texte était celui d'une branche du commentaire d'`usp_tests()` atteinte seulement par un objet bootstrap incohérent (Runsr observée finie sans p exacte à π̂_t constant et signes identiques) ; la branche est remplacée par une assertion `stop()` (texte fixé par l'avis amont d'actuary, `docs/revues/20261112-avis-amont-k3b/actuary-avis-amont.md`, § 4, option (ii)). Une ligne à un seul côté de la médiane est non applicable, au commentaire « `un seul cote de la mediane represente : loi de R non definie, test non applicable` » (mesuré : `run_engine()`, méthode prime, segment 1, B = 99, x = 100, 130, 90, 160, 120, 110, 140, 150, y = x × (0,8 × 7 ; 1,4) : lignes des suites sur z et sur ratios bruts non applicables, ce commentaire). Remplacée par cette phrase et par la justification de l'existence de la p-value exacte quand Z est définie.
 - Règle R1 sur le plancher Monte-Carlo depuis #125 ; jusqu'à #125, le commentaire disait « `ECHEC possible` » (#44). Constat P(R* = 2) jusqu'à 0,26 sur u_t : #125. Volet A et B : #116 ; volet B, remesure de #274, appariée à celle du 30/09/2026, taux identiques à ceux de la mesure du 30/09/2026 (avant #240). Les mesures de la rubrique 7 sont antérieures à #303. Lecture conjointe : #297.
+**Historique (B5, #664, 25/12/2026, passage de fin de branche de `docwriter`).** K8b : « et volumes fixés » ajouté ; « la loi de référence est alors simulée par le bootstrap paramétrique » → « est alors celle du bootstrap paramétrique », forme seule, pour rester sous 10 500 caractères.
 **Décisions.** Aucune phrase d'`usp_tests()` ne déclare la p-value retenue : décision Q-F-5 (#214). Règle R15 : ADR 0001.
 **Mesures retirées du guide.** Volet B (`docs/tableaux/20261018-issue116-chaine-J1.md`, `-J2.md`) : AR(1) ρ = 0,5, 0,112 / 0,124 ; tendance de 2 écarts-types, 0,140 / 0,144.
 **Implémentation.** Phrases du commentaire : « `la p-value EXACTE est calculee (convention bilaterale du doublement, celle du bootstrap), la meme que sur la ligne des suites sur residus standardises.` » ; à π̂_t variable, « `Seule la p-value Monte-Carlo, simulee sous le modele ajuste avec ses pi_t, est calculee ; la p-value retenue, s'il en est une, est nommee par nature_p ;` » ; indisponibilité, « `est indisponible sur ces donnees : aucune p-value n'est retenue` » (mesuré à π̂_t variable sur le jeu à δ̂ intérieur) ; sous la double condition, « `La p-value Monte-Carlo de la colonne p_mc estime la meme quantite, a l'erreur Monte-Carlo pres.` » si `p_mc` existe. Cas construit de `tests/unitaires/test_regimes_p_exactes.R` : δ fixé à 1 − 5·10⁻⁷, dans la bande `TOL_DELTA_BORD`, un ratio rapproché de son voisin à 10⁻¹⁰ près en relatif, objet bootstrap sans p-value de Monte-Carlo pour la statistique des suites. Le motif Monte-Carlo en tête est posé par `add()`.
@@ -590,6 +596,7 @@ Résidus constants (K3b, #534, décision 4 du mainteneur du 12/11/2026, `docs/re
 ## `fiche:leviers` — Leviers (hat values, diagnostic) (partie III, § Stabilité)
 
 **Historique.** Mise à l'échelle exacte : #153. Repère partagé avec `engine_influence()` : #209. Refus des séries exactement proportionnelles : #188. Jusqu'à #24, le script marquait ALERTE tout dépassement.
+**Historique (B5, #664, 25/12/2026, passage de fin de branche de `docwriter`).** V16, corrigé par K3 de `regulatory` : « [des volumes,] que le modèle réglementaire traite comme des covariables fixes et sur lesquels aucune de ses hypothèses ne porte » : le traitement en covariables fixes est de l'outil ; aucune hypothèse de l'annexe XVII ne fixe la loi des volumes (C(2)(e)(i) et (ii) portent sur la provision comme variable explicative).
 **Décisions.** Aucun verdict : ADR 0001, amendement du 23/09/2026.
 
 ## `fiche:sup-f-ratios-bruts` — Rupture sup-F sur ratios bruts (partie III, § Stabilité)
