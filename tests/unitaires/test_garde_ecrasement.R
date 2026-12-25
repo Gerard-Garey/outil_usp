@@ -5,17 +5,17 @@
 #  Teste garde_ecrasement(), ligne_remplacement() et inserer_t0() de
 #  tests/outils_tests.R sur un depot git temporaire (git init dans
 #  tempdir() : un fichier suivi, un non suivi, un absent), puis, sans calcul
-#  long, les dix-sept scripts de mesure hors CI qui ont --ecrire :
+#  long, les dix-huit scripts de mesure hors CI qui ont --ecrire :
 #  (a) fichier suivi sans --remplacer : refus, rien d'ecrit (aucun des
 #      fichiers de l'execution), message qui nomme le fichier ;
 #  (b) fichier non suivi ou absent : aucun refus ;
 #  (c) --remplacer : fichier suivi rendu avec son md5 d'avant, cite par la
 #      ligne de T0 ;
-#  (d) --remplacer sans --ecrire : refus d'usage des dix-sept scripts (avant
+#  (d) --remplacer sans --ecrire : refus d'usage des dix-huit scripts (avant
 #      tout chargement du moteur) ;
 #  git indisponible (commande introuvable) ou racine hors d'un depot, et
 #  fichier existant : refus, meme avec --remplacer ; test statique : chacun
-#  des dix-sept scripts appelle la garde avant toute ecriture ; puissance_t8.R
+#  des dix-huit scripts appelle la garde avant toute ecriture ; puissance_t8.R
 #  --ecrire (hors --combiner) dans un depot git temporaire ou le tableau du
 #  jour est suivi : refus des l'analyse des options, avant tout calcul
 #  (constat m2 d'audit de #173).
@@ -50,6 +50,8 @@
 #  (la grille precede le tirage de engine_sous_graine()).
 #  mesure_correlation_cvm_ad_t8.R (#420) : dix-septieme script, dans les
 #  trois listes.
+#  calibration_regime_p_exactes_t8.R (#661) : dix-huitieme script, dans les
+#  trois listes ; sans option --remplacer (option inconnue).
 #  mesure_b_dossier_t8.R --grubbs-interieur --ecrire (#367) : second cas de
 #  CAS_A pour ce script (l'option remplace le plan par defaut et ecrit un
 #  autre tableau ; memes gardes, evaluees avant le bloc de l'option).
@@ -227,7 +229,7 @@ if (GIT_OK) {
   cat("  [saute] garde_ecrasement() sur depot git temporaire : git introuvable\n")
 }
 
-## --- Les dix-sept scripts ---------------------------------------------------
+## --- Les dix-huit scripts ---------------------------------------------------
 # grille_regime_t8.R (#229, etape 4) : --ecrire ecrit le tableau seul ; ses
 # valeurs brutes vont hors du depot (--brut, obligatoire avec --ecrire).
 # p_conditionnelle_regime_t8.R (#229, etapes 5 et 6) : --combiner --ecrire
@@ -256,12 +258,16 @@ if (GIT_OK) {
 # dans docs/tableaux/.
 # mesure_correlation_cvm_ad_t8.R (#420) : --ecrire ecrit le tableau seul dans
 # docs/tableaux/.
+# calibration_regime_p_exactes_t8.R (#661) : --ecrire ecrit le tableau et ses
+# comptes (-comptes.tsv) dans docs/tableaux/ ; --brut FICHIER (hors du depot)
+# obligatoire.
 SCRIPTS_ECRIRE <- c("puissance_t8.R", "constats_puissance_t8.R", "calibration_mc_t8.R",
                     "taux_franchissement_reperes.R", "conservatisme_interieur_t8.R", "grille_regime_t8.R",
                     "p_conditionnelle_regime_t8.R", "calibration_mc_mw_t8.R", "mesure_precision_residus_mw.R",
                     "enumeration_spearman_ex_aequo.R", "mesure_b_dossier_t8.R", "mesure_lb1_dw_t8.R",
                     "puissance_mw_t8.R", "mesure_calendaire_t8.R", "couverture_ic_sigma_t8.R",
-                    "mesure_dw_rho_negatif_t8.R", "mesure_correlation_cvm_ad_t8.R")
+                    "mesure_dw_rho_negatif_t8.R", "mesure_correlation_cvm_ad_t8.R",
+                    "calibration_regime_p_exactes_t8.R")
 .tests <- file.path(.dossier, "..")
 for (sc in SCRIPTS_ECRIRE) {
   L <- readLines(file.path(.tests, sc), encoding = "UTF-8")
@@ -284,14 +290,16 @@ for (sc in SCRIPTS_ECRIRE) {
   verifier(sprintf("%s : --remplacer documente dans l'usage de l'en-tete", sc),
            any(grepl("^#.*--remplacer", L)))
   # (d) refus d'usage, avant tout chargement du moteur (aucun calcul) ;
-  # mesure_lb1_dw_t8.R et mesure_dw_rho_negatif_t8.R n'ont pas d'option
+  # mesure_lb1_dw_t8.R, mesure_dw_rho_negatif_t8.R et
+  # calibration_regime_p_exactes_t8.R n'ont pas d'option
   # --remplacer (jamais de remplacement d'un tableau suivi) : --remplacer y
   # est une option inconnue, refusee de meme avant tout chargement
   verifier(sprintf("(d) %s --remplacer sans --ecrire : refus d'usage (code 1, message)", sc),
            { o <- suppressWarnings(system2(file.path(R.home("bin"), "Rscript"),
                                            c(shQuote(file.path(.tests, sc)), "--remplacer"), stdout = TRUE, stderr = TRUE))
              identical(attr(o, "status"), 1L) &&
-               any(grepl(if (sc %in% c("mesure_lb1_dw_t8.R", "mesure_dw_rho_negatif_t8.R")) "option inconnue : --remplacer" else "--remplacer : reserve a --ecrire",
+               any(grepl(if (sc %in% c("mesure_lb1_dw_t8.R", "mesure_dw_rho_negatif_t8.R",
+                                                   "calibration_regime_p_exactes_t8.R")) "option inconnue : --remplacer" else "--remplacer : reserve a --ecrire",
                          o, fixed = TRUE)) })
 }
 # grille_regime_t8.R : --ecrire sans --brut, refus d'usage avant tout
@@ -596,7 +604,8 @@ GARDES_ANTICIPEES <- list(
   puissance_mw_t8.R = c("motifs_non_versionnable", "garde_ecrasement"),
   couverture_ic_sigma_t8.R = c("motifs_non_versionnable", "garde_ecrasement"),
   mesure_dw_rho_negatif_t8.R = c("motifs_non_versionnable", "garde_ecrasement"),
-  mesure_correlation_cvm_ad_t8.R = c("motifs_non_versionnable", "garde_ecrasement"))
+  mesure_correlation_cvm_ad_t8.R = c("motifs_non_versionnable", "garde_ecrasement"),
+  calibration_regime_p_exactes_t8.R = c("motifs_non_versionnable", "garde_ecrasement"))
 for (sc in names(GARDES_ANTICIPEES)) {
   o <- ordre_appels(file.path(.tests, sc))
   l_cout <- o$premiere(COUTEUSES)
@@ -639,7 +648,7 @@ for (sc in names(GARDES_ANTICIPEES)) {
 
 ## --- Gardes anticipees : execution sur un depot git temporaire (#205) ---------
 # Depot temporaire (racine avec espace) qui porte le moteur, les outils, les
-# donnees et les dix-sept scripts, sans docs/tableaux/ ; les tableaux du jour
+# donnees et les dix-huit scripts, sans docs/tableaux/ ; les tableaux du jour
 # (et du lendemain) de la partie tost de constats_puissance_t8.R sont suivis
 # dans docs/autres/. Preuve qu'aucun calcul n'a commence : aucun titre de
 # sortie ("## ") dans la sortie, et duree mesuree.
@@ -662,7 +671,7 @@ if (GIT_OK) {
   init_a <- identical(ga("init", "-q"), 0L) && identical(ga("add", "-A"), 0L) &&
     identical(ga("-c", "user.name=test", "-c", "user.email=test@example.invalid", "-c", "commit.gpgsign=false",
                  "commit", "-q", "-m", "init"), 0L)
-  verifier("Gardes anticipees : depot git temporaire (racine avec espace), dix-sept scripts commites", init_a)
+  verifier("Gardes anticipees : depot git temporaire (racine avec espace), dix-huit scripts commites", init_a)
   lancer_a <- function(sc, args) {
     ancien <- setwd(da)
     on.exit(setwd(ancien))
@@ -704,7 +713,9 @@ if (GIT_OK) {
                                          c("--familles", "--ecrire")),
                 couverture_ic_sigma_t8.R = c("--R", "2", "--ecrire"),
                 mesure_dw_rho_negatif_t8.R = c("--ecrire", "--issue", "164"),
-                mesure_correlation_cvm_ad_t8.R = "--ecrire")
+                mesure_correlation_cvm_ad_t8.R = "--ecrire",
+                calibration_regime_p_exactes_t8.R = c("--ecrire", "--brut",
+                                                      shQuote(file.path(tempdir(), "regime661-brut-absent.tsv"))))
   CAS_A_LISTE <- unlist(lapply(names(CAS_A), function(sc)
     lapply(if (is.list(CAS_A[[sc]])) CAS_A[[sc]] else list(CAS_A[[sc]]), function(a) list(sc = sc, args = a))),
     recursive = FALSE)
