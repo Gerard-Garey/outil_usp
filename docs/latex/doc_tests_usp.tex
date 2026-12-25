@@ -8454,7 +8454,9 @@ de l'ordre de la granularité.
   lois sont exactes à $T$ fini pour toute loi de la famille réglementaire à $\pi_t$ constant
   ($\delta = 1$ ou volumes constants), quels que soient $\beta$ et $\gamma$, et non sous le seul
   modèle ajusté (section~\ref{sec:nature})~; le moteur ne les attribue qu'à $\hat\pi_t$ constant
-  (règle~R7, section~\ref{sec:base-residus}). Ce régime étant estimé sur les mêmes données,
+  (règle~R7, section~\ref{sec:base-residus}). Spearman ratio contre volume et Smirnov supposent en
+  outre les volumes fixés, ce qui n'est pas fondé en réserve n\textsuperscript{o}~1 (troisième alinéa
+  de cette liste). Ce régime étant estimé sur les mêmes données,
   l'exactitude ne vaut pas conditionnellement à lui~: sous quatre plans, les taux de rejet sachant $\hat\pi_t$ constant sont compatibles avec la taille
   exacte sur les volumes de J1, et s'en écartent sur ceux de J2~: Mann--Kendall rejette environ trois
   fois moins souvent à $0{,}10$, et les écarts libéraux y sont mineurs. Pour les lignes qui lisent l'ordre
@@ -8466,7 +8468,7 @@ de l'ordre de la granularité.
   conditionnel à ce classement n'est pas garanti égal à $\alpha$~; la p-value de Monte-Carlo, marginale à
   $\hat\delta$ au bord (variante V3h) et simulée sous le même modèle ajusté, ne corrige pas cet effet (alinéa suivant). La loi de permutation de
   Pitman de la pente est exacte à $T \le 9$ sous sa propre hypothèse nulle
-  d'échangeabilité, quel que soit le régime de $\hat\pi_t$, mais non sous le modèle
+  d'échangeabilité, à volumes fixés (même réserve), quel que soit le régime de $\hat\pi_t$, mais non sous le modèle
   réglementaire, que cette hypothèse exclut (second fondement, section~\ref{sec:nature},
   fiche~\ref{fiche:student-pente}). Les
   lois de Student et de Fisher de la régression auxiliaire ne sont exactes que
@@ -8727,7 +8729,8 @@ approximation asymptotique (hypothèse d'un théorème central limite combinatoi
 citée), \textbf{non établie à $T = 8$} et mauvaise en queue ($2{,}95\cdot 10^{-6}$ contre
 $p_{\min} = 1/8!$ sur le jeu à $\hat\delta$ intérieur) & Test unilatéral (lien positif), sens verrouillé~;
 un \code{OK} établit une association positive, non la proportionnalité~; réserve
-d'échangeabilité~; \code{ALERTE} sur le jeu de contrôle ($p = 0{,}1107$~; puissance approchée
+d'échangeabilité~; volumes fixés, non fondé en réserve n\textsuperscript{o}~1
+(section~\ref{sec:t8})~; \code{ALERTE} sur le jeu de contrôle ($p = 0{,}1107$~; puissance approchée
 a posteriori $\hat\pi_b = 0{,}65$, contexte de lecture) \\
 
 Student, pente (modèle auxiliaire MCO) & LN & $t_b$ & Sous le modèle auxiliaire MCO
@@ -8800,7 +8803,8 @@ Bootstrap recommandé \\
 Smirnov 2 éch. & LN & $D$ & Oui (combinatoire, sans ex \ae quo) & --- (non calculée) & Oui & \textbf{Diagnostic}
 par décision~: p-value exacte si $\hat\pi_t$ constant ($\hat\delta = 1$) et sans ex
 \ae quo dans $z$, Monte-Carlo sinon, calculée, aucune retenue &
-Sans objet : aucune loi asymptotique calculée (\code{p\_asymptotique} à \code{NA}) & Exacte ; $n_1=n_2=4$ : $p_{\min}=2/70=0{,}029$ (champ \code{p\_min}) \\
+Sans objet : aucune loi asymptotique calculée (\code{p\_asymptotique} à \code{NA}) & Exacte à volumes
+fixés (non fondé en réserve n\textsuperscript{o}~1, section~\ref{sec:t8}) ; $n_1=n_2=4$ : $p_{\min}=2/70=0{,}029$ (champ \code{p\_min}) \\
 
 Position de $\hat\delta$ dans $[0,1]$ & LN & $\hat\delta$ & --- & --- & --- & \textbf{Diagnostic} &
 Sans objet & Valeur de $\hat\delta$ et drapeau de bord (tolérance \code{TOL\_DELTA\_BORD}), sans
@@ -9277,7 +9281,8 @@ Non établie dans la littérature consultée & Indépendance, absence d'ex \ae q
 Loi de permutation exacte employée à $\hat\pi_t$ constant, $T \le 9$, sans ex \ae quo~; Monte-Carlo sinon \\
 
 Smirnov (diagnostic) & $D$ & \emph{Aucune} employée~: loi combinatoire exacte à $T$ fini (\code{ks.test()}, sans ex \ae quo)~; loi limite de Kolmogorov de $\lambda D$ non calculée & --- & Sans objet &
-$z$ échangeable ($\hat\pi_t$ constant), partition fixée par les $x_t$ & Exacte à $\hat\pi_t$ constant, $p_{\min} = 2/70$~; aucune p-value retenue (diagnostic par décision, fiche~\ref{fiche:smirnov}) \\
+$z$ échangeable ($\hat\pi_t$ constant), partition par les $x_t$, ceux-ci fixés (non fondé en réserve
+n\textsuperscript{o}~1, §\ref{sec:t8}) & Exacte à $\hat\pi_t$ constant, $p_{\min} = 2/70$~; aucune p-value retenue (diagnostic par décision, fiche~\ref{fiche:smirnov}) \\
 
 D'Agostino & $\sqrt{b_1}$ transformé par la loi $S_U$ de Johnson, ajustée sur les moments exacts
 de $\sqrt{b_1}$ à $T$ fini (fiche~\ref{fiche:dagostino-asymetrie}) & $\mathcal{N}(0,1)$ approchée &
@@ -11760,8 +11765,8 @@ et~\ref{fiche:p-globale}), par sa p-value de Monte-Carlo~; verdict inchangé.
 \Cadre
 Couple de séries $(u_t, v_t)$~: $(r_t, x_t)$ pour la variante « ratio contre volume »,
 $(r_t, t)$ pour la variante « ratio contre temps ». On note $R_t$, $Q_t$ les rangs respectifs et
-$d_t = R_t - Q_t$. Hypothèses non testées~: observations indépendantes, variables continues (peu
-ou pas d'ex \ae quo). À volumes constants, la variante « ratio contre volume » est non applicable
+$d_t = R_t - Q_t$. Hypothèses non testées~: observations indépendantes, de loi
+continue, volumes fixés (§\ref{sec:t8}). À volumes constants, la variante « ratio contre volume » est non applicable
 (section~\ref{sec:volumes-constants}).
 \Hzero
 $H_0$ : indépendance des deux séries, donc absence de toute association monotone.
@@ -12487,7 +12492,8 @@ $T = 8$, $n_1 = n_2 = 4$ et $p_{\min} = 2/\binom{8}{4} = 2/70 \approx 0{,}029$
 $\alpha/2$~; (ii) les deux échantillons ne sont pas indépendants, les $z_t$ partageant les mêmes
 paramètres estimés~: $z \sim \mathcal{N}(0, P)$ sous le modèle ajusté
 (section~\ref{sec:base-residus}). La loi combinatoire suppose seulement les $z_t$ échangeables, la
-partition ne dépendant que des $x_t$~: exacte à $\hat\pi_t$ constant, soit $\hat\delta = 1$. À
+partition ne dépendant que des $x_t$, tenus pour fixés (non fondé en réserve
+n\textsuperscript{o}~1, section~\ref{sec:t8})~: exacte à $\hat\pi_t$ constant, soit $\hat\delta = 1$. À
 $\hat\pi_t$ variable, approximation non bornée~: le moteur n'attribue pas la p-value exacte
 (règle~R7), le commentaire commence par la mention de régime \code{MENTION\_PI\_VARIABLE\_DIAG}
 (section~\ref{sec:base-residus}~; précédée, le cas échéant, du motif d'indisponibilité de la
@@ -12639,7 +12645,8 @@ la variance $1/\pi_t$, propres à l'année. Avec de plus l'indépendance des ann
 ou en section~C la factorisation séquentielle de la section~\ref{sec:notations} (que
 l'annexe~XVII n'énonce pas, mais que suppose la forme additive en~$t$ du montant à minimiser de
 B(6) et C(6)), l'ensemble équivaut à $\varepsilon_t = \sqrt{\pi_t}\,\big(\ln r_t - \ln\beta +
-1/(2\pi_t)\big)$ i.i.d. $\mathcal{N}(0,1)$ aux paramètres vrais~; cette équivalence est exacte
+1/(2\pi_t)\big)$ i.i.d. $\mathcal{N}(0,1)$ aux paramètres vrais~; cette équivalence (en section~C, une
+implication, sans réciproque) est exacte
 pour les $\varepsilon_t$, non observés. L'outil teste la normalité des résidus standardisés
 $z_t$, qui les remplacent aux paramètres estimés (section~\ref{sec:base-residus}). Un rejet sur
 les $z_t$ peut donc aussi venir d'un écart à H1, à H2 ou à l'indépendance des années~: un tel
