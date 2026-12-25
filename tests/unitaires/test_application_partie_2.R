@@ -1158,10 +1158,10 @@ testServer(app, {
       grepl("(activite_perequation absente)", ref$motifs[1], fixed = TRUE))
   session$setInputs(activite_perequation = "oui", go = 2)
   ref <- dernier_refus()
-  a("XIV-1, \"Oui\" : transmis TRUE ; refus du moteur relaye (hors du domaine, art. 149, 2015/2013), aucun resultat (#634)",
+  a("XIV-1, \"Oui\" : transmis TRUE ; refus du moteur relaye (declaration a preciser, art. 149, 2015/2013), aucun resultat (#634)",
     identical(declaration_saisie("activite_perequation"), TRUE) && is.null(resultat()) &&
       identical(ref$titre, ea$TITRE_REFUSE) &&
-      grepl("(activite_perequation = TRUE) : calcul hors du domaine", ref$motifs[1], fixed = TRUE) &&
+      grepl("Declaration a preciser (activite_perequation = TRUE)", ref$motifs[1], fixed = TRUE) &&
       grepl("2015/2013", ref$motifs[1], fixed = TRUE))
   session$setInputs(activite_perequation = "non", go = 3)
   r <- resultat()
@@ -1187,7 +1187,7 @@ testServer(app, {
   a("reserve no 2, XIV-1, \"Oui\" : question montree, refus du moteur relaye par le premier appel de run_engine() (#634)",
     identical(output$perequation_requise, TRUE) && is.null(resultat()) &&
       identical(ref$titre, ea$TITRE_REFUSE) &&
-      grepl("(activite_perequation = TRUE) : calcul hors du domaine", ref$motifs[1], fixed = TRUE))
+      grepl("Declaration a preciser (activite_perequation = TRUE)", ref$motifs[1], fixed = TRUE))
   session$setInputs(activite_perequation = "non", go = 5)
   a("reserve no 2, XIV-1, \"Non\" : calcul abouti, declaration transmise FALSE, sigma(res,s) de l'annexe XIV (#634)",
     isTRUE(resultat()$ok) && identical(resultat()$metadata$activite_perequation, FALSE) &&
