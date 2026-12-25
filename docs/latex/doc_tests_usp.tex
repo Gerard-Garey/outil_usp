@@ -4598,7 +4598,7 @@ conjointe) et pour une ligne sans p-value de Monte-Carlo. Chaîne indépendante 
 régime. Il relie la ligne à son entrée de \code{bootstrap\$granularite\_stat}, lue par
 l'affichage (colonne «~granularité MC~», section~\ref{sec:archi}), et, pour la p-value de famille, à sa colonne de la matrice des réplications. Dernier champ de la ligne~; colonne \code{mc\_nom} de la table
 auditable, juste après \code{p\_min\_mc} (\code{NA} pour un objet résultat antérieur au champ).
-Mesuré sur les cas de référence~: champ renseigné 31 fois sur 53 dans chaque cas lognormal et
+Mesuré sur les cas de référence~: champ renseigné 32 fois sur 54 dans chaque cas lognormal et
 13 fois sur 25 pour \code{reserve2} et pour \code{reserve2\_trapeze}, chaque nom n'y figurant qu'une fois, \code{NA} ailleurs. \\
 \bottomrule
 \end{longtable}
@@ -7763,7 +7763,7 @@ quatre règles, chacune en un seul endroit et chacune dite dans le commentaire d
 \emph{(i) Test inopérant} (règle~R1)~: pour un test à loi de référence discrète, le champ
 \code{p\_min} porte la plus petite p-value atteignable aux effectifs observés
 (\code{runs\_p\_min()}, \code{cox\_stuart\_p\_min()}, \code{smirnov\_p\_min()},
-\code{mk\_p\_min()}, \code{usp\_permutation\_pente()} pour la pente~;
+\code{mk\_p\_min()}, \code{bartels\_p\_min()}, \code{usp\_permutation\_pente()} pour la pente~;
 six vérifications de la méthode Merz--Wüthrich, tableau~\ref{tab:pmin}~;
 \code{NA} pour une loi continue)~; si $p_{\min} \ge \alpha$, aucune valeur
 observée ne peut donner $p < \alpha$, et la ligne est restituée en diagnostic, sans verdict, ses
@@ -8379,7 +8379,8 @@ de l'ordre de la granularité.
   \item \textbf{Résultats exacts disponibles à $T = 8$.} Loi binomiale
   (Cox--Stuart), loi de permutation de Spearman, loi mahonienne du $S$ de
   Kendall, loi combinatoire du nombre de suites, loi exacte de Smirnov à deux
-  échantillons, loi de Durbin--Watson (forme quadratique en normales, intégrale d'Imhof). Ces
+  échantillons, loi de permutation du rapport de von Neumann sur les rangs (Bartels, $T \le 9$, sans
+  ex \ae quo), loi de Durbin--Watson (forme quadratique en normales, intégrale d'Imhof). Ces
   lois sont exactes à $T$ fini pour toute loi de la famille réglementaire à $\pi_t$ constant
   ($\delta = 1$ ou volumes constants), quels que soient $\beta$ et $\gamma$, et non sous le seul
   modèle ajusté (section~\ref{sec:nature})~; le moteur ne les attribue qu'à $\hat\pi_t$ constant
@@ -10160,13 +10161,14 @@ pour un $T$ donné, dépend du signe d'une marge évaluée par quadrature, $L_+$
 démontré. «~Rejet~» signifie $p < \alpha$ (verdict \code{ALERTE} ou \code{ECHEC}). Les
 intervalles de Clopper--Pearson à 95~\% des fichiers (demi-largeur au plus $0{,}007$ au volet~A,
 $0{,}045$ au volet~B) mesurent l'incertitude de simulation, fonction du nombre de réplications, et
-rien de l'erreur d'approximation en $T$. \emph{Non étudié par ce protocole}~: toute autre ligne de \code{usp\_tests()}~; la puissance de
+rien de l'erreur d'approximation en $T$. \emph{Non étudié par les volets~A et~B}~: toute autre ligne de \code{usp\_tests()}~; la puissance de
 la p-value retenue des lignes de stabilité hors des cinq points du volet~B, le volet~A ne
 l'approchant que par la référence idéalisée ci-dessus~; la
 puissance des p-values exactes hors du régime $\hat\pi_t$ constant (J2 n'en a aucune)~; toute
 alternative hors de la grille, sans interpolation en $\rho$ ni en amplitude~; les alternatives
 portant sur $\delta$, les alternatives à queues lourdes pour ces
-lignes, le test de Bartels et la méthode Merz--Wüthrich~;
+lignes, et la méthode Merz--Wüthrich~; la ligne de Bartels, diagnostic, mesurée à part
+(fiche~\ref{fiche:bartels})~;
 l'alternative de volume au volet~B et sur J2~; les taux par régime $\hat\delta^*$ intérieur sur J1
 (12 à 24 réplications par point, trop peu pour être lus comme des taux)~; la calibration fine de
 la p-value de Monte-Carlo par régime. Aucune référence de la littérature vérifiée ne donne ces
@@ -10372,14 +10374,16 @@ suit la règle~R7 (paragraphe suivant).
 texte de la ligne ne nomme une p-value que si elle existe, et ne qualifie une loi d'exacte que
 dans le régime où elle l'est. Ces libellés valent pour une ligne applicable~: sur une ligne non applicable
 (ainsi à volumes constants, ou pour les suites à $n_1 n_2 = 0$ ou $n_1 = n_2 = 1$), le champ \code{loi} vaut \code{NA}
-dans les deux régimes. À $\hat\pi_t$ constant, le champ \code{loi} des sept vérifications de la
-règle qui en portent un est inchangé et dit la loi exacte (Durbin--Watson~: «~\code{loi EXACTE par
-la methode d'Imhof (1961)}~»~; suites~: «~\code{loi combinatoire EXACTE de R}~»~; Mann--Kendall,
-Smirnov, Spearman contre volume et contre temps, Cox--Stuart). À $\hat\pi_t$ variable, où la
+dans les deux régimes. À $\hat\pi_t$ constant, le champ \code{loi} des huit vérifications de la
+règle dit la loi exacte (Durbin--Watson~: «~\code{loi EXACTE par
+la methode d'Imhof (1961)}~»~; suites~: «~\code{loi combinatoire EXACTE de R}~»~; Bartels~:
+«~\code{loi de permutation EXACTE de} \code{RVN sur les T! ordres} \code{(T <= 9, sans ex aequo)}~»~;
+Mann--Kendall, Smirnov, Spearman contre volume et contre temps, Cox--Stuart). À $\hat\pi_t$ variable, où la
 p-value exacte n'est pas attribuée, il ne la dit plus exacte et se termine par
 «~\code{exacte a pi\_t constant seulement (regle R7)}~»~: «~\code{forme quadratique en normales~;
 loi par la methode d'Imhof (1961), \dots}~», «~\code{loi combinatoire de R, \dots}~», «~\code{loi de
-S (distribution mahonienne), \dots}~», «~\code{loi combinatoire (ks.test, sans ex aequo),
+S (distribution mahonienne), \dots}~», «~\code{loi de permutation de RVN} \code{(T <= 9, sans ex
+aequo), \dots}~», «~\code{loi combinatoire (ks.test, sans ex aequo),
 \dots}~», «~\code{loi de permutation (T <= 9, sans ex aequo), \dots}~» pour Spearman contre volume et
 contre temps, et «~Binomiale(m, 1/2), \code{m differences non nulles, \dots}~» pour Cox--Stuart
 (fiche~\ref{fiche:cox-stuart}). Le commentaire de Smirnov à $\hat\pi_t$ variable ne cite pas
