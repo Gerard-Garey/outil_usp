@@ -8385,11 +8385,12 @@ de l'ordre de la granularité.
   ($\delta = 1$ ou volumes constants), quels que soient $\beta$ et $\gamma$, et non sous le seul
   modèle ajusté (section~\ref{sec:nature})~; le moteur ne les attribue qu'à $\hat\pi_t$ constant
   (règle~R7, section~\ref{sec:base-residus}). Ce régime étant estimé sur les mêmes données,
-  l'exactitude ne vaut pas conditionnellement à lui~: quand le modèle générateur a $\pi_t$
-  constant, les fréquences de rejet conditionnelles à $\hat\pi_t$ constant s'écartent du niveau
-  nominal~; quand il a $\pi_t$ variable, un $\hat\delta$ estimé au bord~1 fait attribuer une loi
-  qui n'est alors qu'approchée (constats de simulation de la section~\ref{sec:base-residus}, non
-  quantifiés au-delà).
+  l'exactitude ne vaut pas conditionnellement à lui~: sous quatre plans, les taux de rejet sachant $\hat\pi_t$ constant sont compatibles avec la taille
+  exacte sur les volumes de J1, et s'en écartent sur ceux de J2~: Mann--Kendall rejette environ trois
+  fois moins souvent à $0{,}10$, et les écarts libéraux restent mineurs (constats de simulation,
+  section~\ref{sec:base-residus}, où il est établi que le sens de l'écart dépend de l'ordre
+  chronologique des volumes). Quand le modèle générateur a $\pi_t$ variable, un $\hat\delta$ estimé au
+  bord~1 fait en outre attribuer une loi qui n'est alors qu'approchée.
   L'utilisateur dont le jeu conduit à $\hat\delta = 1$ lit donc une p-value exacte dont le niveau
   conditionnel à ce classement n'est pas garanti égal à $\alpha$~; la p-value de Monte-Carlo, marginale à
   $\hat\delta$ au bord (variante V3h) et simulée sous le même modèle ajusté, ne corrige pas cet effet (alinéa suivant). La loi de permutation de
@@ -8645,7 +8646,7 @@ recommandé~; non applicable à moins de trois volumes distincts \\
 
 Spearman ratio / volume & LN & $S$ & Oui ($T\le 9$, sans ex \ae quo) & Oui & Oui & \textbf{Exacte} si
 $\hat\pi_t$ constant, $T \le 9$ et sans ex \ae quo, Monte-Carlo sinon &
-Inutile : l'exacte est calculable & Distribution exacte à privilégier \\
+Inutile : l'exacte est calculable & Loi exacte sous $\pi_t$ constant~; niveau sachant $\hat\pi_t$ constant mesuré en section~\ref{sec:base-residus} \\
 
 Spearman ratio / temps & LN & $S$ & Oui ($T\le 9$, sans ex \ae quo) & Oui & Oui &
 \textbf{Diagnostic} par décision~: p-value exacte (mêmes conditions) ou Monte-Carlo
@@ -8655,7 +8656,7 @@ Inutile : l'exacte est calculable & Même alternative que Mann--Kendall, qui por
 Mann--Kendall & LN & $Z$ / $S$ & Oui (loi mahonienne) & Oui & Oui & \textbf{Exacte} si
 $\hat\pi_t$ constant et sans ex \ae quo, Monte-Carlo sinon &
 \textbf{Déconseillée} : approx. normale réservée à $T\ge 10$ (recommandation d'usage) &
-Distribution exacte à privilégier \\
+Loi exacte sous $\pi_t$ constant~; niveau sachant $\hat\pi_t$ constant mesuré en section~\ref{sec:base-residus} \\
 
 Cox--Stuart & LN & $K$ & Oui (binomiale) & --- & Oui sans ex \ae quo, \code{NA} sinon
 & \textbf{Exacte} si
@@ -8742,7 +8743,7 @@ Sans objet & Non utilisable à $T=8$ \\
 Durbin--Watson & LN & DW & \textbf{Oui} : forme quadratique, méthode d'Imhof & --- & Oui &
 \textbf{Exacte} (Imhof) si $\hat\pi_t$ constant, Monte-Carlo sinon & Sans objet : loi
 exacte à $\hat\pi_t$ constant &
-Distribution exacte à privilégier ; statistique calculée sur résidus centrés \\
+Loi exacte sous $\pi_t$ constant~; niveau sachant $\hat\pi_t$ constant mesuré en section~\ref{sec:base-residus}~; statistique calculée sur résidus centrés \\
 
 Ljung--Box (retard~2) & LN & $Q$ & Non & Oui & Oui & Monte-Carlo &
 \textbf{Déconseillée} : approx. $\chi^2$ non chiffrée à $T = 8$ par une source vérifiée &
@@ -8751,7 +8752,7 @@ Bootstrap recommandé \\
 Suites (W.--W.) & LN & $Z$ / $R$ & Oui (combinatoire) & Oui & Oui & \textbf{Exacte}
 (doublement) si $\hat\pi_t$ constant, Monte-Carlo sinon &
 \textbf{Déconseillée} : approx. normale réservée à $n_1,n_2\ge 10$ (recommandation d'usage) &
-Distribution exacte à privilégier~; $p_{\min} = 0{,}057$ à $T = 8$ : \code{ECHEC}
+Loi exacte sous $\pi_t$ constant~; niveau sachant $\hat\pi_t$ constant mesuré en section~\ref{sec:base-residus}~; $p_{\min} = 0{,}057$ à $T = 8$ : \code{ECHEC}
 inatteignable à $\alpha = 0{,}10$ à $\hat\pi_t$ constant \\
 
 Bartels (rangs de von Neumann) & LN & RVN & Oui (permutation, $T \le 9$, sans ex
@@ -10202,8 +10203,8 @@ Student, constante (\ref{fiche:student-constante}) & Plancher Monte-Carlo $2/(B+
 TOST, constante (\ref{fiche:tost-constante}) & Sans objet (loi continue) & Puissance au point $a = 0$ sous le modèle ajusté ($\alpha = 0{,}10$, C3, TOST pondéré, réplications réajustées)~: $0{,}0~\%$ (contrôle), $43{,}5~\%$ ($\hat\delta$ intérieur)~; recoupement par la calibration de la section~\ref{sec:calibration-mc} (\code{run\_engine()} complet, 2\,000 jeux)~: $43{,}65~\%$ ($\hat\delta$ intérieur), $0{,}0~\%$ (contrôle)~; taux de conclusion à tort à la frontière (C5, $\alpha = 0{,}10$, poids estimés, marge recalculée)~: $13{,}3~\%$ à $a = +\Delta$ et $8{,}8~\%$ à $a = -\Delta$ ($\hat\delta$ intérieur, dépassement mineur), $0{,}0~\%$ (contrôle, procédure qui n'y conclut jamais)~; restitution en diagnostic par la règle~R14, déduite de C3 (part des jeux simulés où la condition nécessaire n'est pas remplie)~: $99{,}99~\%$ (contrôle) et $9{,}3~\%$ ($\hat\delta$ intérieur) à $\alpha = 0{,}10$, $100~\%$ et $42{,}2~\%$ à $0{,}05$ & \code{test\_tost\_intercept()},\newline \code{usp\_ajuster()},\newline \code{tests/constats\_puissance\_t8.R} & \code{docs/tableaux/}\newline \code{20261007-issue215-tost.md},\newline \code{docs/tableaux/}\newline \code{20261008-issue219-tost-frontiere.md} \\
 Pitman, pente (\ref{fiche:student-pente}) & $1/8! = 2{,}48\cdot 10^{-5}$ (unilatéral, sans ex \ae quo), exacte par énumération de la loi de permutation~; à $T \ge 10$, plancher Monte-Carlo $1/(B+1) = 0{,}001$ & $\hat\pi_b$ unilatérale $= 0{,}65$ (contrôle), $1{,}00$ ($\hat\delta$ intérieur), approximation, phrase de contexte sans effet sur le type~; puissance simulée (C6)~: permutation $0{,}641$, Student $0{,}644$ (contrôle), $1{,}000$ ($\hat\delta$ intérieur)~; ligne restituée, égale au test~: \code{OK} / \code{ALERTE} / \code{ECHEC} $= 64{,}1$ / $25{,}0$ / $10{,}9~\%$ (contrôle), \code{OK} $100~\%$ ($\hat\delta$ intérieur)~; fréquences sous des hypothèses nulles faibles et variantes de sens~: C6 & \code{usp\_permutation\_pente()},\newline \code{usp\_identifiabilite\_pente()},\newline \code{tests/taux\_franchissement\_reperes.R},\newline \code{tests/constats\_puissance\_t8.R} & \code{p\_min} de la ligne~; \code{docs/tableaux/}\newline \code{20261008-issue220-pitman.md},\newline \code{docs/tableaux/}\newline \code{20261008-issue221-J1.md},\newline \code{docs/tableaux/}\newline \code{20261008-issue221-J2.md} \\
 RESET (\ref{fiche:reset}) & Plancher Monte-Carlo $1/(B+1) = 0{,}001$ (unilatéral) & Non étudiée~; niveau de la $p_{\mathrm{mc}}$ sous le modèle ajusté ($\alpha = 0{,}10$~; $0{,}05$)~: J1 $0{,}111$~; $0{,}056$, J2 $0{,}083$~; $0{,}0325$, écart mineur conservateur sur J2 (bord~0)~; p-value restreinte au régime (variante non implémentée)~: $0{,}103$ sur J2 au bord~0~; V3h, p-value retenue ($\alpha = 0{,}10$~; $0{,}05$)~: J1 (bords, 1\,925 réplications) identique à V1~; ensemble de J1 non tabulé, J2 $0{,}0755$~; $0{,}0350$ & \code{engine\_p\_mc()},\newline \code{tests/calibration\_mc\_t8.R},\newline \code{tests/}\newline \code{conservatisme\_interieur\_t8.R} & \code{docs/tableaux/}\newline \code{20261008-issue166-calibration-J1.md},\newline \code{docs/tableaux/}\newline \code{20261008-issue166-calibration-J2.md},\newline \code{docs/tableaux/}\newline \code{20261009-issue175-conservatisme\allowbreak-interieur.md},\newline \code{docs/tableaux/}\newline \code{20261010-issue229-p-conditionnelle\allowbreak-regime.md} \\
-Spearman (\ref{fiche:spearman}) & $2/T! = 4{,}96\cdot 10^{-5}$~; plancher Monte-Carlo $0{,}002$ (bilatéral) & Non étudiée~; niveau de la p-value retenue sous le modèle ajusté ($\alpha = 0{,}10$~; $0{,}05$)~: volume, J1 $0{,}093$~; $0{,}0525$, J2 $0{,}100$~; $0{,}0495$~; temps, J1 $0{,}093$~; $0{,}0485$, J2 $0{,}0895$~; $0{,}039$, compatible~; $p_{\mathrm{mc}}$ V3h, p-value retenue ($\alpha = 0{,}10$~; $0{,}05$)~: J1 (bords, 1\,925 réplications) identique à V1~; ensemble de J1 non tabulé, J2 volume $0{,}0975$~; $0{,}0515$, temps $0{,}0825$~; $0{,}0405$ & \code{mk\_p\_min()}, \code{engine\_p\_mc()},\newline \code{tests/calibration\_mc\_t8.R} & \code{docs/tableaux/}\newline \code{20261008-issue166-calibration-J1.md},\newline \code{docs/tableaux/}\newline \code{20261008-issue166-calibration-J2.md},\newline \code{docs/tableaux/}\newline \code{20261010-issue229-p-conditionnelle\allowbreak-regime.md} \\
-Mann--Kendall (\ref{fiche:mann-kendall}) & $2/T! = 4{,}96\cdot 10^{-5}$~; plancher Monte-Carlo $0{,}002$ (bilatéral) & Volet~A ($\alpha = 0{,}10$)~: niveau $0{,}060$ (taille exacte $0{,}061$)~; AR(1) $\rho = 0{,}5$~; $0{,}9$~: $0{,}187$~; $0{,}389$~; tendance, rupture de 2 écarts-types~: $0{,}352$~; $0{,}410$~; volet~B (p-value retenue, J1 et J2) dans les fichiers~; niveau de la p-value retenue sous le modèle ajusté ($\alpha = 0{,}10$~; $0{,}05$)~: J1 $0{,}0695$~; $0{,}0375$, J2 $0{,}062$~; $0{,}029$, compatible~; $p_{\mathrm{mc}}$ V3h, p-value retenue ($\alpha = 0{,}10$~; $0{,}05$)~: J1 (bords, 1\,925 réplications) identique à V1~; ensemble de J1 non tabulé, J2 $0{,}0635$~; $0{,}0295$ & \code{mk\_p\_min()}, \code{mk\_p\_exacte()}, \code{engine\_p\_mc()},\newline \code{tests/puissance\_t8.R},\newline \code{tests/calibration\_mc\_t8.R} & \code{docs/tableaux/}\newline \code{20260930-issue116-exact-J1.md},\newline \code{docs/tableaux/}\newline \code{20261018-issue116-chaine-J1.md},\newline \code{docs/tableaux/}\newline \code{20261018-issue116-chaine-J2.md},\newline \code{docs/tableaux/}\newline \code{20260930-issue116-chaine-J1.md},\newline \code{docs/tableaux/}\newline \code{20260930-issue116-chaine-J2.md},\newline \code{docs/tableaux/}\newline \code{20261008-issue166-calibration-J1.md},\newline \code{docs/tableaux/}\newline \code{20261008-issue166-calibration-J2.md},\newline \code{docs/tableaux/}\newline \code{20261010-issue229-p-conditionnelle\allowbreak-regime.md} \\
+Spearman (\ref{fiche:spearman}) & $2/T! = 4{,}96\cdot 10^{-5}$~; plancher Monte-Carlo $0{,}002$ (bilatéral) & Non étudiée~; niveau de la p-value retenue sous le modèle ajusté ($\alpha = 0{,}10$~; $0{,}05$)~: volume, J1 $0{,}093$~; $0{,}0525$, J2 $0{,}100$~; $0{,}0495$~; temps, J1 $0{,}093$~; $0{,}0485$, J2 $0{,}0895$~; $0{,}039$, compatible~; $p_{\mathrm{mc}}$ V3h, p-value retenue ($\alpha = 0{,}10$~; $0{,}05$)~: J1 (bords, 1\,925 réplications) identique à V1~; ensemble de J1 non tabulé, J2 volume $0{,}0975$~; $0{,}0515$, temps $0{,}0825$~; $0{,}0405$~; niveau de la p-value exacte sachant $\hat\pi_t$ constant, quatre plans~: section~\ref{sec:base-residus} & \code{mk\_p\_min()}, \code{engine\_p\_mc()},\newline \code{tests/calibration\_mc\_t8.R},\newline \code{tests/}\newline \code{calibration\_regime\allowbreak\_p\_exactes\_t8.R} & \code{docs/tableaux/}\newline \code{20261225-issue661-regime-p-exactes.md},\newline \code{docs/tableaux/}\newline \code{20261008-issue166-calibration-J1.md},\newline \code{docs/tableaux/}\newline \code{20261008-issue166-calibration-J2.md},\newline \code{docs/tableaux/}\newline \code{20261010-issue229-p-conditionnelle\allowbreak-regime.md} \\
+Mann--Kendall (\ref{fiche:mann-kendall}) & $2/T! = 4{,}96\cdot 10^{-5}$~; plancher Monte-Carlo $0{,}002$ (bilatéral) & Volet~A ($\alpha = 0{,}10$)~: niveau $0{,}060$ (taille exacte $0{,}061$)~; AR(1) $\rho = 0{,}5$~; $0{,}9$~: $0{,}187$~; $0{,}389$~; tendance, rupture de 2 écarts-types~: $0{,}352$~; $0{,}410$~; volet~B (p-value retenue, J1 et J2) dans les fichiers~; niveau de la p-value retenue sous le modèle ajusté ($\alpha = 0{,}10$~; $0{,}05$)~: J1 $0{,}0695$~; $0{,}0375$, J2 $0{,}062$~; $0{,}029$, compatible~; $p_{\mathrm{mc}}$ V3h, p-value retenue ($\alpha = 0{,}10$~; $0{,}05$)~: J1 (bords, 1\,925 réplications) identique à V1~; ensemble de J1 non tabulé, J2 $0{,}0635$~; $0{,}0295$~; niveau de la p-value exacte sachant $\hat\pi_t$ constant, quatre plans~: section~\ref{sec:base-residus} & \code{mk\_p\_min()}, \code{mk\_p\_exacte()}, \code{engine\_p\_mc()},\newline \code{tests/puissance\_t8.R},\newline \code{tests/calibration\_mc\_t8.R},\newline \code{tests/}\newline \code{calibration\_regime\allowbreak\_p\_exactes\_t8.R} & \code{docs/tableaux/}\newline \code{20261225-issue661-regime-p-exactes.md},\newline \code{docs/tableaux/}\newline \code{20260930-issue116-exact-J1.md},\newline \code{docs/tableaux/}\newline \code{20261018-issue116-chaine-J1.md},\newline \code{docs/tableaux/}\newline \code{20261018-issue116-chaine-J2.md},\newline \code{docs/tableaux/}\newline \code{20260930-issue116-chaine-J1.md},\newline \code{docs/tableaux/}\newline \code{20260930-issue116-chaine-J2.md},\newline \code{docs/tableaux/}\newline \code{20261008-issue166-calibration-J1.md},\newline \code{docs/tableaux/}\newline \code{20261008-issue166-calibration-J2.md},\newline \code{docs/tableaux/}\newline \code{20261010-issue229-p-conditionnelle\allowbreak-regime.md} \\
 Cox--Stuart (\ref{fiche:cox-stuart}) & $0{,}125$ ($m = 4$) & Inopérant à $\hat\pi_t$ constant~: puissance nulle à $\alpha = 0{,}10$ pour $T \le 9$~; à $\hat\pi_t$ variable, test dans de rares jeux simulés (valeurs brutes \code{20261018-issue229\allowbreak-p-conditionnelle\allowbreak-regime-brut.tsv}, sur $2\,000$ par jeu~: sous V1, 2~; 3~; 4 sur J1~; J2~; J3, sans rejet~; sous V3h, 63~; 3~; 7, dont 4 \code{ALERTE} sur J1, à $\hat\delta^*$ intérieur, et aucun \code{ECHEC})~; $p_{\mathrm{mc}} < 0{,}10$ dans 0 réplication sur $2\,000$ (J1, J2), compatible avec la taille lissée $0{,}0006$~; $p_{\mathrm{mc}}$ V3h, p-value retenue ($\alpha = 0{,}10$~; $0{,}05$)~: J1 (bords, 1\,925 réplications) identique à V1~; ensemble de J1 non tabulé, J2 $0{,}0000$~; $0{,}0000$ & \code{cox\_stuart\_p\_min()},\newline \code{tests/calibration\_mc\_t8.R},\newline \code{tests/}\newline \code{p\_conditionnelle\_regime\_t8.R} & \code{docs/tableaux/}\newline \code{20261008-issue166-calibration-J1.md},\newline \code{docs/tableaux/}\newline \code{20261008-issue166-calibration-J2.md},\newline \code{docs/tableaux/}\newline \code{20261010-issue229-p-conditionnelle\allowbreak-regime.md},\newline \code{docs/tableaux/}\newline \code{20261018-issue229-p-conditionnelle\allowbreak-regime.md} \\
 Breusch--Pagan (Koenker) (\ref{fiche:breusch-pagan-koenker}) & Plancher Monte-Carlo $1/(B+1) = 0{,}001$ (unilatéral) & Puissance enveloppe $\pi_{\text{env}}$ dans la famille réglementaire (quantité exacte à $T = 8$ sous le modèle limite $c = e^{2\gamma} \to 0$, limite en $c$, non en $T$, évaluée par quadrature numérique, calcul déterministe)~: J1 $0{,}127$~; $0{,}066$, J2 $0{,}343$~; $0{,}223$ ($\alpha = 0{,}10$~; $0{,}05$)~; $p_{\mathrm{mc}}$ marginale (V1), $\alpha = 0{,}10$, tous jeux~; $\hat\delta^{*}$ intérieur~: $k = 0$ $0{,}185$~; $0$, $k = 3$ $0{,}280$~; $0$~; niveau de la $p_{\mathrm{mc}}$ sous le modèle ajusté ($\alpha = 0{,}10$~; $0{,}05$)~: J1 $0{,}0955$~; $0{,}0475$, J2 $0{,}085$~; $0{,}037$, écart mineur conservateur sur J2, conservateur à $\hat\delta^{*}$ intérieur~; p-value restreinte au régime (variante non implémentée)~: $0{,}101$ sur J2 intérieur~; V3h, p-value retenue ($\alpha = 0{,}10$~; $0{,}05$)~: J1 (bords, 1\,925 réplications) identique à V1~; ensemble de J1 non tabulé, J2 $0{,}1095$~; $0{,}0490$~; puissance V3h, tous jeux~; $\hat\delta^{*}$ intérieur~: $k = 0$ $0{,}187$~; $0{,}030$, $k = 3$ $0{,}289$~; $0{,}118$ & \code{usp\_puissance\_enveloppe\_h2()} (contrôle par simulation~: \code{tests/}\newline \code{mesure\_lb1\_dw\_t8.R}),\newline \code{engine\_p\_mc()},\newline \code{tests/calibration\_mc\_t8.R},\newline \code{tests/}\newline \code{conservatisme\_interieur\_t8.R},\newline \code{tests/}\newline \code{p\_conditionnelle\_regime\_t8.R} & \code{docs/tableaux/}\newline \code{20261020-mesure-lb1-dw-t8.md} (contrôle de $\pi_{\text{env}}$),\newline \code{docs/tableaux/}\newline \code{20261008-issue166-calibration-J1.md},\newline \code{docs/tableaux/}\newline \code{20261008-issue166-calibration-J2.md},\newline \code{docs/tableaux/}\newline \code{20261009-issue175-conservatisme\allowbreak-interieur.md} ,\newline \code{docs/tableaux/}\newline \code{20261010-issue229-p-conditionnelle\allowbreak-puissance.md},\newline \code{docs/tableaux/}\newline \code{20261010-issue229-p-conditionnelle\allowbreak-regime.md} \\
 Shapiro--Wilk (\ref{fiche:shapiro-wilk}) & Plancher Monte-Carlo $1/(B+1) = 0{,}001$ (unilatéral) & C4, i.i.d., $\alpha = 0{,}10$, p-value de Royston~: niveau $10{,}2~\%$~; Student à 3 degrés de liberté $21{,}7~\%$, exponentielle $45{,}5~\%$, lognormale $27{,}7~\%$~; niveau de la $p_{\mathrm{mc}}$ sous le modèle ajusté ($\alpha = 0{,}10$~; $0{,}05$)~: J1 $0{,}0915$~; $0{,}044$, J2 $0{,}0945$~; $0{,}0445$, compatible~; V3h, p-value retenue ($\alpha = 0{,}10$~; $0{,}05$)~: J1 (bords, 1\,925 réplications) identique à V1~; ensemble de J1 non tabulé, J2 $0{,}0960$~; $0{,}0460$ & \code{engine\_p\_mc()}, \code{.shapiro\_sur()},\newline \code{tests/constats\_puissance\_t8.R},\newline \code{tests/calibration\_mc\_t8.R} & \code{docs/tableaux/}\newline \code{20260930-issue118-normalite.md},\newline \code{docs/tableaux/}\newline \code{20261008-issue166-calibration-J1.md},\newline \code{docs/tableaux/}\newline \code{20261008-issue166-calibration-J2.md},\newline \code{docs/tableaux/}\newline \code{20261010-issue229-p-conditionnelle\allowbreak-regime.md} \\
@@ -10391,55 +10392,89 @@ $p_{\min}$, minimum de la loi de référence échangeable, qui ne borne pas la p
 (fiche~\ref{fiche:smirnov}). Mesuré sur les références \code{premium} ($\hat\pi_t$ constant) et
 \code{premium\_interieur} ($\hat\pi_t$ variable).
 
-\emph{Calibration mesurée par régime} (constat de simulation, non une borne). Deux scénarios à
-$T = 8$, $\beta = 0{,}7$, $\sigma = 0{,}15$, 10\,000 jeux chacun~: (A)~$\delta = 1$, volumes du jeu
-de contrôle (graine 2501)~; (B)~$\delta = 0$, volumes équidistants et croissants de 50 à 200, soit
-des $\pi_t$ du modèle d'étendue relative $2{,}9$ (graine 2502). Chaque jeu est réajusté par
-\code{usp\_ajuster()}, le régime est celui que déclare \code{usp\_regime()} sur $\hat\delta$, et les
-p-values sont celles des fonctions du moteur (\code{dw\_p\_exacte()}, \code{sw\_p\_loi\_nulle()},
-\code{runs\_p\_exacte()}, \code{ks.test()} sur la partition en volumes). Le tableau donne la
-fréquence de $p \le$ seuil, à comparer à la probabilité exacte sous échangeabilité, qui vaut le
-seuil pour les lois continues et $4/70$, $16/70$, $2/70$ ou $16/70$ pour les lois discrètes des
-suites et de Smirnov ($n_1 = n_2 = 4$)~; en gras, un écart supérieur à la demi-largeur de
-l'intervalle de fluctuation à 95~\% (de $0{,}003$ à $0{,}015$ selon la case).
+\emph{Calibration mesurée par régime} (constat de simulation, non une borne). Quatre plans à
+$T = 8$, tous conformes au modèle réglementaire, 20\,000 jeux chacun~: I, volumes de J1,
+$\delta = 1$~; II, volumes de J2, $\delta = 0{,}664$~; III, volumes de J2, $\delta = 1$~; IV,
+volumes de J2, $\delta = 0$~; $\beta$ et $\gamma$ sont ceux du modèle ajusté au jeu (section~\ref{sec:calibration-mc}).
+Chaque jeu est réajusté par \code{usp\_ajuster()}, le régime est celui
+d'\code{usp\_regime()}, et les p-values sont celles des fonctions du moteur. Le tableau donne la
+fréquence de $p <$ seuil \emph{sachant $\hat\pi_t$ constant}, seul régime où ces p-values sont
+attribuées, à comparer à la taille exacte (énumération des $8!$ ordres~; le seuil pour
+Durbin--Watson, de loi continue).
 
 \begin{center}
 \small
 \rowcolors{2}{tablerow}{white}
-\begin{tabular}{@{}p{5.0cm}cccccc@{}}
+\begin{tabular}{@{}p{5.2cm}ccccc@{}}
 \rowcolor{tableheader}
-\textcolor{financeblue}{\textbf{Fréquence}} &
-\textcolor{financeblue}{\textbf{Exacte}} &
-\textcolor{financeblue}{\textbf{A, tous}} &
-\textcolor{financeblue}{\textbf{A, $\hat\pi$ cst}} &
-\textcolor{financeblue}{\textbf{A, $\hat\pi$ var.}} &
-\textcolor{financeblue}{\textbf{B, $\hat\pi$ cst}} &
-\textcolor{financeblue}{\textbf{B, $\hat\pi$ var.}} \\
-Effectif & --- & 10\,000 & 4\,971 & 5\,029 & 2\,929 & 7\,071 \\
-Durbin--Watson, $p \le 0{,}10$ & 0{,}100 & 0{,}099 & 0{,}097 & 0{,}101 & 0{,}101 & \textbf{0{,}090} \\
-Durbin--Watson, $p \le 0{,}05$ & 0{,}050 & 0{,}047 & 0{,}048 & 0{,}046 & 0{,}052 & \textbf{0{,}043} \\
-Shapiro--Wilk (loi nulle simulée), $p \le 0{,}10$ & 0{,}100 & 0{,}105 & \textbf{0{,}111} & 0{,}100 & 0{,}096 & \textbf{0{,}089} \\
-Shapiro--Wilk (loi nulle simulée), $p \le 0{,}05$ & 0{,}050 & 0{,}053 & \textbf{0{,}057} & 0{,}050 & 0{,}049 & \textbf{0{,}039} \\
-Suites, $p \le 0{,}057$ & 0{,}057 & 0{,}055 & \textbf{0{,}050} & 0{,}060 & 0{,}064 & 0{,}056 \\
-Suites, $p \le 0{,}229$ & 0{,}229 & 0{,}229 & 0{,}222 & 0{,}235 & 0{,}226 & 0{,}229 \\
-Smirnov, $p \le 0{,}029$ & 0{,}029 & 0{,}027 & \textbf{0{,}024} & 0{,}031 & \textbf{0{,}037} & 0{,}028 \\
-Smirnov, $p \le 0{,}229$ & 0{,}229 & 0{,}230 & 0{,}233 & 0{,}226 & 0{,}227 & \textbf{0{,}216} \\
+\textcolor{financeblue}{\textbf{Ligne, seuil}} &
+\textcolor{financeblue}{\textbf{Taille exacte}} &
+\textcolor{financeblue}{\textbf{I}} &
+\textcolor{financeblue}{\textbf{II}} &
+\textcolor{financeblue}{\textbf{III}} &
+\textcolor{financeblue}{\textbf{IV}} \\
+Jeux à $\hat\pi_t$ constant & --- & 10\,011 & 7\,583 & 10\,031 & 4\,108 \\
+Durbin--Watson, $0{,}10$ & 0{,}1000 & 0{,}0991 & 0{,}1000 & 0{,}1009 & 0{,}0940 \\
+Durbin--Watson, $0{,}05$ & 0{,}0500 & 0{,}0476 & 0{,}0491 & 0{,}0508 & 0{,}0414$^{-}$ \\
+Suites, $0{,}10$ & 0{,}0571 & 0{,}0566 & 0{,}0571 & 0{,}0586 & 0{,}0523 \\
+Spearman ratio / volume, $0{,}10$ & 0{,}0962 & 0{,}0964 & 0{,}0915 & 0{,}0881$^{-}$ & 0{,}1086$^{+}$ \\
+Spearman ratio / volume, $0{,}05$ & 0{,}0458 & 0{,}0444 & 0{,}0425 & 0{,}0408$^{-}$ & 0{,}0523 \\
+Mann--Kendall, $0{,}10$ & 0{,}0610 & 0{,}0621 & \textbf{0{,}0195}$^{-}$ & \textbf{0{,}0173}$^{-}$ & \textbf{0{,}0197}$^{-}$ \\
+Mann--Kendall, $0{,}05$ & 0{,}0312 & 0{,}0302 & \textbf{0{,}0051}$^{-}$ & \textbf{0{,}0048}$^{-}$ & \textbf{0{,}0046}$^{-}$ \\
+Bartels (d), $0{,}10$ & 0{,}0961 & 0{,}0965 & 0{,}1089$^{+}$ & 0{,}1076$^{+}$ & 0{,}1000 \\
+Bartels (d), $0{,}05$ & 0{,}0470 & 0{,}0451 & 0{,}0543$^{+}$ & 0{,}0555$^{+}$ & 0{,}0504 \\
+Smirnov (d), $0{,}10$ et $0{,}05$ & 0{,}0286 & 0{,}0282 & 0{,}0252 & 0{,}0215$^{-}$ & 0{,}0363$^{+}$ \\
+Spearman ratio / temps (d), $0{,}10$ & 0{,}0962 & 0{,}1007 & 0{,}0584$^{-}$ & 0{,}0528$^{-}$ & 0{,}0596$^{-}$ \\
+Spearman ratio / temps (d), $0{,}05$ & 0{,}0458 & 0{,}0456 & \textbf{0{,}0182}$^{-}$ & \textbf{0{,}0152}$^{-}$ & 0{,}0192$^{-\,\mathrm{nt}}$ \\
+Cox--Stuart (d), $p \le 0{,}125$ & 0{,}1250 & 0{,}1247 & 0{,}1143$^{-}$ & 0{,}1277 & 0{,}1115$^{-}$ \\
 \end{tabular}
 \end{center}
 
 \noindent
-Trois constats, propres à ces deux configurations. Sur l'ensemble des jeux du scénario~A, où
-$\pi_t$ est constant dans le modèle générateur, les huit fréquences sont compatibles avec la
-probabilité exacte. Dans le scénario~B à $\hat\pi_t$ variable, Durbin--Watson et Shapiro--Wilk
-rejettent \emph{moins} que le niveau nominal (0,090 et 0,089 au seuil de 10~\%)~: l'approximation
-y est conservatrice, sans que rien permette d'étendre ce sens à d'autres volumes ou à d'autres
-$\delta$. Enfin, des écarts apparaissent aussi \emph{à $\hat\pi_t$ constant}. Dans le
-scénario~A (Shapiro--Wilk à 0,111, suites à 0,050, Smirnov à 0,024), où le modèle générateur a
-$\pi_t$ constant, l'exactitude énoncée plus haut, qui vaut pour toute loi de la famille
-réglementaire à $\pi_t$ constant, ne vaut pas conditionnellement au régime, lui-même estimé sur
-les mêmes données~; dans le scénario~B (Smirnov à 0,037), le modèle générateur a $\pi_t$
-variable, et la loi attribuée à $\hat\pi_t$ constant n'y est qu'approchée. Ces effets de
-sélection ne sont pas quantifiés au-delà de ces constats. Les mesures
+(d)~: diagnostic, sans verdict. Sans signe~: taille exacte dans l'intervalle de Clopper--Pearson à
+95~\%. $^{-}$, $^{+}$~: taille exacte hors de l'intervalle, taux au-dessous ou au-dessus, écart
+mineur~; nt~: écart non tranché~; en gras~: distorsion matérielle (classes de la
+section~\ref{sec:calibration-mc}). Demi-largeur des intervalles~: au plus $0{,}010$. Suites à
+$0{,}05$ et Cox--Stuart à $0{,}10$ ne peuvent pas rejeter à $T = 8$. Script
+\code{tests/calibration\_regime\_p\_exactes\_t8.R}, sortie
+\code{docs/tableaux/}\allowbreak\code{20261225-}\allowbreak\code{issue661-regime-p-exactes.md}, où ces
+plans sont notés P1 à P4.
+
+\noindent
+\emph{Lecture.} Sur les volumes resserrés de J1 (plan~I), les treize taux sont compatibles avec la
+taille exacte. Sur les volumes dispersés de J2, 24 des 39 taux s'en écartent, plus que le hasard ne
+l'explique (sur les 52 taux du tableau, au plus $2{,}6$ exclusions attendues). \emph{Écarts matériels, tous conservateurs}~: Mann--Kendall rejette
+environ trois fois moins souvent que sa taille à $0{,}10$ ($0{,}0173$ à $0{,}0197$ contre
+$0{,}0610$) et six fois moins à $0{,}05$~; Spearman ratio contre temps, de même alternative, va
+dans le même sens. \emph{Écarts libéraux, tous mineurs}~: Bartels sous II et III, Smirnov sous IV,
+Spearman ratio contre volume sous IV à $0{,}10$ ($0{,}1086$ $[0{,}0992~;~0{,}1185]$ contre
+$0{,}0962$), seule ligne à verdict concernée. Durbin--Watson et les suites restent compatibles, à une
+case près, conservatrice.
+
+\emph{Origine.} Le régime est estimé sur les données mêmes que lit le test. Sous III, les $r_t$ sont
+i.i.d. et Mann--Kendall est compatible avec sa taille sur l'ensemble des jeux ($0{,}0578$
+$[0{,}0546~;~0{,}0611]$)~: l'écart vient de la seule sélection par le régime. Sous II et IV, il
+réunit cette sélection et l'inégale dispersion des $r_t$. \emph{Résultat exact}~: $\hat\delta$ ne
+dépendant pas de l'ordre des années, le taux de rejet sachant $\hat\pi_t$ constant d'une
+statistique des rangs dans le temps (Mann--Kendall, Spearman ratio contre temps, Cox--Stuart, suites, Bartels),
+moyenné sur les $T!$ ordres chronologiques des mêmes volumes, égale sa taille exacte~: pour un même
+ensemble de couples $(x_t, y_t)$, sans ex \ae quo, le classement par le régime est le même dans tous
+les ordres, et la part des ordres où la statistique rejette est cette taille. L'écart dépend
+donc de l'ordre des volumes, et le sens observé sur J2, dont les petits volumes sont en début et en
+fin de période, ne se transpose pas~: s'il est conservateur pour un ordre, il est libéral pour
+d'autres, d'une ampleur non chiffrée ici.
+
+\emph{Conséquence.} À $\hat\pi_t$ constant et sur des volumes disposés comme ceux de J2, un \code{OK}
+de Mann--Kendall est une preuve plus faible encore d'absence de tendance que sa puissance
+inconditionnelle ne le laisse penser (volet~B sur J2, tendance de 2 écarts-types~: 3 rejets sur 95
+réplications dans ce régime, contre $0{,}292$ tous régimes réunis, tableau~B2 de
+\code{docs/tableaux/}\allowbreak\code{20261018-}\allowbreak\code{issue116-chaine-J2.md}). Hors de ce
+régime, la même loi exacte rejetterait à $0{,}10$ dans
+$0{,}0985$ à $0{,}1271$ des jeux des plans II à IV~; la règle~R7 ne l'y attribue pas. \emph{Statut}~: constats de simulation sous quatre plans, muets sur d'autres volumes ou
+un autre $T$~; les intervalles ne mesurent que l'incertitude due au nombre de jeux, aucune p-value
+de Monte-Carlo n'intervenant. Les classes de lecture ont été fixées avant l'exécution, mais après un
+aperçu portant sur les 4\,000 premiers jeux de chaque plan (20~\%).
+Les mesures
 des fiches qui ne précisent pas le régime de $\hat\delta$ se lisent comme telles
 (fiche~\ref{fiche:durbin-watson}).
 
@@ -11590,22 +11625,20 @@ p-value exacte de la loi de permutation, retenue quand elle est attribuée
 par R de l'algorithme AS~89 de Best et Roberts (1975), exact pour $n \le 6$ seulement~; à
 $T = 8$, sans ex \ae quo, elle coïncide avec l'énumération des $8!$ permutations,
 doublement bilatéral compris (écart nul sur 50 séries tirées au hasard, mesure). L'approximation
-de Student (\code{exact = FALSE}) est restituée sans être retenue. $p_{\min} = 2/T!$
-(\code{mk\_p\_min()}), $5{,}0\cdot 10^{-5}$ à $T = 8$~: la règle~R1 ne s'applique en pratique
-jamais. La p-value de Monte-Carlo (clés \code{SpearVol} et \code{SpearTps}), bilatérale, est
+de Student (\code{exact = FALSE}) est restituée sans être retenue. La règle~R1 ne s'applique en
+pratique jamais ($p_{\min}$, rubrique~7). La p-value de Monte-Carlo (clés \code{SpearVol} et \code{SpearTps}), bilatérale, est
 calculée sur $S$~; $S = T(T^2-1)(1-\hat\rho_s)/6$ étant affine décroissante en $\hat\rho_s$, la
 région de rejet bilatérale et la p-value de Monte-Carlo sont les mêmes.
 L'équiprobabilité des appariements suppose les $r_t$ échangeables, ce qu'ils ne sont, sous le
 modèle ajusté, qu'à $\hat\pi_t$ constant, soit $\hat\delta = 1$ pour la variante volume~: la
-p-value n'est exacte au sens de l'outil que dans ce régime (section~\ref{sec:base-residus}). Le
+p-value n'est exacte au sens de l'outil que dans ce régime. Le
 moteur ne l'attribue que sous trois conditions, toutes exigées~: (i)~$\hat\pi_t$ constant
 (règle~R7), sinon le commentaire porte la mention de régime de la règle~R8, après le
 préfixe éventuel d'\code{add()}~; (ii)~aucun ex \ae quo
 dans $r_t$ et, pour la variante volume, dans $x_t$, au sens de la section~\ref{sec:ex-aequo}
 (séries aplaties en tolérance relative avant le calcul de $S$, à l'observé comme dans le
 catalogue Monte-Carlo)~: avec ex \ae quo, \code{cor.test(exact = TRUE)} rend la p-value
-asymptotique et non la loi conditionnelle, et ni p exacte ni $p_{\min}$ ne sont attribuées, ce que
-dit le commentaire~; (iii)~$T \le 9$, \code{cor.test()} rendant au-delà un développement
+asymptotique et non la loi conditionnelle, et ni p exacte ni $p_{\min}$ ne sont attribuées~; (iii)~$T \le 9$, \code{cor.test()} rendant au-delà un développement
 d'Edgeworth, non exact, ce que dit la mention de régime \code{MENTION\_EDGEWORTH} en tête du
 commentaire. Sinon, la p-value de Monte-Carlo est retenue. \textbf{Variante «~ratio
 contre temps~»~: aucune p-value retenue}~: diagnostic par décision (section~\ref{sec:nature}),
@@ -11658,8 +11691,7 @@ volume.}~», sans nombre (mesuré sur les volumes du jeu de contrôle et $y_t = 
 $\hat\rho_s = -1$, p exacte $2/8!$, \code{ECHEC}, phrase présente~; RESET y est \code{ECHEC} à son
 plancher et les lignes de la régression non applicables).
 
-\emph{Renvoi croisé avec la ligne de la constante} (fiche~\ref{fiche:student-constante},
-rubrique~6). Sous $y_t = a + b\,x_t$, $\mathbb{E}[r_t] = b + a/x_t$~: une constante non nulle est
+\emph{Renvoi croisé avec la ligne de la constante} (fiche~\ref{fiche:student-constante}). Sous $y_t = a + b\,x_t$, $\mathbb{E}[r_t] = b + a/x_t$~: une constante non nulle est
 l'une des alternatives de la variante volume, sans lui être spécifique et sans qu'elle l'estime~;
 quand cette variante est un test à p-value exacte ($\hat\delta = 1$), cette p-value vaut sous le
 modèle restreint $\delta = 1$ seulement, ce que dit la mention
@@ -11668,14 +11700,13 @@ clôt.
 
 La variante volume est membre, quand elle est de type test, de la p de famille de H1 (famille B.)
 et de la p globale (fiches~\ref{fiche:p-famille} et~\ref{fiche:p-globale}), par sa p-value de
-Monte-Carlo, même lorsque la p-value exacte est retenue~; la variante temps ne l'est pas~; verdict
-inchangé.
+Monte-Carlo, même lorsque la p-value exacte est retenue~; la variante temps ne l'est pas.
 \Pertinence
-\textbf{p-value minimale à $T = 8$.} $2/T! = 4{,}96\cdot 10^{-5}$ sans ex \ae quo (\code{mk\_p\_min()}), exacte sur la loi de permutation, où la p-value exacte est retenue~; à $\hat\pi_t$ variable ou au-delà de $T = 9$, elle ne borne pas la p-value retenue, de Monte-Carlo, de plancher $2/(B+1)$~; la règle~R1 y lit le plancher Monte-Carlo $p_{\min}^{\mathrm{MC}}$ (section~\ref{sec:nature}, point~(i)), $0{,}002$ sur \code{premium\_interieur}. Avec ex \ae quo, \code{p\_min} vaut \code{NA}.
+\textbf{p-value minimale à $T = 8$.} $2/T! = 4{,}96\cdot 10^{-5}$ sans ex \ae quo (\code{mk\_p\_min()}), exacte sur la loi de permutation, où la p-value exacte est retenue~; à $\hat\pi_t$ variable ou au-delà de $T = 9$, elle ne borne pas la p-value retenue, de Monte-Carlo, de plancher $2/(B+1)$~; la règle~R1 y lit le plancher Monte-Carlo $p_{\min}^{\mathrm{MC}}$ (section~\ref{sec:nature}, point~(i)), $0{,}002$ sur \code{premium\_interieur}.
 
 \textbf{Table.} Tableau~\ref{tab:pmin}, dernière colonne~: aucune bascule de $T = 5$ à $T = 12$.
 
-\textbf{Pertinence à $T = 8$.} Variante volume~: test dans tous les régimes ($p_{\min} \ll \alpha$), non applicable à volumes constants, test à pertes constantes~; variante temps~: diagnostic par décision, dont les valeurs qui suivent mesurent les p-values calculées. Puissance non étudiée à $T = 8$ contre les écarts que vise la ligne~; des taux de rejet sous des alternatives d'une autre famille figurent au fichier \code{docs/tableaux/}\allowbreak\code{20261010-}\allowbreak\code{issue229-p-conditionnelle-puissance.md}, sans être repris ici. Niveau de la p-value retenue sous le modèle ajusté ($R = 2\,000$, $B = 999$, section~\ref{sec:calibration-mc}), exacte où $\hat\pi^{*}_t$ est constant et de Monte-Carlo ailleurs~: ratio contre volume, J1, $0{,}093$ à $\alpha = 0{,}10$ et $0{,}0525$ à $0{,}05$, J2, $0{,}100$ et $0{,}0495$ (références mélangées $0{,}0933$ et $0{,}0444$ sur J1, $0{,}0925$ et $0{,}0440$ sur J2)~; ratio contre temps, J1, $0{,}093$ et $0{,}0485$, J2, $0{,}0895$ et $0{,}039$~; compatible aux deux seuils, de même que la p-value de Monte-Carlo seule contre sa taille lissée ($0{,}0904$ et $0{,}0429$). Niveau de la p-value conditionnelle au régime de $\hat\delta$ (V3h, tableau~T1 de \code{docs/tableaux/}\allowbreak\code{20261010-}\allowbreak\code{issue229-p-conditionnelle-regime.md}~; conditions du tableau et cas de J1 à la section~\ref{sec:calibration-mc})~: J2, ratio contre volume, $0{,}0975$ $[0{,}0848~;~0{,}1113]$ et $0{,}0515$ $[0{,}0422~;~0{,}0621]$~; ratio contre temps, $0{,}0825$ $[0{,}0708~;~0{,}0954]$ et $0{,}0405$ $[0{,}0323~;~0{,}0501]$~; compatible aux deux seuils, contre la taille lissée $0{,}0904$ et $0{,}0430$~; niveau du mélange exacte~/ Monte-Carlo non tabulé.
+\textbf{Pertinence à $T = 8$.} Variante volume~: test dans tous les régimes ($p_{\min} \ll \alpha$), non applicable à volumes constants, test à pertes constantes~; variante temps~: diagnostic par décision, dont les valeurs qui suivent mesurent les p-values calculées. Puissance non étudiée à $T = 8$ contre les écarts que vise la ligne~; des taux de rejet sous des alternatives d'une autre famille figurent au fichier \code{docs/tableaux/}\allowbreak\code{20261010-}\allowbreak\code{issue229-p-conditionnelle-puissance.md}, sans être repris ici. Niveau de la p-value retenue sous le modèle ajusté ($R = 2\,000$, $B = 999$, section~\ref{sec:calibration-mc}), exacte où $\hat\pi^{*}_t$ est constant et de Monte-Carlo ailleurs~: ratio contre volume, J1, $0{,}093$ à $\alpha = 0{,}10$ et $0{,}0525$ à $0{,}05$, J2, $0{,}100$ et $0{,}0495$ (références mélangées $0{,}0933$ et $0{,}0444$ sur J1, $0{,}0925$ et $0{,}0440$ sur J2)~; ratio contre temps, J1, $0{,}093$ et $0{,}0485$, J2, $0{,}0895$ et $0{,}039$~; compatible aux deux seuils, de même que la p-value de Monte-Carlo seule contre sa taille lissée ($0{,}0904$ et $0{,}0429$). Niveau de la p-value conditionnelle au régime de $\hat\delta$ (V3h, tableau~T1 de \code{docs/tableaux/}\allowbreak\code{20261010-}\allowbreak\code{issue229-p-conditionnelle-regime.md}~; conditions du tableau et cas de J1 à la section~\ref{sec:calibration-mc})~: J2, ratio contre volume, $0{,}0975$ $[0{,}0848~;~0{,}1113]$ et $0{,}0515$ $[0{,}0422~;~0{,}0621]$~; ratio contre temps, $0{,}0825$ $[0{,}0708~;~0{,}0954]$ et $0{,}0405$ $[0{,}0323~;~0{,}0501]$~; compatible aux deux seuils, contre la taille lissée $0{,}0904$ et $0{,}0430$~; niveau du mélange exacte~/ Monte-Carlo non tabulé. Niveau de la p-value exacte sachant $\hat\pi_t$ constant (section~\ref{sec:base-residus})~: ratio contre volume, écarts au plus mineurs~; contre temps, conservateur sur J2, comme Mann--Kendall.
 
 \textbf{Statut des valeurs.} $p_{\min}$~: exacte (loi de permutation)~; planchers de Monte-Carlo~: exacts pour les réplications tirées, fonction de $B$. Niveau~: constat de simulation sous le modèle ajusté à J1 et à J2, intervalles de Clopper--Pearson dans les fichiers.
 \end{fiche}
@@ -11748,7 +11779,7 @@ retenue~; verdict inchangé.
 
 \textbf{Table.} Tableau~\ref{tab:pmin}, dernière colonne~: aucune bascule de $T = 5$ à $T = 12$.
 
-\textbf{Pertinence à $T = 8$.} Ligne de type test dans tous les régimes ($p_{\min} \ll \alpha$). \emph{Puissance de la p-value exacte, jeu de contrôle} (volet~A, J1, $\hat\pi_t$ constant, 20\,000 séries par point, $\alpha = 0{,}10$~; protocole et fichier au tableau~\ref{tab:tracabilite-puissance})~: niveau $0{,}060$ pour une taille exacte de $0{,}0610$, loi discrète conservatrice~; AR(1) stationnaire, $0{,}014$ à $\rho = -0{,}5$ (sous le niveau, l'alternance réduisant $|S|$), $0{,}187$ à $0{,}5$ et $0{,}389$ à $0{,}9$~; tendance de 1~; 2~; 3 écarts-types, $0{,}136$~; $0{,}352$~; $0{,}622$, la plus puissante des lignes du volet~A contre la tendance de 2 et 3 écarts-types~; rupture de 2 écarts-types après l'année~4, $0{,}410$~; écart-type multiplié par 2 sur les gros volumes, $0{,}067$, à peine plus que le niveau. \emph{P-value retenue après réajustement} (volet~B, J1~/ J2, 500 réplications par point, $B = 999$, \code{docs/tableaux/}\allowbreak\code{20261018-}\allowbreak\code{issue116-chaine-J1.md} et \code{-J2.md}, à l'état du moteur consigné en tête du fichier~; taux des verdicts \code{ALERTE} ou \code{ECHEC}, aucun test inopérant, 0 sur 500 par point, $[0~;~0{,}007]$)~: niveau $0{,}074$~/ $0{,}064$~; AR(1) à $\rho = 0{,}5$, $0{,}208$~/ $0{,}192$~; à $0{,}9$, $0{,}406$~/ $0{,}378$~; tendance de 2 écarts-types, $0{,}342$~/ $0{,}292$~; rupture de 2 écarts-types après l'année~4, $0{,}422$~/ $0{,}436$. Mesures hors modèle réglementaire. Niveau de la p-value retenue sous le modèle ajusté ($R = 2\,000$, $B = 999$, section~\ref{sec:calibration-mc}), exacte où $\hat\pi^{*}_t$ est constant et de Monte-Carlo ailleurs~: J1, $0{,}0695$ à $0{,}10$ et $0{,}0375$ à $0{,}05$~; J2, $0{,}062$ et $0{,}029$~; compatible avec les références mélangées ($0{,}0661$ et $0{,}0324$ sur J1, $0{,}0674$ et $0{,}0327$ sur J2), de même que la p-value de Monte-Carlo seule contre sa taille lissée ($0{,}0711$ et $0{,}0336$)~; sur J2, au bord~1, la p-value de Monte-Carlo rejette à $0{,}10$ dans $0{,}0305$ des réplications (taux conditionnel, sans référence exacte), d'où son conservatisme. Niveau de la p-value conditionnelle au régime de $\hat\delta$ (V3h, tableau~T1 de \code{docs/tableaux/}\allowbreak\code{20261010-}\allowbreak\code{issue229-p-conditionnelle-regime.md}~; conditions du tableau et cas de J1 à la section~\ref{sec:calibration-mc})~: J2, $0{,}0635$ $[0{,}0532~;~0{,}0751]$ et $0{,}0295$ $[0{,}0225~;~0{,}0379]$, compatible aux deux seuils contre la taille lissée~; niveau du mélange exacte~/ Monte-Carlo non tabulé.
+\textbf{Pertinence à $T = 8$.} Ligne de type test dans tous les régimes ($p_{\min} \ll \alpha$). \emph{Puissance de la p-value exacte, jeu de contrôle} (volet~A, J1, $\hat\pi_t$ constant, 20\,000 séries par point, $\alpha = 0{,}10$~; protocole et fichier au tableau~\ref{tab:tracabilite-puissance})~: niveau $0{,}060$ pour une taille exacte de $0{,}0610$, loi discrète conservatrice~; AR(1) stationnaire, $0{,}014$ à $\rho = -0{,}5$ (sous le niveau, l'alternance réduisant $|S|$), $0{,}187$ à $0{,}5$ et $0{,}389$ à $0{,}9$~; tendance de 1~; 2~; 3 écarts-types, $0{,}136$~; $0{,}352$~; $0{,}622$, la plus puissante des lignes du volet~A contre la tendance de 2 et 3 écarts-types~; rupture de 2 écarts-types après l'année~4, $0{,}410$~; écart-type multiplié par 2 sur les gros volumes, $0{,}067$, à peine plus que le niveau. \emph{P-value retenue après réajustement} (volet~B, J1~/ J2, 500 réplications par point, $B = 999$, \code{docs/tableaux/}\allowbreak\code{20261018-}\allowbreak\code{issue116-chaine-J1.md} et \code{-J2.md}, à l'état du moteur consigné en tête du fichier~; taux des verdicts \code{ALERTE} ou \code{ECHEC}, aucun test inopérant, 0 sur 500 par point, $[0~;~0{,}007]$)~: niveau $0{,}074$~/ $0{,}064$~; AR(1) à $\rho = 0{,}5$, $0{,}208$~/ $0{,}192$~; à $0{,}9$, $0{,}406$~/ $0{,}378$~; tendance de 2 écarts-types, $0{,}342$~/ $0{,}292$~; rupture de 2 écarts-types après l'année~4, $0{,}422$~/ $0{,}436$. Mesures hors modèle réglementaire. Niveau de la p-value retenue sous le modèle ajusté ($R = 2\,000$, $B = 999$, section~\ref{sec:calibration-mc}), exacte où $\hat\pi^{*}_t$ est constant et de Monte-Carlo ailleurs~: J1, $0{,}0695$ à $0{,}10$ et $0{,}0375$ à $0{,}05$~; J2, $0{,}062$ et $0{,}029$~; compatible avec les références mélangées ($0{,}0661$ et $0{,}0324$ sur J1, $0{,}0674$ et $0{,}0327$ sur J2), de même que la p-value de Monte-Carlo seule contre sa taille lissée ($0{,}0711$ et $0{,}0336$)~; sur J2, au bord~1, la p-value de Monte-Carlo rejette à $0{,}10$ dans $0{,}0305$ des réplications (taux conditionnel, sans référence exacte), d'où son conservatisme. Niveau de la p-value conditionnelle au régime de $\hat\delta$ (V3h, tableau~T1 de \code{docs/tableaux/}\allowbreak\code{20261010-}\allowbreak\code{issue229-p-conditionnelle-regime.md}~; conditions du tableau et cas de J1 à la section~\ref{sec:calibration-mc})~: J2, $0{,}0635$ $[0{,}0532~;~0{,}0751]$ et $0{,}0295$ $[0{,}0225~;~0{,}0379]$, compatible aux deux seuils contre la taille lissée~; niveau du mélange exacte~/ Monte-Carlo non tabulé. Niveau de la p-value exacte \emph{sachant $\hat\pi_t$ constant} (section~\ref{sec:base-residus}, quatre plans)~: compatible sur les volumes de J1~; sur ceux de J2, $0{,}0173$ à $0{,}0197$ pour une taille de $0{,}0610$, et $0{,}0046$ à $0{,}0051$ pour $0{,}0312$, distorsion matérielle conservatrice. Le sens de l'écart dépend de l'ordre chronologique des volumes. Sur des volumes disposés comme ceux de J2, un \code{OK} dans ce régime n'établit donc pas l'absence de tendance.
 
 \textbf{Statut des valeurs.} $p_{\min}$, tailles exactes~: exactes (énumération)~; planchers de Monte-Carlo~: exacts pour les réplications tirées, fonction de $B$. Puissances~: constats de simulation hors modèle réglementaire. Niveau~: constat de simulation sous le modèle ajusté à J1 et à J2, intervalles de Clopper--Pearson dans les fichiers.
 \end{fiche}
@@ -13254,10 +13285,10 @@ $\sum_t\sqrt{\hat\pi_t}z_t = 0$ mais pas $\bar z = 0$~; sans centrage, le dénom
 majoré de $T\bar z^2$ et $\mathrm{DW}$ biaisée vers le bas. Le centrage rend en outre la
 statistique cohérente avec l'autocorrélation employée par les tests portmanteau.
 \emph{La p-value}~: elle est exacte, et non asymptotique, à $\hat\pi_t$ constant (rubrique~4)~;
-son niveau y est $\alpha$ par construction, la loi de $\mathrm{DW}$ étant continue. La calibration mesurée séparément dans chaque régime
-figure à la section~\ref{sec:base-residus}~: compatible avec le niveau nominal dans le
-scénario où $\pi_t$ est constant, inférieure au nominal (9,0~\% au seuil de 10~\%) dans le
-scénario à $\hat\pi_t$ variable, constat propre à ce scénario. Les bornes $d_L/d_U$, établies pour des résidus de moindres carrés, ne sont pas
+sous $\pi_t$ constant, son niveau est $\alpha$ par construction, la loi de $\mathrm{DW}$ étant
+continue, mais non conditionnellement à $\hat\pi_t$ constant. Le taux mesuré dans ce régime
+(section~\ref{sec:base-residus}) est compatible avec $\alpha$ sous quatre plans, sauf un écart mineur
+conservateur ($0{,}0414$ $[0{,}0355~;~0{,}0479]$ à $0{,}05$, $\delta = 0$). Les bornes $d_L/d_U$, établies pour des résidus de moindres carrés, ne sont pas
 utilisées. Le test ne détecte par ailleurs qu'une dépendance d'ordre~1.
 
 Membre, quand elle est de type test, de la p de famille de H4 (famille E.) et de la p globale (fiches~\ref{fiche:p-famille} et~\ref{fiche:p-globale}), par sa p-value de Monte-Carlo, même lorsque la p-value exacte est retenue~; verdict inchangé.
@@ -13403,7 +13434,7 @@ p-value exacte $52/70 = 0{,}743$ retenue sur $z_t$, \code{OK} (\code{p\_mc} $= 0
 limites~: dans la bande de tolérance, l'équiprobabilité ne vaut qu'à un écart d'ordre
 $1 - \hat\delta$, ou de l'étendue relative des volumes, près, ce que dit le commentaire~; la
 p-value exacte est attribuée sur le régime \emph{estimé}, sans tenir compte de l'incertitude sur
-$\hat\delta$, dont l'effet n'est pas évalué, limite commune aux neuf p-values
+$\hat\delta$, dont l'effet n'est mesuré que sous quatre plans, limite commune aux neuf p-values
 dont l'exactitude est conditionnée à $\hat\pi_t$ constant --- cette ligne et les huit de la
 section~\ref{sec:base-residus}.
 \Usage
@@ -13500,10 +13531,11 @@ deux cellules sur six, sans distinction dans les quatre autres~; mesures ci-dess
 écartées pour leur qualité. La p-value exacte est fine à $T = 8$ (plus petite valeur
 $4/T! = 9{,}92\cdot 10^{-5}$, \code{bartels\_p\_min()}). Une p-value élevée n'établit pas
 l'indépendance~: elle dit seulement que l'ordre des rangs n'est pas atypique sous $H_0$. La p-value
-exacte est attribuée sur le régime \emph{estimé}, sans tenir compte de l'incertitude sur $\hat\delta$
-(section~\ref{sec:base-residus}). La ligne lit les rangs, là où Durbin--Watson lit les valeurs et les
-suites les seuls signes (fiche~\ref{fiche:suites-wald-wolfowitz})~; son apport tient au niveau, exact à
-$\hat\pi_t$ constant sans hypothèse sur la loi des $\varepsilon_t$. Elle n'est membre ni de la p de
+exacte est attribuée sur le régime \emph{estimé}, sans tenir compte de l'incertitude sur $\hat\delta$.
+La ligne lit les rangs, là où Durbin--Watson lit les valeurs et les
+suites les seuls signes (fiche~\ref{fiche:suites-wald-wolfowitz})~; son apport tient au niveau, exact sous $\pi_t$ constant sans hypothèse sur la loi des
+$\varepsilon_t$, mais non conditionnellement à $\hat\pi_t$ constant (de $0{,}1000$ à $0{,}1089$ sur les
+volumes de J2 pour une taille de $0{,}0961$, écarts au plus mineurs, section~\ref{sec:base-residus}). Elle n'est membre ni de la p de
 famille de H4 ni de la p globale (fiches~\ref{fiche:p-famille} et~\ref{fiche:p-globale}).
 
 \emph{Mesures des p-values exacte et de Monte-Carlo restituées}, à l'état du moteur du fichier, où la
