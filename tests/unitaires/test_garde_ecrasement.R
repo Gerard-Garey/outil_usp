@@ -647,8 +647,10 @@ if (GIT_OK) {
   da <- file.path(tempfile("gardes_205_"), "depot avec espace")
   for (d in c("R", "tests/donnees", "docs/autres")) dir.create(file.path(da, d), recursive = TRUE)
   # tests/outils_mesure_dw.R : aides des deux scripts Durbin-Watson, qu'ils
-  # chargent avant leurs gardes (#421, Q-78-4 (a)).
+  # chargent avant leurs gardes (#421, Q-78-4 (a)) ; tests/outils_mesure_
+  # regime.R : de meme pour les deux scripts par regime de #229 (#662).
   copies_a <- c("R/engine.R", "R/charger_moteur.R", "tests/outils_tests.R", "tests/outils_mesure_dw.R",
+                "tests/outils_mesure_regime.R",
                 file.path("tests", SCRIPTS_ECRIRE),
                 "tests/donnees/donnees_ln.csv", "tests/donnees/triangle_mw.csv",
                 "tests/donnees/donnees_ln_interieur.csv", "tests/donnees/triangle_mw_trapeze.csv")

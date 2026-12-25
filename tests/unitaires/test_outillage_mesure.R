@@ -52,6 +52,14 @@
 #       concluait toujours a l'egalite) ; colonne absente des deux cotes :
 #       ECHEC, jamais "identique" ; z_boot differents par leurs seuls
 #       attributs : ECHEC, jamais "exclusion (boucle)".
+#  Constats de #662 (tests/grille_regime_t8.R et tests/p_conditionnelle_
+#  regime_t8.R, sans calcul de mesure) :
+#  (v)  controler_liste_fermee() (tests/outils_mesure_regime.R) : un cas
+#       positif et quatre refus (statistique inconnue, liste perimee des deux
+#       cotes, comparaison vide) ; t1bis_courantes() (controle (s) de la
+#       grille, liste fermee des statistiques retirees) et litteraux_graines()
+#       (controle (graines) : seule la graine du flux par defaut ecartee, et
+#       dans les seuls fichiers admis), cas positif et negatifs.
 #  Les tests qui demandent bash (>= 4.3, wait -n) sont sautes, avec
 #  message, s'il manque.
 ###############################################################################
@@ -785,6 +793,53 @@ tryCatch({
   # ($p_mc_regime, liste du moteur et de la chaine, reste lu : motif borne au nom p_mc)
   verifier("(u) puissance_t8.R : plus aucun acces $p_mc a une ligne de engine_table_tests() dans controle_chaine()",
            { b <- paste(deparse(EU$controle_chaine), collapse = "\n"); !grepl("\\$p_mc([^_[:alnum:]]|$)", b) && grepl("p_mc_lignes(", b, fixed = TRUE) })
+
+  ## --- (v) scripts par regime de #229 : listes fermees (#662) ------------------
+  EF <- new.env(parent = globalenv())
+  sys.source(file.path(.tests, "outils_mesure_regime.R"), envir = EF)
+  msg_f <- function(...) tryCatch({ EF$controler_liste_fermee(...); "accepte" }, error = conditionMessage)
+  verifier("(v) controler_liste_fermee : catalogue = brut et liste fermee : accepte ; statistiques retirees du brut admises",
+           identical(msg_f(c("A", "B", "Z"), c("A", "B"), "Z"), "accepte") &&
+             identical(msg_f(c("A", "B", "Z"), c("A", "B", "Retiree"), "Z"), "accepte"))
+  verifier("(v) controler_liste_fermee : statistique inconnue (ni brut, ni liste) : refus qui la nomme, prefixe compris",
+           { m <- msg_f(c("A", "Z", "Nouvelle"), "A", "Z", "f.tsv : ")
+             startsWith(m, "f.tsv : statistique(s) du catalogue sans colonne p_mc:") && endsWith(m, ": Nouvelle") })
+  verifier("(v) controler_liste_fermee : liste perimee, statistique absente du catalogue : refus",
+           grepl("perimee, absente du catalogue : Z", msg_f(c("A", "B"), c("A", "B"), "Z"), fixed = TRUE))
+  verifier("(v) controler_liste_fermee : liste perimee, statistique presente dans les valeurs brutes : refus",
+           grepl("presente dans les valeurs brutes de #221 : Z", msg_f(c("A", "Z"), c("A", "Z"), "Z"), fixed = TRUE))
+  verifier("(v) controler_liste_fermee : comparaison vide (catalogue, brut, ou catalogue reduit a la liste) : refus",
+           all(vapply(list(msg_f(character(0), "A", "Z"), msg_f(c("A", "Z"), character(0), "Z"), msg_f("Z", "A", "Z")),
+                      grepl, logical(1), pattern = "comparaison vide", fixed = TRUE)))
+  EG <- extraire_defs(file.path(.tests, "grille_regime_t8.R"), c("STATS_RETIREES_221", "t1bis_courantes", "litteraux_graines"))
+  tb_f <- function(s) expand.grid(stat = s, regime = c("bord0", "interieur", "bord1"), stringsAsFactors = FALSE)
+  ST_F <- c("A", "B")
+  verifier("(v) t1bis_courantes : retirees LB1, BP2, LB1r ; T1 bis complet : lignes des statistiques courantes seules (3 par statistique)",
+           identical(EG$STATS_RETIREES_221, c("LB1", "BP2", "LB1r")) &&
+             { r <- EG$t1bis_courantes(tb_f(c(ST_F, EG$STATS_RETIREES_221)), ST_F, EG$STATS_RETIREES_221)
+               nrow(r) == 6L && setequal(r$stat, ST_F) })
+  verifier("(v) t1bis_courantes : a effectif constant, une retiree remplacee par une statistique inconnue : NULL",
+           { R <- EG$STATS_RETIREES_221
+             length(c(ST_F, "LB1", "BP2", "Inconnue")) == length(c(ST_F, R)) &&
+               is.null(EG$t1bis_courantes(tb_f(c(ST_F, "LB1", "BP2", "Inconnue")), ST_F, R)) })
+  verifier("(v) t1bis_courantes : statistique hors des deux listes, retiree absente du tableau, retiree encore courante, regime manquant ou double, tableau absent : NULL",
+           { R <- EG$STATS_RETIREES_221; tb <- tb_f(c(ST_F, R))
+             dbl <- tb; dbl[nrow(dbl), ] <- dbl[nrow(dbl) - 1L, ]
+             all(vapply(list(EG$t1bis_courantes(tb_f(c(ST_F, R, "Inconnue")), ST_F, R),
+                             EG$t1bis_courantes(tb_f(c(ST_F, "LB1", "BP2")), ST_F, R),
+                             EG$t1bis_courantes(tb, c(ST_F, "LB1"), R),
+                             EG$t1bis_courantes(tb[-1L, ], ST_F, R),
+                             EG$t1bis_courantes(dbl, ST_F, R),
+                             EG$t1bis_courantes(NULL, ST_F, R)), is.null, logical(1))) })
+  # Graines des plages de #229 construites par calcul : ecrites en clair, elles
+  # feraient echouer le controle (graines) de la grille, qui lit ce fichier.
+  FD <- 20800000
+  GA <- FD + 1; GB <- FD + 10005
+  l_g <- c(sprintf("# 20260831 + 539169 = %.0f", FD), sprintf("x <- %.0f + cc$b", FD), sprintf("seed <- %.0f ; s <- %.0f", GA, GB))
+  verifier("(v) litteraux_graines : fichier admis, la seule graine du flux par defaut ecartee (les autres gardees)",
+           identical(EG$litteraux_graines(l_g, TRUE, FD), c(20260831, GA, GB)))
+  verifier("(v) litteraux_graines : fichier non admis, la graine du flux par defaut est relevee",
+           identical(EG$litteraux_graines(l_g, FALSE, FD), c(20260831, FD, FD, GA, GB)))
 
 }, finally = nettoyer_tmp())
 
