@@ -50,6 +50,12 @@
 #  (equivalence attendue sans ex aequo dans S, avis d'actuary du
 #  28/10/2026), et nombre de colonnes de S avec ex aequo.
 #
+#  Les statistiques d'ordre et le taux hors echantillon sont calcules par
+#  env_courbes_qq() et env_taux_hors_echantillon() de
+#  tests/outils_mesure_enveloppes.R, partages avec
+#  tests/niveau_bandes_regime_t8.R (#667, regle CV-20) ; le releve cite les
+#  md5 du script et de ce fichier (.claude/rules/moteur.md).
+#
 #  Statut des valeurs : COMPORTEMENT OBSERVE PAR SIMULATION dans le monde du
 #  bootstrap (modele ajuste a J1), sur un seul jeu de donnees, pas un
 #  resultat general ; la couverture a T = 8 sous le vrai modele n'est pas
@@ -91,6 +97,12 @@ FICHIER_MOTEUR <- file.path(RACINE, "R", "engine.R")
 MD5_DEBUT <- unname(tools::md5sum(FICHIER_MOTEUR))
 COMMIT <- OT$commit_depot(SCRIPT)
 
+source(file.path(RACINE, "tests", "outils_mesure_enveloppes.R"))
+FICHIER_SCRIPT <- sub("^--file=", "", grep("^--file=", commandArgs(FALSE), value = TRUE))
+if (length(FICHIER_SCRIPT) != 1L) FICHIER_SCRIPT <- file.path(RACINE, SCRIPT)
+EMPREINTES <- sprintf("%s %s ; %s %s", SCRIPT, unname(tools::md5sum(FICHIER_SCRIPT)), OUTILS_MESURE_ENVELOPPES,
+                      unname(tools::md5sum(file.path(RACINE, OUTILS_MESURE_ENVELOPPES))))
+
 # --- Plan ----------------------------------------------------------------------
 GRAINES <- if (ESSAI) 1001:1002 else 1001:1008
 B_PLAN <- if (ESSAI) c(100L, 500L) else c(100L, 200L, 300L, 400L, 500L, 1000L)
@@ -99,7 +111,6 @@ GRAINE_IND <- 424242L
 TAUX_MAX <- OT$ENVELOPPE_QQ_TAUX_MAX
 
 # --- Regles de rang ------------------------------------------------------------
-ordres <- function(zb) t(apply(zb[apply(is.finite(zb), 1L, all), , drop = FALSE], 1L, sort))
 # Regle du moteur avant #385 (engine_enveloppe_qq() a 8a564e9), reproduite :
 # sortie STRICTE de la bande construite sur toutes les lignes.
 k_ancienne_regle <- function(S) {
@@ -114,21 +125,16 @@ k_ancienne_regle <- function(S) {
   }
   r
 }
-taux_hors_echantillon <- function(S_ind, r) {
-  if (is.na(r$k)) return(NA_real_)
-  n <- nrow(S_ind)
-  mean(rowSums(S_ind < rep(r$sim_bas, each = n) | S_ind > rep(r$sim_haut, each = n)) > 0)
-}
 
 # --- Jeu J1 et bootstrap independant --------------------------------------------
 j1 <- utils::read.csv(file.path(RACINE, "tests", "donnees", "donnees_ln.csv"))
 fit <- OT$usp_ajuster(j1$xt, j1$yt)
-S_ind <- ordres(OT$usp_bootstrap(fit, B = B_IND, seed = GRAINE_IND)$z_boot)
+S_ind <- env_courbes_qq(OT$usp_bootstrap(fit, B = B_IND, seed = GRAINE_IND)$z_boot)
 
 # --- Controle (c2) sur la reference premium -------------------------------------
 controles <- character(0)
 ref <- readRDS(OT$chemin_reference("premium"))
-S_ref <- ordres(ref$bootstrap$z_boot)
+S_ref <- env_courbes_qq(ref$bootstrap$z_boot)
 r_anc_ref <- k_ancienne_regle(S_ref)
 e_ref <- OT$engine_enveloppe_qq(ref$bootstrap$z_boot, ncol(ref$bootstrap$z_boot))
 o_ref <- order(order(ref$plots_data$qqnorm$theorique))
@@ -153,7 +159,7 @@ controles["c2"] <- sprintf("(c2) référence premium : ancienne k* = %s, (4.17) 
 lignes <- list(); c3 <- TRUE; n_ea <- 0L
 for (B in B_PLAN) for (g in GRAINES) {
   zb <- OT$usp_bootstrap(fit, B = B, seed = g)$z_boot
-  S <- ordres(zb)
+  S <- env_courbes_qq(zb)
   n_ea <- n_ea + sum(apply(S, 2L, anyDuplicated) > 0L)
   ra <- k_ancienne_regle(S)
   rn <- OT$engine_rang_simultane_dh(S)
@@ -165,8 +171,8 @@ for (B in B_PLAN) for (g in GRAINES) {
   }
   lignes[[length(lignes) + 1L]] <- data.frame(
     B = B, graine = g, B_eff = nrow(S),
-    k_anc = ra$k, auto_anc = ra$taux, hors_anc = taux_hors_echantillon(S_ind, ra),
-    k_dh = rn$k, auto_dh = rn$taux, hors_dh = taux_hors_echantillon(S_ind, rn))
+    k_anc = ra$k, auto_anc = ra$taux, hors_anc = env_taux_hors_echantillon(S_ind, ra),
+    k_dh = rn$k, auto_dh = rn$taux, hors_dh = env_taux_hors_echantillon(S_ind, rn))
 }
 D <- do.call(rbind, lignes)
 controles["c3"] <- sprintf("(c3) B_eff >= %d : engine_enveloppe_qq() = engine_rang_simultane_dh(S) : %s",
@@ -192,6 +198,7 @@ cat("# Enveloppe du QQ-plot : règle de rang de la bande simultanée (#385)\n\n"
 if (ESSAI) cat("**ESSAI (--essai) : plan réduit, NON versionnable.**\n\n")
 cat(sprintf("- Commit : %s\n- R : %s\n- Jeu : J1 (tests/donnees/donnees_ln.csv), T = %d\n",
             COMMIT, R.version.string, nrow(j1)))
+cat(sprintf("- Empreintes md5 du code : %s\n", EMPREINTES))
 cat(sprintf("- Graines : %s ; bootstrap indépendant B = %d, graine %d (B_eff = %d)\n",
             paste(range(GRAINES), collapse = " à "), B_IND, GRAINE_IND, nrow(S_ind)))
 cat(sprintf("- Taux en %% ; plages min à max sur les graines ; moyenne entre parenthèses (* : moyenne sur les k* non NA)\n\n"))

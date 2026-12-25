@@ -1,0 +1,58 @@
+[
+ {
+  "id": "N1-tex",
+  "fichier": "docs/latex/doc_tests_usp.tex",
+  "issue": "665",
+  "ancien": "Il ne change aucun rang tant qu'aucune réplication n'a une statistique aussi proche de l'observée.\nSous cette condition, les p-values de Monte-Carlo, les p de famille, la p globale et les verdicts sont\nceux du trapèze réduit~; sinon, seules la p-value de la ligne de la famille~$\\alpha$, la p de famille\nde~M1 et la p globale peuvent s'en écarter. À tirages différents, l'égalité est en loi, sous la même\ncondition. C'est une propriété du calcul, non une approximation statistique~: la",
+  "nouveau": "La p-value de la ligne de la famille~$\\alpha$ est celle du trapèze réduit tant qu'aucune réplication\nn'a une statistique aussi proche de l'observée~; la p de famille de~M1 et la p globale, dont le calcul\nclasse aussi les réplications entre elles, le sont si, de plus, deux réplications n'en ont pas\nd'aussi proches l'une de l'autre. Les autres p-values sont celles du trapèze réduit sans condition~;\nchaque verdict suit sa p-value. À tirages différents, l'égalité est en loi, sous les mêmes\nconditions. C'est une propriété du calcul, non une approximation statistique~: la"
+ },
+ {
+  "id": "N1-m1d",
+  "fichier": "docs/latex/doc_tests_usp.tex",
+  "issue": "665",
+  "ancien": "simulée n'est à cet ordre de l'observée, et la valeur",
+  "nouveau": "simulée n'est à cet ordre de l'observée ni d'une autre, et la valeur"
+ },
+ {
+  "id": "N1-adr",
+  "fichier": "docs/adr/0005-msep-reserve-2-formule-imprimee-d5.md",
+  "issue": "665",
+  "ancien": "aucune réplication n'a une statistique de la famille α aussi proche de l'observée. Sinon,",
+  "nouveau": "aucune réplication n'a une statistique de la famille α aussi proche de l'observée ni, pour la p de famille de M1 et la p globale, d'une autre réplication (`.engine_minp_rangs()` classe aussi les réplications entre elles). Sinon,"
+ },
+ {
+  "id": "N1-ctx",
+  "fichier": "CONTEXT.md",
+  "issue": "665",
+  "ancien": "tant qu'aucune réplication n'est à l'ordre de la tolérance (1e-12, en absolu) de l'observée ;",
+  "nouveau": "tant qu'aucune réplication n'est à l'ordre de la tolérance (1e-12, en absolu) de l'observée ni, pour la p de famille de M1 et la p globale, d'une autre ;"
+ },
+ {
+  "id": "N1-suivi",
+  "fichier": "docs/suivi-documentation/II.md",
+  "issue": "665",
+  "ancien": "la p d'Alpha vaut 0,012 contre 0,013 sur le trapèze réduit, les douze autres statistiques restant identiques.",
+  "nouveau": "la p d'Alpha vaut 0,012 contre 0,013 sur le trapèze réduit, les douze autres statistiques restant identiques. Constat n1 d'`audit` : « Il ne change aucun rang tant qu'aucune réplication […] » ne suffisait pas pour la p de famille de M1 ni la p globale, `.engine_minp_rangs()` classant aussi les réplications entre elles ; condition complétée."
+ },
+ {
+  "id": "R3",
+  "fichier": "docs/latex/doc_tests_usp.tex",
+  "issue": "665",
+  "ancien": "facteur $\\sum' n_j/\\sum_j n_j$ (fiche~\\ref{mw:m1d}) fois la somme",
+  "nouveau": "facteur $\\sum' n_j/\\sum_j n_j$ ($\\sum'$ sans la colonne $J-1$) fois la somme"
+ },
+ {
+  "id": "R1",
+  "fichier": "docs/latex/doc_tests_usp.tex",
+  "issue": "668",
+  "ancien": "dans la portée que dit chaque entrée. Une\nréférence dont le texte n'a pas été relu n'établit ici aucun résultat. Les secondes portent\nsur les vitesses de convergence, les lois exactes effectivement implémentées et\nles fondements théoriques du bootstrap et des tests de Monte-Carlo.",
+  "nouveau": "dans la portée que dit chaque entrée. Les\nsecondes portent sur les vitesses de convergence, les lois exactes effectivement implémentées et\nles fondements théoriques du bootstrap et des tests de Monte-Carlo. Quand le texte d'une référence n'a\npas été relu (tête de la présente section), ce qui lui est rattaché n'a pas été contrôlé sur ce texte."
+ },
+ {
+  "id": "R2",
+  "fichier": "docs/suivi-documentation/IV.md",
+  "issue": "668",
+  "ancien": "et une référence non relue n'établit aucun résultat.",
+  "nouveau": "et ce qui est rattaché à une référence non relue est dit non contrôlé sur son texte."
+ }
+]

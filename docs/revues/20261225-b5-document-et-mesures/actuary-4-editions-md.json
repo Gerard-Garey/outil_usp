@@ -1,0 +1,52 @@
+[
+ {
+  "id": "ADR5-1",
+  "fichier": "docs/adr/0005-msep-reserve-2-formule-imprimee-d5.md",
+  "ancien": "le niveau du test dans le cas dégénéré n'est pas mesuré.",
+  "nouveau": "le niveau du test dans le cas dégénéré n'est pas mesuré. *[Remplacé le 25/12/2026 : annotation du même jour, #665.]*"
+ },
+ {
+  "id": "ADR14-1",
+  "fichier": "docs/adr/0014-p-mc-lognormales-conditionnelles-au-regime-interieur.md",
+  "ancien": "porte sur l'enveloppe inconditionnelle d'un seul jeu. Sur `premium_interieur`",
+  "nouveau": "porte sur l'enveloppe inconditionnelle d'un seul jeu. *[Remplacé le 25/12/2026 : niveau mesuré, annotation du même jour, #667.]* Sur `premium_interieur`"
+ },
+ {
+  "id": "CTX-1",
+  "fichier": "CONTEXT.md",
+  "ancien": "Ni test ni diagnostic à repère (ADR 0001) ; son niveau à T = 8 n'est mesuré par rien.",
+  "nouveau": "À δ̂ intérieur, sa bande simultanée est **celle qui se lit**, quelle que soit la position de la courbe dans la bande inconditionnelle ; quand elle manque, celle-ci ne la remplace pas (#667, ADR 0014 annoté le 25/12/2026). Niveau mesuré à T = 8 dans le monde du bootstrap, sur trois jeux dont 3 % environ au moins des tirages sont intérieurs (`tests/niveau_bandes_regime_t8.R`) : une courbe du régime intérieur sort de la bande simultanée du QQ-plot dans 9,1 à 9,7 % des cas ; de celle de la dispersion-niveau dans 9,6 et 10,1 % sur deux jeux, et dans 8,6 % sur `premium_interieur`, où la mesure ne tranche pas. Le niveau sous le vrai modèle n'est pas mesuré. Ni test ni diagnostic à repère (ADR 0001)."
+ },
+ {
+  "id": "CTX-2",
+  "fichier": "CONTEXT.md",
+  "ancien": "« test conditionnel du QQ-plot » ; « bande de confiance conditionnelle »",
+  "nouveau": "« test conditionnel du QQ-plot » ; « bande de confiance conditionnelle » ; « hors d'une des deux bandes » comme critère ; choisir la bande après avoir vu la courbe ; « environ un cas sur dix » pour la dispersion-niveau de `premium_interieur`"
+ },
+ {
+  "id": "CTX-3",
+  "fichier": "CONTEXT.md",
+  "ancien": "la seule qui se lise « environ un cas sur dix » (niveau hors échantillon",
+  "nouveau": "la seule qui se lise « environ un cas sur dix » sous V1 — à δ̂ intérieur, la bande conditionnelle se lit à sa place — (niveau hors échantillon"
+ },
+ {
+  "id": "CTX-4",
+  "fichier": "CONTEXT.md",
+  "ancien": "Une colonne dégénérée n'est **pas un motif de refus** (développement achevé, par exemple), sauf si toutes les colonnes j = 0..J−2 le sont (#192).",
+  "nouveau": "Une colonne dégénérée n'est **pas un motif de refus** (développement achevé, par exemple), sauf si toutes les colonnes j = 0..J−2 le sont (#192). Quand c'est la colonne J−1 d'un trapèze, la batterie de tests est exactement celle du trapèze privé de cette colonne, donc son niveau aussi ; un 8 × 5 se réduit à un 8 × 4, dont le niveau n'est pas mesuré (#665, ADR 0005 annoté le 25/12/2026)."
+ },
+ {
+  "id": "0005-fin",
+  "fichier": "docs/adr/0005-msep-reserve-2-formule-imprimee-d5.md",
+  "ancien": null,
+  "nouveau": "## Annotation du 25 décembre 2026 — trapèze à colonne J−1 dégénérée : réduction exacte au trapèze privé de cette colonne (CV-7, #665, branche B5)\n\n**Origine.** Constat AM-1 d'`actuary-approfondi`, fiche CV-7 de la revue de version 4.0.0 ; décision du mainteneur du 23/12/2026 : la mention « niveau non mesuré » est remplacée par la propriété exacte, gardée par un test unitaire.\n\n**La propriété.** À tirages alignés, les douze statistiques autres que celle de la famille α sont identiques au bit près à celles du trapèze privé de sa dernière colonne, à l'observé et dans chaque réplication ; celle de la famille α l'est au facteur Σ′n_j / Σn_j près. Les p-values de Monte-Carlo, les p de famille, la p globale et les verdicts sont ceux du trapèze réduit. Elle vaut pour une colonne dégénérée exactement ou à la tolérance de 1e-12, et quand des triangles simulés sont retirés. Démontrée par lecture du code, contrôlée par `tests/unitaires/test_merz_wuthrich_trapeze.R` à B = 99 (commit `221e31d`).\n\n**Ce dont elle dépend.** Trois règles à la fois : l'ensemble figé des colonnes dégénérées, le vivier sans leurs résidus, et la simulation de la colonne J−1 avec son estimateur direct (Décision du 26 novembre 2026, point 1). Le test a un cas négatif pour chacune : qui modifie l'une d'elles le verra échouer.\n\n**Ce qui en découle.** « Le niveau du test dans le cas dégénéré n'est pas mesuré » (26 novembre 2026, « Statut épistémique ») se lit désormais : sous un modèle de Mack à σ_{J−1} = 0, ce niveau est celui de la géométrie plus courte d'une colonne, constat de simulation de #612, sous son plan, pour un 8 × 6 et un 8 × 7. **Exception** : un 8 × 5 se réduit à un 8 × 4, refusé en entrée par D(2)(c) et mesuré sous aucun plan. Aucun test ne porte sur la colonne J−1.\n\n**Ce qui ne change pas.** Le code, σ_USP, les p-values, les verdicts, les références et la Décision du 26 novembre 2026.\n\nIssue : #665. Pièces : `docs/revues/20261223-revue-version-4.0.0/actuary-3-relecture-merz-wuthrich.md`, § 2 ; `docs/revues/20261225-b5-document-et-mesures/actuary-1-specification-mesures.md`, § 1.",
+  "action": "ajouter en fin de fichier"
+ },
+ {
+  "id": "0014-fin",
+  "fichier": "docs/adr/0014-p-mc-lognormales-conditionnelles-au-regime-interieur.md",
+  "ancien": null,
+  "nouveau": "## Annotation du 25 décembre 2026 — réserve n° 1 : volumes prédéterminés (CV-1, #664) ; à δ̂ intérieur, la bande simultanée conditionnelle est celle qui se lit, son niveau est mesuré (CV-16, #667) (branche B5)\n\n**Origine.** Fiches CV-1 et CV-16 de la revue de version 4.0.0 ; décisions du mainteneur du 23/12/2026. Pour CV-16, solution 1 : les deux bandes sont gardées, la règle de lecture est écrite, la mesure est versée.\n\n**1. Réserve n° 1, volumes prédéterminés (#664).** L'extension de V3h à `reserve1` (point 4) reste une **hypothèse**, pour une raison de plus. En section C, x_{t+1} et y_t partagent un terme par la définition des données (C(1)(a) et (b), exercices consécutifs) : les volumes sont prédéterminés, non fixés, alors que `usp_simuler()` tire les réplications à volumes fixés. Pour les lignes qui croisent pertes et volumes, la p-value Monte-Carlo, marginale ou conditionnelle au régime, n'a pas de niveau établi en réserve n° 1. À δ = 1, les statistiques qui ne lisent que les ratios ou les résidus gardent leur loi ; le classement par le régime, lui, lit les volumes. À δ < 1, aucune ligne n'est épargnée. La règle V3h n'est pas rouverte ; aucun code ne change avant la mesure (#676).\n\n**2. Règle de lecture des enveloppes (#667).** À δ̂ intérieur, la bande simultanée conditionnelle est celle qui se lit : sa loi de référence est celle des p-values de la page (28 novembre 2026, point 4). Une sortie de cette bande est un écart, que la courbe reste ou non dans la bande inconditionnelle ; une sortie de la seule bande inconditionnelle n'en est pas un ; rester dans la bande n'est pas une preuve d'adéquation ; quand la bande simultanée conditionnelle manque, la bande inconditionnelle ne la remplace pas. La bande se choisit par le régime de δ̂, jamais par la position de la courbe. Sous V1, l'enveloppe inconditionnelle se lit. Ni p-value ni verdict (ADR 0001).\n\n**3. Niveau mesuré (#667).** `tests/niveau_bandes_regime_t8.R`, sortie `docs/tableaux/20261225-issue667-niveau-bandes-regime.md` : trois jeux à δ̂ intérieur, vingt bootstraps de B = 999 par jeu, critère fixé avant l'exécution, exécution unique. Taux de sortie d'une courbe du régime intérieur :\n\n| Bande | Graphique | `premium_interieur` | Jeu simulé, mêmes volumes | Jeu simulé, volumes resserrés |\n|---|---|---|---|---|\n| conditionnelle | QQ-plot | 9,12 % | 9,33 % | 9,71 % |\n| conditionnelle | dispersion-niveau | **8,62 % [7,77 ; 9,47], non tranché** | 9,62 % | 10,07 % |\n| inconditionnelle | QQ-plot | 7,90 % | 8,74 % (écart non établi) | 10,28 % (écart non établi) |\n| inconditionnelle | dispersion-niveau | 4,80 % | 5,45 % | 4,98 % |\n\nAu critère fixé (intervalle à 95 % contenu dans [8 ; 12] %), la bande conditionnelle est au niveau dans cinq cellules sur six. Dans la sixième, la mesure ne tranche pas : « environ un cas sur dix » ne s'y écrit pas. La bande inconditionnelle de la dispersion-niveau est conservatrice au régime intérieur sur les trois jeux ; pour le QQ-plot, elle ne l'est que sur `premium_interieur`. La règle du point 2 ne dépend pas de ces taux.\n\n**4. Ce qui reste non établi.** La mesure est faite dans le monde du bootstrap, où la courbe et la bande partagent les paramètres ajustés. Ne sont pas établis le niveau sous le vrai modèle à T = 8, la puissance de la lecture, un principe qui fonderait le conditionnement, ni le niveau des jeux dont moins de 3 % environ des tirages sont intérieurs.\n\n**Ce qui ne change pas.** Le moteur, l'affichage (Q-S10-7 (a), Q-S10-8 (a)), les p-values, les verdicts, σ_USP et les références.\n\nIssues : #664 ; #667 ; #676 (mesure en réserve n° 1). Pièces : `docs/revues/20261225-b5-document-et-mesures/` ; `docs/revues/20261223-revue-version-4.0.0/actuary-6-relecture-enveloppes.md`, § 2.",
+  "action": "ajouter en fin de fichier"
+ }
+]

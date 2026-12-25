@@ -55,6 +55,10 @@
 #      "degenere" lu par .mw_colonne_degeneree() ; textes du cas "degenere"
 #      reecrits ; non-regression sur (s1) : colonne J-1 degeneree dans chaque
 #      replication, calcul observe et sigma_USP inchanges.
+#    - #665 (CV-7 ; decision du mainteneur du 23/12/2026) : trapeze a colonne
+#      J-1 degeneree compare au trapeze prive de sa derniere colonne, a
+#      tirages alignes (douze statistiques au bit, Alpha au facteur pres,
+#      p_mc et lignes de mw_tests()), avec cinq cas negatifs.
 ###############################################################################
 
 if (!exists("verifier", mode = "function")) {
@@ -695,6 +699,154 @@ local({
              length(autres) == 12L &&
              identical(r$bootstrap$stats_boot[, autres], r0$bootstrap$stats_boot[, autres]))
 })
+
+## --- #665 : colonne J-1 degeneree, reduction au trapeze sans elle ------------
+# CV-7 (docs/revues/20261225-b5-document-et-mesures/
+# actuary-1-specification-mesures.md, par. 1) : un trapeze I > J dont la
+# colonne J-1 est degeneree rend la meme batterie de tests que le meme trapeze
+# prive de sa derniere colonne. Les deux bootstraps du moteur sont lances avec
+# la meme graine ; .mw_simuler_triangle_etat() du trapeze prive, substituee
+# dans environment(run_engine) (ADR 0016) puis restauree, consomme apres
+# chaque triangle complet le sample() de la colonne retiree, seul tirage qui
+# distingue les deux flux (tirages alignes). Attendu : douze statistiques
+# (toutes sauf Alpha) identical() a l'observe et dans chaque replication ;
+# Alpha au facteur somme' n_j / somme n_j pres (colonnes n_j >= 3 ; somme'
+# sans J-1) ; treize p_mc identical().
+# tol (Alpha, relative) : mw_famille_alpha() est la moyenne, ponderee par n_j,
+# d'amplitudes par colonne ; l'ecart au facteur est donc la contribution de la
+# colonne J-1 rapportee a celle des autres. Colonne degeneree exactement ou a
+# l'arrondi machine pres : arrondi, 3,8e-13 au plus mesure sur les triangles
+# ci-dessous, tol = 1e-11. A la tolerance 1e-12 du predicat : de l'ordre de
+# cette tolerance rapportee aux autres amplitudes, 5e-11 au plus mesure sur ces
+# triangles, tol = 1e-8. Pas de borne relative generale : l'ecart croit quand les
+# autres colonnes sont peu dispersees ; la p_mc d'Alpha est la meme tant
+# qu'aucune replication n'est a cet ecart de l'observee.
+
+# Execute expr (evaluee apres la substitution) avec la fonction nom du moteur
+# remplacee par f, qui lit l'originale sous le nom orig et garde les variables
+# du lieu ou elle est ecrite ; restauration par on.exit(), erreur comprise.
+tz_avec <- function(nom, f, expr) {
+  e <- environment(run_engine)
+  o <- get(nom, envir = e, inherits = FALSE)
+  environment(f) <- list2env(list(orig = o), parent = environment(f))
+  on.exit(assign(nom, o, envir = e))
+  assign(nom, f, envir = e)
+  expr
+}
+# Rend les deux ajustements et bootstraps, et ok, vecteur de booleens nomme.
+# garde : la comparaison porte sur quelque chose (13 statistiques du catalogue,
+# B replications, valeurs finies, Alpha > 0) ; seam : substitution retablie.
+tz_reduction <- function(tri, figes = NULL, B = 99L, seed = 20260831, tol = 1e-11) {
+  e <- environment(run_engine); nom <- ".mw_simuler_triangle_etat"
+  a <- mw_ajuster(tri); n_der <- a$I - a$J + 1L
+  at <- mw_ajuster(tri[, seq_len(a$J), drop = FALSE])
+  b <- mw_bootstrap(a, B = B, seed = seed, figes = figes)
+  orig_etat <- get(nom, envir = e, inherits = FALSE)
+  bt <- tz_avec(nom, function(aj, res_pool) {
+    r <- orig(aj, res_pool)
+    if (isTRUE(r$complet)) sample(res_pool, n_der, replace = TRUE)
+    r
+  }, mw_bootstrap(at, B = B, seed = seed))
+  cles <- names(MW_CATALOGUE_MC); k <- setdiff(cles, "Alpha")
+  nj <- a$I - 0:(a$J - 1L); nj <- nj[nj >= 3L]
+  fact <- (sum(nj) - if (n_der >= 3L) n_der else 0) / sum(nj)
+  pres <- function(x, y) length(x) > 0L && all(abs(x / (fact * y) - 1) <= tol)
+  o <- unlist(b$stats_obs); ot <- unlist(bt$stats_obs)
+  complet <- function(s) identical(dim(s), c(as.integer(B), 13L)) && identical(colnames(s), cles) &&
+    all(is.finite(s))
+  list(a = a, at = at, b = b, bt = bt,
+       ok = c(garde = length(cles) == 13L && length(k) == 12L && complet(b$stats_boot) &&
+                complet(bt$stats_boot) && identical(names(o), cles) && identical(names(ot), cles) &&
+                all(is.finite(c(o, ot))) && all(b$stats_boot[, "Alpha"] > 0),
+              seam = identical(get(nom, envir = e, inherits = FALSE), orig_etat),
+              observe_12 = identical(o[k], ot[k]),
+              repliques_12 = identical(b$stats_boot[, k], bt$stats_boot[, k]),
+              Alpha_observe = pres(o[["Alpha"]], ot[["Alpha"]]),
+              Alpha_repliques = pres(b$stats_boot[, "Alpha"], bt$stats_boot[, "Alpha"]),
+              p_mc = identical(b$p_mc, bt$p_mc) && length(b$p_mc) == 13L &&
+                all(is.finite(unlist(b$p_mc)))))
+}
+local({
+  derniere <- function(tri, facteurs) {
+    J <- ncol(tri) - 1L; i <- seq_along(facteurs)
+    tri[i, J + 1L] <- facteurs * tri[i, J]
+    tri
+  }
+  t86 <- derniere(tz_jeux[["8x6"]], c(2, 2, 2))                  # 3 facteurs egaux
+  t85 <- derniere(tz_jeux[["8x5"]], c(1.1, 1.1, 1.1, 1.1))       # 4 facteurs egaux a l'arrondi pres
+  ttol <- derniere(tz_jeux[["8x6"]], 2 * (1 + c(-0.9, 0, 0.9) * 1e-12))  # a la tolerance
+  tret <- tz_jeux[["8x6"]]                        # lignes de poids faible : retirage
+  tret[8, 1] <- tret[8, 1] / 5000
+  tret[7, 1:2] <- tret[7, 1:2] / 5000
+  tret <- derniere(tret, c(2, 2, 2))
+  tous <- function(r) all(r$ok)
+  deg <- function(r) .mw_colonne_degeneree(r$a, r$a$J - 1L)
+  r86 <- tz_reduction(t86); r85 <- tz_reduction(t85)
+  rtol <- tz_reduction(ttol, tol = 1e-8); rret <- tz_reduction(tret)
+  verifier("#665 8 x 6 a colonne J-1 degeneree = 8 x 5 : garde, 12 statistiques identical() (observe et 99 replications), Alpha au facteur 22/25, 13 p_mc",
+           deg(r86) && r86$at$J == 4L && identical(length(r86$ok), 7L) && tous(r86))
+  verifier("#665 8 x 5 a colonne J-1 degeneree = 8 x 4 (fonctions internes ; run_engine() refuse un 8 x 4), Alpha au facteur 18/22",
+           deg(r85) && r85$at$J == 3L && tous(r85))
+  verifier("#665 colonne J-1 degeneree a la tolerance (estimateur direct non nul) : memes egalites, Alpha a 1e-8 pres",
+           deg(rtol) && rtol$a$sigma2_Jm1_direct > 0 && tous(rtol))
+  verifier("#665 triangles simules retires (cumul non strictement positif) dans les deux bootstraps : memes egalites",
+           deg(rret) && isTRUE(rret$b$cumuls_retires) && isTRUE(rret$bt$cumuls_retires) && tous(rret))
+  # Lignes de mw_tests() des deux trapezes, champ par champ ; garde : 25
+  # lignes de chaque cote, les sept champs presents dans chacune (un champ
+  # absent rendrait NULL des deux cotes, donc identical()) et au moins une
+  # p_retenue finie.
+  champs <- c("famille", "test", "type", "p_mc", "p_retenue", "nature_p", "verdict")
+  lignes <- function(r) {
+    x <- mw_tests(r$a, r$b); y <- mw_tests(r$at, r$bt)
+    champ <- function(ts, nm) lapply(ts, `[[`, nm)
+    c(garde = length(x) == 25L && length(y) == 25L &&
+        all(vapply(c(x, y), function(l) all(champs %in% names(l)), logical(1))) &&
+        sum(is.finite(unlist(champ(x, "p_retenue")))) > 0L,
+      vapply(setNames(champs, champs), function(nm) identical(champ(x, nm), champ(y, nm)), logical(1)))
+  }
+  verifier("#665 8 x 6 : mw_tests(), memes lignes que le 8 x 5 ; type, p_mc, p_retenue, nature_p et verdict identical() ligne a ligne, p de famille et p globale comprises",
+           { x <- lignes(r86); length(x) == 8L && all(x) })
+  # Cas negatifs, executes par la meme fonction : la comparaison echoue quand
+  # la colonne n'est pas degeneree, et quand l'une des trois regles du moteur
+  # dont depend la propriete est retiree (simulation de la colonne J-1 avec
+  # l'estimateur direct, ensemble fige, vivier sans ses residus). Les deux
+  # dernieres demandent la degenerescence a la tolerance : exacte, sigma2
+  # direct est nul et mw_residus() ecarte deja la colonne (l'ensemble fige
+  # vide n'y ferait echouer les douze statistiques que par Origine, non
+  # definie a l'observe et dans les replications).
+  faux <- function(r) names(r$ok)[!r$ok]
+  rn <- tz_reduction(tz_jeux[["8x6"]])
+  verifier("#665 negatif : 8 x 6 a colonne J-1 non degeneree, les cinq comparaisons echouent",
+           !deg(rn) && identical(faux(rn), c("observe_12", "repliques_12", "Alpha_observe",
+                                             "Alpha_repliques", "p_mc")))
+  verifier("#665 negatif, lignes de mw_tests() : sur le 8 x 6 non degenere, p_mc, p_retenue et verdict different de ceux du 8 x 5",
+           { x <- lignes(rn); identical(names(x)[!x], c("p_mc", "p_retenue", "verdict")) })
+  verifier("#665 negatif, simulation : colonne J-1 tiree avec la regle de minimum (predicat anterieur a #620), replications d'Alpha seules differentes",
+           identical(faux(tz_avec(".mw_simulation_sigma_direct", function(aj)
+             orig(aj) && !.mw_colonne_degeneree(aj, aj$J - 1L), tz_reduction(t86))), "Alpha_repliques"))
+  # Ensemble fige vide : la comparaison des douze statistiques echoue, a
+  # l'observe et dans les replications. La garde echoue aussi (Origine non
+  # definie a l'observe) : BP, finie des deux cotes, doit differer elle aussi,
+  # pour que l'echec a l'observe ne tienne pas a cette seule valeur manquante.
+  verifier("#665 negatif, ensemble fige : colonnes degenerees non exclues, bloc des 12 statistiques different (observe et replications)",
+           {
+             vide <- .mw_ensembles_figes(rtol$a)
+             exclu <- identical(vide$degeneres, 4L)
+             vide$degeneres <- integer(0)
+             r <- tz_reduction(ttol, figes = vide, tol = 1e-8)
+             x <- faux(r)
+             bp <- c(r$b$stats_obs[["BP"]], r$bt$stats_obs[["BP"]])
+             exclu && all(c("observe_12", "repliques_12") %in% x) && !"seam" %in% x &&
+               all(is.finite(bp)) && bp[1L] != bp[2L]
+           })
+  verifier("#665 negatif, vivier : residus de la colonne J-1 gardes dans le vivier, replications differentes, observe inchange",
+           {
+             x <- faux(tz_avec(".mw_pool_residus", function(aj, j_degeneres = NULL) orig(aj, integer(0)),
+                               tz_reduction(ttol, tol = 1e-8)))
+             "repliques_12" %in% x && !any(c("garde", "seam", "observe_12", "Alpha_observe") %in% x)
+           })
+})
+
 verifier("m-1 et #620 : legendes usage_sigma des trois cas, noms sigma et sigma_residus, ASCII, coupees au premier \" : \" ; cas degenere : legende sigma du cas simulation (colonne simulee avec l'estimateur direct, #620)",
          all(vapply(list(MW_USAGE_SIGMA, MW_USAGE_SIGMA_SIMULATION, MW_USAGE_SIGMA_DEGENERE), function(u)
            identical(names(u), c("sigma", "sigma_residus")) && !any(grepl("[^ -~]", u)) &&

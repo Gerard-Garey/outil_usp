@@ -1,0 +1,198 @@
+[
+ {
+  "id": "R1",
+  "fichier": "docs/latex/doc_tests_usp.tex",
+  "issue": "668",
+  "ancien": "intégral, hors les textes réglementaires et de supervision, dont l'entrée dit la version relue, et les\nsources secondaires désignées comme telles~: la définition et la loi employées sont celles qu'écrivent les fiches, et une propriété dite\n\\emph{classique} est rapportée sans avoir été contrôlée sur le texte cité.",
+  "nouveau": "intégral~: la définition et la loi employées sont celles qu'écrivent les fiches, et une propriété dite\n\\emph{classique} est rapportée sans avoir été contrôlée sur le texte cité. Ces deux phrases ne visent\nni les textes réglementaires et de supervision, qui ont leur propre sous-section, ni les sources\nsecondaires désignées comme telles, qui n'attestent que le point pour lequel elles sont citées."
+ },
+ {
+  "id": "R2",
+  "fichier": "docs/latex/doc_tests_usp.tex",
+  "issue": "664",
+  "ancien": "  (règle~R7, section~\\ref{sec:base-residus}). Ce régime étant estimé sur les mêmes données,",
+  "nouveau": "  (règle~R7, section~\\ref{sec:base-residus}). Spearman ratio contre volume et Smirnov supposent en\n  outre les volumes fixés, ce qui n'est pas fondé en réserve n\\textsuperscript{o}~1 (troisième alinéa\n  de cette liste). Ce régime étant estimé sur les mêmes données,"
+ },
+ {
+  "id": "R3",
+  "fichier": "docs/latex/doc_tests_usp.tex",
+  "issue": "664",
+  "ancien": "  Pitman de la pente est exacte à $T \\le 9$ sous sa propre hypothèse nulle\n  d'échangeabilité, quel que soit le régime de $\\hat\\pi_t$, mais non sous le modèle",
+  "nouveau": "  Pitman de la pente est exacte à $T \\le 9$ sous sa propre hypothèse nulle\n  d'échangeabilité, à volumes fixés (même réserve), quel que soit le régime de $\\hat\\pi_t$, mais non sous le modèle"
+ },
+ {
+  "id": "R4",
+  "fichier": "docs/latex/doc_tests_usp.tex",
+  "issue": "664",
+  "ancien": "un \\code{OK} établit une association positive, non la proportionnalité~; réserve\nd'échangeabilité~; \\code{ALERTE} sur",
+  "nouveau": "un \\code{OK} établit une association positive, non la proportionnalité~; réserve\nd'échangeabilité~; volumes fixés, non fondé en réserve n\\textsuperscript{o}~1\n(section~\\ref{sec:t8})~; \\code{ALERTE} sur"
+ },
+ {
+  "id": "R5",
+  "fichier": "docs/latex/doc_tests_usp.tex",
+  "issue": "664",
+  "ancien": "Sans objet : aucune loi asymptotique calculée (\\code{p\\_asymptotique} à \\code{NA}) & Exacte ; $n_1=n_2=4$",
+  "nouveau": "Sans objet : aucune loi asymptotique calculée (\\code{p\\_asymptotique} à \\code{NA}) & Exacte à volumes\nfixés (non fondé en réserve n\\textsuperscript{o}~1, section~\\ref{sec:t8}) ; $n_1=n_2=4$"
+ },
+ {
+  "id": "R6",
+  "fichier": "docs/latex/doc_tests_usp.tex",
+  "issue": "664",
+  "ancien": "$z$ échangeable ($\\hat\\pi_t$ constant), partition fixée par les $x_t$ &",
+  "nouveau": "$z$ échangeable ($\\hat\\pi_t$ constant), partition par les $x_t$, ceux-ci fixés (non fondé en réserve\nn\\textsuperscript{o}~1, §\\ref{sec:t8}) &"
+ },
+ {
+  "id": "R7",
+  "fichier": "docs/latex/doc_tests_usp.tex",
+  "issue": "664",
+  "ancien": "(section~\\ref{sec:base-residus}). La loi combinatoire suppose seulement les $z_t$ échangeables, la\npartition ne dépendant que des $x_t$~: exacte à $\\hat\\pi_t$ constant, soit $\\hat\\delta = 1$. À",
+  "nouveau": "(section~\\ref{sec:base-residus}). La loi combinatoire suppose seulement les $z_t$ échangeables, la\npartition ne dépendant que des $x_t$, tenus pour fixés (non fondé en réserve\nn\\textsuperscript{o}~1, section~\\ref{sec:t8})~: exacte à $\\hat\\pi_t$ constant, soit $\\hat\\delta = 1$. À"
+ },
+ {
+  "id": "R8",
+  "fichier": "docs/latex/doc_tests_usp.tex",
+  "issue": "664",
+  "ancien": "$d_t = R_t - Q_t$. Hypothèses non testées~: observations indépendantes, variables continues (peu\nou pas d'ex \\ae quo). À volumes",
+  "nouveau": "$d_t = R_t - Q_t$. Hypothèses non testées~: observations indépendantes, de loi\ncontinue, volumes fixés (§\\ref{sec:t8}). À volumes"
+ },
+ {
+  "id": "R9",
+  "fichier": "docs/latex/doc_tests_usp.tex",
+  "issue": "664",
+  "ancien": "1/(2\\pi_t)\\big)$ i.i.d. $\\mathcal{N}(0,1)$ aux paramètres vrais~; cette équivalence est exacte\npour les $\\varepsilon_t$, non observés.",
+  "nouveau": "1/(2\\pi_t)\\big)$ i.i.d. $\\mathcal{N}(0,1)$ aux paramètres vrais~; cette équivalence (en section~C, une\nimplication, sans réciproque) est exacte\npour les $\\varepsilon_t$, non observés."
+ },
+ {
+  "id": "R10",
+  "fichier": "docs/latex/doc_tests_usp.tex",
+  "issue": "668",
+  "ancien": "\\textbf{Déconseillée} : convergence lente \\emph{et} hypothèse de normalité non acquise &",
+  "nouveau": "\\textbf{Déconseillée} : vitesse de convergence non établie dans la littérature consultée \\emph{et} hypothèse de normalité non acquise &"
+ },
+ {
+  "id": "R11",
+  "fichier": "docs/latex/doc_tests_usp.tex",
+  "issue": "668",
+  "ancien": "La pondération $(T+2)/(T-k)$ de Ljung--Box corrige le biais de $Q_{\\mathrm{BP}}$ à $T$ fini.",
+  "nouveau": "La pondération de Ljung--Box divise chaque $\\hat\\rho_k^2$ par $(T-k)/\\big(T(T+2)\\big)$, variance exacte\nde $\\hat\\rho_k$ pour un bruit blanc gaussien de moyenne connue (calcul élémentaire)~: $Q_{\\mathrm{LB}}$ a\nalors pour espérance~$h$, celle de sa loi limite. La moyenne étant ici estimée, ce n'est qu'une\napproximation."
+ },
+ {
+  "id": "R12",
+  "fichier": "docs/latex/doc_tests_usp.tex",
+  "issue": "668",
+  "ancien": "  \\code{stats::shapiro.test()}, qui cite Royston (1995)~; Royston (1992), article non relu dont seul",
+  "nouveau": "  \\code{stats::shapiro.test()}, qui cite P.~Royston, \\emph{Remark AS~R94: A remark on Algorithm\n  AS~181: The W test for normality}, \\emph{Applied Statistics}, 44, 1995, p.~547--551, article non\n  relu~; Royston (1992), article non relu dont seul"
+ },
+ {
+  "id": "R13",
+  "fichier": "docs/latex/doc_tests_usp.tex",
+  "issue": "667",
+  "ancien": "resserrés du jeu de contrôle. Vingt bootstraps de $B = 999$ par jeu, $7\\,785$ à $8\\,000$ courbes\nindépendantes du régime intérieur~; erreur de Monte-Carlo de chaque taux~: $0{,}41$ point au plus",
+  "nouveau": "resserrés du jeu de contrôle. Vingt bootstraps de $B = 999$ par jeu ($939$ à $999$ tirages retenus), $7\\,785$ à $8\\,000$ courbes\nindépendantes du régime intérieur~; erreur de Monte-Carlo de chaque taux~: $0{,}45$ point au plus"
+ },
+ {
+  "id": "I1",
+  "fichier": "docs/references/inventaire-non-relu.md",
+  "issue": "668",
+  "ancien": "| `\\refl` de `fiche:fisher-global` | **C** : origine de la statistique F de la régression |",
+  "nouveau": "| `\\refl` de `fiche:student-pente-modele-auxiliaire` | **C** : origine de la loi de Student d'un coefficient de régression |"
+ },
+ {
+  "id": "I2",
+  "fichier": "docs/references/inventaire-non-relu.md",
+  "issue": "668",
+  "ancien": "Hors compte : Royston (1995), que le `.tex` nomme seulement comme la source citée par la documentation de `stats::shapiro.test()` ; Imhof",
+  "nouveau": "Hors compte : les sources secondaires que le `.tex` nomme comme telles (Stewart, 1998, notamment) ; Imhof"
+ },
+ {
+  "id": "I3",
+  "fichier": "docs/references/inventaire-non-relu.md",
+  "issue": "668",
+  "ancien": "| [P] | 13 | 33 | 7 | 53 |",
+  "nouveau": "| [P] | 13 | 34 | 7 | 54 |"
+ },
+ {
+  "id": "I4",
+  "fichier": "docs/references/inventaire-non-relu.md",
+  "issue": "668",
+  "ancien": "| **Total** | 17 | 74 | 25 | **116** |",
+  "nouveau": "| **Total** | 17 | 75 | 25 | **117** |"
+ },
+ {
+  "id": "I5",
+  "fichier": "docs/references/inventaire-non-relu.md",
+  "issue": "668",
+  "ancien": "Partie B : Chang et Hall (2015) ajouté ([P+]) ;",
+  "nouveau": "Partie B : Chang et Hall (2015) ajouté ([P+]) ; Royston (1995) ajouté ([P], notice lue dans l'aide de `stats::shapiro.test()`) ;"
+ },
+ {
+  "id": "I6",
+  "fichier": "docs/references/inventaire-non-relu.md",
+  "issue": "668",
+  "ancien": "| P. Royston, *Approximating the Shapiro-Wilk W-test for non-normality*, *Statistics and Computing*, 2, 1992, p. 117-119 | [P] (existence et résumé, revue du 15/10, `bloc-3.md`) | texte entier, dont le domaine 4 ≤ n ≤ 11 | aucune tentative consignée | notice l. 10349-10350 ; l. 2797, 10367, 10373, 19809-19810 | **B** : p non simulée de Shapiro–Wilk et domaine déclaré « documenté par son auteur » (l. 19810) | Springer (accès institutionnel ou achat) |",
+  "nouveau": "| P. Royston, *Approximating the Shapiro-Wilk W-test for non-normality*, *Statistics and Computing*, 2, 1992, p. 117-119 | [P] (existence et résumé, revue du 15/10, `bloc-3.md`) | texte entier, dont le domaine 4 ≤ n ≤ 11 | aucune tentative consignée | notice l. 10349-10350 ; l. 2797, 10367, 10373, 19809-19810 | **B** : p non simulée de Shapiro–Wilk et domaine déclaré « documenté par son auteur » (l. 19810) | Springer (accès institutionnel ou achat) |\n| P. Royston, *Remark AS R94: A remark on Algorithm AS 181: The W test for normality*, *Applied Statistics*, 44, 1995, p. 547-551 | [P] (notice lue dans l'aide de `stats::shapiro.test()`, R 4.3.3, 25/12/2026) ; *ajoutée le 25/12/2026 : nommée par le `.tex` depuis cette date* | texte entier | aucune tentative consignée | `fiche:shapiro-wilk`, rubrique 4 ; « Points sur lesquels la littérature ne permet pas de conclure », point 6 | **B** : p non simulée de Shapiro–Wilk, algorithme que `shapiro.test()` déclare employer, et son domaine | JSTOR |"
+ },
+ {
+  "id": "J1",
+  "fichier": "docs/suivi-documentation/IV.md",
+  "issue": "668",
+  "ancien": "`docwriter` y a mis hors du champ les textes réglementaires et de supervision, relus sur leur source, et les sources secondaires.",
+  "nouveau": "les textes réglementaires et de supervision et les sources secondaires en sont hors du champ (écart de `docwriter`, forme arrêtée au visa d'`actuary`, qui ne dit pas ces dernières relues)."
+ },
+ {
+  "id": "J2",
+  "fichier": "docs/suivi-documentation/II.md",
+  "issue": "664",
+  "ancien": "**Historique (B5, #664, 25/12/2026, passage de fin de branche de `docwriter`).** Alinéa ajouté « Réserve n° 1 : lignes dont le niveau n'est pas établi » (V4, corrigé par K2 de `regulatory`), seule liste des lignes : (a) lignes qui croisent pertes et volumes ; (b) lignes non touchées à δ = 1 ; (c) δ < 1, aucune ligne épargnée. Vérifié par `docwriter` : `.stats_bootstrapables()`, π constant, mêmes ratios, 200 séries de volumes, neuf statistiques d'`USP_CATALOGUE_MC` varient, vingt-trois non (écart relatif au plus 10⁻¹⁴). Les taux simulés hors moteur de la revue de version 4.0.0 ne sont pas repris ; mesure sur les lignes de l'outil : #676. ADR 0014, annotation du 25/12/2026.",
+  "nouveau": "**Historique (B5, #664, 25/12/2026, passage de fin de branche de `docwriter`).** Alinéa ajouté « Réserve n° 1 : lignes dont le niveau n'est pas établi » (V4, corrigé par K2 de `regulatory`), seule liste des lignes : (a) lignes qui croisent pertes et volumes ; (b) lignes non touchées à δ = 1 ; (c) δ < 1, aucune ligne épargnée. Vérifié par `docwriter` : `.stats_bootstrapables()`, π constant, mêmes ratios, 200 séries de volumes, neuf statistiques d'`USP_CATALOGUE_MC` varient, vingt-trois non (écart relatif au plus 10⁻¹⁴). Les taux simulés hors moteur de la revue de version 4.0.0 ne sont pas repris ; mesure sur les lignes de l'outil : #676. ADR 0014, annotation du 25/12/2026. Visa d'`actuary` (25/12/2026) : la réserve est rappelée au premier alinéa, là où les lois de Spearman ratio contre volume, de Smirnov et de Pitman sont dites exactes."
+ },
+ {
+  "id": "J3",
+  "fichier": "docs/suivi-documentation/II.md",
+  "issue": "664",
+  "ancien": "**Historique (B5, #664, 25/12/2026, passage de fin de branche de `docwriter`).** V18 : ligne Spearman ratio contre volume, loi exacte « sous $\\pi_t$ constant » → « et volumes fixés », niveau « non établi en réserve n° 1 ».",
+  "nouveau": "**Historique (B5, #664, 25/12/2026, passage de fin de branche de `docwriter`).** V18 : ligne Spearman ratio contre volume, loi exacte « sous $\\pi_t$ constant » → « et volumes fixés », niveau « non établi en réserve n° 1 ». Visa d'`actuary` (25/12/2026) : même réserve aux lignes Pitman et Smirnov."
+ },
+ {
+  "id": "J4",
+  "fichier": "docs/suivi-documentation/II.md",
+  "issue": "664",
+  "ancien": "**Historique (B5, #664, 25/12/2026, passage de fin de branche de `docwriter`).** V17 : ligne Pitman, « $x_t$ fixés » qualifié (non fondé en réserve n° 1).",
+  "nouveau": "**Historique (B5, #664, 25/12/2026, passage de fin de branche de `docwriter`).** V17 : ligne Pitman, « $x_t$ fixés » qualifié (non fondé en réserve n° 1). Visa d'`actuary` (25/12/2026) : même réserve à la ligne Smirnov."
+ },
+ {
+  "id": "J5",
+  "fichier": "docs/suivi-documentation/II.md",
+  "issue": "668",
+  "ancien": "**Historique (B5, #668, 25/12/2026, passage de fin de branche de `docwriter`).** C1 et C13 : Jarque–Bera, « lente selon Bowman et Shenton » → « réputée lente (affirmation classique, non relue) » ; RESET, renvoi à `fiche:reset`.",
+  "nouveau": "**Historique (B5, #668, 25/12/2026, passage de fin de branche de `docwriter`).** C1 et C13 : Jarque–Bera, « lente selon Bowman et Shenton » → « réputée lente (affirmation classique, non relue) » ; RESET, renvoi à `fiche:reset`. Visa d'`actuary` (25/12/2026) : Breusch–Pagan original, « convergence lente », sans source, → « vitesse de convergence non établie dans la littérature consultée », comme la forme de Koenker."
+ },
+ {
+  "id": "J6",
+  "fichier": "docs/suivi-documentation/III-H.md",
+  "issue": "664",
+  "ancien": "**Historique (B5, #664, 25/12/2026, passage de fin de branche de `docwriter`).** K6 : la factorisation séquentielle ajoutée à l'indépendance des années, pour la section C.",
+  "nouveau": "**Historique (B5, #664, 25/12/2026, passage de fin de branche de `docwriter`).** K6 : la factorisation séquentielle ajoutée à l'indépendance des années, pour la section C. Visa d'`actuary` (25/12/2026) : en section C, l'équivalence avec des $\\varepsilon_t$ i.i.d. est dite une implication, sans réciproque."
+ },
+ {
+  "id": "J7",
+  "fichier": "docs/suivi-documentation/III-H.md",
+  "issue": "668",
+  "ancien": "**Historique (B5, #668, 25/12/2026, passage de fin de branche de `docwriter`).** C18 : ce que Ljung et Box « présentent » → affirmation classique, non relue.",
+  "nouveau": "**Historique (B5, #668, 25/12/2026, passage de fin de branche de `docwriter`).** C18 : ce que Ljung et Box « présentent » → affirmation classique, non relue. Visa d'`actuary` (25/12/2026) : « corrige le biais de $Q_{\\mathrm{BP}}$ à $T$ fini », sans source, remplacé par le calcul élémentaire de la variance de $\\hat\\rho_k$ (bruit blanc gaussien de moyenne connue)."
+ },
+ {
+  "id": "J8",
+  "fichier": "docs/suivi-documentation/IV.md",
+  "issue": "668",
+  "ancien": "**Historique (B5, #668, 25/12/2026, passage de fin de branche de `docwriter`).** Décisions CV-21 et CV-22 du mainteneur (23/12/2026) ; textes d'`actuary` (`docs/revues/20261225-b5-document-et-mesures/`, `actuary-2-specification-document.md`, § 4, et `actuary-2-editions.json`, qui porte chaque ancien texte). P29 à P34 : Wüthrich et Merz (ouvrage), Barnett et Zehnwirth, points non tranchés ; England et Verrall, bootstrap des résidus « seul possible ici » retiré, inexact : un bootstrap paramétrique demanderait une loi que le modèle de Mack ne fixe pas (m-36 de #672) ; domaine de Shapiro–Wilk « documenté par son auteur » → lu dans l'aide de `shapiro.test()`.",
+  "nouveau": "**Historique (B5, #668, 25/12/2026, passage de fin de branche de `docwriter`).** Décisions CV-21 et CV-22 du mainteneur (23/12/2026) ; textes d'`actuary` (`docs/revues/20261225-b5-document-et-mesures/`, `actuary-2-specification-document.md`, § 4, et `actuary-2-editions.json`, qui porte chaque ancien texte). P29 à P34 : Wüthrich et Merz (ouvrage), Barnett et Zehnwirth, points non tranchés ; England et Verrall, bootstrap des résidus « seul possible ici » retiré, inexact : un bootstrap paramétrique demanderait une loi que le modèle de Mack ne fixe pas (m-36 de #672) ; domaine de Shapiro–Wilk « documenté par son auteur » → lu dans l'aide de `shapiro.test()`. Visa d'`actuary` (25/12/2026) : notice de Royston (1995) donnée à son unique renvoi ; l'inventaire passe à 117."
+ },
+ {
+  "id": "J9",
+  "fichier": "docs/suivi-documentation/III-H.md",
+  "issue": "667",
+  "ancien": "**Historique (B5, #667, 25/12/2026, passage de fin de branche de `docwriter`).** Enveloppes conditionnelles, règle de lecture et niveau (ADR 0014, annotation du 25/12/2026). Texte retiré : « et le niveau de la bande simultanée conditionnelle n'est mesuré par rien, la mesure hors échantillon de la fiche~\\ref{fiche:qqnorm} portant sur l'enveloppe inconditionnelle d'un seul jeu ». Remplacé par la règle de lecture et par la mesure de `docs/tableaux/20261225-issue667-niveau-bandes-regime.md` (exécution unique, commit `5ad9ba4`, critère fixé avant). Cinq cellules « au niveau », une « non tranché » (dispersion-niveau de `premium_interieur`) : « environ un cas sur dix » n'y est pas écrit. Décisions : deux bandes gardées, règle de lecture écrite, mesure versée (CV-16, 23/12/2026) ; affichage inchangé (Q-S10-7 (a), Q-S10-8 (a)).",
+  "nouveau": "**Historique (B5, #667, 25/12/2026, passage de fin de branche de `docwriter`).** Enveloppes conditionnelles, règle de lecture et niveau (ADR 0014, annotation du 25/12/2026). Texte retiré : « et le niveau de la bande simultanée conditionnelle n'est mesuré par rien, la mesure hors échantillon de la fiche~\\ref{fiche:qqnorm} portant sur l'enveloppe inconditionnelle d'un seul jeu ». Remplacé par la règle de lecture et par la mesure de `docs/tableaux/20261225-issue667-niveau-bandes-regime.md` (exécution unique, commit `5ad9ba4`, critère fixé avant). Cinq cellules « au niveau », une « non tranché » (dispersion-niveau de `premium_interieur`) : « environ un cas sur dix » n'y est pas écrit. Décisions : deux bandes gardées, règle de lecture écrite, mesure versée (CV-16, 23/12/2026) ; affichage inchangé (Q-S10-7 (a), Q-S10-8 (a)). Visa d'`actuary` (25/12/2026) : erreur de Monte-Carlo des taux cités, 0,41 → 0,45 point au plus (sorties de l'une ou l'autre bande comprises), et 939 à 999 tirages retenus."
+ }
+]

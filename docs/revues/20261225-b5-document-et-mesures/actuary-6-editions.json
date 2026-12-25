@@ -1,0 +1,100 @@
+[
+ {
+  "id": "A1",
+  "fichier": "docs/latex/doc_tests_usp.tex",
+  "issue": "665",
+  "ancien": "est dégénérée, la batterie de tests est celle du même trapèze privé de sa dernière colonne. À\ntirages égaux, les douze statistiques autres que celle de la famille~$\\alpha$ sont identiques, à\nl'observé et dans chaque réplication~; celle de la famille~$\\alpha$ est multipliée partout par le\nmême facteur $\\sum' n_j/\\sum_j n_j$ (fiche~\\ref{mw:m1d}), à un écart relatif de l'ordre de $10^{-9}$\nau plus, sans effet sur les rangs hors d'égalités à cet ordre. Les p-values de Monte-Carlo, les p de\nfamille, la p globale et les verdicts sont donc ceux du trapèze réduit~; à tirages différents, ces\np-values ont la même loi. C'est une propriété du calcul, non une approximation statistique~: la",
+  "nouveau": "est dégénérée, la batterie de tests est celle du même trapèze privé de sa dernière colonne, sous une\ncondition pour la seule famille~$\\alpha$. À tirages égaux, les douze autres statistiques sont\nidentiques, à l'observé et dans chaque réplication~; celle de la famille~$\\alpha$ vaut partout le même\nfacteur $\\sum' n_j/\\sum_j n_j$ (fiche~\\ref{mw:m1d}) fois la somme de sa valeur sur le trapèze réduit et\nd'un terme positif dû à la colonne $J-1$. Ce terme est nul, à l'arrondi près, quand les facteurs de la\ncolonne sont exactement égaux~; quand elle n'est dégénérée qu'à la tolérance, il est au plus de l'ordre\nde $10^{-12}$ en valeur absolue (borne à l'observé, constat dans les réplications de trapèzes\nconstruits), sans borne relative~: il pèse d'autant plus que les autres colonnes sont peu dispersées.\nIl ne change aucun rang tant qu'aucune réplication n'a une statistique aussi proche de l'observée.\nSous cette condition, les p-values de Monte-Carlo, les p de famille, la p globale et les verdicts sont\nceux du trapèze réduit~; sinon, seules la p-value de la ligne de la famille~$\\alpha$, la p de famille\nde~M1 et la p globale peuvent s'en écarter. À tirages différents, l'égalité est en loi, sous la même\ncondition. C'est une propriété du calcul, non une approximation statistique~: la"
+ },
+ {
+  "id": "A2",
+  "fichier": "docs/latex/doc_tests_usp.tex",
+  "issue": "665",
+  "ancien": "sont multipliées par $\\sum' n_j/\\sum_j n_j$ ($\\sum'$ sur les colonnes non dégénérées), à un écart\nrelatif de l'ordre de $10^{-9}$ au plus~; la p-value\nde Monte-Carlo, comme la p de famille de M1 et la p globale, n'en est pas modifiée, à des égalités\nprès de cet ordre, et seule la valeur restituée de $A$, diminuée, ne se lit plus",
+  "nouveau": "sont multipliées par $\\sum' n_j/\\sum_j n_j$ ($\\sum'$ sur les colonnes non dégénérées), à un terme\nabsolu près, au plus de l'ordre de la tolérance~; la p-value\nde Monte-Carlo, comme la p de famille de M1 et la p globale, n'en est pas modifiée tant qu'aucune $A$\nsimulée n'est à cet ordre de l'observée, et la valeur restituée de $A$, diminuée, ne se lit plus"
+ },
+ {
+  "id": "A3",
+  "fichier": "docs/adr/0005-msep-reserve-2-formule-imprimee-d5.md",
+  "issue": "665",
+  "ancien": "celle de la famille α l'est au facteur Σ′n_j / Σn_j près. Les p-values de Monte-Carlo, les p de famille, la p globale et les verdicts sont ceux du trapèze réduit. Elle vaut pour une colonne dégénérée exactement ou à la tolérance de 1e-12, et quand des triangles simulés sont retirés.",
+  "nouveau": "celle de la famille α vaut Σ′n_j / Σn_j fois la somme de sa valeur sur le trapèze réduit et d'un terme positif dû à la colonne J−1, nul à l'arrondi près si la colonne est dégénérée exactement, au plus de l'ordre de 1e-12 en valeur absolue si elle ne l'est qu'à la tolérance (borne à l'observé, constat dans les réplications), sans borne relative. Les p-values de Monte-Carlo, les p de famille, la p globale et les verdicts sont ceux du trapèze réduit, **à une condition** : aucune réplication n'a une statistique de la famille α aussi proche de l'observée. Sinon, seules la p de cette ligne, la p de famille de M1 et la p globale peuvent s'en écarter. La propriété vaut aussi quand des triangles simulés sont retirés."
+ },
+ {
+  "id": "A4",
+  "fichier": "CONTEXT.md",
+  "issue": "665",
+  "ancien": "la batterie de tests est exactement celle du trapèze privé de cette colonne, donc son niveau aussi ;",
+  "nouveau": "la batterie de tests est celle du trapèze privé de cette colonne, donc son niveau aussi : exactement pour les douze statistiques autres que la famille α, et pour celle-ci tant qu'aucune réplication n'est à l'ordre de la tolérance (1e-12, en absolu) de l'observée ;"
+ },
+ {
+  "id": "A5",
+  "fichier": "docs/suivi-documentation/II.md",
+  "issue": "665",
+  "ancien": "la simulation de `sigma_boot` se faisant, elle, avec l'estimateur direct.",
+  "nouveau": "la simulation de `sigma_boot` se faisant, elle, avec l'estimateur direct. Revue finale de B5 : « à un écart relatif de l'ordre de $10^{-9}$ au plus, sans effet sur les rangs hors d'égalités à cet ordre », faux en général, remplacé par un terme absolu et une condition sur les p-values. Mesure d'`actuary` (sans script versionné ; 8 × 6 du cas `reserve2_trapeze`, colonne J−1 dégénérée à la tolérance, dispersion des autres colonnes multipliée par s, B = 999, graine 20260831) : écart relatif maximal d'Alpha 8,7·10⁻¹¹, 6,5·10⁻⁹, 6,5·10⁻⁷ et 6,5·10⁻⁵ pour s = 1, 10⁻², 10⁻⁴ et 10⁻⁶, terme absolu d'au plus 2,0·10⁻¹⁴ ; à s = 10⁻⁹, graine 2, la p d'Alpha vaut 0,012 contre 0,013 sur le trapèze réduit, les douze autres statistiques restant identiques."
+ },
+ {
+  "id": "A6",
+  "fichier": "docs/suivi-documentation/III-M.md",
+  "issue": "665",
+  "ancien": "La phrase plus longue de la spécification faisait passer `mw:m1id` à quatre pages.",
+  "nouveau": "La phrase plus longue de la spécification faisait passer `mw:m1id` à quatre pages. Revue finale de B5 : rubrique 6, « à un écart relatif de l'ordre de $10^{-9}$ au plus […] à des égalités près de cet ordre », faux en général, remplacé par un terme absolu de l'ordre de la tolérance (mesure : `II.md`, `sec:boot-mw`)."
+ },
+ {
+  "id": "A7",
+  "fichier": "tests/unitaires/test_merz_wuthrich_trapeze.R",
+  "issue": "665",
+  "ancien": "# cette tolerance rapportee aux autres amplitudes, 5e-11 au plus mesure,\n# tol = 1e-8.",
+  "nouveau": "# cette tolerance rapportee aux autres amplitudes, 5e-11 au plus mesure sur ces\n# triangles, tol = 1e-8. Pas de borne relative generale : l'ecart croit quand les\n# autres colonnes sont peu dispersees ; la p_mc d'Alpha est la meme tant\n# qu'aucune replication n'est a cet ecart de l'observee."
+ },
+ {
+  "id": "F1",
+  "fichier": "docs/latex/doc_tests_usp.tex",
+  "issue": "664",
+  "ancien": "(observations indépendantes non identiquement distribuées, volumes fixés)~; l'ordre",
+  "nouveau": "(observations non identiquement distribuées~; indépendantes et à volumes fixés en primes, à volumes prédéterminés en réserve n\\textsuperscript{o}~1, §\\ref{sec:t8})~; l'ordre"
+ },
+ {
+  "id": "F2",
+  "fichier": "docs/latex/doc_tests_usp.tex",
+  "issue": "664",
+  "ancien": "L'indépendance est une propriété que le modèle attribue aux $Y_t$\n\\emph{conditionnellement} aux $x_t$~: elle se transmet aux trois séries (en réserve\nn\\textsuperscript{o}~1, à $\\pi_t$ constant seulement, section~\\ref{sec:t8}). Les\ndeux bases testent donc la même hypothèse. \\\\",
+  "nouveau": "En primes, l'outil suppose les $Y_t$ indépendants\n\\emph{conditionnellement} aux $x_t$~: l'indépendance se transmet aux trois séries, et les\ndeux bases testent donc la même hypothèse. En réserve n\\textsuperscript{o}~1, il suppose la\nfactorisation séquentielle (section~\\ref{sec:notations}). À $\\pi_t$ constant, elle rend les $r_t$\ni.i.d., et la conclusion demeure~; à $\\pi_t$ variable, elle ne donne l'indépendance qu'aux erreurs\n$\\varepsilon_t$, que les $z_t$ remplacent, et non aux $r_t$~: les deux bases n'y testent plus la même\nhypothèse (section~\\ref{sec:t8}). \\\\"
+ },
+ {
+  "id": "F3",
+  "fichier": "docs/latex/doc_tests_usp.tex",
+  "issue": "664",
+  "ancien": "les $z_t$ peut donc aussi venir d'un écart à H1, à H2 ou à l'indépendance des années~: un tel",
+  "nouveau": "les $z_t$ peut donc aussi venir d'un écart à H1, à H2 ou à l'indépendance des années (en\nsection~C, à la factorisation séquentielle)~: un tel"
+ },
+ {
+  "id": "F4",
+  "fichier": "docs/latex/doc_tests_usp.tex",
+  "issue": "664",
+  "ancien": "issus d'un modèle correctement spécifié, homoscédastiques et gaussiens~; régresseurs exogènes et\nnon aléatoires.",
+  "nouveau": "issus d'un modèle correctement spécifié, homoscédastiques et gaussiens~; régresseurs exogènes et\nnon aléatoires (en section~C, à $\\pi_t$ constant seulement, §\\ref{sec:t8})."
+ },
+ {
+  "id": "F5",
+  "fichier": "docs/latex/doc_tests_usp.tex",
+  "issue": "664",
+  "ancien": "régresseurs fixes (modèle auxiliaire, contredit par H2\net H3) &",
+  "nouveau": "régresseurs fixes (modèle auxiliaire, contredit par H2\net H3, et, pour les régresseurs fixes, par la définition des données en réserve\nn\\textsuperscript{o}~1, §\\ref{sec:t8}) &"
+ },
+ {
+  "id": "A8",
+  "fichier": "docs/suivi-documentation/II.md",
+  "issue": "664",
+  "ancien": "indépendance des $r_t$ et transmission de l'indépendance aux trois séries, qualifiées en réserve n° 1.",
+  "nouveau": "indépendance des $r_t$ et transmission de l'indépendance aux trois séries, qualifiées en réserve n° 1. Contrôle final de `regulatory` et avis d'`actuary` (25/12/2026) : `sec:base-residus`, ligne H4, « Les deux bases testent donc la même hypothèse » bornée aux primes et, en réserve n° 1, à π_t constant (F2) ; `tab:conv`, estimateur du maximum de vraisemblance et ligne Student / Fisher (F1, F5)."
+ },
+ {
+  "id": "A9",
+  "fichier": "docs/suivi-documentation/III-H.md",
+  "issue": "664",
+  "ancien": "l'équivalence avec des $\\varepsilon_t$ i.i.d. est dite une implication, sans réciproque.",
+  "nouveau": "l'équivalence avec des $\\varepsilon_t$ i.i.d. est dite une implication, sans réciproque. Contrôle final de `regulatory` (25/12/2026) : l'écart qui déforme la loi des $z_t$ dit aussi pour la factorisation séquentielle (F3) ; `fiche:durbin-watson`, régresseurs non aléatoires bornés à π_t constant en section C (F4, amendé par `actuary`)."
+ }
+]
