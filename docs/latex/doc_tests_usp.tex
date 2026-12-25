@@ -22771,7 +22771,9 @@ les fondements théoriques du bootstrap et des tests de Monte-Carlo.
 \midrule
 \endhead
 \code{OK} & p-value \emph{retenue} --- celle que désigne \code{nature\_p}, choisie dans l'ordre
-exacte $\succ$ Monte-Carlo $\succ$ p non simulée --- au-dessus du seuil d'alerte. Pour le TOST et le test de Pitman sur la pente, la logique est inversée~: \code{OK} correspond à un $p$ \emph{faible} ($p < \alpha$),
+exacte $\succ$ Monte-Carlo $\succ$ p non simulée --- au-dessus du seuil d'alerte. Un tel \code{OK}
+est un non-rejet~: il n'établit pas l'hypothèse testée, la puissance étant le plus souvent faible à
+$T = 8$ (rappel final de cette section). Pour le TOST et le test de Pitman sur la pente, la logique est inversée~: \code{OK} correspond à un $p$ \emph{faible} ($p < \alpha$),
 \code{ALERTE} à $\alpha \le p < 0{,}30$ et \code{ECHEC} à $p \ge 0{,}30$ (constante
 \code{SEUIL\_ECHEC\_SENS\_REJETER}, convention du projet, sans source~; c'est pourquoi \code{run\_engine()} exige
 $0 < \alpha < 0{,}30$, faute de quoi la zone \code{ALERTE} de ces tests disparaîtrait~:
@@ -23133,7 +23135,16 @@ générale). Sur l'état ultérieur du moteur de la mesure de la lecture conjoin
 \code{ECHEC} survient dans $36{,}55~\%$ (J1) et $40{,}95~\%$ (J2) des jeux sur l'ensemble des lignes
 de type test, dans $30{,}75~\%$ et $35{,}2~\%$ sur les seules lignes de sens «~ne pas rejeter~», et
 dans $38{,}0~\%$ (N) et $39{,}0~\%$ (E) des triangles simulés de la méthode Merz--Wüthrich
-(sections~\ref{sec:calibration-mc} et~\ref{sec:calib-mc-mw}). La p globale de lecture conjointe
+(sections~\ref{sec:calibration-mc} et~\ref{sec:calib-mc-mw}). À l'inverse, l'absence de rejet
+n'établit pas les hypothèses~: au seuil $0{,}10$ et à $T = 8$, Durbin--Watson ne rejette que dans
+$26~\%$ des cas une autocorrélation d'ordre~1 de $0{,}5$ (fiche~\ref{fiche:durbin-watson}), aucun
+test invariant de~H2 ne dépasse $13~\%$ (J1) ou $34~\%$ (J2) contre l'écart de variance le plus grand
+de la famille réglementaire (fiche~\ref{fiche:breusch-pagan-koenker}), Shapiro--Wilk ne rejette une
+loi exponentielle que dans $45~\%$ des cas (fiche~\ref{fiche:shapiro-wilk}), et la p globale ne passe
+sous $0{,}10$ que dans $13$ à $40~\%$ des jeux simulés sous une autocorrélation, une tendance ou une
+rupture (section~\ref{sec:lecture-conjointe}). Les puissances de Durbin--Watson (à $\hat\pi_t$
+constant) et de~H2 (sous un modèle limite) sont calculées sans tirage~; celles de Shapiro--Wilk (p-value
+de Royston, que le moteur ne retient pas) et de la p globale sont des constats de simulation. La p globale de lecture conjointe
 (fiche~\ref{fiche:p-globale}) ne situe pas ce compte~: elle situe la plus petite p-value de
 Monte-Carlo de la batterie dans sa loi sous le modèle ajusté, sans démontrer l'adéquation.
 \end{encadre}
