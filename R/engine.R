@@ -83,16 +83,20 @@
 # textes (detail : sec:segments du .tex). Aucune borne superieure : un acte
 # posterieur ne se voit que par la veille (CLAUDE.md, "Contexte", "Veille
 # reglementaire" ; #654).
-# LIMITE DE PERIMETRE (art. 149, issue #634, ADR 0022) : une activite soumise,
-# en tout ou en partie, a un systeme de perequation des risques en matiere de
+# LIMITE DE PERIMETRE (art. 149, issues #634 et #670, ADR 0022 et 0024) :
+# activite soumise a un systeme de perequation des risques en matiere de
 # sante designe par l'acte d'execution de l'art. 109 bis, paragraphe 4, de la
 # directive (table SYSTEMES_PEREQUATION ci-dessous : segment 1 de l'annexe
-# XIV, systeme des Pays-Bas) est hors du domaine : pour ce segment, la
-# declaration activite_perequation est exigee pour les trois methodes, et la
-# reponse TRUE, comme son absence, donne ok = FALSE, sigma standard saisi
-# compris (engine_valider_declarations()). La declaration n'est pas
-# verifiable par le moteur ; sans segment designe (sigma standard saisi
-# seul), elle est sans objet (limite P-6 de l'ADR 0022).
+# XIV, systeme des Pays-Bas). Pour ce segment, la declaration
+# activite_perequation est exigee pour les trois methodes : FALSE (non
+# soumise), calcul avec l'ecart type de l'annexe XIV ; "entierement", calcul
+# avec l'ecart type de l'acte d'execution comme parametre standard a
+# remplacer (lecture retenue par l'outil) ; "en_partie", choix de perimetre
+# de l'outil : le calcul n'est pas fait ; TRUE (sans precision) et absence :
+# refus ; refus en ok = FALSE, sigma standard saisi compris
+# (engine_valider_declarations()). La declaration n'est pas verifiable par le
+# moteur ; sans segment designe (sigma standard saisi seul), elle est sans
+# objet (limite P-6 de l'ADR 0022).
 
 # Ecarts-types standard de l'annexe II (non-vie), version consolidee, tableau
 # sous le marqueur M6 de la ligne 36887 du xhtml (valeurs des segments 1 a 12
@@ -217,24 +221,31 @@ TEXTES_APPLICABLES <- data.frame(
 
 # Systemes de perequation des risques en matiere de sante designes par
 # l'acte d'execution de l'art. 109 bis, paragraphe 4, de la directive
-# 2009/138/CE (issue #634, ADR 0022, point 2) : une ligne par segment
-# couvert par un systeme designe (couple annexe, segment de SEGMENTS),
-# avec le systeme, l'acte qui le designe et sa date d'application (chaine
-# AAAA-MM-JJ). Pour ces activites, l'art. 149, paragraphes 3 et 4, du
-# reglement delegue (UE) 2015/35 remplace l'ecart type de l'annexe XIV par
-# celui de l'acte (moyenne ponderee par les volumes pour une activite
-# soumise en partie) et le paragraphe 5 en renvoie les parametres propres a
-# l'art. 104, paragraphe 7, de la directive, sans que l'art. 220 ni
-# l'annexe XVII n'y attribuent de methode : la declaration
-# activite_perequation y est exigee et la reponse TRUE fait refuser le
-# calcul (engine_valider_declarations(), seule a en tirer la regle ;
-# engine_parametre_standard() en cite les lieux ; lecture (a'') de l'issue
-# #634). AUCUNE colonne numerique : les ecarts types de
-# l'acte (2,7 % pour le risque de primes, 5 % pour le risque de reserve,
-# reglement d'execution (UE) 2015/2013, article 1er, points a) et b)) ne
-# sont pas employes par l'outil ; ils ne figurent que, comme texte, dans ce
-# commentaire et dans le message de refus (une ligne ajoutee demande de
-# revoir ce message). La regle ne depend pas de la date de reference : la
+# 2009/138/CE (issues #634 et #670, ADR 0022, point 2, et 0024, point 3) :
+# une ligne par segment couvert par un systeme designe (couple annexe,
+# segment de SEGMENTS), avec le systeme, l'acte qui le designe, sa date
+# d'application (chaine AAAA-MM-JJ) et les ecarts types qu'il fixe
+# (sigma_primes : risque de primes, article 1er, point a) ; sigma_reserve :
+# risque de reserve, article 1er, point b)). L'acte ne dit pas si la valeur
+# des primes est brute ou nette ; sans effet, le facteur NP valant 100 %
+# pour tout segment de l'annexe XIV. Pour ces activites, l'art. 149,
+# paragraphes 3 et 4, du reglement delegue (UE) 2015/35 remplace l'ecart
+# type de l'annexe XIV par celui de l'acte (moyenne ponderee par les volumes
+# pour une activite soumise en partie) ; le paragraphe 5 permet de remplacer
+# les ecarts types des activites soumises par des parametres propres (art.
+# 104, paragraphe 7, de la directive), et l'autorite de controle peut
+# l'exiger. Les art. 218 et 220 et l'annexe XVII ne citent pas l'art. 149.
+# Lecture retenue par l'outil (decision du mainteneur, ADR 0024) : pour une
+# activite entierement soumise, la methode de l'annexe XVII s'applique au
+# segment 1 de l'annexe XIV, avec l'ecart type de l'acte comme parametre
+# standard a remplacer ; activite soumise en partie : choix de perimetre de
+# l'outil, calcul non fait. La declaration activite_perequation y est exigee
+# (engine_valider_declarations(), seule a tirer la regle et les valeurs de
+# cette table ; engine_parametre_standard() en cite les lieux). Une ligne
+# ajoutee demande de revoir les textes qui nomment l'acte ou ses valeurs
+# (constantes et motifs de la declaration, lignes
+# d'engine_parametre_standard()).
+# La regle ne depend pas de la date de reference : la
 # date d'application de chaque ligne est anterieure a la borne du domaine
 # (premiere ligne de TEXTES_APPLICABLES), ce que verifie un test unitaire ;
 # une ligne qui la depasserait demanderait une regle datee.
@@ -254,6 +265,8 @@ SYSTEMES_PEREQUATION <- data.frame(
   systeme = "Pays-Bas, Zorgverzekeringswet (basisverzekering)",
   acte = "reglement d'execution (UE) 2015/2013",
   applicable_du = "2015-12-02",
+  sigma_primes = .027,   # reglement d'execution (UE) 2015/2013, article 1er, point a)
+  sigma_reserve = .05,   # reglement d'execution (UE) 2015/2013, article 1er, point b)
   stringsAsFactors = FALSE
 )
 
@@ -480,8 +493,8 @@ usp_credibilite <- function(T, bareme = c("court", "long")) {
 #       segments de l'annexe XIV (sante non-SLT), et la methode du risque de
 #       revision.
 # L'annexe d'appartenance est donc necessaire : le segment 1 de l'annexe XIV
-# (frais medicaux) releve du bareme court, contrairement au segment 1 de
-# l'annexe II (RC automobile).
+# (frais medicaux et reassurance proportionnelle) releve du bareme court,
+# contrairement au segment 1 de l'annexe II (RC automobile).
 # Annexe d'appartenance : "II" ou "XIV" exactement. Toute autre valeur ("xiv",
 # "III", vecteur, NA) est refusee explicitement (issue #33) : elle etait
 # auparavant traitee en silence comme l'annexe II.
@@ -793,15 +806,72 @@ NATURES_DONNEES <- c("brutes", "nettes")
           if (identical(methode, "reserve1")) "1" else "2", exigence)
 }
 
-# Libelle de la declaration d'activite soumise a un systeme de perequation
-# (issue #634, ADR 0022, point 1, libelle confirme par le mainteneur, P-2) :
-# repris dans les motifs d'engine_valider_declarations() ; l'application
-# affiche le meme texte (choix "activite_perequation").
+# Textes de fond de la declaration activite_perequation (issues #634 et
+# #670, ADR 0024, point 8) : l'objet declare, la definition des trois etats
+# et les exigences de donnees, separes des valeurs de l'interface de
+# programmation (FALSE, "entierement", "en_partie") que leur joignent les
+# motifs d'engine_valider_declarations(), pour que l'application puisse les
+# afficher tels quels, sans les recopier.
+# Objet declare : l'activite de l'entreprise dans le segment, provisions des
+# contrats anciens comprises, a la date de reference (decisions du
+# mainteneur du 25/12/2026). Mots de l'acte repris pour la reassurance
+# proportionnelle, sans dire quand elle est soumise : le texte ne le precise
+# pas.
 LIBELLE_ACTIVITE_PEREQUATION <- paste(
-  "activite du segment 1 de l'annexe XIV (frais medicaux) soumise, en tout ou en",
-  "partie, a un systeme de perequation des risques en matiere de sante designe par",
-  "le reglement d'execution (UE) 2015/2013 (a ce jour, le seul systeme designe est",
-  "celui des Pays-Bas, Zorgverzekeringswet)")
+  "activite de l'entreprise dans le segment 1 de l'annexe XIV (assurance frais medicaux",
+  "et reassurance proportionnelle y afferente), provisions des contrats anciens",
+  "comprises, a la date de reference du calcul, au regard du systeme de perequation des",
+  "risques en matiere de sante designe par le reglement d'execution (UE) 2015/2013",
+  "(Pays-Bas, Zorgverzekeringswet)")
+# Definition des trois etats, nommes comme les rend .engine_etat_perequation().
+DEFINITIONS_ETATS_PEREQUATION <- c(
+  non_soumise = "aucun engagement n'y est soumis",
+  entierement = "tous les engagements y sont soumis",
+  en_partie = paste("certains engagements y sont soumis et d'autres non, quelles que soient",
+                    "les donnees fournies"))
+# Exigences de donnees d'une activite entierement soumise : exigences de
+# coherence de l'outil, non du reglement (l'annexe XVII n'en dit rien ;
+# decision du mainteneur du 25/12/2026). Le moteur ne les verifie pas.
+EXIGENCES_DONNEES_PEREQUATION <- paste(
+  "Exigences retenues par l'outil, a la charge de l'entreprise : annees retenues dans le",
+  "calcul relevant toutes de ce regime, montants apres effets du systeme de perequation,",
+  "flux de ce systeme traites comme dans la mesure de volume a laquelle sigma_USP est",
+  "applique.")
+# Avertissement d'une activite declaree entierement soumise (ADR 0024, point
+# 6 ; texte valide par actuary, a ne pas retoucher sans son avis) : format de
+# sprintf(), ecart type de l'acte puis de l'annexe. Aucun nombre qui depende
+# des donnees : l'effet chiffre est dans la table du parametre standard
+# (engine_parametre_standard()).
+FORMAT_AVERTISSEMENT_PEREQUATION <- paste(
+  "Activite declaree entierement soumise a un systeme de perequation : le parametre",
+  "standard reglementaire est l'ecart type de l'acte d'execution (%s), non celui de",
+  "l'annexe XIV (%s) (lecture retenue par l'outil) ; la ligne \"Effet de la declaration",
+  "sur sigma_USP\" du tableau \"Parametre standard remplace\" en indique l'effet. L'outil",
+  "ne peut pas verifier cette declaration : faite a tort, elle abaisse sigma_USP lorsque",
+  "le parametre standard reglementaire est retenu dans le melange et que le facteur de",
+  "credibilite c est inferieur a 100 %%.",
+  EXIGENCES_DONNEES_PEREQUATION)
+
+# Etat de la declaration activite_perequation (issue #670, ADR 0024, points 2
+# et 4) : SEULE fonction qui connait les valeurs admises et les classe. Le
+# controle de forme (engine_valider_declarations()), la relecture de la trace
+# (.engine_trace_sigma()) et le libelle d'engine_parametre_standard() passent
+# par elle. Valeur : "non_declaree" ; "non_soumise" (FALSE) ;
+# "soumise_sans_precision" (TRUE) ; "entierement" ; "en_partie" ;
+# NA_character_ pour toute autre valeur, irrecevable. Comparaison par
+# identical() seule : ni conversion, ni attribut, ni vecteur, ni facteur.
+# relu : FALSE pour un argument (NULL : non declaree ; NA irrecevable) ; TRUE
+# pour le champ metadata$activite_perequation ou la valeur rendue par
+# engine_valider_declarations() (NA logique : non declaree ; NULL, champ
+# absent, irrecevable).
+.engine_etat_perequation <- function(v, relu = FALSE) {
+  if (identical(v, if (relu) NA)) return("non_declaree")
+  if (identical(v, FALSE)) return("non_soumise")
+  if (identical(v, TRUE)) return("soumise_sans_precision")
+  if (identical(v, "entierement")) return("entierement")
+  if (identical(v, "en_partie")) return("en_partie")
+  NA_character_
+}
 
 # Date de reference du calcul et declarations qui l'accompagnent (issue
 # #504, ADR 0019, points 1 et 3) : siege unique de la regle date de
@@ -841,11 +911,14 @@ LIBELLE_ACTIVITE_PEREQUATION <- paste(
 #   cdd_qualifiante couverture pour developpements defavorables qualifiante
 #                   (art. 117, paragraphe 4, et art. 148, paragraphe 4, dans
 #                   leur version modifiee par 2026/269), meme forme ;
-#   activite_perequation activite du segment soumise, en tout ou en partie,
-#                   a un systeme de perequation des risques en matiere de
+#   activite_perequation activite de l'entreprise dans le segment, au regard
+#                   d'un systeme de perequation des risques en matiere de
 #                   sante designe par l'acte d'execution de l'art. 109 bis,
 #                   paragraphe 4, de la directive (art. 149, paragraphes 3
-#                   a 5 ; issue #634, ADR 0022), meme forme.
+#                   a 5 ; issues #634 et #670, ADR 0022 et 0024) : FALSE (non
+#                   soumise), "entierement", "en_partie", ou TRUE (soumise,
+#                   sans precision : refusee la ou la declaration agit) ;
+#                   chaine exacte, sans attribut (.engine_etat_perequation()).
 # Valeur : liste ok ; erreurs (motifs, vide si recevable) ; date_reference
 # (chaine recue, NA si non declaree ou mal formee) ; texte_applicable
 # (ligne de TEXTES_APPLICABLES, NA si non determine) ; reassurance_np et
@@ -853,8 +926,13 @@ LIBELLE_ACTIVITE_PEREQUATION <- paste(
 # np_requise et cdd_requise (declaration exigee pour ce calcul) ; facteur_np
 # (facteur applique a sigma brut, methode du risque de primes sur donnees
 # nettes avec segment designe ; NA sans objet) ; activite_perequation
-# (valeur declaree, NA si non declaree ou mal formee) et perequation_requise
-# (declaration exigee pour ce calcul), en fin de liste (issue #634).
+# (valeur declaree, logique ou chaine, NA si non declaree ou mal formee) et
+# perequation_requise (declaration exigee pour ce calcul ; issue #634) ;
+# sigma_acte (ecart type de l'acte d'execution pour le risque calcule si
+# l'activite est declaree "entierement" soumise sur un segment de
+# SYSTEMES_PEREQUATION, NA sinon) et avertissements (caractere : celui de
+# FORMAT_AVERTISSEMENT_PEREQUATION dans ce meme cas, character(0) sinon), en
+# fin de liste (issue #670, ADR 0024, point 4).
 # Date absente : refus motive (date obligatoire, ADR 0019, point 4 ; commit
 # (b3) de la fiche S3 de la feuille de route), texte_applicable NA.
 # Regle (ADR 0019, point 3 ; commit (c) de la fiche S3 ; decisions D-S3-1,
@@ -874,13 +952,16 @@ LIBELLE_ACTIVITE_PEREQUATION <- paste(
 #     domaine (question R-3 ouverte) ; FALSE : sigma(res,s) de l'annexe ;
 #     reassurance_np consignee sans effet.
 # Le facteur rendu est NA quand la declaration exigee manque ou est refusee.
-# Systeme de perequation (issue #634, ADR 0022, point 3), regle independante
-# de la date de reference et du texte applicable : segment designe present
-# dans SYSTEMES_PEREQUATION (XIV-1 aujourd'hui, lu sur la table, non sur un
-# numero de segment), trois methodes, donnees brutes ou nettes, sigma
-# standard saisi ou non : activite_perequation exigee (perequation_requise) ;
-# absente : refus ; TRUE : refus, hors du domaine ; FALSE : regle ci-dessus
-# inchangee (sigma de l'annexe XIV). Autre segment, ou aucun segment designe
+# Systeme de perequation (issues #634 et #670, ADR 0022, point 3, et 0024,
+# points 2 a 4), regle independante de la date de reference et du texte
+# applicable : segment designe present dans SYSTEMES_PEREQUATION (XIV-1
+# aujourd'hui, lu sur la table, non sur un numero de segment), trois
+# methodes, donnees brutes ou nettes, sigma standard saisi ou non :
+# activite_perequation exigee (perequation_requise) ; absente : refus ; TRUE :
+# refus, precision demandee ; "en_partie" : refus, choix de perimetre de
+# l'outil ; FALSE : regle ci-dessus inchangee (sigma de l'annexe XIV) ;
+# "entierement" : sigma_acte, lu sur la table selon le risque, est le
+# parametre standard a remplacer. Autre segment, ou aucun segment designe
 # (limite P-6 de l'ADR 0022) : consignee sans effet. Une date absente et une
 # declaration absente donnent deux motifs, rendus ensemble.
 engine_valider_declarations <- function(methode, segment = NULL, annexe = "II",
@@ -972,9 +1053,19 @@ engine_valider_declarations <- function(methode, segment = NULL, annexe = "II",
     "couverture pour developpements defavorables qualifiante (art. 117, paragraphe 4, ou",
     "art. 148, paragraphe 4, dans leur version modifiee par le reglement delegue (UE)",
     "2026/269)"))
-  peq <- lire_declaration(activite_perequation, "activite_perequation",
-                          LIBELLE_ACTIVITE_PEREQUATION)
-  erreurs <- c(erreurs, np$erreur, cdd$erreur, peq$erreur)
+  # Trois etats a declarer (issue #670, ADR 0024, point 2) : forme jugee par
+  # .engine_etat_perequation(), seule a connaitre les valeurs admises.
+  etat_peq <- .engine_etat_perequation(activite_perequation)
+  attendu_peq <- sprintf("%s : FALSE si %s, \"entierement\" si %s, \"en_partie\" si %s",
+                         LIBELLE_ACTIVITE_PEREQUATION,
+                         DEFINITIONS_ETATS_PEREQUATION[["non_soumise"]],
+                         DEFINITIONS_ETATS_PEREQUATION[["entierement"]],
+                         DEFINITIONS_ETATS_PEREQUATION[["en_partie"]])
+  err_peq <- if (is.na(etat_peq)) sprintf(paste(
+    "Declaration non recevable (activite_perequation = %s) : %s ; FALSE, \"entierement\"",
+    "ou \"en_partie\" est attendu (chaine unique exacte, sans attribut), sans conversion."),
+    .engine_saisie(activite_perequation), attendu_peq) else character(0)
+  erreurs <- c(erreurs, np$erreur, cdd$erreur, err_peq)
 
   # --- Regle du texte applicable (ADR 0019, point 3) ---
   # Facteur NP : sans objet (NA) hors de la methode du risque de primes sur
@@ -1066,23 +1157,26 @@ engine_valider_declarations <- function(methode, segment = NULL, annexe = "II",
     }
   }
 
-  # --- Systeme de perequation (issue #634, ADR 0022, point 3) ---
+  # --- Systeme de perequation (issues #634 et #670, ADR 0022 et 0024) ---
   # Declaration exigee la ou le segment designe figure dans
   # SYSTEMES_PEREQUATION (couple annexe, segment), quels que soient la
   # methode, la date, le texte applicable, la nature des donnees et la
   # saisie d'un sigma standard ; aucun segment designe : sans objet.
-  # Absente : refus (aucune valeur par defaut) ; TRUE : refus, hors du
-  # domaine (lecture (a'')) ; FALSE : aucun effet sur la regle ci-dessus.
-  # Une declaration mal formee n'a que son motif de forme (comme
-  # cdd_qualifiante).
+  # Absente : refus (aucune valeur par defaut) ; TRUE : refus, avec la demande
+  # de preciser ; "en_partie" : refus, choix de perimetre de l'outil ; FALSE :
+  # aucun effet sur la regle ci-dessus ; "entierement" : ecart type de l'acte,
+  # colonne du risque calcule, et avertissement. Une declaration mal formee
+  # n'a que son motif de forme (comme cdd_qualifiante).
   k_peq <- if (is.null(infos)) integer(0) else
     which(SYSTEMES_PEREQUATION$annexe == annexe & SYSTEMES_PEREQUATION$segment == segment)
   perequation_requise <- length(k_peq) > 0L
+  sigma_acte <- NA_real_
+  avertissements <- character(0)
   if (perequation_requise) {
     k_peq <- k_peq[1L]
     lieu <- sprintf("le segment %s de l'annexe %s", format(segment, decimal.mark = "."),
                     annexe)
-    if (is.null(activite_perequation))
+    if (identical(etat_peq, "non_declaree"))
       erreurs <- c(erreurs, sprintf(paste(
         "Declaration d'activite soumise a un systeme de perequation exigee",
         "(activite_perequation absente) : pour %s, une activite soumise, en tout ou",
@@ -1091,22 +1185,41 @@ engine_valider_declarations <- function(methode, segment = NULL, annexe = "II",
         "l'art. 149, paragraphes 3 et 4, du reglement delegue (UE) 2015/35 (celui de",
         "cet acte, ou, pour une activite soumise en partie seulement, une moyenne",
         "ponderee par les volumes des activites soumises et non soumises), non la",
-        "seule valeur de l'annexe XIV ; declarer TRUE ou FALSE (%s), sigma standard",
-        "saisi ou non, sans valeur par defaut."),
+        "seule valeur de l'annexe XIV ; declarer FALSE, \"entierement\" ou",
+        "\"en_partie\" (%s), sigma standard saisi ou non, sans valeur par defaut."),
         lieu, SYSTEMES_PEREQUATION$acte[k_peq], SYSTEMES_PEREQUATION$systeme[k_peq],
-        LIBELLE_ACTIVITE_PEREQUATION))
-    else if (isTRUE(peq$valeur))
+        attendu_peq))
+    else if (identical(etat_peq, "soumise_sans_precision"))
       erreurs <- c(erreurs, sprintf(paste(
-        "Activite soumise a un systeme de perequation declaree (activite_perequation =",
-        "TRUE) : calcul hors du domaine de l'outil pour %s. Pour ces activites,",
-        "l'ecart type de l'annexe XIV est remplace par celui de l'acte d'execution",
-        "(art. 149, paragraphes 3 et 4, du reglement delegue (UE) 2015/35 ; reglement",
+        "Declaration a preciser (activite_perequation = TRUE) : pour %s, indiquer",
+        "\"entierement\" ou \"en_partie\". Activite entierement soumise : le parametre",
+        "standard du melange est l'ecart type de l'acte d'execution (reglement",
         "d'execution (UE) 2015/2013 : 2,7 %% pour le risque de primes, 5 %% pour le",
-        "risque de reserve, systeme des Pays-Bas), et ses parametres propres relevent",
-        "de l'art. 149, paragraphe 5, auquel ni l'art. 220 ni l'annexe XVII",
-        "n'attribuent de methode ; la methode n'est pas calculee, sigma standard saisi",
-        "compris."),
+        "risque de reserve). Activite soumise en partie seulement : c'est une moyenne",
+        "ponderee par les volumes (art. 149, paragraphes 3 et 4, second alinea, du",
+        "reglement delegue (UE) 2015/35), et la methode n'est pas calculee. Aucun",
+        "calcul n'est fait sans cette precision, sigma standard saisi compris."),
         lieu))
+    else if (identical(etat_peq, "en_partie"))
+      erreurs <- c(erreurs, sprintf(paste(
+        "(activite_perequation = \"en_partie\") Activite soumise en partie seulement a un",
+        "systeme de perequation : pour %s, le parametre standard est alors la moyenne,",
+        "ponderee par les mesures de volume, de l'ecart type de l'annexe XIV et de celui",
+        "de l'acte d'execution (art. 149, paragraphes 3 et 4, second alinea, du reglement",
+        "delegue (UE) 2015/35). L'annexe XVII raisonne par segment et ne precise pas les",
+        "donnees a retenir dans ce cas : choix de perimetre de l'outil, la methode n'est",
+        "pas calculee, sigma standard saisi compris. L'art. 149, paragraphe 5, permet des",
+        "parametres propres pour les activites soumises, et l'autorite de controle peut",
+        "les exiger."),
+        lieu))
+    else if (identical(etat_peq, "entierement")) {
+      primes <- identical(methode, "premium")
+      sigma_acte <- SYSTEMES_PEREQUATION[[if (primes) "sigma_primes" else "sigma_reserve"]][k_peq]
+      avertissements <- sprintf(
+        FORMAT_AVERTISSEMENT_PEREQUATION, format(sigma_acte, decimal.mark = "."),
+        format(if (primes) infos$sigma_prime_brut else infos$sigma_reserve,
+               decimal.mark = "."))
+    }
   }
 
   list(ok = !length(erreurs), erreurs = erreurs,
@@ -1114,8 +1227,10 @@ engine_valider_declarations <- function(methode, segment = NULL, annexe = "II",
        reassurance_np = np$valeur, cdd_qualifiante = cdd$valeur,
        np_requise = np_requise, cdd_requise = cdd_requise,
        facteur_np = facteur,
-       activite_perequation = peq$valeur,
-       perequation_requise = perequation_requise)
+       activite_perequation = if (is.na(etat_peq) || identical(etat_peq, "non_declaree")) NA
+                              else activite_perequation,
+       perequation_requise = perequation_requise,
+       sigma_acte = sigma_acte, avertissements = avertissements)
 }
 
 # Parametre standard qui entre dans le melange de l'annexe XVII (B(4), C(4),
@@ -1155,11 +1270,17 @@ engine_valider_declarations <- function(methode, segment = NULL, annexe = "II",
 # applicable. La valeur gagne date_reference, texte_applicable,
 # reassurance_np, cdd_qualifiante (NA si non declarees), np_requise,
 # cdd_requise et facteur_np ; np_standard reste la valeur de la table.
-# Systeme de perequation (issue #634, ADR 0022) : activite_perequation est
-# transmis de meme (refus : stop(), activite declaree soumise ou declaration
-# absente la ou elle est exigee) ; aucun effet sur la valeur standard (seule
-# FALSE est admise la ou la declaration agit) ; la valeur gagne, en fin de
-# liste, activite_perequation (NA si non declaree) et perequation_requise.
+# Systeme de perequation (issues #634 et #670, ADR 0022 et 0024, point 5) :
+# activite_perequation est transmis de meme (refus : stop(), declaration
+# absente, TRUE ou "en_partie" la ou elle est exigee). FALSE : aucun effet
+# sur la valeur standard. "entierement" : la valeur standard reglementaire
+# est sigma_acte, rendu par engine_valider_declarations() (x facteur NP sur
+# donnees nettes, 1 en annexe XIV : meme double) ; sigma_annexe reste la
+# valeur de l'annexe XIV. Aucune des bornes de l'art. 149, paragraphe 2, qui
+# visent l'ecart type de l'acte, n'est appliquee. La valeur gagne, en fin de
+# liste, activite_perequation (NA si non declaree), perequation_requise et
+# sigma_acte (NA hors de ce cas) ; l'avertissement, lui, se lit dans
+# engine_valider_declarations().
 usp_parametre_standard <- function(methode = c("premium", "reserve1", "reserve2"),
                                    segment = NULL, annexe = "II",
                                    nature_donnees = NULL, sigma_standard = NULL,
@@ -1178,12 +1299,16 @@ usp_parametre_standard <- function(methode = c("premium", "reserve1", "reserve2"
                                       date_reference, reassurance_np, cdd_qualifiante,
                                       activite_perequation)
   if (!decl$ok) stop(paste(decl$erreurs, collapse = " "))
+  # Activite entierement soumise (issue #670) : ecart type de l'acte a la
+  # place de celui de l'annexe.
+  par_acte <- !is.na(decl$sigma_acte)
   if (methode == "premium") {
     nettes <- identical(nature_donnees, "nettes")
     sigma_annexe <- if (!is.null(infos)) infos$sigma_prime_brut else NA_real_
     np <- if (!is.null(infos)) infos$np_standard else NA_real_
+    sigma_brut <- if (par_acte) decl$sigma_acte else sigma_annexe
     sigma_regl <- if (is.null(infos)) NA_real_ else
-      if (nettes) decl$facteur_np * sigma_annexe else sigma_annexe
+      if (nettes) decl$facteur_np * sigma_brut else sigma_brut
     point <- paste(lettre, if (nettes) "i)" else "ii)")
     parametre <- if (nettes && identical(decl$texte_applicable, "2026/269"))
       sprintf(paste("ecart type du risque de primes (%s, paragraphe 2, point a)),",
@@ -1210,7 +1335,7 @@ usp_parametre_standard <- function(methode = c("premium", "reserve1", "reserve2"
   } else {
     sigma_annexe <- if (!is.null(infos)) infos$sigma_reserve else NA_real_
     np <- NA_real_
-    sigma_regl <- sigma_annexe
+    sigma_regl <- if (par_acte) decl$sigma_acte else sigma_annexe
     point <- paste(lettre, "iv)")
     parametre <- sprintf("ecart type du risque de reserve sigma(res,s) de l'annexe %s", annexe)
     # Texte "2026/269" : la regle n'admet ici qu'une couverture pour
@@ -1229,6 +1354,10 @@ usp_parametre_standard <- function(methode = c("premium", "reserve1", "reserve2"
                "aux contrats en place pour les douze mois a venir (exigence de la methode)")
     nature <- "nettes"
   }
+  if (par_acte)
+    parametre <- sprintf(paste0("%s, valeur standard remplacee par celle de l'acte d'execution ",
+                                "(art. 149, paragraphe %s)"),
+                         parametre, if (methode == "premium") "3" else "4")
   saisie <- !is.null(sigma_standard)
   list(methode = methode, annexe = annexe, segment = segment,
        nature_donnees = nature,
@@ -1248,7 +1377,8 @@ usp_parametre_standard <- function(methode = c("premium", "reserve1", "reserve2"
        cdd_requise = decl$cdd_requise,
        facteur_np = decl$facteur_np,
        activite_perequation = decl$activite_perequation,
-       perequation_requise = decl$perequation_requise)
+       perequation_requise = decl$perequation_requise,
+       sigma_acte = decl$sigma_acte)
 }
 
 
@@ -18334,6 +18464,18 @@ engine_regle_verdicts <- function(alpha) {
     })
 }
 
+# Avertissements des declarations joints a ceux de la validation (issue #670,
+# ADR 0024, point 6) : appelee dans l'assemblage de l'objet abouti seulement,
+# donc apres le dernier refus possible, sans modifier la variable validation
+# que rendent un refus ou un defaut de calcul intercepte : aucun resultat
+# ok = FALSE ne porte ces avertissements. Vecteur vide : validation rendue
+# telle quelle.
+.engine_joindre_avertissements <- function(validation, avertissements) {
+  if (length(avertissements))
+    validation$avertissements <- c(validation$avertissements, avertissements)
+  validation
+}
+
 # Orchestrateur de la methode du risque de reserve no 2. Retourne un objet de
 # meme classe et de meme forme generale que la branche lognormale, afin que la
 # couche d'affichage puisse le consommer sans traitement particulier.
@@ -18480,7 +18622,7 @@ engine_regle_verdicts <- function(alpha) {
       triangle = triangle,
       donnees = data.frame(i = res$i, j = res$j, C = res$C, F = res$F,
                            residu = res$residu),
-      validation = validation,
+      validation = .engine_joindre_avertissements(validation, declarations$avertissements),
       controles = list(list(test = "Structure du triangle", verdict = "OK",
                             detail = sprintf("I = %d, J = %d, %d cellules observees",
                                              aj$I, aj$J, sum(!is.na(triangle))))),
@@ -18528,7 +18670,8 @@ engine_regle_verdicts <- function(alpha) {
                       reassurance_np = declarations$reassurance_np,
                       cdd_qualifiante = declarations$cdd_qualifiante,
                       # Declaration d'activite soumise a un systeme de
-                      # perequation (issue #634, ADR 0022, point 5) : apres
+                      # perequation (issue #634, ADR 0022, point 5 ; logique
+                      # ou chaine depuis #670, ADR 0024, point 7) : apres
                       # cdd_qualifiante, avant les champs d'execution.
                       activite_perequation = declarations$activite_perequation,
                       horodatage = t0,
@@ -19076,14 +19219,20 @@ mw_plots_data <- function(aj, res, boot, msep = NULL, sigma_usp_boot = NULL,
 #                  100 % si FALSE ; cdd_qualifiante exigee pour les methodes
 #                  de reserve, TRUE refusee (hors du domaine) ; absence d'une
 #                  declaration exigee : ok = FALSE
-#   activite_perequation declaration d'activite soumise, en tout ou en
-#                  partie, a un systeme de perequation des risques en matiere
-#                  de sante (TRUE ou FALSE ; NULL : non declaree ; issue
-#                  #634, ADR 0022) : exigee, sous les deux textes et pour les
-#                  trois methodes, pour un segment de SYSTEMES_PEREQUATION
-#                  (XIV-1), sigma standard saisi ou non ; TRUE ou absente :
-#                  ok = FALSE (hors du domaine, ou declaration exigee) ;
-#                  ailleurs consignee sans effet ; mal formee : ok = FALSE
+#   activite_perequation activite de l'entreprise dans le segment au regard
+#                  d'un systeme de perequation des risques en matiere de
+#                  sante (LIBELLE_ACTIVITE_PEREQUATION ; NULL : non declaree ;
+#                  issues #634 et #670, ADR 0022 et 0024) : FALSE (non
+#                  soumise), "entierement" ou "en_partie" ; exigee, sous les
+#                  deux textes et pour les trois methodes, pour un segment de
+#                  SYSTEMES_PEREQUATION (XIV-1), sigma standard saisi ou non :
+#                  FALSE, sigma de l'annexe XIV ; "entierement", ecart type
+#                  de l'acte d'execution (0.027 en primes, 0.05 en reserve) et
+#                  avertissement dans validation$avertissements ; "en_partie",
+#                  TRUE (a preciser) ou absente : ok = FALSE. Ailleurs,
+#                  consignee sans effet, TRUE compris ; toute autre valeur :
+#                  ok = FALSE. Le champ metadata$activite_perequation (logique
+#                  ou chaine) se compare par identical(), jamais par isTRUE()
 #
 # Valeur : liste de classe "usp_engine" (voir la structure en fin de fonction).
 # Erreurs (issue #88) : un argument d'usage invalide (methode, annexe,
@@ -19371,7 +19520,7 @@ run_engine <- function(xt, yt,
     structure(list(
       ok = TRUE,
       donnees = data.frame(t = seq_len(T), xt = xt, yt = yt, ratio = r),
-      validation = validation,
+      validation = .engine_joindre_avertissements(validation, decl$avertissements),
       controles = controles,
       statistiques_descriptives = descriptif,
       ajustement = fit,
@@ -19458,8 +19607,10 @@ run_engine <- function(xt, yt,
              reassurance_np = decl$reassurance_np,
              cdd_qualifiante = decl$cdd_qualifiante),
         # Declaration d'activite soumise a un systeme de perequation (issue
-        # #634, ADR 0022, point 5) : logique (NA si non declaree, admise la
-        # ou elle n'est pas exigee), relue par .engine_trace_sigma() ; apres
+        # #634, ADR 0022, point 5 ; #670, ADR 0024, point 7) : logique (NA si
+        # non declaree, admise la ou elle n'est pas exigee), ou chaine
+        # "entierement" ou "en_partie" (celle-ci la ou la declaration est
+        # sans effet), relue par .engine_trace_sigma() ; apres
         # cdd_qualifiante, avant les champs d'execution.
         list(activite_perequation = decl$activite_perequation),
         list(horodatage = t0,
@@ -19513,9 +19664,12 @@ run_engine <- function(xt, yt,
 # ou une declaration que la regle refuse fait lever l'erreur
 # d'usp_parametre_standard().
 # Declaration d'activite soumise a un systeme de perequation (issue #634,
-# ADR 0022, point 5) : metadata$activite_perequation relu de meme et
-# transmis (NA relu comme "non declaree") ; un objet qui ne le porte pas
-# (produit avant l'issue #634) est refuse plutot que devine.
+# ADR 0022, point 5 ; #670, ADR 0024, point 7) : metadata$activite_perequation
+# relu par .engine_etat_perequation() et transmis (NA logique relu comme "non
+# declaree") ; un objet qui ne le porte pas (produit avant l'issue #634), ou
+# le porte sous une autre forme, est refuse plutot que devine ; une valeur que
+# la regle refuse (TRUE ou "en_partie" en XIV-1) fait lever l'erreur
+# d'usp_parametre_standard().
 .engine_trace_sigma <- function(res, appelant) {
   m <- res$metadata
   saisi <- .engine_drapeau(m, "sigma_standard_saisi", appelant)
@@ -19535,7 +19689,11 @@ run_engine <- function(xt, yt,
   texte <- chaine("texte_applicable")
   np <- declaree("reassurance_np")
   cdd <- declaree("cdd_qualifiante")
-  peq <- declaree("activite_perequation")
+  peq <- m[["activite_perequation"]]
+  etat_peq <- .engine_etat_perequation(peq, relu = TRUE)
+  if (is.na(etat_peq))
+    stop(sprintf("%s : metadata$activite_perequation absent ou invalide.", appelant))
+  if (identical(etat_peq, "non_declaree")) peq <- NULL
   ps <- usp_parametre_standard(m$methode, m$segment, m$annexe, m$nature_donnees,
                                if (saisi) m$sigma_standard else NULL,
                                date_ref, np, cdd, peq)
@@ -19660,20 +19818,35 @@ engine_parametre_standard <- function(res) {
       if (isTRUE(ps$reassurance_np)) "exigee sous ce texte : facteur NP standard applique"
       else "exigee sous ce texte : facteur de 100 % applique"
     } else "sans effet : facteur NP standard de 100 % pour ce segment"
+  # Activite entierement soumise a un systeme de perequation (issue #670, ADR
+  # 0024, point 7) : sigma_acte rendu par usp_parametre_standard(), NA hors de
+  # ce cas. Toute ligne et tout texte propres a ce cas en dependent ; pour
+  # tout autre resultat, la table est celle d'avant #670.
+  par_acte <- !is.na(ps$sigma_acte)
   effet_cdd <- if (prime) "sans effet pour cette methode" else
-    if (nouveau) "exigee sous ce texte : facteur de 100 %, sigma(res,s) de l'annexe" else
+    if (nouveau) paste("exigee sous ce texte : facteur de 100 %,",
+                       if (par_acte) "ecart type de l'acte d'execution" else
+                         "sigma(res,s) de l'annexe") else
       "sans effet sous ce texte"
   # Declaration d'activite soumise a un systeme de perequation (issue #634,
-  # ADR 0022, point 5) : ligne inseree apres celle de la CDD, avant les trois
-  # dernieres. Effet lu sur perequation_requise rendu par
+  # ADR 0022, point 5 ; #670, ADR 0024, point 7) : ligne inseree apres celle
+  # de la CDD, avant les trois dernieres. Effet lu sur perequation_requise rendu par
   # usp_parametre_standard() (regle d'engine_valider_declarations(), aucune
-  # regle ici) ; un resultat ok ou elle est exigee l'a declaree FALSE (TRUE
-  # et absente y sont refusees). Lieux ou elle agit : segments de
+  # regle ici) ; un resultat ok ou elle est exigee l'a declaree FALSE ou
+  # "entierement" (TRUE, "en_partie" et absence y sont refusees). Libelle lu
+  # sur .engine_etat_perequation() : la valeur est un logique ou une chaine,
+  # jamais jugee par if (). Lieux ou elle agit : segments de
   # SYSTEMES_PEREQUATION, cites tels quels.
-  lib_peq <- if (is.na(ps$activite_perequation)) "non declaree" else
-    if (ps$activite_perequation) "declaree soumise" else "declaree non soumise"
-  effet_peq <- if (isTRUE(ps$perequation_requise))
-    sprintf("exigee pour ce segment : sigma de l'annexe %s", ps$annexe) else
+  lib_peq <- c(non_declaree = "non declaree", non_soumise = "declaree non soumise",
+               soumise_sans_precision = "declaree soumise",
+               entierement = "declaree entierement soumise",
+               en_partie = "declaree soumise en partie seulement")[[
+                 .engine_etat_perequation(ps$activite_perequation, relu = TRUE)]]
+  effet_peq <- if (par_acte)
+    paste("exigee pour ce segment : ecart type de l'acte d'execution (lecture retenue par",
+          "l'outil)") else
+    if (isTRUE(ps$perequation_requise))
+      sprintf("exigee pour ce segment : sigma de l'annexe %s", ps$annexe) else
     if (is.null(m$segment)) "sans effet : aucun segment designe" else
       paste("sans effet hors du", paste(sprintf("segment %s de l'annexe %s",
                                                 SYSTEMES_PEREQUATION$segment,
@@ -19690,18 +19863,29 @@ engine_parametre_standard <- function(res) {
       "Couverture pour developpements defavorables qualifiante (declaration)",
       "Activite soumise a un systeme de perequation (art. 149)",
       sprintf("sigma %s de l'annexe %s", if (prime) "brut (primes)" else "(reserve)", ps$annexe),
+      if (par_acte) "Ecart type de l'acte d'execution",
       if (prime) sprintf("Facteur NP standard (%s, paragraphe 3)",
                          if (identical(ps$annexe, "XIV")) "art. 148" else "art. 117"),
       if (prime) "Facteur NP applique a sigma brut",
       "sigma standard reglementaire",
       "sigma standard retenu dans le melange",
       "Origine du sigma standard retenu",
+      if (par_acte) "Effet de la declaration sur sigma_USP",
       "Bareme et facteur c applicables (annexe XVII, section G)",
       "Bareme et facteur c retenus",
       "Origine du bareme retenu"),
-    valeur = c(NA, NA, NA, NA, NA, NA, NA, NA, ps$sigma_annexe, if (prime) ps$np_standard,
+    valeur = c(NA, NA, NA, NA, NA, NA, NA, NA, ps$sigma_annexe,
+               if (par_acte) ps$sigma_acte,
+               if (prime) ps$np_standard,
                if (prime) ps$facteur_np,
                ps$sigma_reglementaire, ps$sigma_standard, NA,
+               # Effet de la declaration, au facteur c retenu (bareme saisi
+               # compris). + 0 : a c = 1 le produit vaut -0, que l'affichage
+               # ecrirait "-0,0000".
+               if (par_acte) {
+                 if (ps$saisie) NA else
+                   (1 - tb$c_retenu) * (ps$sigma_acte - ps$sigma_annexe) + 0
+               },
                tb$c_reglementaire, tb$c_retenu, NA),
     texte = c(lib_nature,
               paste0(ps$point_art218, " : ", ps$parametre_remplace),
@@ -19711,7 +19895,11 @@ engine_parametre_standard <- function(res) {
               paste0(lib_declaration(ps$reassurance_np), " ; ", effet_np),
               paste0(lib_declaration(ps$cdd_qualifiante), " ; ", effet_cdd),
               paste0(lib_peq, " ; ", effet_peq),
-              if (is.null(m$segment)) "aucun segment designe" else NA,
+              if (is.null(m$segment)) "aucun segment designe" else
+                if (par_acte) "remplace, non retenu dans le melange" else NA,
+              if (par_acte) sprintf(paste0(
+                "reglement d'execution (UE) 2015/2013, article 1er, point %s) ; art. 149, ",
+                "paragraphes %s et 5"), if (prime) "a" else "b", if (prime) "3" else "4"),
               if (prime) NA,
               if (prime) {
                 if (is.null(m$segment)) "aucun segment designe" else
@@ -19723,12 +19911,14 @@ engine_parametre_standard <- function(res) {
                   else "100 % : reassurance non proportionnelle declaree absente"
               },
               if (is.null(m$segment)) "aucun segment designe" else
+                if (par_acte) "ecart type de l'acte d'execution" else
                 if (!prime) "sigma(res,s)" else
                 if (!nettes) "sigma brut" else
                 if (!nouveau) "NP standard x sigma brut" else "facteur NP applique x sigma brut",
               NA,
               if (ps$saisie) "sigma standard saisi, derogation au parametre reglementaire"
               else "parametre reglementaire",
+              if (par_acte) { if (ps$saisie) "sans objet : sigma standard saisi" else NA },
               if (is.na(tb$reglementaire)) "non determine : aucun segment designe"
               else paste0(tb$reglementaire, ", ", tb$ref_reglementaire),
               sprintf("%s, T = %d", tb$retenu, as.integer(tb$T)),
