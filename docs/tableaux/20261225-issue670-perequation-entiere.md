@@ -6,13 +6,15 @@
 
 **Ce qui change.** Pour le segment 1 de l'annexe XIV (frais médicaux et réassurance proportionnelle), l'outil refusait tout calcul dès que l'activité était déclarée soumise à un système de péréquation. Il rend maintenant un σ_USP si l'activité est déclarée **entièrement** soumise. Le paramètre standard du mélange est alors celui du règlement d'exécution (UE) 2015/2013 : 2,7 % pour les primes et 5 % pour la réserve, au lieu de 5 % et 5,7 % à l'annexe XIV.
 
-**Ce qui ne change pas.** Une activité non soumise garde exactement son résultat. Sans déclaration, avec l'ancienne réponse TRUE, ou pour une activité soumise en partie seulement, l'outil refuse toujours. Aucun autre segment n'est touché. Les verdicts et les p-values sont ceux du calcul fait avec l'annexe XIV.
+**Lecture retenue par l'outil** (décision CV-10). L'article 149, paragraphe 5, du règlement délégué permet de remplacer l'écart-type des activités soumises par un paramètre propre, et l'autorité de contrôle peut l'exiger. Les articles 218 et 220 et l'annexe XVII ne citent pas l'article 149 : appliquer la méthode de l'annexe XVII avec l'écart-type du règlement d'exécution est une lecture, non une prescription.
 
-**Comment lire les écarts.** À T = 8, −0,00437 en primes et −0,00133 en réserve comparent le nouveau σ_USP au calcul fait avec l'annexe XIV. Ils **ne se comparent pas à la version 4.0.0, qui refusait** : le changement soumis au visa est « refus → σ_USP ». Ces écarts ne dépendent pas des données : ils ne tiennent qu'au risque (primes ou réserve) et à T, par le facteur de crédibilité c. Ils sont plus grands quand T est plus petit (partie 1) et nuls dès T = 10, où c = 1.
+**Ce qui ne change pas.** Une activité non soumise garde exactement son résultat. Sans déclaration, avec l'ancienne réponse TRUE, ou pour une activité soumise en partie seulement, l'outil refuse toujours. Aucun autre segment n'est touché. Les verdicts et les p-values sont ceux du calcul fait avec l'annexe XIV. Trois diagnostics sans verdict et les intervalles bootstrap changent un peu (partie 2).
 
-**Point d'attention.** L'outil ne peut pas vérifier la déclaration. Faite à tort, elle abaisse σ_USP des mêmes montants, plus grands encore si T est inférieur à 8 ; le résultat porte un avertissement.
+**Comment lire les écarts.** À T = 8, −0,00437 en primes et −0,00133 en réserve comparent le nouveau σ_USP au calcul fait avec l'annexe XIV. Ils **ne se comparent pas à la version 4.0.0, qui refusait** : le changement soumis au visa est « refus → σ_USP ». Ces écarts ne dépendent pas des données : ils ne tiennent qu'au risque et à T, sans barème ni σ standard saisis. En relatif, le même écart absolu pèse −4,7 % en réserve n° 2 contre −1,2 % en réserve n° 1, dont le σ_USP est plus grand sur ces jeux.
 
-**Condition de la version 4.1.0** (tout appel et tout objet valables sous 4.0.0 le restent, avec le même σ_USP) : **tenue** (partie 3).
+**Point d'attention.** L'outil ne peut pas vérifier la déclaration. Faite à tort pour une activité non soumise, elle abaisse σ_USP de ces montants : jusqu'à −0,01518 en primes à T = 5, rien dès T = 10. Le résultat porte un avertissement, que l'application n'affiche qu'une fois le bandeau déplié. L'outil ne vérifie pas non plus les données : années relevant toutes de ce régime, montants après effets du système, flux traités comme dans la mesure de volume.
+
+**Condition de la version 4.1.0** (tout appel et tout objet valables sous 4.0.0 le restent, avec le même σ_USP) : **tenue, sur 136 cas comparés** (partie 3).
 
 ## 1. Résultats changés : refus → σ_USP
 
@@ -111,23 +113,74 @@ L'objet complet n'est pas comparé à la version 4.0.0 : il en diffère déjà a
 | `engine_valider_declarations()` et `usp_parametre_standard()` : éléments d'avant #670 `identical()`, en tête, pour les trois déclarations déjà admises (4 variantes × 16 segments × 2 textes ; texte des motifs de refus excepté) | 384 / 384 cas |
 | Références de `tests/reference/` conformes sans patch (seuil 1e-06 ; écart maximal 0) | 7 / 7 |
 | Feuilles par objet comparé (aucun vide) | de 4345 à 13056 |
-| Témoin des cas négatifs (résultats non altérés jugés conformes) | oui |
-| Cas négatifs détectés | 10 / 10 |
+| Témoins des cas négatifs (résultats non altérés, aucun motif rendu), un par jugement | 8 / 8 |
+| Cas négatifs détectés | 60 / 60 |
+| Motifs de jugement couverts par au moins un cas négatif | 46 / 46 |
 
-Cas négatifs exécutés, jugés par les mêmes fonctions que les contrôles :
+Cas négatifs exécutés par les mêmes fonctions que les contrôles ; un cas est détecté si les motifs rendus sont exactement ceux attendus :
 
-| Altération | Détectée |
-| --- | --- |
-| Une réplication du résultat FALSE décalée de deux écarts machine | oui |
-| σ_USP du résultat FALSE décalé de deux écarts machine | oui |
-| Résultats NULL, puis refus, donnés au jugement d'identité | oui |
-| Table de l'acte aux valeurs permutées (0,05 en primes, 0,027 en réserve), primes et réserves | oui |
-| Résultat FALSE pris pour « entièrement » | oui |
-| Un moteur antérieur qui ne refuserait pas | oui |
-| Objet 4.0.0 privé de son champ `activite_perequation` | oui |
-| Moteur nouveau qui ne reconnaîtrait plus un champ logique | oui |
-| Verdict changé, puis borne d'intervalle décalée de 1e-9 | oui |
-| Calcul abouti donné au jugement des refus, puis refus d'un autre motif | oui |
+| Altération | Motifs attendus | Détectée |
+| --- | --- | --- |
+| ok = FALSE | sigma_USP nouveau absent | oui |
+| σ_USP non numérique | sigma_USP nouveau absent | oui |
+| deux σ_USP | sigma_USP nouveau absent | oui |
+| σ_USP infini | sigma_USP nouveau absent | oui |
+| calcul avec l'annexe refusé | sigma_USP de l'annexe absent | oui |
+| trois refus antérieurs au lieu de quatre | quatre refus anterieurs attendus | oui |
+| un moteur antérieur qui ne refuse pas | un moteur anterieur ne refuse pas | oui |
+| facteur c à 0,80 | facteur c inattendu | oui |
+| σ standard du résultat à 0,05 | sigma standard inattendu | oui |
+| σ de l'annexe à 0,06 | sigma de l'annexe inattendu | oui |
+| terme estimé décalé de deux écarts machine | terme estime different | oui |
+| σ_USP nouveau décalé de 1e-9 | formule non retrouvee ; ecart inattendu | oui |
+| σ_USP de l'annexe décalé de 1e-9 | ecart inattendu | oui |
+| résultat FALSE pris pour « entièrement » | sigma standard inattendu ; formule non retrouvee ; ecart inattendu | oui |
+| table de l'acte aux valeurs permutées, Primes, brutes | sigma standard inattendu ; formule non retrouvee ; ecart inattendu | oui |
+| table de l'acte aux valeurs permutées, Primes, nettes | sigma standard inattendu ; formule non retrouvee ; ecart inattendu | oui |
+| table de l'acte aux valeurs permutées, Réserve 1 | sigma standard inattendu ; formule non retrouvee ; ecart inattendu | oui |
+| table de l'acte aux valeurs permutées, Réserve 2 | sigma standard inattendu ; formule non retrouvee ; ecart inattendu | oui |
+| résumé des tests absent | table de tests vide ; colonnes de p-values absentes ; intervalle absent | oui |
+| table de tests sans ligne | table de tests vide | oui |
+| aucune colonne de p-value | colonnes de p-values absentes | oui |
+| quatre bornes d'intervalle | intervalle absent | oui |
+| lignes de tests changées | lignes differentes | oui |
+| verdicts changés | verdicts differents | oui |
+| p-values changées | p-values differentes | oui |
+| colonne `verdict` changée en plus | colonnes changees inattendues | oui |
+| borne d'intervalle décalée de 1e-9 | intervalle non translate | oui |
+| résultat de la 4.0.0 absent | v4.0.0 sans sigma_USP | oui |
+| résultat d'avant #670 refusé | avant sans sigma_USP | oui |
+| résultat nouveau refusé | apres sans sigma_USP | oui |
+| trois résultats NULL | v4.0.0 sans sigma_USP ; avant sans sigma_USP ; apres sans sigma_USP | oui |
+| objets réduits à leur paramètre final | resultat presque vide | oui |
+| une réplication bootstrap décalée de deux écarts machine | objet complet different de la tete | oui |
+| paramètre final de la 4.0.0 décalé de deux écarts machine | parametre_final different de v4.0.0 | oui |
+| objet 4.0.0 absent | objet absent ou sans sigma_USP | oui |
+| objet 4.0.0 privé de son champ `activite_perequation` | trace refusee ; derogations refusees ; rapport fige refuse | oui |
+| moteur nouveau qui ne reconnaîtrait plus un champ logique | trace refusee ; derogations refusees ; rapport fige refuse | oui |
+| une cellule de la table du paramètre standard changée | table du parametre standard differente | oui |
+| table du paramètre standard réduite à cinq lignes | table du parametre standard presque vide ; table du parametre standard differente | oui |
+| colonne ajoutée aux dérogations | derogations differentes | oui |
+| rapport figé vide | rapport fige vide | oui |
+| calcul abouti pris pour un refus | pas de refus | oui |
+| refus portant un paramètre final | pas de refus | oui |
+| refus dont `ok` vaut TRUE | pas de refus | oui |
+| refus sans motif | pas de refus | oui |
+| 4.0.0 qui calculerait | v4.0.0 ne refuse pas | oui |
+| deux motifs de refus | plusieurs motifs | oui |
+| refus pour un autre motif | motif inattendu | oui |
+| déclaration rendue avec dix éléments | declarations : onze elements attendus | oui |
+| éléments rendus dans un autre ordre | declarations : noms ou ordre differents | oui |
+| facteur NP rendu changé | declarations : valeurs differentes | oui |
+| paramètre standard absent | parametre standard : presence inattendue | oui |
+| paramètre standard réduit à cinq éléments | parametre standard : presque vide | oui |
+| σ standard décalé de deux écarts machine | parametre standard : elements differents | oui |
+| référence dont σ_USP est décalé de 2e-6 en relatif | reference non conforme | oui |
+| référence réduite à son paramètre final | reference presque vide | oui |
+| échec d'un cas, relevé sous le nom du cas | cas -- motif | oui |
+| bloc de contrôles auquel manque un cas | temoin -- nombre de cas inattendu | oui |
+| bloc de contrôles vide | temoin -- nombre de cas inattendu | oui |
+| bloc de contrôles portant un échec | temoin -- echec releve | oui |
 
 ## Provenance
 
@@ -137,11 +190,11 @@ Cas négatifs exécutés, jugés par les mêmes fonctions que les contrôles :
 | Commande | `LC_ALL=C.UTF-8 Rscript tests/tableau_perequation_entiere.R --sortie docs/tableaux/20261225-issue670-perequation-entiere.md --remplacer` (racine du dépôt) |
 | Moteur 4.0.0 | `R/engine.R` de `e25dc06e789aee384cdbacf3ee3383aa8bf3d5df` (`git show`), md5 `393cfe9d2ff8b4c1f355baf681a83740` |
 | Moteur d'avant #670 | `R/engine.R` de `e6381bce0630e6d27ab53ef2e3f83b23f6649b55` (`git show`), md5 `4288b3a7f715fc987db962dce2af1cdb` |
-| Moteur nouveau | `R/engine.R` de l'arbre de travail, md5 `5a1f3129341f2ced5ffa5f5c29d7088f` (le relevé ne vaut que pour ce fichier) |
-| Autres fichiers (arbre de travail) | `R/charger_moteur.R` md5 `5ed6226c768d5ad781ea03a7306ccc11` ; `R/display_helpers.R` md5 `e333b24e09aa98b8f7a1d229d3618228` ; `tests/outils_tests.R` md5 `cd6f78dd811f125f1755acc55e1fd228` ; `tests/tableau_perequation_entiere.R` md5 `9a998a3a62daec69f4df19d2d10eae01` |
-| HEAD à l'exécution | `a1607a16793b65b579c6c04a2bc73d00e70bb7ab (arbre de travail modifié) (script non suivi)` |
+| Moteur nouveau | `R/engine.R` de l'arbre de travail, md5 `347040206e6223601922434a0de99f38` (le relevé ne vaut que pour ce fichier) |
+| Autres fichiers (arbre de travail) | `R/charger_moteur.R` md5 `5ed6226c768d5ad781ea03a7306ccc11` ; `R/display_helpers.R` md5 `91a952c21e13a38b2e7ea94a6041ca8d` ; `tests/outils_tests.R` md5 `cd6f78dd811f125f1755acc55e1fd228` ; `tests/tableau_perequation_entiere.R` md5 `9718e0c999904ba92b7c922dae87b6f1` |
+| HEAD à l'exécution | `3b3d4459c385a22eff24131b828edfc4df0d0491 (arbre de travail modifié)` |
 | R, plateforme | R version 4.3.3 (2024-02-29) ; Ubuntu 24.04.5 LTS ; BLAS : /usr/lib/x86_64-linux-gnu/blas/libblas.so.3.12.0 |
 | Paramètres | B = 99 (réduit : 999 par défaut, σ_USP n'en dépend pas ; références à 999) ; graine 20260831 ; alpha = 0,10 ; jeux `tests/donnees/donnees_ln.csv` et `triangle_mw.csv` ; à la date du texte 2026/269, `reassurance_np = TRUE` (primes nettes) et `cdd_qualifiante = FALSE` (réserve) |
-| Processus, durée | 4 ; 315 s |
+| Processus, durée | 4 ; 274 s |
 
 CONTROLES OK

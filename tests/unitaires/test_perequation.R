@@ -159,6 +159,7 @@ verifier("#634 engine_valider_declarations() : message pour TRUE citant la moyen
            a <- engine_valider_declarations("premium", 1, "XIV", "brutes", DATE_REFERENCE_TESTS)$erreurs
            grepl("moyenne ponderee par les volumes (art. 149, paragraphes 3 et 4, second alinea", t, fixed = TRUE) &&
              grepl("indiquer \"entierement\" ou \"en_partie\"", t, fixed = TRUE) &&
+             grepl("5 % pour le risque de reserve ; lecture retenue par l'outil)", t, fixed = TRUE) &&
              !grepl("hors du domaine", t, fixed = TRUE) &&
              grepl("2015/2013", t, fixed = TRUE) && grepl("segment 1 de l'annexe XIV", t, fixed = TRUE) &&
              grepl("sigma standard saisi compris", t, fixed = TRUE) &&
@@ -580,10 +581,14 @@ for (n in names(VARIANTES670)) {
                  ok <- ok && refuse634(r, cas[[2L]]) && length(r$validation$erreurs) == 1L &&
                    n_avert670(r) == 0L &&
                    (!identical(cas[[1L]], "en_partie") ||
+                      startsWith(r$validation$erreurs, paste(
+                        "Activite declaree soumise en partie seulement a un systeme de perequation",
+                        "(activite_perequation = \"en_partie\") : pour le segment 1 de l'annexe XIV, le",
+                        "parametre standard est alors la moyenne, ponderee")) &&
                       all(vapply(c("moyenne, ponderee par les mesures de volume",
                                    "art. 149, paragraphes 3 et 4, second alinea",
                                    "choix de perimetre de l'outil", "sigma standard saisi compris",
-                                   "l'autorite de controle peut les exiger"),
+                                   "l'autorite de controle peut les exiger (art. 110 de la directive 2009/138/CE)."),
                                  grepl, logical(1), x = r$validation$erreurs, fixed = TRUE))) &&
                    !grepl("hors du domaine", r$validation$erreurs, fixed = TRUE)
                }
@@ -625,6 +630,32 @@ verifier("#670 FALSE en XIV-1 : validation sans avertissement de declaration, id
              length(r$faux$validation) > 3L && identical(sans(r$entier), r$faux$validation) &&
              identical(sans(r$entier_saisi), r$faux_saisi$validation)
          }))
+verifier("#670 avertissement : valeurs inserees 0.027, 0.05 et 0.057 sous options(digits = 1 ou 15), scipen = -10 et OutDec = \",\" ; options restituees",
+         {
+           avant <- options()[c("digits", "scipen", "OutDec")]
+           lire <- function(m) engine_valider_declarations(
+             m, 1, "XIV", if (m == "premium") "brutes", DATE_REFERENCE_TESTS,
+             activite_perequation = "entierement")$avertissements
+           jeux <- list(list(digits = 1), list(digits = 15), list(scipen = -10), list(OutDec = ","))
+           ok <- vapply(jeux, function(o) {
+             old <- options(o); on.exit(options(old))
+             # Temoin : l'option est bien lue par format() (digits = 15 : sans effet sur ces valeurs).
+             temoin <- identical(o, list(digits = 15)) || !identical(format(0.027), "0.027")
+             temoin && identical(lire("premium"), AVERT670("0.027", "0.05")) &&
+               identical(lire("reserve1"), AVERT670("0.05", "0.057")) &&
+               identical(lire("reserve2"), AVERT670("0.05", "0.057"))
+           }, logical(1))
+           length(ok) == 4L && all(ok) && identical(options()[c("digits", "scipen", "OutDec")], avant)
+         })
+verifier("#670 nature des donnees non declaree (primes) : le motif dit que l'ecart type de l'acte remplace le sigma brut de l'annexe pour une activite entierement soumise",
+         {
+           r <- appel670(VARIANTES670[[1L]], "entierement", nature_donnees = NULL)
+           identical(r$ok, FALSE) && length(r$validation$erreurs) == 1L && n_avert670(r) == 0L &&
+             endsWith(r$validation$erreurs, paste(
+               "; pour une activite declaree entierement soumise a un systeme de perequation,",
+               "l'ecart type de l'acte d'execution remplace le sigma brut de l'annexe ; aucune",
+               "valeur par defaut."))
+         })
 # Resultats ok = FALSE d'une activite declaree "entierement" : l'avertissement
 # renvoie a un tableau qu'ils n'ont pas. Le temoin "abouti" porte
 # l'avertissement ; substitutions dans un moteur recharge (ADR 0016).
@@ -673,7 +704,7 @@ verifier("#670 engine_parametre_standard() \"entierement\" : lignes de l'annexe 
              effet <- t$valeur[j]
              length(i) == 1L && identical(g[i + 1L], LIGNE_ACTE670) &&
                identical(t$valeur[i], v$annexe) && identical(t$valeur[i + 1L], v$acte) &&
-               identical(t$texte[i], "remplace, non retenu dans le melange") &&
+               identical(t$texte[i], "remplace par l'ecart type de l'acte d'execution") &&
                identical(t$texte[i + 1L], sprintf(paste0(
                  "reglement d'execution (UE) 2015/2013, article 1er, point %s ; art. 149, paragraphes %s et 5"),
                  if (prime) "a)" else "b)", if (prime) "3" else "4")) &&
@@ -843,19 +874,90 @@ verifier("#670 aucune formulation proscrite (regulatory, 2.3) dans R/ et app.R ;
              all(mapply(function(p, m) m %in% trouver670(texte670(p)), phrases, PROSCRITES670)) &&
              all(n == 0L)
          })
-verifier("#670 un seul lecteur des valeurs admises : ni isTRUE() ni if () sur activite_perequation dans le code de R/ et d'app.R ; \"en_partie\" compare dans .engine_etat_perequation() seule ; motif verifie sur un cas negatif",
+# Lecture de la declaration ou du champ dans un contexte logique : condition
+# d'if, de while, premier argument de switch() ou d'ifelse(), argument de
+# isTRUE(), isFALSE(), !, && et ||. Analyse de l'arbre syntaxique, non du texte.
+# Une lecture est le symbole activite_perequation, x$activite_perequation,
+# x[["activite_perequation"]] ou un symbole auquel l'une d'elles est affectee
+# dans la meme expression de premier niveau (alias, de proche en proche). Les
+# comparaisons par identical() et l'argument d'une autre fonction (dont
+# .engine_etat_perequation()) ne sont pas des lectures logiques. Limites : un
+# alias passe par une autre fonction ou par assign() n'est pas suivi.
+lectures_logiques670 <- function(exprs) {
+  CHAMP <- "activite_perequation"
+  nom <- function(e) if (is.call(e) && is.name(e[[1L]])) as.character(e[[1L]]) else ""
+  sous <- function(e) if (is.call(e) || is.pairlist(e) || is.expression(e))
+    Filter(function(x) !identical(x, quote(expr = )), as.list(e)) else list()
+  # Valeur qui peut etre la declaration elle-meme.
+  est_lecture <- function(e, alias) {
+    if (is.name(e)) return(as.character(e) %in% c(CHAMP, alias))
+    if (nom(e) == "$") return(identical(as.character(e[[3L]]), CHAMP))
+    if (nom(e) == "[[") return(length(e) >= 3L && identical(e[[3L]], CHAMP))
+    if (nom(e) %in% c("(", "{")) return(length(e) > 1L && est_lecture(e[[length(e)]], alias))
+    if (nom(e) == "if") return(any(vapply(as.list(e)[-(1:2)], est_lecture, logical(1), alias)))
+    FALSE
+  }
+  # Condition : operateurs logiques et tests traverses, tout autre appel ferme.
+  TRAVERSES <- c("(", "!", "&&", "||", "&", "|", "is.na", "isTRUE", "isFALSE", "is.null",
+                 "any", "all", "xor", "==", "!=", "is.logical", "is.character", "as.logical")
+  logique <- function(e, alias) est_lecture(e, alias) ||
+    (nom(e) %in% TRAVERSES && any(vapply(as.list(e)[-1L], logique, logical(1), alias)))
+  trouve <- character(0)
+  for (racine in as.list(exprs)) {
+    alias <- character(0)
+    repeat {
+      nouveaux <- character(0)
+      chercher <- function(e) {
+        if (nom(e) %in% c("<-", "=", "<<-") && length(e) == 3L && is.name(e[[2L]]) &&
+            est_lecture(e[[3L]], alias)) nouveaux <<- c(nouveaux, as.character(e[[2L]]))
+        for (x in sous(e)) chercher(x)
+      }
+      chercher(racine)
+      if (!length(setdiff(nouveaux, alias))) break
+      alias <- union(alias, nouveaux)
+    }
+    visiter <- function(e) {
+      n <- nom(e)
+      if (n %in% c("if", "while", "switch", "ifelse", "isTRUE", "isFALSE", "!", "&&", "||")) {
+        lus <- if (n %in% c("&&", "||")) as.list(e)[-1L] else as.list(e)[2L]
+        if (any(vapply(lus, logique, logical(1), alias)))
+          trouve <<- c(trouve, substr(paste(deparse(e), collapse = " "), 1L, 120L))
+      }
+      for (x in sous(e)) visiter(x)
+    }
+    visiter(racine)
+  }
+  trouve
+}
+verifier("#670 un seul lecteur des valeurs admises : dans R/ et app.R, ni la declaration, ni le champ, ni un alias local n'est lu dans un contexte logique (if, while, switch(), isTRUE(), isFALSE(), !, &&, ||) ; \"en_partie\" compare dans .engine_etat_perequation() seule ; dix formes fautives detectees, cinq formes admises non relevees",
          {
-           motif <- "(isTRUE|isFALSE|if) ?\\((!|is\\.na\\()?[A-Za-z_.$]*activite_perequation"
-           code <- function(f) paste(deparse(parse(f, keep.source = FALSE, encoding = "UTF-8")), collapse = "\n")
-           fichiers <- c(list.files(file.path(.racine634, "R"), "\\.R$", full.names = TRUE),
-                         file.path(.racine634, "app.R"))
-           textes <- vapply(fichiers, code, "")
-           moteur <- textes[basename(fichiers) == "engine.R"]
-           all(nchar(textes) > 200) && !any(grepl(motif, textes)) &&
-             all(grepl(motif, c("if (ps$activite_perequation) 1", "isTRUE(m$activite_perequation)",
-                                "if (is.na(ps$activite_perequation)) 1"))) &&
-             lengths(regmatches(moteur, gregexpr("identical(v, \"en_partie\")", moteur, fixed = TRUE))) == 1L &&
-             lengths(regmatches(moteur, gregexpr("(==|%in%|identical\\()[^\n]*\"en_partie\"", moteur))) == 2L
+           f <- c(list.files(file.path(.racine634, "R"), "\\.R$", full.names = TRUE),
+                  file.path(.racine634, "app.R"))
+           arbres <- lapply(f, parse, keep.source = FALSE, encoding = "UTF-8")
+           moteur <- paste(deparse(arbres[[which(basename(f) == "engine.R")]]), collapse = "\n")
+           fautives <- c(
+             "g <- function(m) { peq <- m$activite_perequation; if (isTRUE(peq)) 1 }",
+             "if (!is.na(m$activite_perequation)) 1",
+             "isTRUE(m[[\"activite_perequation\"]])",
+             "if (r$ok && m$activite_perequation) 1",
+             "if (ps$activite_perequation) 1",
+             "g <- function(activite_perequation) if (activite_perequation) 1",
+             "g <- function(m) { a <- m$activite_perequation; b <- if (z) a else NA; if (b) 1 }",
+             "switch(m$activite_perequation, a = 1)",
+             "x <- m$activite_perequation == TRUE || y",
+             "!m$activite_perequation")
+           admises <- c(
+             "if (identical(m$activite_perequation, FALSE)) 1",
+             "g <- function(m) { e <- .engine_etat_perequation(m$activite_perequation); if (is.na(e)) 1 }",
+             "run_engine(activite_perequation = v)",
+             "if (engine_valider_declarations(m, activite_perequation = v)$ok) 1",
+             "if (identical(nom, \"activite_perequation\")) 1")
+           n <- function(t) length(lectures_logiques670(parse(text = t, keep.source = FALSE)))
+           length(f) >= 4L && all(lengths(arbres) > 0L) &&
+             grepl("activite_perequation", moteur, fixed = TRUE) &&
+             all(vapply(fautives, n, 0L) >= 1L) && all(vapply(admises, n, 0L) == 0L) &&
+             all(vapply(arbres, function(a) length(lectures_logiques670(a)), 0L) == 0L) &&
+             lengths(regmatches(moteur, gregexpr("identical(v, \"en_partie\")", moteur, fixed = TRUE))) == 1L
          })
 
 fin_fichier()

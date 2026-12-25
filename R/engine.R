@@ -234,7 +234,8 @@ TEXTES_APPLICABLES <- data.frame(
 # pour une activite soumise en partie) ; le paragraphe 5 permet de remplacer
 # les ecarts types des activites soumises par des parametres propres (art.
 # 104, paragraphe 7, de la directive), et l'autorite de controle peut
-# l'exiger. Les art. 218 et 220 et l'annexe XVII ne citent pas l'art. 149.
+# l'exiger (seconde phrase ; art. 110 de la directive). Les art. 218 et 220
+# et l'annexe XVII ne citent pas l'art. 149.
 # Lecture retenue par l'outil (decision du mainteneur, ADR 0024) : pour une
 # activite entierement soumise, la methode de l'annexe XVII s'applique au
 # segment 1 de l'annexe XIV, avec l'ecart type de l'acte comme parametre
@@ -256,7 +257,8 @@ TEXTES_APPLICABLES <- data.frame(
 #    assurance frais medicaux et reassurance proportionnelle y afferente
 #    (segment 1 de l'annexe XIV) ; en vigueur le vingtieme jour suivant la
 #    publication (2.12.2015) ; aucune modification ni abrogation relevee au
-#    29/11/2026 (lecture de regulatory, docs/revues/20261129-a5-pl-634/) ;
+#    29/11/2026 et au 25/12/2026 (lectures de regulatory,
+#    docs/revues/20261129-a5-pl-634/ et docs/revues/20261225-b6-perequation/) ;
 #  - art. 149, paragraphes 3 a 5, du reglement delegue (UE) 2015/35 (JOUE
 #    L 12 du 17.1.2015, p. 94-96 ; non modifie par 2026/269).
 SYSTEMES_PEREQUATION <- data.frame(
@@ -779,7 +781,9 @@ NATURES_DONNEES <- c("brutes", "nettes")
       "sigma brut de l'annexe) ou \"nettes\" (ajustees de la reassurance, B(2)(d) :",
       "facteur NP x sigma brut ; selon le texte applicable a la date de reference, le",
       "facteur NP standard s'applique sans condition ou seulement si une reassurance",
-      "non proportionnelle est declaree, 100 % sinon) ; aucune valeur par defaut."))
+      "non proportionnelle est declaree, 100 % sinon) ; pour une activite declaree",
+      "entierement soumise a un systeme de perequation, l'ecart type de l'acte d'execution",
+      "remplace le sigma brut de l'annexe ; aucune valeur par defaut."))
   }
   # Robustesse (audit de la reprise de #55) : une methode non scalaire ou non
   # textuelle n'est pas une methode de reserve, sans erreur R "condition has
@@ -1195,30 +1199,32 @@ engine_valider_declarations <- function(methode, segment = NULL, annexe = "II",
         "\"entierement\" ou \"en_partie\". Activite entierement soumise : le parametre",
         "standard du melange est l'ecart type de l'acte d'execution (reglement",
         "d'execution (UE) 2015/2013 : 2,7 %% pour le risque de primes, 5 %% pour le",
-        "risque de reserve). Activite soumise en partie seulement : c'est une moyenne",
-        "ponderee par les volumes (art. 149, paragraphes 3 et 4, second alinea, du",
-        "reglement delegue (UE) 2015/35), et la methode n'est pas calculee. Aucun",
-        "calcul n'est fait sans cette precision, sigma standard saisi compris."),
+        "risque de reserve ; lecture retenue par l'outil). Activite soumise en partie",
+        "seulement : c'est une moyenne ponderee par les volumes (art. 149, paragraphes 3",
+        "et 4, second alinea, du reglement delegue (UE) 2015/35), et la methode n'est pas",
+        "calculee. Aucun calcul n'est fait sans cette precision, sigma standard saisi",
+        "compris."),
         lieu))
     else if (identical(etat_peq, "en_partie"))
       erreurs <- c(erreurs, sprintf(paste(
-        "(activite_perequation = \"en_partie\") Activite soumise en partie seulement a un",
-        "systeme de perequation : pour %s, le parametre standard est alors la moyenne,",
-        "ponderee par les mesures de volume, de l'ecart type de l'annexe XIV et de celui",
-        "de l'acte d'execution (art. 149, paragraphes 3 et 4, second alinea, du reglement",
-        "delegue (UE) 2015/35). L'annexe XVII raisonne par segment et ne precise pas les",
-        "donnees a retenir dans ce cas : choix de perimetre de l'outil, la methode n'est",
-        "pas calculee, sigma standard saisi compris. L'art. 149, paragraphe 5, permet des",
-        "parametres propres pour les activites soumises, et l'autorite de controle peut",
-        "les exiger."),
+        "Activite declaree soumise en partie seulement a un systeme de perequation",
+        "(activite_perequation = \"en_partie\") : pour %s, le parametre standard est",
+        "alors la moyenne, ponderee par les mesures de volume, de l'ecart type de",
+        "l'annexe XIV et de celui de l'acte d'execution (art. 149, paragraphes 3 et 4,",
+        "second alinea, du reglement delegue (UE) 2015/35). L'annexe XVII raisonne par",
+        "segment et ne precise pas les donnees a retenir dans ce cas : choix de perimetre",
+        "de l'outil, la methode n'est pas calculee, sigma standard saisi compris. L'art.",
+        "149, paragraphe 5, permet des parametres propres pour les activites soumises, et",
+        "l'autorite de controle peut les exiger (art. 110 de la directive 2009/138/CE)."),
         lieu))
     else if (identical(etat_peq, "entierement")) {
       primes <- identical(methode, "premium")
       sigma_acte <- SYSTEMES_PEREQUATION[[if (primes) "sigma_primes" else "sigma_reserve"]][k_peq]
+      # sprintf("%.10g") et non format() : le texte ne depend pas des options
+      # digits, scipen et OutDec de l'appelant.
       avertissements <- sprintf(
-        FORMAT_AVERTISSEMENT_PEREQUATION, format(sigma_acte, decimal.mark = "."),
-        format(if (primes) infos$sigma_prime_brut else infos$sigma_reserve,
-               decimal.mark = "."))
+        FORMAT_AVERTISSEMENT_PEREQUATION, sprintf("%.10g", sigma_acte),
+        sprintf("%.10g", if (primes) infos$sigma_prime_brut else infos$sigma_reserve))
     }
   }
 
@@ -19896,7 +19902,7 @@ engine_parametre_standard <- function(res) {
               paste0(lib_declaration(ps$cdd_qualifiante), " ; ", effet_cdd),
               paste0(lib_peq, " ; ", effet_peq),
               if (is.null(m$segment)) "aucun segment designe" else
-                if (par_acte) "remplace, non retenu dans le melange" else NA,
+                if (par_acte) "remplace par l'ecart type de l'acte d'execution" else NA,
               if (par_acte) sprintf(paste0(
                 "reglement d'execution (UE) 2015/2013, article 1er, point %s) ; art. 149, ",
                 "paragraphes %s et 5"), if (prime) "a" else "b", if (prime) "3" else "4"),
