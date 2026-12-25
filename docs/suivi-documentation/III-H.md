@@ -460,7 +460,7 @@ Résidus constants (K3b, #534, décision 4 du mainteneur du 12/11/2026, `docs/re
 ## `fiche:ljung-box` — Test portemanteau de Ljung–Box (retard 2) (partie III, § Hypothèse H4)
 
 **Historique.** Lignes de Ljung–Box au retard 1 et de Box–Pierce au retard 2 retirées par #302, avec leurs entrées « LB1 » et « BP2 » du catalogue `USP_CATALOGUE_MC`. Avant #302, au retard 1, la p-value de Monte-Carlo valait 0,937 sur le jeu de contrôle. Lecture conjointe : #297. Puissance hors famille (fichier de #229).
-**Historique (B5, #668, 25/12/2026, passage de fin de branche de `docwriter`).** C18 : ce que Ljung et Box « présentent » → affirmation classique, non relue.
+**Historique (B5, #668, 25/12/2026, passage de fin de branche de `docwriter`).** C18 : ce que Ljung et Box « présentent » → affirmation classique, non relue. Visa d'`actuary` (25/12/2026) : « corrige le biais de $Q_{\mathrm{BP}}$ à $T$ fini », sans source, remplacé par le calcul élémentaire de la variance de $\hat\rho_k$ (bruit blanc gaussien de moyenne connue).
 **Décisions.** Retrait des deux lignes : décision Q-D1-Fh-4 et, pour le retard 1, Q-D1-Fh-9 du mainteneur du 19/10/2026 (#302).
 **Mesures retirées du guide.** Niveau de la p-value de Monte-Carlo des lignes retirées sous le modèle ajusté (#166, `docs/tableaux/20261008-issue166-calibration-J1.md` et `-J2.md`), compatible aux deux seuils sur J1 et J2 : retard 1, J1 0,107 à 0,10 et 0,050 à 0,05, J2 0,109 et 0,053 ; Box–Pierce au retard 2, 0,0995 et 0,0485, 0,104 et 0,053.
 

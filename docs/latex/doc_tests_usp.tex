@@ -8782,7 +8782,7 @@ Bootstrap recommandé ; seule ligne de type test pour~H2, commentaire portant la
 
 Breusch--Pagan original (1979) & LN & LM & Non & Oui, \emph{sous normalité} & Oui & \textbf{Diagnostic} par décision~: Monte-Carlo
 calculée, non retenue &
-\textbf{Déconseillée} : convergence lente \emph{et} hypothèse de normalité non acquise &
+\textbf{Déconseillée} : vitesse de convergence non établie dans la littérature consultée \emph{et} hypothèse de normalité non acquise &
 À lire en regard de la version studentisée~; à $\hat\pi_t$ constant, le rapport des deux statistiques ne dépend que de l'aplatissement des $z_t$, et l'écart des p-values de Monte-Carlo n'a pas de lecture établie (fiche~\ref{fiche:breusch-pagan-1979}) \\
 
 White & LN & LM & Non & Oui & Oui & \textbf{Diagnostic} par décision~: Monte-Carlo
@@ -13490,7 +13490,10 @@ $H_0 : \rho_1 = \dots = \rho_h = 0$, absence d'autocorrélation jusqu'au retard 
   \qquad
   Q_{\mathrm{LB}} = T(T+2)\sum_{k=1}^{h}\frac{\hat\rho_k^2}{T-k}.
 \]
-La pondération $(T+2)/(T-k)$ de Ljung--Box corrige le biais de $Q_{\mathrm{BP}}$ à $T$ fini.
+La pondération de Ljung--Box divise chaque $\hat\rho_k^2$ par $(T-k)/\big(T(T+2)\big)$, variance exacte
+de $\hat\rho_k$ pour un bruit blanc gaussien de moyenne connue (calcul élémentaire)~: $Q_{\mathrm{LB}}$ a
+alors pour espérance~$h$, celle de sa loi limite. La moyenne étant ici estimée, ce n'est qu'une
+approximation.
 Seule $Q_{\mathrm{LB}}$ à $h = 2$ est restituée (\code{stats::Box.test()}, appel direct, clé
 \code{LB2})~; $Q_{\mathrm{BP}}$ est rappelée pour la définition.
 Fonction nommée~: \code{usp\_tests()}.
@@ -21823,9 +21826,10 @@ Hinkley (1997), Dwass (1957), Efron et Tibshirani (1993), Frisch et Waugh (1933)
 1994, 1997, 1999), Merz et Wüthrich (2008, article), Rosner (1983), Swed et Eisenhart (1943),
 Venter (1998), et, dans sa 12\textsuperscript{e} édition, le §~21.1 de l'ouvrage de Fisher cité à la
 fiche~\ref{mw:m1a}. Les autres références, celles des fiches comprises, n'ont pas été relues sur le texte
-intégral, hors les textes réglementaires et de supervision, dont l'entrée dit la version relue, et les
-sources secondaires désignées comme telles~: la définition et la loi employées sont celles qu'écrivent les fiches, et une propriété dite
-\emph{classique} est rapportée sans avoir été contrôlée sur le texte cité.
+intégral~: la définition et la loi employées sont celles qu'écrivent les fiches, et une propriété dite
+\emph{classique} est rapportée sans avoir été contrôlée sur le texte cité. Ces deux phrases ne visent
+ni les textes réglementaires et de supervision, qui ont leur propre sous-section, ni les sources
+secondaires désignées comme telles, qui n'attestent que le point pour lequel elles sont citées.
 
 \subsection*{Vitesse de convergence et bornes d'erreur}
 
@@ -22981,7 +22985,9 @@ littérature consultée.
   (\code{ChainLadder::CDR}), non sur un nombre publié dans la littérature.
   \item \textbf{Le domaine de validité exact de la transformation de Royston}
   pour Shapiro--Wilk, $4 \le T \le 11$, est donné par la documentation de
-  \code{stats::shapiro.test()}, qui cite Royston (1995)~; Royston (1992), article non relu dont seul
+  \code{stats::shapiro.test()}, qui cite P.~Royston, \emph{Remark AS~R94: A remark on Algorithm
+  AS~181: The W test for normality}, \emph{Applied Statistics}, 44, 1995, p.~547--551, article non
+  relu~; Royston (1992), article non relu dont seul
   le résumé a été vérifié, est cité pour l'origine de la transformation. Nous
   n'avons pas identifié d'étude publiée en évaluant la précision spécifiquement à
   $T = 8$~; le constat~C4 la mesure (fiche~\ref{fiche:shapiro-wilk}). Pour Shapiro--Francia, la normalisation est une autre transformation, attribuée
