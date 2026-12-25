@@ -14,8 +14,10 @@
 | `actuary-2-critere-661.md` | #661, critère de lecture complété avant l'exécution | corrige D.2 (« valide comme borne » retiré) |
 | `audit-661-leger.md`, `audit-661-relecture.md` | #661, script de calibration | conforme |
 | `actuary-4-lecture-661.md` | #661, lecture de la sortie officielle et textes du document | écarts conservateurs sous les volumes de J2 ; le sens dépend de l'ordre des volumes ; Q-2 |
-| `actuary-5-ordre-volumes-et-visa.md` | protocole de la mesure d'ordre ; visa du `.tex` | validé avec réserves V-1 à V-4, **à appliquer** ; texte à emplacements, **à remplir** |
+| `actuary-5-ordre-volumes-et-visa.md` | protocole de la mesure d'ordre ; visa du `.tex` | validé avec réserves V-1 à V-4 ; texte à emplacements, rempli par `actuary-6` |
 | `coder-661-ordre-volumes.md`, `audit-661-ordre-volumes.md` | mesure d'ordre | conforme, trois mineurs sans reprise |
+| `actuary-6-textes-definitifs.md` | #661, textes définitifs du document sur l'ordre des volumes, V-1 à V-5 | plan I cité (0,1061, le plus haut) ; ordres défavorables non uniques ; aucun cas d'information du mainteneur rencontré, trois faits signalés dans la PR |
+| `actuary-7-visa-final.md` | relecture de la dernière retouche du `.tex` | visa plein, réserves levées ; une phrase du suivi `II.md` corrigée |
 | `docwriter-fin-de-branche.md` | passage de fin de branche du document | complet ; quatre écarts aux textes d'`actuary`, acceptés |
 | `essais/` | prototypes d'`actuary`, écrits hors dépôt : `proto.py` (#662), `regime.R` et `reg4000.txt` (#661, aperçu à ne pas citer au document) | repères pour `coder` ; la spécification fait foi, chemins à adapter |
 
