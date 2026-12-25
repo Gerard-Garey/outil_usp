@@ -5404,14 +5404,16 @@ Revue finale (`audit` `high` et `/code-review`) faite sur `f1659ec`, conforme av
 
 | Issue | Code et mesures | Document |
 |---|---|---|
-| #665 | `221e31d` (test) | `bcfb43e` |
+| #665 | `221e31d` (test) | `bcfb43e`, `9e9f526`, `73d9a5a` |
 | #667 | `b2bd26d` (script hors CI) ; sortie `ea55c8d` | `dfb01f2`, `b976c51` |
-| #664 | sans objet | `4614634`, `fe523c5` |
+| #664 | sans objet | `4614634`, `fe523c5`, `7a88b8c` |
 | #666 | sans objet | `b356d81` |
-| #668 | sans objet | `151aad4`, `c51bf9d` |
+| #668 | sans objet | `151aad4`, `c51bf9d`, `87610ed`, `778db2e` |
 | #672, tranche B5 | sans objet (m-2, m-11 : commentaires corrigés en B2, `7036ff9`) | `0398b54` ; m-29 aussi en `151aad4` |
 
-ADR 0005 (#665), ADR 0014 (#664, #667) et `CONTEXT.md` annotés le même jour, `b1416d5`. Pièces : `docs/revues/20261225-b5-document-et-mesures/`.
+ADR 0005 (#665), ADR 0014 (#664, #667) et `CONTEXT.md` annotés le même jour, `b1416d5` ; ADR 0005 et `CONTEXT.md` corrigés en `9e9f526` et `73d9a5a`. Pièces : `docs/revues/20261225-b5-document-et-mesures/`.
+
+Revue finale (`audit` `high`, `regulatory`, `/code-review`) faite sur `ac924cd`, conforme avec réserves, corrigée ; corrections revues sur leur diff. Restent à faire : PDF, sortie du brouillon et second passage de la CI, fusion par le mainteneur.
 
 - **#667, résultat** (`docs/tableaux/20261225-issue667-niveau-bandes-regime.md`, exécution unique au commit `5ad9ba4`). Protocole amendé avant tout tirage officiel (`a46de0b`). La bande simultanée conditionnelle est au niveau, au critère fixé d'avance (intervalle à 95 % contenu dans [8 ; 12] %), dans cinq cellules sur six ; la sixième n'est pas tranchée. Constat de simulation à T = 8, dans le monde du bootstrap : le niveau sous le vrai modèle n'est pas mesuré.
 - **#667, à porter à la connaissance du mainteneur** (information, sans question). Cellule non tranchée : J2 (`premium_interieur`), graphique dispersion-niveau, 8,62 % [7,77 ; 9,47]. Le document donne ce taux au lieu de « environ un cas sur dix ». Rien n'y indique une sortie plus fréquente qu'annoncé ; la règle de lecture n'en dépend pas.
