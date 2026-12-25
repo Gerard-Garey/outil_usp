@@ -20690,10 +20690,15 @@ $\hat\delta^{*}$ intérieur, la p-value V3b rejouée, de sorte que les tirages d
 $\hat\delta^{**}$ est au bord n'y sont pas confrontés au moteur~; et
 \code{tests/calibration\_mc\_t8.R}, qui exécute \code{run\_engine()} complet, calcule V3h sur
 les réplications intérieures, de sorte que ses tableaux ne se reproduisent qu'à l'état du moteur
-de leurs fichiers. \code{tests/grille\_regime\_t8.R}, et les jeux J1 et J2 de
-\code{tests/p\_conditionnelle\_}\allowbreak\code{regime\_t8.R}, s'arrêtent sur le moteur courant par
-un contrôle nommé~: les valeurs brutes qu'ils relisent, antérieures à la ligne de Bartels, n'ont
-pas de colonne pour sa statistique. Le contrôle~S5 de \code{tests/comparer\_}\allowbreak\code{ajusteurs\_bootstrap.R}
+de leurs fichiers. \code{tests/grille\_regime\_t8.R} et
+\code{tests/p\_conditionnelle\_}\allowbreak\code{regime\_t8.R} relisent des valeurs brutes antérieures
+à la ligne de Bartels, sans colonne pour sa statistique~: ils s'exécutent sur le moteur courant en
+l'excluant par une liste fermée (\code{tests/outils\_mesure\_regime.R}), que leur sortie nomme, et
+s'arrêtent si une autre statistique du catalogue manque à ces valeurs. La statistique de Bartels n'est
+donc pas couverte par ces deux mesures. Que ces scripts s'exécutent ne dit pas que leurs mesures
+publiées se reproduisent~: elles restent rattachées à l'état du moteur consigné en tête de leurs
+fichiers. \code{tests/conservatisme\_}\allowbreak\code{interieur\_t8.R}, qui relit les mêmes valeurs
+sans cette liste, s'arrête sur le moteur courant par un contrôle nommé. Le contrôle~S5 de \code{tests/comparer\_}\allowbreak\code{ajusteurs\_bootstrap.R}
 sur J2 et le critère~3 de \code{tests/puissance\_t8.R} rejouent la variante V3h
 (\code{rejeu\_p\_mc\_v3h()} de \code{tests/outils\_tests.R}, comparée par \code{identical()} à
 \code{usp\_bootstrap()} par la batterie unitaire)~: S5 compare aussi \code{motif\_mc},
