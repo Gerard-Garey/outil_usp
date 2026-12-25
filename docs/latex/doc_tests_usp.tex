@@ -15652,11 +15652,49 @@ est \code{plots\_data\$enveloppes\_regime} (\code{variante}, \code{motif}, \code
 calculée avec un $\hat\delta$ estimé intérieur, où la condition de Kuhn et Tucker en $\delta$
 impose aux $z_t$ une contrainte de plus qu'au bord~; chaque $z^{*}$ retenu vient d'un
 $\hat\delta^{**}$ lui aussi réestimé et intérieur~: même procédure, même événement, et même loi de
-référence que les p-values de la page. \emph{Ce qui n'est pas établi}~: le régime n'étant pas
-ancillaire, aucun principe ne fonde à lui seul ce conditionnement, aucun résultat ne le fonde à
-$T = 8$, et le niveau de la bande
-simultanée conditionnelle n'est mesuré par rien, la mesure hors échantillon de la
-fiche~\ref{fiche:qqnorm} portant sur l'enveloppe inconditionnelle d'un seul jeu. \emph{Tracé}
+référence que les p-values de la page.
+
+\emph{Règle de lecture.} À $\hat\delta$ intérieur, la bande qui se lit est la \textbf{bande simultanée
+conditionnelle} (tirets)~: sa loi de référence est celle des p-values de Monte-Carlo de la page.
+Pour le QQ-plot, «~la courbe~» désigne l'ensemble des points. (i)~La courbe en sort~: c'est un écart
+que la règle de rang~(4.17) destine à $10~\%$ au plus des tirages à $\hat\delta^{**}$ intérieur (taux
+mesurés ci-dessous), que la courbe reste ou non dans la bande inconditionnelle. (ii)~La courbe ne
+sort que de la bande inconditionnelle~: ce n'est pas un écart au sens de cette règle~; cette bande
+mêle des réplications au bord et situe la courbe parmi tous les régimes. (iii)~La courbe reste dans
+la bande conditionnelle~: ce n'est pas une preuve d'adéquation. (iv)~La bande simultanée
+conditionnelle manque (moins de 500 tirages retenus, ou aucun rang admissible)~: aucune sortie ne se
+lit globalement, la bande inconditionnelle ne la remplace pas. La bande se choisit par le régime de
+$\hat\delta$, jamais par la position de la courbe. Sous la variante marginale, l'enveloppe
+inconditionnelle, seule tracée, est celle qui se lit.
+
+\emph{Niveau mesuré}~: constat de simulation dans le monde du bootstrap, à $T = 8$, sur trois jeux à
+$\hat\delta$ intérieur dont $3~\%$ environ au moins des tirages sont intérieurs ---
+\code{premium\_interieur}, un jeu simulé sur les mêmes volumes, un jeu simulé sur les volumes
+resserrés du jeu de contrôle. Vingt bootstraps de $B = 999$ par jeu, $7\,785$ à $8\,000$ courbes
+indépendantes du régime intérieur~; erreur de Monte-Carlo de chaque taux~: $0{,}41$ point au plus
+(\code{tests/}\allowbreak\code{niveau\_bandes\_regime\_t8.R}, sortie
+\code{docs/tableaux/}\allowbreak\code{20261225-}\allowbreak\code{issue667-niveau-bandes-regime.md}).
+Lecture fixée avant la mesure~: «~environ un cas sur dix~» s'écrit quand l'intervalle à $95~\%$ du
+taux tient entre $8$ et $12~\%$. \emph{Bande conditionnelle.} QQ-plot~: une courbe du régime intérieur
+en sort dans $9{,}12$ à $9{,}71~\%$ des cas selon le jeu, environ un cas sur dix. Dispersion-niveau~:
+$9{,}62$ et $10{,}07~\%$ sur les deux jeux simulés, environ un cas sur dix~; $8{,}62~\%$
+$[7{,}77~;~9{,}47]$ sur \code{premium\_interieur}, où la mesure ne tranche pas~: l'intervalle déborde
+la marge du côté d'une sortie plus rare. \emph{Bande inconditionnelle, mêmes courbes.}
+Dispersion-niveau~: $4{,}80$ à $5{,}45~\%$, moins souvent que de la bande conditionnelle sur les trois
+jeux~; cette bande y est trop large, donc conservatrice. QQ-plot~: $7{,}90$ à $10{,}28~\%$, moins
+souvent sur \code{premium\_interieur} (écart apparié $-1{,}21$ point $[-1{,}92~;~-0{,}50]$), écart
+non établi sur les deux jeux simulés. \emph{Choisir la bande d'après la courbe change le taux}~:
+compter une sortie de l'une ou de l'autre donne $11{,}12$ à $13{,}61~\%$ (QQ-plot) et $9{,}05$ à
+$10{,}68~\%$ (dispersion-niveau)~; n'en compter que les sorties communes, $5{,}90$ à $6{,}38~\%$ et
+$4{,}37$ à $4{,}92~\%$. Intervalles par cellule, sans correction de multiplicité.
+
+\emph{Ce qui n'est pas établi}~: dans cette mesure, la courbe et la bande partagent les paramètres du
+modèle ajusté~; le niveau sous le vrai modèle, dont les paramètres sont estimés sur huit
+observations, n'est pas mesuré, ni la puissance de cette lecture, ni le niveau pour des jeux où les
+tirages intérieurs sont plus rares. Le régime n'étant pas ancillaire, aucun principe ne fonde à lui
+seul ce conditionnement, et aucun résultat ne le fonde à $T = 8$.
+
+\emph{Tracé}
 (\code{plot\_qqnorm()}, \code{plot\_spread()})~: les bandes conditionnelles sont superposées en
 contours --- tirets pour la bande simultanée, pointillés pour la bande ponctuelle --- aux aplats
 inconditionnels, inchangés~; un sous-titre «~contours conditionnels au régime intérieur de delta
@@ -15817,8 +15855,8 @@ estimés sur $T = 8$ observations sont nettement moins dispersés (à $\hat\pi_t
 $\sum_t z_t^2 = T$, fiche~\ref{fiche:variance-unitaire}, contre une loi $\chi^2(8)$ de quantiles à
 5 et 95~\% égaux à $2{,}73$ et $15{,}51$ pour huit $\mathcal{N}(0,1)$ indépendantes)~: une telle
 bande serait une aide conservatrice, trop large pour des résidus réestimés. À $\hat\delta$
-intérieur, des contours conditionnels au régime de $\hat\delta$ se superposent aux deux bandes
-(règle commune en tête des fiches détaillées de la section~\ref{sec:graphiques}).
+intérieur, la bande simultanée qui se lit est la conditionnelle, en tirets
+(règle de lecture en tête des fiches détaillées de la section~\ref{sec:graphiques}).
 \end{fiche}
 
 \begin{fiche}{QQ-plot à deux échantillons (faible volume contre fort volume)}
@@ -16036,8 +16074,9 @@ dans la bande simultanée n'est pas une preuve d'adéquation.
 
 \emph{Enveloppe conditionnelle au régime de $\hat\delta$.} L'enveloppe ci-dessus mêle les trois
 régimes de $\hat\delta^{**}$, comme celle du QQ-plot~; à $\hat\delta$ intérieur, des contours
-conditionnels au régime intérieur s'y superposent (règle commune en tête des fiches
-détaillées de la section~\ref{sec:graphiques}). Sur \code{premium\_interieur}, la courbe observée sort de la bande
+conditionnels au régime intérieur s'y superposent, et la bande simultanée qui se lit est la
+conditionnelle (règle de lecture et niveau mesuré en tête des fiches détaillées de la
+section~\ref{sec:graphiques}). Sur \code{premium\_interieur}, la courbe observée sort de la bande
 ponctuelle conditionnelle au plus grand volume ($x = 300$~: $0{,}432$, sous la borne basse
 $0{,}591$ de la bande ponctuelle conditionnelle, au-dessus de celle de la bande ponctuelle
 inconditionnelle, $0{,}307$) et reste dans la bande simultanée
