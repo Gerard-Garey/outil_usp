@@ -98,10 +98,14 @@
 #      bartels_p_exacte(), ajoutee a LOI_STAT et a lois_discretes() de ce
 #      script seulement (avis d'actuary du 28/11/2026, S10, par. 2.2) ; les
 #      copies de LOI_STAT et de LIB_LOI de tests/p_conditionnelle_regime_t8.R
-#      et de tests/grille_regime_t8.R restent sans Bartels (sa reference y
-#      serait le seuil ; grille_regime_t8.R, et J1 et J2 de
-#      p_conditionnelle_regime_t8.R, ne sont plus executables depuis #48,
-#      faute de colonne p_mc:Bartels dans les valeurs brutes de #221) ;
+#      et de tests/grille_regime_t8.R restent sans Bartels, qui est hors de
+#      leur mesure (STATS_APRES_221 de tests/outils_mesure_regime.R : les
+#      valeurs brutes de #221 n'ont pas de colonne p_mc:Bartels, #662).
+#      Depuis #659 (decision CV-17, 23/12/2026), la ligne de Bartels est un
+#      diagnostic par decision : T1 et T1 bis mesurent encore sa p_mc contre
+#      sa taille lissee ; en T2, sans p retenue, elle tombe dans "sans objet
+#      (aucune p retenue)", et elle n'est plus membre de la p de famille E.
+#      ni de la p globale ;
 #    - lignes sans niveau : test de Pitman sur la pente (H0
 #      d'echangeabilite, y independant de x, fausse sous le modele
 #      reglementaire a volumes variables, #169), TOST (H0 |a| >= Delta fausse
@@ -880,8 +884,7 @@ STAT_LIGNE <- c(
 # d'actuary du 28/11/2026, S10), dans ce script seulement : les copies de
 # tests/p_conditionnelle_regime_t8.R et de tests/grille_regime_t8.R restent
 # sans elle (leur lissees() lit les tailles du T0 de #221, sans Bartels ;
-# grille_regime_t8.R, et J1 et J2 de p_conditionnelle_regime_t8.R, ne sont
-# plus executables depuis #48).
+# Bartels est hors de leur mesure, STATS_APRES_221, #662).
 LOI_STAT <- c(Runs = "suites", Runsr = "suites", MK = "mk", Smirnov = "smirnov",
               SpearVol = "spearman", SpearTps = "spearman", CoxStuart = "coxstuart",
               Bartels = "bartels")

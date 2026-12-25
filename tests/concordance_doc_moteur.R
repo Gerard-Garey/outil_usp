@@ -1318,7 +1318,8 @@ REGISTRE_RUBRIQUE7 <- list(
   # leurs entrees LB1 et BP2 (#302, Q-D1-Fh-4 et Q-D1-Fh-9).
   list(label = "fiche:ljung-box", tests = "Ljung-Box (retard 2)"),
   list(label = "fiche:suites-wald-wolfowitz", tests = "Test des suites (aleatoire des signes)"),
-  list(label = "fiche:bartels", tests = "Test de Bartels (rangs de von Neumann)"),
+  # fiche:bartels retiree (#659, decision CV-17 du 23/12/2026) : ligne en
+  # diagnostic par decision dans tous les regimes.
   list(label = "fiche:sup-f", tests = "Rupture de niveau (sup-F)"),
   list(label = "fiche:ols-cusum", tests = "Stabilite cumulee (OLS-CUSUM)"),
   list(label = "fiche:grubbs", tests = "Valeur aberrante isolee (Grubbs)"),

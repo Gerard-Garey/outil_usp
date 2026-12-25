@@ -44,8 +44,9 @@
 #      gamma_ref, delta_i), flux unique sous engine_sous_graine(20820000 +
 #      100 p + i) (matrice M x 8 tiree d'abord, ligne par ligne, avant tout
 #      calcul) ; reajustement usp_ajuster_rapide(x, y, delta_i, gamma_ref)
-#      (celui du bootstrap) ; regime ; 31 statistiques par
-#      .stats_bootstrapables() (celles du bootstrap). Un reajustement ou une
+#      (celui du bootstrap) ; regime ; 31 statistiques (celles de
+#      .stats_bootstrapables(), le bootstrap, hors STATS_APRES_221). Un
+#      reajustement ou une
 #      evaluation en erreur ecarte le tirage (compte) ; une statistique non
 #      finie est ignoree pour cette statistique seule (comme engine_p_mc()).
 #      On en tire, par noeud, la loi marginale F_delta, les lois par regime
@@ -134,16 +135,11 @@
 #      liberal si t1 > 3 ref/2 - e*).
 #  Bande de Bradley [ref/2 ; 3 ref/2] ; ref = alpha pour une statistique
 #  continue, taille lissee a B = 999 de #166 pour une loi discrete de
-#  LOI_STAT (lue dans le T0 des tableaux de #221). Depuis #48, ce script
-#  n'est plus executable : les valeurs brutes de #221 n'ont pas de colonne
-#  p_mc:Bartels, et la lecture de BRUT221 l'arrete par son message nomme
-#  ("valeurs brutes de #221 : colonnes b, regime, p_mc:<stat> absentes
-#  ..."), comme J1 et J2 de tests/p_conditionnelle_regime_t8.R. Bartels
-#  n'est pas dans la copie de LOI_STAT et de LIB_LOI de ce script, a la
-#  difference de tests/calibration_mc_t8.R depuis #48 : si le script
-#  tournait, sa reference serait le seuil ; l'y ajouter ferait rendre NULL
-#  a lissees(), le T0 de #221 n'ayant pas sa taille (controle (s) en echec,
-#  toutes les lois discretes au seuil). Bande non applicable si ref < 2/n
+#  LOI_STAT (lue dans le T0 des tableaux de #221). Les statistiques entrees
+#  au catalogue apres #221 (STATS_APRES_221 de
+#  tests/outils_mesure_regime.R, liste fermee : Bartels, #48) sont hors de la
+#  mesure, les valeurs brutes de #221 n'ayant pas leur colonne p_mc: ; le T0
+#  les nomme (#662). Bande non applicable si ref < 2/n
 #  (regle de #166, L6) : la cellule n'entre pas en defaut de C1a ni de C2b
 #  (listee).
 #    C1a, C2b (regles (a) et (b) de #175) : au point, cote de l'IC de V1 et
@@ -198,8 +194,9 @@
 #  0,10, toutes replications, pi de V1.
 #
 #  Controles d'integrite (code de sortie 1 si l'un echoue ; --ecrire refuse) :
-#    (b)  31 statistiques au catalogue USP_CATALOGUE_MC ; F_T et F_R en
-#         partition des 31 ; F_8 et les ensembles cibles dans F_R ;
+#    (b)  31 statistiques au catalogue USP_CATALOGUE_MC hors de la liste
+#         fermee STATS_APRES_221 ; F_T et F_R en partition des 31 ; F_8 et les
+#         ensembles cibles dans F_R ;
 #    (c)  jeux de J1 et J2 identiques (identical()) a ceux de l'expression
 #         YSIM de #72 (tests/taux_franchissement_reperes.R, lue par parse(),
 #         liste blanche de noms, environnement isole, comme
@@ -208,8 +205,11 @@
 #         #175 sur les replications communes ; delta*_b a la tolerance
 #         TOLERANCE (1e-6) de comparer_objets() de celui de #175, ecart
 #         maximal rapporte (l'ajustement depend de la plateforme) ;
-#    (s)  sources de #221 et #175 lisibles ; comptes (n, k) de T1 bis de #221
-#         recalcules depuis ses valeurs brutes egaux a ceux de son tableau ;
+#    (s)  sources de #221 et #175 lisibles ; T1 bis de #221 portant exactement
+#         les statistiques courantes et les statistiques retirees depuis
+#         (liste fermee STATS_RETIREES_221), et comptes (n, k) des
+#         statistiques courantes recalcules depuis les valeurs brutes egaux a
+#         ceux de son tableau ;
 #         tailles lissees des lois discretes identiques dans les tableaux de
 #         J1 et J2 ; pi (L4) sur la loi mahonienne exacte (T = 8,
 #         .mk_loi_exacte()) egale aux tailles lissee (B = 999) et atteignable
@@ -225,7 +225,9 @@
 #         declarees (replications 96 et 70) ; aucune graine litterale de
 #         R/engine.R, tests/*.R ou tests/unitaires/*.R dans les plages de
 #         #229 (recherche des litteraux, non exhaustive pour les graines
-#         calculees) ;
+#         calculees), la seule graine du flux par defaut (20800000, #240)
+#         etant ecartee des seuls R/engine.R et tests/unitaires/, qui la
+#         citent ;
 #    (d)  invariants : tirages retenus + ecartes = M a chaque noeud ; somme
 #         des q_delta(r) = 1 ; aucune tache parallele en erreur.
 #
@@ -283,7 +285,8 @@
 #  blanche NOMS_E2) ; de tests/calibration_mc_t8.R : LOI_STAT, LIB_LOI.
 #  commit_depot(), motifs_non_versionnable(), garde_ecrasement(),
 #  ligne_remplacement(), inserer_t0(), empreinte_sans_commentaires() :
-#  tests/outils_tests.R.
+#  tests/outils_tests.R. Liste fermee STATS_APRES_221 et
+#  controler_liste_fermee() : tests/outils_mesure_regime.R (#662).
 #  Code de sortie : 0 si les controles d'integrite tiennent, 1 sinon.
 ###############################################################################
 
@@ -416,7 +419,8 @@ FICHIER_SCRIPT <- local({
 DOSSIER_SCRIPT <- if (!is.na(FICHIER_SCRIPT)) dirname(FICHIER_SCRIPT) else
   if (file.exists("tests/outils_tests.R")) "tests" else "."
 source(file.path(DOSSIER_SCRIPT, "outils_tests.R"))
-STATS <- names(USP_CATALOGUE_MC)
+source(file.path(DOSSIER_SCRIPT, "outils_mesure_regime.R"))
+STATS <- setdiff(names(USP_CATALOGUE_MC), STATS_APRES_221)
 NS <- length(STATS)
 F_R <- setdiff(STATS, F_T)
 QUEUE <- vapply(STATS, function(s) USP_CATALOGUE_MC[[s]]$queue, "")
@@ -435,8 +439,10 @@ empreintes_code <- function(script_depot, lus = character(0)) {
   md5 <- function(f) if (is.na(f) || !file.exists(f)) "absent" else unname(tools::md5sum(f))
   lieu <- function(f, ref) if (meme_fichier(f, file.path(RACINE, ref))) "d\u00e9p\u00f4t" else "hors d\u00e9p\u00f4t"
   outils <- file.path(DOSSIER_SCRIPT, "outils_tests.R")
+  aides <- file.path(DOSSIER_SCRIPT, "outils_mesure_regime.R")
   paste(c(sprintf("R/engine.R %s", md5(file.path(RACINE, "R", "engine.R"))),
           sprintf("tests/outils_tests.R charg\u00e9 (%s) %s", lieu(outils, "tests/outils_tests.R"), md5(outils)),
+          sprintf("tests/outils_mesure_regime.R charg\u00e9 (%s) %s", lieu(aides, "tests/outils_mesure_regime.R"), md5(aides)),
           sprintf("script ex\u00e9cut\u00e9 (%s) %s", lieu(FICHIER_SCRIPT, script_depot), md5(FICHIER_SCRIPT)),
           vapply(lus, function(f) sprintf("%s %s", f, md5(file.path(RACINE, f))), "")), collapse = " ; ")
 }
@@ -615,7 +621,7 @@ liste_b <- function(v) if (length(v)) paste0(" : r\u00e9plication(s) ", paste(ut
 controle(NS == 31L && all(F_T %in% STATS) && length(F_T) == 11L && length(F_R) == 20L &&
            !length(intersect(F_T, F_R)) &&
            setequal(union(F_T, F_R), STATS) && all(F_8 %in% F_R) && all(unlist(CIBLES) %in% F_R),
-         sprintf("(b) %d statistiques au catalogue USP_CATALOGUE_MC ; F_T (%d) et F_R (%d) en partition ; F_8 et les ensembles cibles de P dans F_R",
+         sprintf("(b) %d statistiques au catalogue USP_CATALOGUE_MC (hors liste ferm\u00e9e STATS_APRES_221) ; F_T (%d) et F_R (%d) en partition ; F_8 et les ensembles cibles de P dans F_R",
                  NS, length(F_T), length(F_R)))
 
 # (t) Textes reportes identiques a la specification.
@@ -641,6 +647,8 @@ lire_tsv <- function(f) {
 }
 BRUT221 <- lapply(F_BRUT221, function(f) {
   M <- lire_tsv(f)
+  controler_liste_fermee(names(USP_CATALOGUE_MC), sub("^p_mc:", "", grep("^p_mc:", colnames(M), value = TRUE)),
+                         STATS_APRES_221, paste0(f, " : "))
   if (!all(c("b", "regime", paste0("p_mc:", STATS)) %in% colnames(M)) || !identical(as.integer(M[, "b"]), seq_len(nrow(M))))
     stop("valeurs brutes de #221 : colonnes b, regime, p_mc:<stat> absentes ou b different de 1..R : ", f)
   list(regime = unname(M[, "regime"]),
@@ -685,16 +693,28 @@ t1bis_221 <- function(f) {
              n = as.integer(vapply(ch, `[`, "", 3)), k10 = as.integer(vapply(ch, `[`, "", 4)),
              k05 = as.integer(vapply(ch, `[`, "", 9)), stringsAsFactors = FALSE)
 }
+# Statistiques retirees du catalogue depuis #221 (liste fermee : LB1 et BP2,
+# #302 ; LB1r, #303), encore presentes dans son T1 bis.
+STATS_RETIREES_221 <- c("LB1", "BP2", "LB1r")
+# Lignes de T1 bis des statistiques `stats` ; NULL si le tableau ne porte pas
+# exactement `stats` et `retirees`, chacune a ses trois regimes, ou si une
+# statistique retiree figure encore dans `stats`.
+t1bis_courantes <- function(tb, stats, retirees) {
+  attendues <- c(stats, retirees)
+  if (is.null(tb) || !length(stats) || length(intersect(stats, retirees)) || !setequal(tb$stat, attendues) ||
+      nrow(tb) != 3L * length(attendues) || anyNA(tb$regime) || anyDuplicated(tb[c("stat", "regime")])) return(NULL)
+  tb[tb$stat %in% stats, , drop = FALSE]
+}
 ok_t1bis <- vapply(names(BRUT221), function(j) {
-  tb <- t1bis_221(F_TAB221[[j]]); B <- BRUT221[[j]]
-  if (is.null(tb) || nrow(tb) != 3L * NS || anyNA(tb$regime)) return(FALSE)
+  tb <- t1bis_courantes(t1bis_221(F_TAB221[[j]]), STATS, STATS_RETIREES_221); B <- BRUT221[[j]]
+  if (is.null(tb)) return(FALSE)
   all(vapply(seq_len(nrow(tb)), function(i) {
     p <- B$p[B$regime == tb$regime[i], tb$stat[i]]; f <- is.finite(p)
     sum(f) == tb$n[i] && sum(f & p < 0.10) == tb$k10[i] && sum(f & p < 0.05) == tb$k05[i]
   }, logical(1)))
 }, logical(1))
-controle(all(ok_t1bis), sprintf("(s) comptes (n, k \u00e0 0,10 et \u00e0 0,05) des %d cellules de T1 bis de #221 recalcul\u00e9s depuis ses valeurs brutes \u00e9gaux \u00e0 ceux de son tableau : %s",
-                                3L * NS, paste(sprintf("%s %s", names(ok_t1bis), ifelse(ok_t1bis, "OK", "\u00c9CHEC")), collapse = ", ")))
+controle(all(ok_t1bis), sprintf("(s) comptes (n, k \u00e0 0,10 et \u00e0 0,05) des %d cellules de T1 bis de #221 recalcul\u00e9s depuis ses valeurs brutes \u00e9gaux \u00e0 ceux de son tableau (statistiques retir\u00e9es depuis, liste ferm\u00e9e, non compar\u00e9es : %s) : %s",
+                                3L * NS, paste(STATS_RETIREES_221, collapse = ", "), paste(sprintf("%s %s", names(ok_t1bis), ifelse(ok_t1bis, "OK", "\u00c9CHEC")), collapse = ", ")))
 
 # --- Jeux et modeles -----------------------------------------------------------
 JEUX <- list(J1 = list(x = .ln$xt, y = .ln$yt, libelle = "J1 : tests/donnees/donnees_ln.csv"),
@@ -776,6 +796,14 @@ YALT <- lapply(stats::setNames(seq_len(nrow(SCENARIOS)), SCENARIOS$code), functi
 })
 
 # (graines) Collisions et recherche des litteraux.
+# Litteraux 20xxxxxx de lignes de code. La graine du flux par defaut (#240 ;
+# 20260831 + DECALAGE_GRAINE_FLUX_REGIME = GRAINE_V3B) est citee par un
+# commentaire de R/engine.R et par les tests unitaires : dans ces seuls
+# fichiers (admis = TRUE), cette seule valeur est ecartee.
+litteraux_graines <- function(l, admis, flux_defaut) {
+  v <- as.numeric(unlist(regmatches(l, gregexpr("\\b20[0-9]{6}\\b", l, perl = TRUE))))
+  if (admis) v[v != flux_defaut] else v
+}
 GRAINES <- local({
   g <- list(
     jeux = data.frame(flux = "jeux de J1, J2, J3", graine = GRAINE_JEUX),
@@ -801,18 +829,17 @@ LITTERAUX <- local({
   # construction les graines de #229 : ils sont exclus de la recherche.
   fs <- fs[!vapply(fs, meme_fichier, logical(1), b = file.path(RACINE, SCRIPT))]
   fs <- fs[!vapply(fs, meme_fichier, logical(1), b = file.path(RACINE, "tests", "p_conditionnelle_regime_t8.R"))]
-  v <- unlist(lapply(fs, function(f) {
-    l <- readLines(f, warn = FALSE)
-    as.numeric(unlist(regmatches(l, gregexpr("\\b20[0-9]{6}\\b", l, perl = TRUE))))
-  }))
+  admis <- c(file.path(RACINE, "R", "engine.R"),
+             list.files(file.path(RACINE, "tests", "unitaires"), pattern = "\\.R$", full.names = TRUE))
+  v <- unlist(lapply(fs, function(f) litteraux_graines(readLines(f, warn = FALSE), f %in% admis, GRAINE_V3B)))
   list(max = if (length(v)) max(v) else NA_real_, dans = sort(unique(v[v >= GRAINE_V3B & v < GRAINE_GRILLE + 1000])),
        n_fichiers = length(fs))
 })
 controle(!length(non_declarees) && !length(LITTERAUX$dans),
-         sprintf("(graines) %d graines list\u00e9es (script et mesure) : collisions d\u00e9clar\u00e9es (h\u00e9rit\u00e9es de #166) : %s ; non d\u00e9clar\u00e9es : %s ; litt\u00e9raux 20xxxxxx de %d fichiers (R/engine.R, tests/*.R, tests/unitaires/*.R, hors les deux scripts de #229) : maximum %.0f (dates comprises), dans les plages de #229 [%.0f ; %.0f[ : %s",
+         sprintf("(graines) %d graines list\u00e9es (script et mesure) : collisions d\u00e9clar\u00e9es (h\u00e9rit\u00e9es de #166) : %s ; non d\u00e9clar\u00e9es : %s ; litt\u00e9raux 20xxxxxx de %d fichiers (R/engine.R, tests/*.R, tests/unitaires/*.R, hors les deux scripts de #229) : maximum %.0f (dates comprises), dans les plages de #229 [%.0f ; %.0f[ (la seule graine du flux par d\u00e9faut %.0f, #240, \u00e9cart\u00e9e de R/engine.R et de tests/unitaires/) : %s",
                  nrow(GRAINES), paste(vapply(COLLISIONS[!COLLISIONS %in% non_declarees], paste, "", collapse = " = "), collapse = " ; "),
                  if (length(non_declarees)) paste(vapply(non_declarees, paste, "", collapse = " = "), collapse = " ; ") else "aucune",
-                 LITTERAUX$n_fichiers, LITTERAUX$max, GRAINE_V3B, GRAINE_GRILLE + 1000,
+                 LITTERAUX$n_fichiers, LITTERAUX$max, GRAINE_V3B, GRAINE_GRILLE + 1000, GRAINE_V3B,
                  if (length(LITTERAUX$dans)) paste(LITTERAUX$dans, collapse = ", ") else "aucun"))
 
 ###############################################################################
@@ -1410,6 +1437,7 @@ S <- c(sprintf("## Grille semi-analytique de la mesure #229 : p-value Monte-Carl
        "### T0 -- provenance", "",
        entete_md(c("Grandeur", "Valeur")),
        vapply(names(CTX), function(k) ligne_md(k, CTX[[k]]), ""),
+       ligne_md(LIB_STATS_APRES_221, paste(STATS_APRES_221, collapse = ", ")),
        ligne_md("Contr\u00f4les d'int\u00e9grit\u00e9", if (length(INTEGRITE)) "\u00c9CHEC" else "OK"), "")
 if (!PARAMETRES_SPEC) S <- c(S, "**Param\u00e8tres R\u00c9DUITS (test de fum\u00e9e) : valeurs sans port\u00e9e, non versionnables.**", "")
 S <- c(S, "### Aide \u00e0 la lecture", "",

@@ -244,6 +244,14 @@
 #  bon droit, et une nouvelle mesure suppose une nouvelle mesure de #221 sur
 #  ce moteur. Les commits 86a3079 et anterieurs portent l'ancien controle
 #  (md5 seul) : la reexecution au commit 139031d est inchangee.
+#  Sur le moteur courant, le script s'arrete (les valeurs brutes de #221
+#  prises par defaut n'ont pas de colonne p_mc:Bartels, ligne ajoutee a
+#  USP_CATALOGUE_MC par #48) : il se rejoue au commit 139031d que cite son
+#  tableau ; des valeurs brutes produites par le moteur courant (--brut-221,
+#  --tableau-221) ne suffisent pas, (i1) et (i2) y echouant a delta chapeau
+#  interieur, ou usp_bootstrap() rend depuis #240 la p Monte-Carlo
+#  conditionnelle au regime que le rejeu ne reproduit pas (mesure du
+#  25/12/2026, --jeu J1 --R 5 : code 1).
 #  Fonctions reprises par copie declaree (ces scripts executent leur calcul
 #  au chargement et ne peuvent pas etre sources) : de
 #  tests/calibration_mc_t8.R : lire_option(), plateforme_calcul(),

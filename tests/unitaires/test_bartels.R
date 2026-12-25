@@ -10,12 +10,16 @@
 #      cache .cache_bartels), bartels_p_exacte(), bartels_p_min(),
 #      .bartels_extremes() ;
 #    - entree Bartels en fin d'USP_CATALOGUE_MC, ligne "Test de Bartels
-#      (rangs de von Neumann)" de la famille E. ;
+#      (rangs de von Neumann)" de la famille E., diagnostic par decision
+#      depuis #659 (decision CV-17 du mainteneur, 23/12/2026 ; specification
+#      docs/revues/20261224-b4-bartels-lecture-conjointe/
+#      actuary-1-specification.md, partie A) : sans verdict ni p retenue,
+#      hors de la p de famille E. et de la p globale ;
 #    - invariance du bootstrap existant (risque 1) et absence d'alea.
 #  Chaque controle d'integrite a une garde contre la comparaison vide (noms
 #  lus presents, longueurs non nulles) et un cas negatif execute (rubrique
 #  "controles qui ne peuvent pas echouer", Q-79-5).
-#  Duree : cinq run_engine() (B = 999) et deux usp_bootstrap() (B = 999)
+#  Duree : six run_engine() (B = 999) et deux usp_bootstrap() (B = 999)
 #  substitues, plus quelques appels a B = 99.
 ###############################################################################
 
@@ -201,26 +205,38 @@ ligne_48 <- function(res, nom = NOM_48) {
 }
 
 ## --- Critere 6 : valeurs -----------------------------------------------------------
-verifier("C6 premium, premium_net, premium_ii6, reserve1 : RVN = 1,5, p exacte = 18964/40320 = 0,4703373 retenue, verdict OK",
+# Champs communs d'un diagnostic par decision (#659) : ni verdict, ni p
+# retenue, ni sens, ni plancher Monte-Carlo lu ; p_min conservee ; phrase de
+# decision en fin de detail (aucun ex aequo sur ces cas).
+FIN_DECISION_659 <- paste(
+  "Diagnostic par decision, sans verdict ni p-value retenue : la ligne",
+  "\"Autocorrelation d'ordre 1 (Durbin-Watson)\" fait foi.")
+diagnostic_659 <- function(l)
+  identical(l$type, "diagnostic") && identical(l$verdict, "INFO") && identical(l$sens, NA_character_) &&
+    identical(l$p_retenue, NA_real_) && identical(l$nature_p, NA_character_) &&
+    identical(l$p_min_mc, NA_real_) && isFALSE(l$inoperant) && endsWith(l$detail, FIN_DECISION_659)
+verifier("C6 premium, premium_net, premium_ii6, reserve1 (#659) : diagnostic par decision, INFO, sans p retenue ; RVN = 1,5, p exacte = 18964/40320, p Monte-Carlo = 0,49, p_min = 4/8! conservees ; detail sans mention de regime",
          all(vapply(c("premium", "premium_net", "premium_ii6", "reserve1"), function(cas) {
            l <- ligne_48(RES_48[[cas]])
-           isTRUE(RES_48[[cas]]$ok) && identical(l$stat, 1.5) &&
+           isTRUE(RES_48[[cas]]$ok) && identical(l$stat, 1.5) && diagnostic_659(l) &&
              isTRUE(proche(l$p_exacte, 18964 / 40320, rel = 1e-12)) &&
              isTRUE(proche(l$p_exacte, 0.4703373, rel = 1e-7)) &&
-             identical(l$p_retenue, l$p_exacte) && identical(l$nature_p, "exacte") &&
-             identical(l$verdict, "OK") && identical(l$fonction, "stat_bartels") &&
+             is.finite(l$p_mc) && abs(l$p_mc - 0.49) <= 2 / 1000 + 1e-12 && is.finite(l$err_mc) &&
+             identical(l$p_min, 4 / factorial(8)) && identical(l$fonction, "stat_bartels") &&
              identical(l$mc_nom, "Bartels") && identical(l$base, "z") && identical(l$stat_nom, "RVN") &&
-             startsWith(l$famille, FAM_E_48) && identical(l$type, "test") &&
-             is.na(l$p_asymptotique) && isFALSE(l$inoperant)
+             startsWith(l$famille, FAM_E_48) && is.na(l$p_asymptotique) &&
+             startsWith(l$detail, "Compare les rangs des residus standardises") &&
+             !length(mentions_presentes(l$detail))
          }, logical(1))))
-verifier("C6 premium_interieur (V3b) : p exacte NA, p Monte-Carlo = 0,526 (+- 2/1000), nature conditionnelle au regime, verdict OK",
+verifier("C6 premium_interieur (V3b, #659) : diagnostic par decision, p exacte NA, p Monte-Carlo = 0,526 (+- 2/1000) et p_min conservees, mention M17b en tete ; plancher garde dans bootstrap$p_min_mc",
          {
            r <- RES_48$premium_interieur; l <- ligne_48(r)
-           identical(r$bootstrap$p_mc_regime$variante, "V3b") && is.na(l$p_exacte) &&
-             is.finite(l$p_mc) && abs(l$p_mc - 0.526) <= 2 / 1000 + 1e-12 &&
-             identical(l$p_retenue, l$p_mc) && identical(l$nature_p, NATURE_MC_REGIME_INTERIEUR) &&
-             identical(l$verdict, "OK") && is.na(l$p_asymptotique) &&
-             isTRUE(proche(l$stat, 99 / 42, rel = 1e-12))
+           identical(r$bootstrap$p_mc_regime$variante, "V3b") && is.na(l$p_exacte) && diagnostic_659(l) &&
+             is.finite(l$p_mc) && abs(l$p_mc - 0.526) <= 2 / 1000 + 1e-12 && is.finite(l$err_mc) &&
+             identical(l$p_min, 4 / factorial(8)) && is.na(l$p_asymptotique) &&
+             isTRUE(proche(l$stat, 99 / 42, rel = 1e-12)) &&
+             startsWith(l$detail, MENTION_PI_VARIABLE_DIAG) && identical(mentions_presentes(l$detail), "M17b") &&
+             isTRUE(proche(r$bootstrap$p_min_mc[["Bartels"]], 2 / 1000, rel = 1e-12))
          })
 verifier("C6 atomes de la colonne Bartels de stats_boot : RVN x 42 entier a 1e-9 pres (T = 8), aucune valeur non finie, 999 lignes",
          all(vapply(c("premium", "premium_interieur"), function(cas) {
@@ -236,15 +252,14 @@ verifier("C6 premium : ligne placee juste apres \"Test des suites (aleatoire des
          })
 
 ## --- Critere 3 (suite) : operance aux cinq cas ----------------------------------------
-verifier("C3 ligne non inoperante a alpha = 0,10 et 0,05 sur les cinq cas lognormaux (usp_tests() rappele a 0,05)",
+verifier("C3 diagnostic par decision, jamais inoperant, a alpha = 0,10 et 0,05 sur les cinq cas lognormaux (usp_tests() rappele a 0,05)",
          all(vapply(names(CAS_LN_48), function(cas) {
            r <- RES_48[[cas]]
            d <- utils::read.csv(file.path(RACINE, "tests", "donnees", CAS_LN_48[[cas]]$d))
            f <- usp_ajuster(d$xt, d$yt)
            l05 <- Filter(function(t) identical(t$test, NOM_48),
                          usp_tests(f, r$bootstrap, alpha = 0.05, methode = CAS_LN_48[[cas]]$methode))
-           length(l05) == 1L && isFALSE(ligne_48(r)$inoperant) && isFALSE(l05[[1]]$inoperant) &&
-             identical(l05[[1]]$type, "test") && is.finite(l05[[1]]$p_retenue)
+           length(l05) == 1L && diagnostic_659(ligne_48(r)) && diagnostic_659(l05[[1]])
          }, logical(1))))
 
 ## --- Critere 4 : invariance du bootstrap existant (risque 1) -----------------------
@@ -316,22 +331,93 @@ p_fam_48 <- function(res, pref) {
   if (length(l) != 1L) stop("ligne de famille introuvable : ", pref)
   l[[1]]$p_mc
 }
-verifier("C7 famille E. : Bartels parmi les membres (premium : DW, LB2, Runs, Bartels ; premium_interieur : + DWr, Runsr) ; B., D., F. sans Bartels",
+verifier("C7 famille E. (#659) : Bartels hors des membres (premium : DW, LB2, Runs ; premium_interieur : + DWr, Runsr) et de la p globale (17 et 22 membres) ; B., D., F. sans Bartels",
          {
            mp <- membres_48(RES_48$premium); mi <- membres_48(RES_48$premium_interieur)
            all(c("B.", "D.", "E.", "F.", "LC") %in% names(mp)) &&
-             identical(mp[["E."]], c("DW", "LB2", "Runs", "Bartels")) &&
-             identical(mi[["E."]], c("DW", "LB2", "Runs", "Bartels", "DWr", "Runsr")) &&
-             !any(vapply(c("B.", "D.", "F."), function(g) "Bartels" %in% mp[[g]] || "Bartels" %in% mi[[g]],
-                         logical(1))) &&
-             "Bartels" %in% mp[["LC"]] && "Bartels" %in% mi[["LC"]]
+             all(c("B.", "D.", "E.", "F.", "LC") %in% names(mi)) &&
+             identical(mp[["E."]], c("DW", "LB2", "Runs")) &&
+             identical(mi[["E."]], c("DW", "LB2", "Runs", "DWr", "Runsr")) &&
+             !"Bartels" %in% unlist(c(mp, mi)) &&
+             identical(length(mp[["LC"]]), 17L) && identical(length(mi[["LC"]]), 22L)
          })
-verifier("C7 p de famille E. et p globale LC conformes au par. 1.10 (+- 1/(B_eff + 1)) : 0,350 / 0,136 (premium), 0,460 / 0,653 (premium_interieur)",
+# Quotients d'entiers sur 1000 (B effectif de 999), memes membres et memes
+# replications qu'avant #48 : valeurs des references d'avant #48, exigees
+# par identical() (un ecart de 1/1000 est une regression ; specification de
+# #659, A.5).
+verifier("C7 p de famille E. et p globale LC revenues aux valeurs d'avant #48, identical() : 0,316 / 0,131 (quatre cas a delta = 1), 0,423 / 0,650 (premium_interieur)",
+         all(vapply(c("premium", "premium_net", "premium_ii6", "reserve1"), function(cas)
+           identical(p_fam_48(RES_48[[cas]], "E."), 316 / 1000) &&
+             identical(p_fam_48(RES_48[[cas]], "LC"), 131 / 1000), logical(1))) &&
+           identical(p_fam_48(RES_48$premium_interieur, "E."), 423 / 1000) &&
+           identical(p_fam_48(RES_48$premium_interieur, "LC"), 650 / 1000))
+# Cas negatif execute : le type "test" (et le sens que porte tout test)
+# remis a la ligne de Bartels la fait rentrer dans E. et LC, et les p de #48
+# reviennent : c'est bien le type pose par usp_tests() qui l'en retire.
+verifier("C7 cas negatif execute : type \"test\" remis a la ligne de Bartels de premium : quatre membres dans E. et p = 0,350, dix-huit dans LC et p = 0,136",
          {
-           tol <- 1 / 1000 + 1e-12
-           abs(p_fam_48(RES_48$premium, "E.") - 0.350) <= tol && abs(p_fam_48(RES_48$premium, "LC") - 0.136) <= tol &&
-             abs(p_fam_48(RES_48$premium_interieur, "E.") - 0.460) <= tol &&
-             abs(p_fam_48(RES_48$premium_interieur, "LC") - 0.653) <= tol
+           r <- RES_48$premium
+           i <- match(NOM_48, vapply(r$tests, `[[`, "", "test"))
+           r$tests[[i]]$type <- "test"; r$tests[[i]]$sens <- "ne pas rejeter"
+           tt <- Filter(function(t) !identical(t$fonction, "engine_p_famille"), r$tests)
+           f <- engine_p_famille(tt, r$bootstrap, USP_CATALOGUE_MC)
+           names(f) <- vapply(f, function(x) substr(x$args$fam, 1L, 2L), "")
+           !is.na(i) && identical(f[["E."]]$membres, c("DW", "LB2", "Runs", "Bartels")) &&
+             identical(f[["E."]]$args$p_mc_ext, 350 / 1000) &&
+             identical(length(f[["LC"]]$membres), 18L) && "Bartels" %in% f[["LC"]]$membres &&
+             identical(f[["LC"]]$args$p_mc_ext, 136 / 1000)
+         })
+# Hors des references : a T = 7 et delta estime a 1, les suites sont
+# inoperantes, DWr et Runsr des diagnostics (regle R15), et la ligne
+# Ljung-Box (retard 2) n'est posee qu'a T >= 8 : Durbin-Watson reste seul
+# membre de E., dont la ligne n'est donc pas posee (Q-D1-Fk-2 (a)).
+verifier("C7 T = 7, delta estime a 1 (B = 99, #659) : seul Durbin-Watson est membre de E., aucune ligne de famille E. ; ligne globale presente, DW compris",
+         {
+           r <- run_engine(xt = d_p$xt[1:7], yt = d_p$yt[1:7], methode = "premium", segment = 1, annexe = "II",
+                           nature_donnees = "brutes", B = 99, date_reference = DATE_REFERENCE_TESTS)
+           fam <- Filter(function(t) identical(t$fonction, "engine_p_famille"), r$tests)
+           pf <- substr(vapply(fam, `[[`, "", "famille"), 1L, 2L)
+           memb_e <- Filter(function(t) startsWith(t$famille, FAM_E_48) && identical(t$type, "test") &&
+                              identical(t$sens, "ne pas rejeter") && !is.na(t$mc_nom) && is.finite(t$p_mc),
+                            r$tests)
+           isTRUE(r$ok) && identical(r$ajustement$delta, 1) && diagnostic_659(ligne_48(r)) &&
+             identical(vapply(memb_e, `[[`, "", "mc_nom"), "DW") &&
+             identical(pf, c("B.", "D.", "F.", "LC")) && is.finite(fam[[4]]$p_mc) &&
+             "DW" %in% membres_48(r)[["LC"]]
+         })
+# sigma_USP et entree du catalogue (#659, A.4) : run_engine() complet, l'entree
+# Bartels otee du catalogue lu par usp_bootstrap() et par la lecture
+# conjointe. add() refusant une ligne sans son entree, usp_tests() est
+# execute sur le bootstrap complet, catalogue complet retabli le temps de
+# l'appel ; tout le reste (parametre final, IC, bootstrap) vient du
+# catalogue reduit. Garde : l'objet bootstrap obtenu n'a pas la colonne.
+verifier("C4 premium (#659) : parametre final (sigma_USP) et sigma_boot identical() avec et sans l'entree Bartels du catalogue ; cas negatif : un sigma_USP altere est detecte",
+         {
+           cat0 <- get("USP_CATALOGUE_MC", envir = MOTEUR_48)
+           tests0 <- get("usp_tests", envir = MOTEUR_48)
+           vu <- new.env()
+           r <- local({
+             on.exit({ assign("USP_CATALOGUE_MC", cat0, envir = MOTEUR_48)
+                       assign("usp_tests", tests0, envir = MOTEUR_48) })
+             assign("USP_CATALOGUE_MC", CAT_SANS_48, envir = MOTEUR_48)
+             assign("usp_tests", function(fit, boot, ...) {
+               vu$colonnes <- colnames(boot$stats_boot)
+               assign("USP_CATALOGUE_MC", cat0, envir = MOTEUR_48)
+               on.exit(assign("USP_CATALOGUE_MC", CAT_SANS_48, envir = MOTEUR_48))
+               tests0(fit, RES_48$premium$bootstrap, ...)
+             }, envir = MOTEUR_48)
+             run_engine(xt = d_p$xt, yt = d_p$yt, methode = "premium", segment = 1, annexe = "II",
+                        nature_donnees = "brutes", date_reference = DATE_REFERENCE_TESTS)
+           })
+           p0 <- RES_48$premium$parametre_final
+           p_alt <- p0; p_alt$sigma_usp <- p0$sigma_usp + 1e-12
+           isTRUE(r$ok) && identical(vu$colonnes, names(CAT_SANS_48)) &&
+             !"Bartels" %in% colnames(r$bootstrap$stats_boot) &&
+             is.finite(r$parametre_final$sigma_usp) && identical(r$parametre_final, p0) &&
+             identical(r$bootstrap$sigma_boot, RES_48$premium$bootstrap$sigma_boot) &&
+             !identical(r$parametre_final, p_alt) &&
+             identical(get("USP_CATALOGUE_MC", envir = MOTEUR_48), cat0) &&
+             identical(get("usp_tests", envir = MOTEUR_48), tests0)
          })
 
 ## --- Critere 8 : lignes existantes contre les references versionnees ----------------
@@ -392,8 +478,9 @@ verifier("C8 cas negatif execute : une ligne existante alteree (p_mc de la ligne
 
 ## --- Ex aequo dans z : chemin de la ligne -------------------------------------------
 # Deux ratios exactement egaux (0,75), delta estime a 1 : z_1 = z_5 apres
-# aplatissement. Ni p exacte ni p_min ; motif porte par effectifs.
-verifier("Ex aequo dans z (B = 99) : p exacte et p_min NA, p Monte-Carlo retenue, motif \"ex aequo dans z\" dans le detail",
+# aplatissement. Ni p exacte ni p_min ; motif porte par effectifs, joint par
+# usp_tests() en fin de detail (diagnostic : add() ne le restitue pas, #659).
+verifier("Ex aequo dans z (B = 99) : p exacte et p_min NA, p Monte-Carlo calculee et non retenue, motif \"ex aequo dans z\" une seule fois, en fin de detail, avec point final",
          {
            x <- c(1000, 700, 820, 950, 2000, 1200, 1500, 1800)
            y <- x * c(0.75, 0.70, 0.85, 0.65, 0.75, 0.90, 0.62, 0.95)
@@ -401,8 +488,49 @@ verifier("Ex aequo dans z (B = 99) : p exacte et p_min NA, p Monte-Carlo retenue
            l <- Filter(function(t) identical(t$test, NOM_48),
                        usp_tests(f, usp_bootstrap(f, B = B_MIN_USAGE), methode = "premium"))
            engine_ex_aequo(f$z) && length(l) == 1L && is.na(l[[1]]$p_exacte) && is.na(l[[1]]$p_min) &&
-             is.finite(l[[1]]$p_mc) && identical(l[[1]]$p_retenue, l[[1]]$p_mc) &&
-             grepl("ex aequo dans z : loi conditionnelle non tabulee", l[[1]]$detail, fixed = TRUE)
+             is.finite(l[[1]]$p_mc) && identical(l[[1]]$type, "diagnostic") && is.na(l[[1]]$p_retenue) &&
+             endsWith(l[[1]]$detail, paste0(FIN_DECISION_659,
+               " T = 8, ex aequo dans z : loi conditionnelle non tabulee, p_min et p exacte non attribuees.")) &&
+             lengths(regmatches(l[[1]]$detail, gregexpr("ex aequo dans z", l[[1]]$detail, fixed = TRUE))) == 1L
+         })
+
+## --- Statistique non definie : ligne non applicable (#659) ------------------------
+# type_diag() laisse le type "test" quand la statistique observee n'est pas
+# finie (priorite des motifs non applicables) et add() rend la ligne non
+# applicable. Bootstrap factice : p Monte-Carlo a 0,5, RVN observe NA au motif
+# MOTIF_MC_OBS_NON_FINIE. Deux objets sans p exacte : z tous ex aequo (seul
+# cas ou stat_bartels() rend NA sur un z fini), et pi_t variable (regle R7).
+# Temoin : le meme bootstrap sans motif rend le diagnostic par decision.
+verifier("Statistique non definie (#659, bootstrap factice, MOTIF_MC_OBS_NON_FINIE) : ligne non applicable, loi, sens, p et p_min_mc NA, sans la phrase du diagnostic par decision ; temoin : diagnostic quand elle est definie",
+         {
+           factice <- function(f, motif) {
+             s <- .stats_bootstrapables(f$x, f$y, f$z, f$pi)
+             if (motif) s[["Bartels"]] <- NA_real_
+             nm <- names(s)
+             b <- list(stats_obs = as.list(s), p_mc = stats::setNames(rep(0.5, length(s)), nm),
+                       err_mc = stats::setNames(rep(0.01, length(s)), nm),
+                       motif_mc = stats::setNames(rep(NA_character_, length(s)), nm))
+             if (motif) {
+               b$p_mc[["Bartels"]] <- NA_real_; b$err_mc[["Bartels"]] <- NA_real_
+               b$motif_mc[["Bartels"]] <- MOTIF_MC_OBS_NON_FINIE
+             }
+             l <- Filter(function(t) identical(t$test, NOM_48), usp_tests(f, b, methode = "premium"))
+             if (length(l) != 1L) stop("ligne de Bartels introuvable ou multiple")
+             l[[1]]
+           }
+           d_i <- utils::read.csv(file.path(RACINE, "tests", "donnees", "donnees_ln_interieur.csv"))
+           f_i <- usp_ajuster(d_i$xt, d_i$yt)
+           f_c <- fit_p; f_c$z <- rep(0.5, 8)
+           non_applicable <- function(l)
+             identical(l$type, "non applicable") && identical(l$verdict, "INFO") &&
+               identical(l$loi, NA_character_) && identical(l$sens, NA_character_) &&
+               is.na(l$stat) && is.na(l$p_exacte) && is.na(l$p_mc) && is.na(l$p_retenue) &&
+               is.na(l$nature_p) && is.na(l$p_min_mc) && isFALSE(l$inoperant) &&
+               startsWith(l$detail, paste0(MOTIF_MC_OBS_NON_FINIE, " : test non applicable.")) &&
+               !grepl("Diagnostic par decision", l$detail, fixed = TRUE)
+           is.na(stat_bartels(f_c$z)) && non_applicable(suppressWarnings(factice(f_c, TRUE))) &&
+             !isTRUE(usp_regime(f_i$delta, f_i$x)$pi_constant) && non_applicable(factice(f_i, TRUE)) &&
+             diagnostic_659(factice(f_i, FALSE)) && diagnostic_659(factice(fit_p, FALSE))
          })
 
 ## --- T > T_MAX_ENUM_PERMUTATION : mention M21b ------------------------------------
@@ -421,22 +549,22 @@ verifier("M21b a T = 10 (B = 99) : mention en tete du texte propre, p exacte et 
                                                    r$tests)[[1]]$detail, "")
            T_MAX_ENUM_PERMUTATION == 9L && length(l) == 1L && is.na(l[[1]]$p_exacte) &&
              is.na(l[[1]]$p_min_mc) && "M21b" %in% mentions_presentes(l[[1]]$detail) &&
-             startsWith(texte_propre(l[[1]]$detail), "Un ECHEC ou une ALERTE signale") &&
-             grepl(paste0(rx_fixe(MENTION_BARTELS_HORS_ENUMERATION), " Un ECHEC"),
+             startsWith(texte_propre(l[[1]]$detail), "Compare les rangs") &&
+             grepl(paste0(rx_fixe(MENTION_BARTELS_HORS_ENUMERATION), " Compare les rangs"),
                    l[[1]]$detail, perl = TRUE) &&
              length(d8) == 5L && !any(grepl(MENTIONS$M21b, d8, perl = TRUE))
          })
 
-## --- Champ loi : qualifie par les conditions de l'enumeration ---------------------
+## --- Champ loi : qualifie par les conditions du calcul exact ----------------------
 # Revue finale de S10 (regle 10) : a pi_t constant, le champ loi de la ligne
-# ne qualifie la loi d'exacte que sous les conditions de son enumeration
+# ne qualifie la loi d'exacte que sous les conditions de son calcul
 # (T <= T_MAX_ENUM_PERMUTATION, sans ex aequo dans z), comme les lignes
 # Spearman ; hors de ces conditions, p_exacte vaut NA et le libelle ne doit
 # pas dire une loi exacte sans condition. Cas a pi_t constant : delta estime
 # a 1 (ex aequo, jeu ci-dessus) et volumes constants a T = 10. Cas negatif :
 # l'ancien libelle, sans condition, pose sur ces lignes, fait echouer le
 # controle de coherence.
-LOI_CST_48 <- "loi de permutation EXACTE de RVN (T <= 9, sans ex aequo ; enumeration des T! ordres)"
+LOI_CST_48 <- "loi de permutation EXACTE de RVN sur les T! ordres (T <= 9, sans ex aequo)"
 LOI_ANCIENNE_48 <- "loi de permutation EXACTE de RVN (enumeration des T! ordres)"
 # Coherent : un libelle qui dit la loi exacte sans la condition "(T <= 9, sans
 # ex aequo" n'est admis que si la p exacte est attribuee.

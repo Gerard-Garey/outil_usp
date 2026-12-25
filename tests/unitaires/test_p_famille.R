@@ -168,24 +168,33 @@ verifier("#297 champs du par. 4.2 et textes T-1 et T-2 (membres dans l'ordre des
              identical(f$ref, REFERENCE_P_FAMILLE) && identical(g$ref, REFERENCE_P_FAMILLE)
          })
 # Textes a la lettre (reprise du 25/10/2026, points 5, 6, 8 et 9).
-verifier("#297 textes a la lettre : T-2, T-3a, phrase d'introduction des membres de T-1, reference",
-         # Textes de #514 (specification finale d'actuary, par. 4 : usage puis
-         # lignes liees ; membres cites par leurs cles mc_nom, Q-7) ; portee
-         # d'une p elevee dans T-1 et T-2 : #506 (avis amont K4, par. 2).
+verifier("#297 textes a la lettre : T-1, T-2, T-3a, reference",
+         # Textes de #660 (specification d'actuary de B4, par. C.1 et C.3) ;
+         # structure de #514 (usage puis lignes liees ; membres cites par
+         # leurs cles mc_nom, Q-7).
          identical(DETAIL_P_GLOBALE, paste0(
-           "Diagnostic sans verdict : une p globale faible signale qu'au moins une hypothese ",
-           "de la batterie est mise en cause sous le modele ajuste, compte tenu des %d tests ",
-           "et de leur dependance (p plug-in non exacte, sur les p Monte-Carlo et non les p ",
-           "retenues). Une p elevee n'atteste pas l'adequation du modele (puissance non ",
-           "mesuree), voir les lignes \"p de famille (minP, lecture conjointe)\".")) &&
+           "Diagnostic sans verdict : une p globale faible met en cause le modele ajuste, ",
+           "compte tenu des %d tests et de leur dependance (p plug-in non exacte, sur les p ",
+           "Monte-Carlo, non les p retenues), sans designer d'hypothese en defaut. Une p ",
+           "elevee n'atteste pas l'adequation (puissance le plus souvent faible ou non ",
+           "mesuree, etudes prealables sur 8 annees), voir \"p de famille (minP, lecture ",
+           "conjointe)\".")) &&
            identical(PHRASE_FAMILLE_B_EFF_REDUIT, paste0(
              "Calculee sur les seules replications ou les statistiques de tous les tests de la ",
              "famille sont finies, moins nombreuses que celles d'au moins un test : la plus petite p ",
              "peut alors differer de la plus petite p Monte-Carlo affichee.")) &&
-           startsWith(DETAIL_P_FAMILLE, "Diagnostic sans verdict : une p de famille faible signale") &&
-           grepl("une p elevee n'atteste pas l'adequation (puissance non mesuree). Tests",
-                 DETAIL_P_FAMILLE, fixed = TRUE) &&
-           grepl("Tests de la famille (cles mc_nom) : [%s], voir aussi", DETAIL_P_FAMILLE, fixed = TRUE) &&
+           identical(DETAIL_P_FAMILLE, paste0(
+             "Diagnostic sans verdict : une p de famille faible met en cause le modele ajuste ",
+             "(p plug-in non exacte) sans designer d'hypothese en defaut, une p elevee n'atteste ",
+             "pas l'adequation (puissance le plus souvent faible ou non mesuree, etudes ",
+             "prealables sur 8 annees). Tests (cles mc_nom) : [%s], voir aussi \"p globale ",
+             "(minP, lecture conjointe de la batterie)\".")) &&
+           all(grepl("sans designer d'hypothese en defaut",
+                     c(DETAIL_P_FAMILLE, DETAIL_P_GLOBALE), fixed = TRUE)) &&
+           grepl("Tests (cles mc_nom) : [%s], voir aussi", DETAIL_P_FAMILLE, fixed = TRUE) &&
+           # cas negatif : l'ancienne portee n'est plus dans aucun des deux textes
+           !any(grepl("puissance non mesuree", c(DETAIL_P_FAMILLE, DETAIL_P_GLOBALE),
+                      fixed = TRUE)) &&
            identical(REFERENCE_P_FAMILLE, paste0(
              "Westfall & Young (1993), minP en une etape ; Ge, Dudoit & Speed (2003), rapport ",
              "technique 633, UC Berkeley, eq. (10) ; Dwass (1957), Hope (1968)")))
@@ -422,15 +431,16 @@ verifier("#297 engine_table_tests() : lignes de famille en INFO, fonction engine
 # Numerateurs du par. 6 de la specification (p = numerateur / 1000, B_eff de
 # famille 999), oracles du prototype d_proto.R (annexe C), dans l'ordre des
 # lignes ajoutees ; decomptes de lignes 54, 54 et 25 (ligne Student, #423 ;
-# ligne de Bartels, #48). Depuis #48, Bartels est membre de E. et de LC :
-# E. 316 -> 350 et LC 131 -> 136 (delta = 1), E. 423 -> 460 et LC 650 -> 653
-# (premium_interieur), valeurs validees par actuary le 28/11/2026.
+# ligne de Bartels, #48). De #48 a #659, Bartels etait membre de E. et de LC
+# (E. 350 et LC 136 a delta = 1, E. 460 et LC 653 pour premium_interieur) ;
+# diagnostic par decision depuis #659 (decision CV-17 du 23/12/2026), il en
+# est sorti et les numerateurs d'avant #48 reviennent.
 ORACLES297 <- list(
-  premium = c(B. = 950L, D. = 438L, E. = 350L, F. = 961L, LC = 136L),
-  reserve1 = c(B. = 950L, D. = 438L, E. = 350L, F. = 961L, LC = 136L),
-  premium_ii6 = c(B. = 950L, D. = 438L, E. = 350L, F. = 961L, LC = 136L),
-  premium_net = c(B. = 950L, D. = 438L, E. = 350L, F. = 961L, LC = 136L),
-  premium_interieur = c(B. = 955L, D. = 579L, E. = 460L, F. = 290L, LC = 653L),
+  premium = c(B. = 950L, D. = 438L, E. = 316L, F. = 961L, LC = 131L),
+  reserve1 = c(B. = 950L, D. = 438L, E. = 316L, F. = 961L, LC = 131L),
+  premium_ii6 = c(B. = 950L, D. = 438L, E. = 316L, F. = 961L, LC = 131L),
+  premium_net = c(B. = 950L, D. = 438L, E. = 316L, F. = 961L, LC = 131L),
+  premium_interieur = c(B. = 955L, D. = 579L, E. = 423L, F. = 290L, LC = 650L),
   reserve2 = c(M1 = 23L, M2 = 471L, M3 = 8L, LC = 24L))
 verifier("#297 references : lignes de famille aux numerateurs du par. 6 (sur 1000), recalcul independant, decomptes 54 / 25 (ligne Student, #423 ; Bartels, #48)",
          {
