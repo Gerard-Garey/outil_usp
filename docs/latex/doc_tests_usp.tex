@@ -610,7 +610,10 @@ diagnostics de robustesse, indépendamment de cette sélection.
 La figure~\ref{fig:archi} donne l'enchaînement des fonctions du moteur. Les blocs
 sont les fonctions, les flèches portent les objets transmis. Les blocs bleus sont
 les entrées, les blancs les étapes de calcul, les verts les sorties exposées à
-l'application. Le point d'aiguillage est le paramètre \code{methode}~: il oriente
+l'application. Avant tout aiguillage, \code{engine\_valider\_declarations()} contrôle, pour les
+trois méthodes, la date de référence du calcul et les trois déclarations, compte tenu de la nature des
+données~; ses motifs de refus passent en tête de ceux de la branche suivie
+(section~\ref{sec:segments}). Le point d'aiguillage est le paramètre \code{methode}~: il oriente
 vers l'une des deux chaînes, dont les géométries de données et les jeux de tests
 diffèrent. L'annexe~\ref{sec:annexe-flux} en donne le détail fonction par
 fonction.
@@ -636,13 +639,13 @@ fonction.
   flx/.style   = {font=\scriptsize\itshape, text=greenline, inner sep=1.5pt}
 ]
 
-\node[ent] (in) {Entrées utilisateur\\[1pt]
-  \scriptsize \code{xt}, \code{yt} \emph{ou} \code{triangle},\\
-  \scriptsize \code{methode}, \code{segment}, \code{annexe},\\
-  \scriptsize \code{T}, \code{B}, \code{alpha}, \code{seed}};
+\node[ent, text width=136mm] (in) {Entrées utilisateur\\[1pt]
+  \scriptsize \code{xt}, \code{yt} \emph{ou} \code{triangle}, \code{methode}, \code{segment}, \code{annexe},\\
+  \scriptsize \code{date\_reference}, \code{nature\_donnees}, \code{reassurance\_np}, \code{cdd\_qualifiante},\\
+  \scriptsize \code{activite\_perequation}, \code{T}, \code{B}, \code{alpha}, \code{seed}};
 
-\node[fonc, below=5mm of in] (orch) {\code{run\_engine()}\\[1pt]
-  \scriptsize orchestrateur unique};
+\node[fonc, text width=116mm, below=5mm of in] (orch) {\code{run\_engine()}\\[1pt]
+  \scriptsize orchestrateur unique~; appelle d'abord \code{engine\_valider\_declarations()}};
 \node[test, below=5mm of orch] (aig) {\code{methode}\\\code{= reserve2} ?};
 
 % ---------------- branche lognormale (gauche) ------------------------------
@@ -1345,9 +1348,9 @@ finie disponible), puis erreur explicite si un point reste sans valeur finie \\
 \code{dw\_puissance\_ar1()} (suite) & idem & \emph{Domaine de
 validité}~: côté négatif, la garde $1 - |\rho| \ge 10^{-6}$, uniforme en $T$, lève
 l'erreur « rho doit verifier -1 + 1e-6 <= rho <= 1 - 1e-10 (domaine de precision
-numerique) »~; précision mesurée au voisinage de $\rho = -1$ pour $T = 4$ à $10$, $12$, $15$,
-$20$, $30$, $50$, $100$ ($\alpha = 0{,}10$) et $T = 5$, $8$, $12$, $20$, $30$ ($\alpha = 0{,}05$),
-les deux seuils étant mesurés pour chacun de ces $T$ (\code{tests/mesure\_dw\_rho\_negatif\_t8.R},
+numerique) »~; précision mesurée au voisinage de $\rho = -1$ pour treize valeurs de $T$ ($4$ à $10$,
+$12$, $15$, $20$, $30$, $50$ et $100$), chacune aux deux seuils $\alpha = 0{,}10$ et
+$0{,}05$, soit 26 couples (\code{tests/mesure\_dw\_rho\_negatif\_t8.R},
 sortie \code{docs/tableaux/}\allowbreak\code{20261127-issue421-}\allowbreak\code{dw-rho-negatif.md}), et sur la
 grille de 88 points de \code{tests/puissance\_t8.R}
 ($T \in \{5, 8, 12, 20\}$, $\rho$ de $-0{,}99$ à $0{,}99$)~; hors de ces $T$, non mesurée. Dans
@@ -1366,9 +1369,9 @@ $d_{\mathrm{haut}}$ points critiques de la loi nulle, quantité exacte évaluée
 d'Imhof ($0{,}5899175$ à $T = 8$, $\alpha = 0{,}10$), à moins de $1{,}2\cdot 10^{-6}$ de la valeur
 de la fonction en $\rho = 1 - 10^{-10}$ pour tous ces $T$ \\
 \code{dw\_puissance\_ar1()} (suite) & idem & \emph{Limite quand $\rho \to -1$} (résultat exact,
-argument élémentaire de convergence dominée, sans référence)~: la série AR(1) centrée tend,
-à un facteur aléatoire non nul près, vers le vecteur alterné centré~; $\mathrm{DW}$ tend presque
-sûrement vers $\mathrm{DW}(v_T)$, $v_T = ((-1)^t)_{t = 1, \dots, T}$, qui vaut $4(T-1)/T$ si $T$
+argument élémentaire de convergence en probabilité, sans référence)~: la série AR(1) centrée tend,
+à un facteur aléatoire non nul près, vers le vecteur alterné centré~; $\mathrm{DW}$ tend en
+probabilité vers $\mathrm{DW}(v_T)$, $v_T = ((-1)^t)_{t = 1, \dots, T}$, qui vaut $4(T-1)/T$ si $T$
 est pair et $4T/(T+1)$ s'il est impair, et la puissance vers $L_- = \mathds{1}\{p_v < \alpha\}$,
 $p_v$ p-value de \code{dw\_p\_exacte()} en $v_T$, dès que $p_v \ne \alpha$. $L_- = 0$ pour
 $(T~;~\alpha) = (4~;~0{,}10)$, $(4~;~0{,}05)$ et $(5~;~0{,}05)$~; $L_- = 1$ pour $(5~;~0{,}10)$ et,
@@ -4529,7 +4532,8 @@ $\mathcal{N}(0, P)$, $z = P\varepsilon$ avec $\varepsilon_t$ i.i.d. $\mathcal{N}
 paramètres vrais, $\hat\pi_t$ tenu pour connu (section~\ref{sec:base-residus})~: la loi est
 entièrement spécifiée \\
 Merz--Wüthrich & $r(i,j) = \dfrac{\sqrt{C(i,j)}}{\hat\sigma_j}\big(F(i,j) - \hat f_j\big)$ &
-centré, d'échelle approximativement unitaire, non corrélé~; \textbf{aucune loi
+aux paramètres vrais, erreurs centrées, de variance~1 et non corrélées~; les résidus estimés d'une
+colonne sont liés, $\sum_i \sqrt{C(i,j)}\,r(i,j) = 0$~; \textbf{aucune loi
 n'est spécifiée} \\
 \end{tabular}
 \end{center}
@@ -6794,10 +6798,11 @@ cette colonne quand elle n'est pas dégénérée (§\ref{sec:trapeze-niveau}), e
 de la règle de minimum
 (\code{.mw\_simulation\_}\allowbreak\code{sigma\_direct()}), pour toute la simulation~: toutes les
 statistiques simulées et \code{sigma\_boot}. \textbf{Convention de l'outil, non réglementaire}~: le
-règlement ne traite pas de la simulation des tests, et la règle de minimum reste appliquée partout
-où elle entre dans le calcul de D(4) et D(5)~: $\hat f_j$, $\hat C$, $\hat Q_{J-1}$, la MSEP,
-$\sigma_{\mathrm{USP}}$, l'estimation de la ligne M6 (fiche~\ref{mw:m6sig}), tout le calcul
-observé et le $\sigma^{*}$ de chaque réplication, $\sqrt{\mathrm{MSEP}^{*}}/\hat R^{*}$ calculé
+règlement ne traite pas de la simulation des tests, et le calcul de D(4) et D(5) est inchangé~:
+$\hat f_j$ et $\hat C$ ne lisent pas $\hat\sigma^2_{J-1}$, et la règle de minimum reste appliquée
+partout où cette variance entre, $\hat Q_{J-1}$, la MSEP,
+$\sigma_{\mathrm{USP}}$, l'estimation de la ligne M6 (fiche~\ref{mw:m6sig})
+et le $\sigma^{*}$ de chaque réplication, $\sqrt{\mathrm{MSEP}^{*}}/\hat R^{*}$ calculé
 par \code{mw\_msep()} sur le triangle réajusté, donc avec la règle de la réplication. Triangle
 carré, qui n'a pas d'estimateur direct~: simulation avec la valeur de la règle. Colonne $J-1$
 dégénérée d'un trapèze (\code{.mw\_colonne\_degeneree()})~: son estimateur direct la garde
@@ -12744,8 +12749,8 @@ i.i.d. (section~\ref{sec:base-residus})~; $H_1$~: loi non normale. $W'$, invaria
 qu'à la famille normale.
 \Stat
 $W' = \operatorname{corr}\big(z_{(i)}, \tilde m_i\big)^2 = \big(\sum_i \tilde m_i z_{(i)}\big)^2 \big/
-\big[\big(\sum_i \tilde m_i^2\big)\big(\sum_t (z_t-\bar z)^2\big)\big]$, carré exact du coefficient
-de corrélation du QQ-plot normal.
+\big[\big(\sum_i \tilde m_i^2\big)\big(\sum_t (z_t-\bar z)^2\big)\big]$, à $T \le 10$ carré exact du
+coefficient de corrélation du QQ-plot normal (fiche~\ref{fiche:qqnorm}).
 Fonction nommée~: \code{test\_shapiro\_francia()}.
 \Loi
 Pas de forme fermée. Royston (1993, \emph{Statistics in Medicine})~: avec $u = \ln T$, $v = \ln u$,
@@ -12769,7 +12774,7 @@ Simplification de Shapiro--Wilk ($V^{-1}$ remplacée par l'identité), souvent p
 littérature secondaire, comme plus puissante contre les alternatives \emph{à queues lourdes} et
 légèrement moins contre les alternatives asymétriques (affirmation sans source primaire vérifiée
 par le présent document)~; à $T = 8$, aucune mesure à niveau égal ne la confirme, la p de Royston
-étant libérale (rubrique~7). Son intérêt est d'être la traduction numérique exacte du QQ-plot.
+étant libérale (rubrique~7). Son intérêt est d'être la traduction numérique du QQ-plot, exacte à $T \le 10$.
 Mêmes limites de puissance qu'à la fiche précédente. Membre, quand elle est de type test, de la p
 de famille de H3 (famille D.) et de la p globale (fiches~\ref{fiche:p-famille}
 et~\ref{fiche:p-globale}), par sa p-value de Monte-Carlo~; verdict inchangé.
@@ -13359,7 +13364,7 @@ $H_0 : \rho = 0$ dans le schéma $z_t = \rho z_{t-1} + \nu_t$, soit l'absence d'
 d'ordre~1.
 \Stat
 \[
-  \mathrm{DW} \;=\; \frac{\sum_{t=2}^{T}(z_t - z_{t-1})^2}{\sum_{t=1}^{T} z_t^2}
+  \mathrm{DW} \;=\; \frac{\sum_{t=2}^{T}(z_t - z_{t-1})^2}{\sum_{t=1}^{T} (z_t - \bar z)^2}
   \;\approx\; 2\,(1 - \hat\rho_1).
 \]
 $\mathrm{DW} \in [0,4]$~: proche de 2 sous $H_0$, proche de 0 en autocorrélation positive forte,
@@ -15656,11 +15661,11 @@ verdict (aide graphique, règle de sortie, section~\ref{sec:nature}).
 \emph{Biometrika}, 55(1), 1968, p.~1--17.}
 \Cadre
 Nuage des couples $\big(\Phi^{-1}\!\big((i-\tfrac38)/(T+\tfrac14)\big),\, z_{(i)}\big)$,
-$i=1,\dots,T$, avec droite de référence passant par les premier et troisième quartiles. Rattaché
-à l'hypothèse H3.
+$i=1,\dots,T$ (à $T > 10$, \code{stats::qqnorm()} prend $(i-\tfrac12)/T$), avec droite de référence
+passant par les premier et troisième quartiles. Rattaché à l'hypothèse H3.
 \Hzero
-Sans objet. Le test numérique correspondant est Shapiro--Francia, dont la statistique $W'$ est
-exactement le carré du coefficient de corrélation de ce nuage.
+Sans objet. Le test numérique correspondant est Shapiro--Francia, dont la statistique $W'$ est,
+à $T \le 10$, exactement le carré du coefficient de corrélation de ce nuage.
 \Stat
 Sans objet (représentation graphique).
 \Loi
@@ -16369,8 +16374,8 @@ $B = 999$)~: la règle littérale et le repli y donnent les mêmes p-values de M
 mêmes verdicts~; raison~: $\hat\sigma_{J-1}^2$ n'entre pas dans les résidus de Mack qui portent les
 statistiques simulées --- la dernière colonne de développement, qui ne compte qu'un facteur
 individuel, ne fournit aucun résidu ---, mais dans la MSEP et dans le diagnostic de
-la fiche~\ref{mw:m6sig}. Sur un trapèze, la colonne $J-1$ fournit des résidus, réduits par un
-autre estimateur (§\ref{sec:trapeze-niveau})~; elle est simulée
+la fiche~\ref{mw:m6sig}. Sur un trapèze, la colonne $J-1$, si elle n'est pas dégénérée, fournit des
+résidus, réduits par un autre estimateur (§\ref{sec:trapeze-niveau})~; dégénérée ou non, elle est simulée
 avec cet estimateur, que la règle soit nulle ou non (section~\ref{sec:boot-mw})~; cette
 convention ne touche ni la MSEP ni $\sigma_{\mathrm{USP}}$. Le triangle de contrôle n'est pas dégénéré.
 
@@ -16719,11 +16724,11 @@ Le support des tests est le résidu standardisé de Mack
   r(i,j) = \frac{\sqrt{C(i,j)}}{\hat\sigma_j}
   \left(\frac{C(i,j+1)}{C(i,j)} - \hat f_j\right),
 \]
-centré, d'échelle approximativement unitaire et non corrélé sous M1 à M3 (écart
-$F(i,j) - \hat f_j$ calculé sous une forme stable équivalente, section~\ref{sec:boot-mw}). Ces
-trois propriétés portent sur le \emph{modèle}~: l'échelle \emph{observée} est,
-elle, contrainte par construction, la somme des carrés des résidus d'une colonne
-valant exactement $n_j - 1$ (fiche~\ref{mw:m2var}).
+où l'écart $F(i,j) - \hat f_j$ est calculé sous une forme stable équivalente
+(section~\ref{sec:boot-mw}). Aux paramètres vrais $f_j$ et $\sigma_j$, ces quantités sont centrées,
+de variance~1 et non corrélées sous M1 à M3. Les résidus \emph{estimés}, eux, sont contraints par
+construction dans chaque colonne~: $\sum_i \sqrt{C(i,j)}\,r(i,j) = 0$, qui les lie, et une somme des
+carrés égale à $n_j - 1$ (fiche~\ref{mw:m2var}).
 
 \paragraph{Trapèze~: résidus de la colonne $J-1$ et niveau des tests.}
 \label{sec:trapeze-niveau}
@@ -16732,11 +16737,12 @@ résidus sont réduits par l'\emph{estimateur direct} de $\sigma^2_{J-1}$, premi
 D(5)(d)(ii) appliquée à $j = J-1$ ($I - J$ degrés de liberté), et non par la valeur de la règle de
 minimum~: le $\hat\sigma_j$ de $r(i,j)$ est, en $j = J-1$ d'un trapèze, cet estimateur
 (\code{.mw\_sigma2\_residus()}), et la colonne suit la règle commune ($\sum_i r(i,J-1)^2 =
-n_{J-1} - 1$). Il sert aux lignes fondées sur les résidus, au vivier du bootstrap, à
-\code{mw\_influence()}, à l'identifiabilité intra-colonne et à la simulation de cette colonne
-par le bootstrap, par convention de l'outil
-(section~\ref{sec:boot-mw})~; il n'entre ni dans $\hat f_j$, ni dans $\hat C$, ni dans
-$\hat Q_j$, ni dans la MSEP, ni dans $\sigma_{\mathrm{USP}}$, qui gardent la valeur de la règle
+n_{J-1} - 1$), quand elle n'est pas dégénérée. Il sert alors aux lignes fondées sur les résidus, au
+vivier du bootstrap, à \code{mw\_influence()} et à l'identifiabilité intra-colonne~; une colonne
+$J-1$ dégénérée n'a aucun résidu retenu (section~\ref{sec:mw}). Dans les deux cas, il sert à la
+simulation de cette colonne par le bootstrap, par convention de l'outil
+(section~\ref{sec:boot-mw}). Il n'entre ni dans $\hat f_j$ ni dans $\hat C$, qui ne lisent aucune
+variance, ni dans $\hat Q_{J-1}$, la MSEP et $\sigma_{\mathrm{USP}}$, qui gardent la valeur de la règle
 (fiche~\ref{mw:m6sig}). Les deux valeurs peuvent différer
 fortement, dans un sens ou dans l'autre~: sous le plan décrit ci-dessous, la règle surestime
 $\sigma^2_{J-1}$ en moyenne sur $8\times5$ et $8\times6$, et vaut en médiane $0{,}09$ (N) et
@@ -17219,7 +17225,7 @@ souvent sous un plan à cumuls plus dispersés (rubrique~7)~; aucune des deux ne
 triangle de contrôle dont la ligne~$0$ est multipliée par $10^{-14}$, la ligne est \code{OK}
 (section~\ref{sec:boot-mw}, qui donne les p-values et leurs conditions de mesure)~; ce verdict
 n'atteste pas l'adéquation du triangle, dont la ligne d'hétéroscédasticité rejette la structure de
-variance M2. Sur un trapèze, son niveau, libéral sur le $8\times7$ du plan mesuré d'un excès de
+variance M2. Sur un trapèze, son niveau est libéral sur le $8\times7$ du plan mesuré, d'un excès de
 l'ordre de celui du carré~: une \code{ALERTE} ou un \code{ECHEC} peut y surestimer la preuve (§\ref{sec:trapeze-niveau}). Membre, quand elle est de type test, de la p de famille de M1 et de la p globale
 (fiches~\ref{fiche:p-famille} et~\ref{fiche:p-globale}), par sa p-value de Monte-Carlo~; verdict
 inchangé.
@@ -17382,7 +17388,7 @@ $t_0, \dots, t_{j-1}$ étant fonctions de ces colonnes, $t_j$ en est indépendan
 l'indépendance mutuelle suit par récurrence (résultat exact sous ces hypothèses, argument de
 l'outil~; aucune publication énonçant ce résultat n'a été retrouvée). Une mesure sous le modèle
 de Mack gaussien ajusté au triangle de contrôle, plans P1 à P3 de la rubrique~7 (%
-\code{docs/tableaux/}\allowbreak\code{20261106-}\allowbreak\code{issue448-}\allowbreak\code{independance-tj.md}),
+\code{docs/tableaux/}\allowbreak\code{20261126-}\allowbreak\code{issue470-}\allowbreak\code{independance-tj.md}),
 ne le contredit pas, pour cette ligne et pour la courbure (constat de simulation, qui ne le
 démontre pas~; aucun cumul négatif ou nul tiré). Réserve~: des erreurs
 conditionnelles gaussiennes de variance $\sigma_j^2\,C(i,j)$ donnent un cumul négatif ou nul avec
@@ -17873,10 +17879,11 @@ poids $n_j$, et l'avertissement des colonnes dégénérées ne nomme pas la lign
 de la tolérance $10^{-12}$ du prédicat, mais son poids reste au dénominateur. Tirée avec un
 $\hat\sigma_j^2$ nul ou négligeable (le sien pour $j \le J-2$, l'estimateur direct pour la colonne
 $J-1$ d'un trapèze, section~\ref{sec:boot-mw}), la colonne garde une amplitude négligeable dans les
-réplications (dégénérée dans chaque réplication mesurée, rubrique~7)~: $A$ observée et simulées
-sont multipliées par $\sum' n_j/\sum_j n_j$ ($\sum'$ sur les colonnes non dégénérées)~; la p-value
+réplications, sans que le prédicat y soit toujours vrai (rubrique~7)~: $A$ observée et simulées
+sont multipliées par $\sum' n_j/\sum_j n_j$ ($\sum'$ sur les colonnes non dégénérées), à un écart
+relatif de l'ordre de $10^{-9}$ au plus~; la p-value
 de Monte-Carlo, comme la p de famille de M1 et la p globale, n'en est pas modifiée, à des égalités
-près de l'ordre de la tolérance, et seule la valeur restituée de $A$, diminuée, ne se lit plus
+près de cet ordre, et seule la valeur restituée de $A$, diminuée, ne se lit plus
 comme l'amplitude moyenne des colonnes non dégénérées. La colonne $J-1$ d'un carré, qui n'a qu'un
 facteur, ou d'un trapèze à moins de trois facteurs n'entre pas dans $A$.
 
@@ -17938,7 +17945,8 @@ correction de multiplicité~; corrélations de rang~: descriptives. Colonnes dé
 transposables. Colonnes tirées avec $\hat\sigma_j^2$ nul ou négligeable (triangle de six années,
 $j = 0$~; trapèze de référence modifié, $j = 2$ et $J-1$~; colonne $J-1$ de deux trapèzes
 construits, $8\times6$ et $8\times5$, estimateur direct nul)~: dégénérées dans chaque réplication,
-p-value inchangée sans la colonne. Tirée avec la règle de minimum ($0{,}14$ et $0{,}68$), la
+p-value inchangée sans la colonne~; dégénérée à la seule tolérance, la colonne $J-1$ ne l'est que
+dans une partie des réplications, p-value inchangée. Tirée avec la règle de minimum ($0{,}14$ et $0{,}68$), la
 colonne $J-1$ de ces deux trapèzes ne serait dégénérée dans aucune réplication~: p-value
 $0{,}008$ et $0{,}023$ au lieu de $0{,}007$ et $0{,}010$~; p de famille de M1 inchangée
 ($0{,}015$ et $0{,}019$)~; p globale $0{,}027$ et $0{,}022$ au lieu de $0{,}027$ et $0{,}023$,
@@ -18641,8 +18649,10 @@ et tableau~T2 de \code{docs/tableaux/}\allowbreak\code{20261021-}\allowbreak\cod
 Sous le modèle de Mack ajusté au triangle de contrôle, les p-values de Monte-Carlo du test calendaire et de Durbin--Watson sont pratiquement indépendantes~: corrélation de Spearman de
 $-0{,}002$, $0{,}019$ et $0{,}004$ sous P1, P2 et P3 (1\,000 triangles par plan), rejet conjoint
 au seuil $0{,}10$ dans $0{,}013$, $0{,}010$ et $0{,}008$ des triangles, contre $0{,}011$, $0{,}008$
-et $0{,}007$ pour le produit des marges~: deux \code{ECHEC} simultanés sont deux signaux distincts,
-ni deux constats d'un même effet ni un constat renforcé par redondance. Profils (seuil $0{,}10$,
+et $0{,}007$ pour le produit des marges~: sous ce modèle, un rejet de l'une n'en annonce pas un de
+l'autre. Cette indépendance ne dit rien de leur réaction à un même écart~: elle n'établit pas que
+deux \code{ECHEC} simultanés signalent deux écarts distincts, et les profils suivants comptent des
+écarts qui les font réagir toutes deux. Profils (seuil $0{,}10$,
 P1, 500 triangles sauf mention)~: choc de $10~\%$ sur le dernier exercice, $0{,}380$ et $0{,}068$~;
 dérive de $5~\%$ par exercice dès $t = 4$, $0{,}216$ et $0{,}204$~; ordonnée à l'origine
 $\delta = 0{,}20$ sous P2 (1\,000 triangles), $0{,}879$ et $0{,}432$~; sous P3, aucun rejet sur
@@ -19126,8 +19136,8 @@ homoscédastiques et de moyenne nulle sous le modèle.
 \Hzero
 $H_0$ : absence d'autocorrélation d'ordre~1 des résidus de Mack.
 \Stat
-$\mathrm{DW} = \sum_{t=2}^{n}(z_t - z_{t-1})^2 / \sum_{t=1}^{n} z_t^2$, calculée
-sur les résidus centrés.
+$\mathrm{DW} = \sum_{t=2}^{n}(z_t - z_{t-1})^2 / \sum_{t=1}^{n} (z_t - \bar z)^2$, $z_t$ étant les
+résidus dans cet ordre.
 Fonction nommée~: \code{stat\_dw()}.
 \Loi
 \textbf{Contrairement à la méthode lognormale, la loi exacte d'Imhof n'est pas
@@ -19151,11 +19161,11 @@ précision de Monte-Carlo (section~\ref{sec:boot-mw}).
 colonne, il réagit à toute structure qui rapproche les résidus d'années de survenance consécutives
 --- dépendance entre années voisines, contraire à D(2)(h)(i), tendance entre années de survenance, tendance calendaire lisse, dérive de $f_j$ ---, et voit
 peu un choc sur une seule diagonale. Ses p-values et celles du test calendaire sont pratiquement
-indépendantes sous le modèle ajusté~: deux \code{ECHEC} simultanés sont deux signaux distincts, ni
-un même effet compté deux fois, ni un constat renforcé par redondance~; sur le triangle de contrôle,
-le signal résiste au centrage des résidus par diagonale et s'atténue au centrage par année de
-survenance. Mack (1997), p.~D6.15--D6.23, ne traite pas de ce point~: cette lecture ne s'appuie
-sur aucune source.
+indépendantes sous le modèle ajusté, ce qui n'établit pas que deux \code{ECHEC} simultanés signalent
+deux écarts distincts, un même écart pouvant faire rejeter l'une et l'autre~; sur le triangle de
+contrôle, le signal résiste au centrage des résidus par diagonale et s'atténue au centrage par année de
+survenance. Mack (1997), p.~D6.15--D6.23, ne traite pas de ce point~: cette lecture, proposée et non
+démontrée, ne s'appuie sur aucune source.
 
 Membre, quand elle est de type test, de la p de famille de M3 et de la p globale
 (fiches~\ref{fiche:p-famille} et~\ref{fiche:p-globale}), par sa p-value de Monte-Carlo~; verdict
@@ -20100,7 +20110,15 @@ Classes~: \emph{non distinguée} du niveau si le test exact de McNemar apparié 
 (test exact de Fisher bilatéral pour l'ordonnée à l'origine et la dérive calendaire, tirées sous
 des graines distinctes de la cellule nulle) n'est pas significatif à $0{,}05$~; sinon \emph{faible} (borne haute de l'intervalle de
 Clopper--Pearson à 95~\% sous $0{,}5$), \emph{substantielle} (borne basse au moins $0{,}5$) ou
-\emph{intermédiaire}~; le seuil $0{,}5$ est une convention déclarée. \emph{Résultat} (seuil
+\emph{intermédiaire}~; le seuil $0{,}5$ est une convention déclarée. Ces tests de classe portent sur
+100~décisions (60 en lognormal, 40 en Merz--Wüthrich, aux deux seuils), chacune à $0{,}05$, sans
+correction de multiplicité~: trois classes \emph{faible} tiennent à une p-value entre $0{,}02$ et
+$0{,}05$ (E. sous A sur J2 au seuil $0{,}05$, $0{,}020$~; M1 sous $\rho = 0{,}3$ et P1,
+$0{,}026$, et M2 sous $\rho = 0{,}5$ et P2, $0{,}044$, au seuil $0{,}10$), et la classe de M1 sous la
+dérive calendaire à une borne basse de $0{,}502$. \emph{Non distinguée} ne veut pas dire égale au
+niveau~: pour un niveau de $0{,}10$ et 300 paires, le test de McNemar ne décèle un écart de $0{,}08$
+qu'environ huit fois sur dix si les deux décisions sont indépendantes, plus souvent si elles sont
+liées (calcul binomial exact). \emph{Résultat} (seuil
 $0{,}10$, J1~/ J2 en lognormal)~: famille que vise l'alternative, E. sous A, $0{,}227$
 $[0{,}181~;~0{,}278]$~/ $0{,}180$ $[0{,}138~;~0{,}228]$, et B. sous T, $0{,}377$
 $[0{,}322~;~0{,}434]$~/ $0{,}177$, faibles~; F. sous R, $0{,}520$ $[0{,}462~;~0{,}578]$~/ $0{,}500$
@@ -20117,11 +20135,12 @@ intermédiaire étant B. sous R sur J1 ($0{,}503$)~: hors de ces six cellules, u
 p globale élevée n'atteste pas l'adéquation, et elle ne l'établit dans aucune. \emph{Les familles
 ne sont pas spécifiques}~: sous A sur J1, B. ($0{,}337$) réagit plus que E., famille visée~; sous R
 sur J1, B. presque autant que F.~; sous la dérive calendaire, M1 plus que M3~: une p de famille
-faible ne désigne pas l'hypothèse en défaut. Le contrôle de l'erreur a un prix en puissance~: lu en
-excès sur le niveau, le gain de la ligne approche ou dépasse celui de l'événement «~au moins un
-membre a une p-value de Monte-Carlo sous $\alpha$~» sous une alternative forte (M1 sous l'ordonnée
-à l'origine, $+0{,}667$ contre $+0{,}632$) et reste en deçà ailleurs (F. sous R sur J1, $+0{,}393$
-contre $+0{,}520$). \emph{Non mesurées}~: la puissance de D. et de M2 contre les écarts qu'elles
+faible ne désigne pas l'hypothèse en défaut. Le contrôle de l'erreur a un prix en puissance~: à
+$B$ effectif commun, la ligne ne passe jamais sous $\alpha$ sans l'événement «~au moins un membre a
+une p-value de Monte-Carlo sous $\alpha$~» (relation générale), et elle est moins souvent sous
+$\alpha$ que lui (M1 sous l'ordonnée à l'origine, $0{,}757$ contre $0{,}960$~; F. sous R sur J1,
+$0{,}520$ contre $0{,}780$). Les deux excès sur le niveau ne se comparent pas~: l'événement part de
+plus haut (M1 sous P1, $0{,}328$ contre $0{,}090$) et plafonne à~1. \emph{Non mesurées}~: la puissance de D. et de M2 contre les écarts qu'elles
 visent (aucun scénario de non-normalité ni d'hétéroscédasticité dans ces plans~; M2 n'est
 distinguée du niveau dans aucune cellule de P1), et celle de C., G. et M4, sans ligne (au plus un
 membre). \emph{Statut}~: constats de simulation sous ces plans, sans transposition à un autre
@@ -20241,8 +20260,8 @@ l'application ne change rien au calcul~: la ligne porte sur tous ses membres. La
 l'affiche comme valeur non retenue, sans p retenue ni nature, la granularité de la ligne étant
 $1/(n+1)$. \emph{Pourquoi aucun verdict.} Donner un verdict à la ligne ferait coexister
 deux niveaux de décision sur les mêmes hypothèses~: une famille \code{OK} pourrait contenir une
-ligne en \code{ECHEC}, et le dossier deviendrait ambigu sur ce qui fait foi. La mesure du niveau
-est nécessaire mais non suffisante pour en faire un test~: la puissance n'en est mesurée qu'en partie.
+ligne en \code{ECHEC}, et le dossier deviendrait ambigu sur ce qui fait foi. Ce motif suffit~; la
+puissance, mesurée en partie, n'en est pas un (section~\ref{sec:nature}).
 
 \emph{Niveau à $T = 8$} (mesure en tête de section)~: pour les lignes de famille et la ligne
 globale mesurées sous quatre plans, tous les taux sont compatibles ou en écart
@@ -20368,7 +20387,7 @@ identiques aux comptes d'\code{usp\_permutation\_pente()})~; loi exacte du numé
 test de Bartels (\code{.bartels\_loi()}, programmation dynamique) confrontée à l'énumération brute
 des $T!$ ordres de $T = 5$ à $8$, et p-value exacte au comptage brut des $8!$ ordres
 (\code{tests/unitaires/}\allowbreak\code{test\_bartels.R})~; égalité de
-$W'$ (Shapiro--Francia) et du carré du coefficient de corrélation du QQ-plot~; recalcul par
+$W'$ (Shapiro--Francia) et du carré du coefficient de corrélation du QQ-plot à $T = 8$~; recalcul par
 boucle explicite de $A^2$, $W^2$, $D$ et du $S$ de Mann--Kendall~; cohérence de $D$ avec
 \code{ks.test}~; vérification de la borne $G \le (T-1)/\sqrt{T}$ pour Grubbs~; et vérification
 numérique que la p-value bilatérale minimale de Cox--Stuart vaut exactement $0{,}0625$ pour
@@ -20920,8 +20939,8 @@ réajustée par \code{usp\_ajuster\_rapide()} --- trois démarrages, depuis $(\h
 $(0,\hat\gamma)$ et $(1,\hat\gamma)$, dans cet ordre, au gradient analytique et
 \code{factr = 1e4}, l'objectif minimal étant retenu, le premier démarrage à moins de $10^{-10}$
 de ce minimum l'emportant, comme dans \code{usp\_ajuster()} --- et non par l'ajusteur complet
-\code{usp\_ajuster()} de l'estimation observée (54 démarrages, \code{factr = 1e5}, puis
-\code{1e2}). L'objectif profilé pouvant présenter en $\delta$ un optimum local distinct de
+\code{usp\_ajuster()} de l'estimation observée (54 démarrages, en une passe à
+\code{factr = 1e2}). L'objectif profilé pouvant présenter en $\delta$ un optimum local distinct de
 l'optimum global, un réajustement à un seul démarrage peut rester dans le bassin de son point de
 départ alors que l'optimum est sur l'autre bord~: les trois démarrages répondent à ce risque,
 qu'un réajustement à un seul démarrage depuis $(\hat\delta,\hat\gamma)$ réalisait dans
@@ -23531,7 +23550,9 @@ terminent par le même appel à \code{engine\_p\_famille()}, qui ajoute les lign
 conjointe (une ligne par famille de plusieurs tests, sous le préfixe de sa famille, et une ligne
 globale, préfixe LC) à partir des réplications du bootstrap de la
 méthode (fiches~\ref{fiche:p-famille} et~\ref{fiche:p-globale})~: fonction commune aux deux
-méthodes, non représentée.}
+méthodes, non représentée. Ne l'est pas non plus \code{engine\_valider\_declarations()}, que
+\code{run\_engine()} appelle pour les trois méthodes avant le choix de la branche
+(figure~\ref{fig:archi}).}
 \label{fig:annexe-chapeau}
 \end{figure}
 
