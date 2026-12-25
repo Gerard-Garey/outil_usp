@@ -366,7 +366,7 @@ Texte retiré cité, par `\label`, dans l'ordre du `.tex` (même passage que l'e
 ## `sec:h3` — Hypothèse H3, lognormalité de la variable modélisée (partie III, § Hypothèse H3)
 
 **Historique.** Encadré « Point commun à toute cette section » : l'égalité de lois avec un échantillon i.i.d. tombe à π̂_t variable, et Kolmogorov–Smirnov contre N(0,1) et Cramér–von Mises sont des diagnostics par décision, depuis #302.
-**Historique (B5, #664, 25/12/2026, passage de fin de branche de `docwriter`).** K6 : la factorisation séquentielle ajoutée à l'indépendance des années, pour la section C. Visa d'`actuary` (25/12/2026) : en section C, l'équivalence avec des $\varepsilon_t$ i.i.d. est dite une implication, sans réciproque.
+**Historique (B5, #664, 25/12/2026, passage de fin de branche de `docwriter`).** K6 : la factorisation séquentielle ajoutée à l'indépendance des années, pour la section C. Visa d'`actuary` (25/12/2026) : en section C, l'équivalence avec des $\varepsilon_t$ i.i.d. est dite une implication, sans réciproque. Contrôle final de `regulatory` (25/12/2026) : l'écart qui déforme la loi des $z_t$ dit aussi pour la factorisation séquentielle (F3) ; `fiche:durbin-watson`, régresseurs non aléatoires bornés à π_t constant en section C (F4, amendé par `actuary`).
 
 ## `fiche:shapiro-wilk` — Test de Shapiro–Wilk (partie III, § Hypothèse H3)
 

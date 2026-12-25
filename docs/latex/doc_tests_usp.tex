@@ -9193,7 +9193,8 @@ statistique --- non contrôlable, $T$ est une donnée}} \\
 
 Student / Fisher & \emph{Aucune} : loi exacte à $T$ fini sous le modèle auxiliaire MCO (§\ref{sec:modele-auxiliaire}) & --- & --- & --- &
 Erreurs i.i.d. $\mathcal{N}(0,\sigma^2)$, régresseurs fixes (modèle auxiliaire, contredit par H2
-et H3) &
+et H3, et, pour les régresseurs fixes, par la définition des données en réserve
+n\textsuperscript{o}~1, §\ref{sec:t8}) &
 Valide sous ce seul modèle~; pente~: p de Student non retenue (permutation, ligne suivante)~;
 Student sur la pente et Fisher~: diagnostics, p égales restituées pour
 information \\
@@ -9595,7 +9596,7 @@ empirique des résidus~; niveau réel mesuré à $T = 8$ sous le plan du triangl
 
 $(\hat\delta,\hat\gamma)$ (MV) & Estimateur du maximum de vraisemblance &
 $(\delta_0,\gamma_0)$ & Convergence en probabilité ; normalité asymptotique &
-Non établie dans la littérature consultée pour ce modèle (observations indépendantes non identiquement distribuées, volumes fixés)~; l'ordre $T^{-1/2}$ du cadre régulier n'est pas sourcé ici &
+Non établie dans la littérature consultée pour ce modèle (observations non identiquement distribuées~; indépendantes et à volumes fixés en primes, à volumes prédéterminés en réserve n\textsuperscript{o}~1, §\ref{sec:t8})~; l'ordre $T^{-1/2}$ du cadre régulier n'est pas sourcé ici &
 Modèle correct, identifiabilité, intérieur du domaine &
 $\hat\delta$ souvent \textbf{au bord} : régularité en défaut, normalité
 asymptotique non applicable \\
@@ -10677,10 +10678,13 @@ prédite mais la variance $1/\hat\pi_t$ n'est pas constante, ce qui invalide les
 tests de normalité usuels dès que $\hat\pi_t$ varie, c'est-à-dire dès que
 $\hat\delta < 1$ \emph{et} que les volumes $x_t$ ne sont pas constants. \\
 H4 --- indépendance & \textbf{oui} &
-L'indépendance est une propriété que le modèle attribue aux $Y_t$
-\emph{conditionnellement} aux $x_t$~: elle se transmet aux trois séries (en réserve
-n\textsuperscript{o}~1, à $\pi_t$ constant seulement, section~\ref{sec:t8}). Les
-deux bases testent donc la même hypothèse. \\
+En primes, l'outil suppose les $Y_t$ indépendants
+\emph{conditionnellement} aux $x_t$~: l'indépendance se transmet aux trois séries, et les
+deux bases testent donc la même hypothèse. En réserve n\textsuperscript{o}~1, il suppose la
+factorisation séquentielle (section~\ref{sec:notations}). À $\pi_t$ constant, elle rend les $r_t$
+i.i.d., et la conclusion demeure~; à $\pi_t$ variable, elle ne donne l'indépendance qu'aux erreurs
+$\varepsilon_t$, que les $z_t$ remplacent, et non aux $r_t$~: les deux bases n'y testent plus la même
+hypothèse (section~\ref{sec:t8}). \\
 Stabilité et valeurs aberrantes & \textbf{oui} &
 Idem. Sur $u_t$, une valeur aberrante s'interprète directement comme un
 boni/mali exceptionnel et une rupture comme un changement de régime du ratio,
@@ -12649,7 +12653,8 @@ B(6) et C(6)), l'ensemble équivaut à $\varepsilon_t = \sqrt{\pi_t}\,\big(\ln r
 implication, sans réciproque) est exacte
 pour les $\varepsilon_t$, non observés. L'outil teste la normalité des résidus standardisés
 $z_t$, qui les remplacent aux paramètres estimés (section~\ref{sec:base-residus}). Un rejet sur
-les $z_t$ peut donc aussi venir d'un écart à H1, à H2 ou à l'indépendance des années~: un tel
+les $z_t$ peut donc aussi venir d'un écart à H1, à H2 ou à l'indépendance des années (en
+section~C, à la factorisation séquentielle)~: un tel
 écart déforme la loi des $z_t$ même quand chaque $Y_t$ sachant $x_t$ suit une loi lognormale.
 \end{encadre}
 
@@ -13386,7 +13391,7 @@ p.~159--178.}
 \Cadre
 Série de résidus $z_1,\dots,z_T$ ordonnée chronologiquement. Hypothèses non testées~: résidus
 issus d'un modèle correctement spécifié, homoscédastiques et gaussiens~; régresseurs exogènes et
-non aléatoires.
+non aléatoires (en section~C, à $\pi_t$ constant seulement, §\ref{sec:t8}).
 \Hzero
 $H_0 : \rho = 0$ dans le schéma $z_t = \rho z_{t-1} + \nu_t$, soit l'absence d'autocorrélation
 d'ordre~1.
