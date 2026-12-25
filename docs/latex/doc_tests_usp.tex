@@ -6834,10 +6834,31 @@ statistiques, tant que ce retirage n'en dépend pas). La pente relative
 (fiche~\ref{mw:m1}) et la famille~$\alpha$ (fiche~\ref{mw:m1d}), qui combinent les colonnes
 entre elles, en dépendent, comme \code{sigma\_boot} et \code{res\$ic\_bootstrap}.
 \emph{Statut}~: p-values de Monte-Carlo d'un bootstrap semi-paramétrique à paramètres estimés~;
-aucun théorème ne couvre cette convention à $T = 8$, et son niveau n'est connu que par le
+aucun théorème ne couvre cette convention à $T = 8$. Le niveau des tests n'est connu que par le
 constat de simulation sous un plan de §\ref{sec:trapeze-niveau}, qui ne se transpose ni à
-d'autres paramètres ni à d'autres géométries~; il n'est pas mesuré quand la colonne $J-1$ est
-dégénérée.
+d'autres paramètres ni à d'autres géométries.
+
+\emph{Colonne $J-1$ dégénérée d'un trapèze~: réduction exacte.} Quand la colonne $J-1$ d'un trapèze
+est dégénérée, la batterie de tests est celle du même trapèze privé de sa dernière colonne. À
+tirages égaux, les douze statistiques autres que celle de la famille~$\alpha$ sont identiques, à
+l'observé et dans chaque réplication~; celle de la famille~$\alpha$ est multipliée partout par le
+même facteur $\sum' n_j/\sum_j n_j$ (fiche~\ref{mw:m1d}), à un écart relatif de l'ordre de $10^{-9}$
+au plus, sans effet sur les rangs hors d'égalités à cet ordre. Les p-values de Monte-Carlo, les p de
+famille, la p globale et les verdicts sont donc ceux du trapèze réduit~; à tirages différents, ces
+p-values ont la même loi. C'est une propriété du calcul, non une approximation statistique~: la
+colonne est exclue par l'ensemble figé, aucun de ses résidus n'entre dans le vivier, la colonne $J-2$
+est tirée avec la même variance dans les deux trapèzes, et la colonne $J-1$, tirée la dernière avec
+une amplitude négligeable, n'alimente aucune autre cellule et ne fait retirer aucun triangle. Elle
+est contrôlée sur des trapèzes construits (\code{tests/unitaires/}\allowbreak\code{test\_merz\_wuthrich\_trapeze.R}).
+Si la dernière colonne du trapèze réduit est elle aussi dégénérée, la réduction se répète. Trois
+conséquences~: (i)~aucun test ne porte sur la colonne $J-1$, et un \code{OK} n'en dit rien~;
+(ii)~sous un modèle de Mack à $\sigma_{J-1} = 0$, le niveau des tests est celui de la géométrie plus
+courte d'une colonne, soit, pour un $8\times6$ et un $8\times7$, celui d'un $8\times5$ et d'un
+$8\times6$, constat de simulation de §\ref{sec:trapeze-niveau}, avec son plan et ses réserves~;
+(iii)~un $8\times5$ fait exception~: il se réduit à un $8\times4$, géométrie que l'outil refuse en
+entrée (D(2)(c)) et dont le niveau n'est mesuré sous aucun plan. La réduction ne vaut ni pour la
+MSEP, ni pour $\sigma_{\mathrm{USP}}$, ni pour \code{sigma\_boot} et l'intervalle bootstrap, où la
+variance de la colonne $J-1$ qui entre dans la MSEP reste celle de la règle de minimum.
 
 \emph{Redressement du vivier par le levier.} Les résidus de Mack ne sont pas d'échelle unitaire. Sous le modèle de Mack à
 $\sigma_j$ connu, conditionnellement aux cumuls $C(\cdot,j)$ de la colonne, avec
@@ -16768,7 +16789,8 @@ l'en-tête du fichier de sortie par les empreintes du moteur et du script, et ne
 état~: sur le moteur que décrit ce document, les contrôles d'intégrité du script l'arrêtent avant
 tout tirage, notamment parce que la simulation avec la valeur de la règle, à laquelle il compare la
 convention, n'y est pas celle du moteur. Le constat ne se transpose ni à d'autres paramètres ni à
-d'autres géométries~; aucun théorème ni aucune littérature retrouvée ne couvre ces tests bootstrap
+d'autres géométries, sauf un trapèze à colonne $J-1$ dégénérée, qui se ramène exactement à la
+géométrie plus courte d'une colonne (section~\ref{sec:boot-mw})~; aucun théorème ni aucune littérature retrouvée ne couvre ces tests bootstrap
 à $T = 8$. L'erreur Monte-Carlo en $B$ ($0{,}0069$ environ à $p = 0{,}05$) fait partie de la
 procédure mesurée, celle en nombre de triangles est lue dans les intervalles (Clopper--Pearson à
 95~\%, McNemar exact à 90~\% pour un écart apparié)~; l'écart au test idéal est l'erreur
@@ -17888,7 +17910,7 @@ comme l'amplitude moyenne des colonnes non dégénérées. La colonne $J-1$ d'un
 facteur, ou d'un trapèze à moins de trois facteurs n'entre pas dans $A$.
 
 Sur un trapèze, son niveau est légèrement libéral sur le $8\times6$ du plan mesuré, sous E au seuil
-$0{,}10$ (§\ref{sec:trapeze-niveau}).
+$0{,}10$ (§\ref{sec:trapeze-niveau}~; colonne $J-1$ dégénérée~: section~\ref{sec:boot-mw}).
 
 Membre, quand elle est de type test, de la p de famille de M1 et de la p globale
 (fiches~\ref{fiche:p-famille} et~\ref{fiche:p-globale}), par sa p-value de Monte-Carlo~; verdict
