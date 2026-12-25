@@ -124,7 +124,7 @@ Issues : #240 ; PR #249.
 
 **6. Régime rare.** Moins de 20 tirages retenus : aucune bande conditionnelle. De 20 à 499 : bande ponctuelle seule. De 20 à 49, une bande ponctuelle existe alors que la p Monte-Carlo manque (`MOTIF_MC_REGIME_RARE`) : la bande décrit la loi de référence, elle n'atteste pas l'existence d'une p.
 
-**Ce qui n'est pas établi.** La loi conditionnelle est retenue par cohérence avec V3h (avis d'`actuary`, § 2) : le régime n'est pas ancillaire et aucun théorème ne fonde ce conditionnement à T = 8. Le niveau de la bande simultanée conditionnelle n'est mesuré par rien : la mesure hors échantillon de #385 porte sur l'enveloppe inconditionnelle d'un seul jeu. Sur `premium_interieur`, la bande simultanée conditionnelle du QQ-plot est plus étroite de 7,7 % en moyenne et la lecture ne change pas : constat sur un jeu, non un résultat.
+**Ce qui n'est pas établi.** La loi conditionnelle est retenue par cohérence avec V3h (avis d'`actuary`, § 2) : le régime n'est pas ancillaire et aucun théorème ne fonde ce conditionnement à T = 8. Le niveau de la bande simultanée conditionnelle n'est mesuré par rien : la mesure hors échantillon de #385 porte sur l'enveloppe inconditionnelle d'un seul jeu. *[Remplacé le 25/12/2026 : niveau mesuré, annotation du même jour, #667.]* Sur `premium_interieur`, la bande simultanée conditionnelle du QQ-plot est plus étroite de 7,7 % en moyenne et la lecture ne change pas : constat sur un jeu, non un résultat.
 
 **Conséquences.**
 - Références : les cinq cas lognormaux gagnent des feuilles (régénération structurelle par la CI, ADR 0011), les feuilles existantes sont identiques ; `reserve2` et `reserve2_trapeze` sont identiques.
@@ -133,3 +133,28 @@ Issues : #240 ; PR #249.
 - ADR 0003 et ADR 0004 non annotés : ni catalogue ni source d'aléa ne changent.
 
 Issues : #386 ; #385 et #306 (construction des enveloppes) ; #240. PR #632.
+
+## Annotation du 25 décembre 2026 — réserve n° 1 : volumes prédéterminés (CV-1, #664) ; à δ̂ intérieur, la bande simultanée conditionnelle est celle qui se lit, son niveau est mesuré (CV-16, #667) (branche B5)
+
+**Origine.** Fiches CV-1 et CV-16 de la revue de version 4.0.0 ; décisions du mainteneur du 23/12/2026. Pour CV-16, solution 1 : les deux bandes sont gardées, la règle de lecture est écrite, la mesure est versée.
+
+**1. Réserve n° 1, volumes prédéterminés (#664).** L'extension de V3h à `reserve1` (point 4) reste une **hypothèse**, pour une raison de plus. En section C, x_{t+1} et y_t partagent un terme par la définition des données (C(1)(a) et (b), exercices consécutifs) : les volumes sont prédéterminés, non fixés, alors que `usp_simuler()` tire les réplications à volumes fixés. Pour les lignes qui croisent pertes et volumes, la p-value Monte-Carlo, marginale ou conditionnelle au régime, n'a pas de niveau établi en réserve n° 1. À δ = 1, les statistiques qui ne lisent que les ratios ou les résidus gardent leur loi ; le classement par le régime, lui, lit les volumes. À δ < 1, aucune ligne n'est épargnée. La règle V3h n'est pas rouverte ; aucun code ne change avant la mesure (#676).
+
+**2. Règle de lecture des enveloppes (#667).** À δ̂ intérieur, la bande simultanée conditionnelle est celle qui se lit : sa loi de référence est celle des p-values de la page (28 novembre 2026, point 4). Une sortie de cette bande est un écart, que la courbe reste ou non dans la bande inconditionnelle ; une sortie de la seule bande inconditionnelle n'en est pas un ; rester dans la bande n'est pas une preuve d'adéquation ; quand la bande simultanée conditionnelle manque, la bande inconditionnelle ne la remplace pas. La bande se choisit par le régime de δ̂, jamais par la position de la courbe. Sous V1, l'enveloppe inconditionnelle se lit. Ni p-value ni verdict (ADR 0001).
+
+**3. Niveau mesuré (#667).** `tests/niveau_bandes_regime_t8.R`, sortie `docs/tableaux/20261225-issue667-niveau-bandes-regime.md` : trois jeux à δ̂ intérieur, vingt bootstraps de B = 999 par jeu, critère fixé avant l'exécution, exécution unique. Taux de sortie d'une courbe du régime intérieur :
+
+| Bande | Graphique | `premium_interieur` | Jeu simulé, mêmes volumes | Jeu simulé, volumes resserrés |
+|---|---|---|---|---|
+| conditionnelle | QQ-plot | 9,12 % | 9,33 % | 9,71 % |
+| conditionnelle | dispersion-niveau | **8,62 % [7,77 ; 9,47], non tranché** | 9,62 % | 10,07 % |
+| inconditionnelle | QQ-plot | 7,90 % | 8,74 % (écart non établi) | 10,28 % (écart non établi) |
+| inconditionnelle | dispersion-niveau | 4,80 % | 5,45 % | 4,98 % |
+
+Au critère fixé (intervalle à 95 % contenu dans [8 ; 12] %), la bande conditionnelle est au niveau dans cinq cellules sur six. Dans la sixième, la mesure ne tranche pas : « environ un cas sur dix » ne s'y écrit pas. La bande inconditionnelle de la dispersion-niveau est conservatrice au régime intérieur sur les trois jeux ; pour le QQ-plot, elle ne l'est que sur `premium_interieur`. La règle du point 2 ne dépend pas de ces taux.
+
+**4. Ce qui reste non établi.** La mesure est faite dans le monde du bootstrap, où la courbe et la bande partagent les paramètres ajustés. Ne sont pas établis le niveau sous le vrai modèle à T = 8, la puissance de la lecture, un principe qui fonderait le conditionnement, ni le niveau des jeux dont moins de 3 % environ des tirages sont intérieurs.
+
+**Ce qui ne change pas.** Le moteur, l'affichage (Q-S10-7 (a), Q-S10-8 (a)), les p-values, les verdicts, σ_USP et les références.
+
+Issues : #664 ; #667 ; #676 (mesure en réserve n° 1). Pièces : `docs/revues/20261225-b5-document-et-mesures/` ; `docs/revues/20261223-revue-version-4.0.0/actuary-6-relecture-enveloppes.md`, § 2.
