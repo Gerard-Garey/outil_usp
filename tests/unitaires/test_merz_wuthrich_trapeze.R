@@ -717,8 +717,10 @@ local({
 # colonne J-1 rapportee a celle des autres. Colonne degeneree exactement ou a
 # l'arrondi machine pres : arrondi, 3,8e-13 au plus mesure sur les triangles
 # ci-dessous, tol = 1e-11. A la tolerance 1e-12 du predicat : de l'ordre de
-# cette tolerance rapportee aux autres amplitudes, 5e-11 au plus mesure,
-# tol = 1e-8.
+# cette tolerance rapportee aux autres amplitudes, 5e-11 au plus mesure sur ces
+# triangles, tol = 1e-8. Pas de borne relative generale : l'ecart croit quand les
+# autres colonnes sont peu dispersees ; la p_mc d'Alpha est la meme tant
+# qu'aucune replication n'est a cet ecart de l'observee.
 
 # Execute expr (evaluee apres la substitution) avec la fonction nom du moteur
 # remplacee par f, qui lit l'originale sous le nom orig et garde les variables

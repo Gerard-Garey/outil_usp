@@ -6839,13 +6839,19 @@ constat de simulation sous un plan de §\ref{sec:trapeze-niveau}, qui ne se tran
 d'autres paramètres ni à d'autres géométries.
 
 \emph{Colonne $J-1$ dégénérée d'un trapèze~: réduction exacte.} Quand la colonne $J-1$ d'un trapèze
-est dégénérée, la batterie de tests est celle du même trapèze privé de sa dernière colonne. À
-tirages égaux, les douze statistiques autres que celle de la famille~$\alpha$ sont identiques, à
-l'observé et dans chaque réplication~; celle de la famille~$\alpha$ est multipliée partout par le
-même facteur $\sum' n_j/\sum_j n_j$ (fiche~\ref{mw:m1d}), à un écart relatif de l'ordre de $10^{-9}$
-au plus, sans effet sur les rangs hors d'égalités à cet ordre. Les p-values de Monte-Carlo, les p de
-famille, la p globale et les verdicts sont donc ceux du trapèze réduit~; à tirages différents, ces
-p-values ont la même loi. C'est une propriété du calcul, non une approximation statistique~: la
+est dégénérée, la batterie de tests est celle du même trapèze privé de sa dernière colonne, sous une
+condition pour la seule famille~$\alpha$. À tirages égaux, les douze autres statistiques sont
+identiques, à l'observé et dans chaque réplication~; celle de la famille~$\alpha$ vaut partout le même
+facteur $\sum' n_j/\sum_j n_j$ (fiche~\ref{mw:m1d}) fois la somme de sa valeur sur le trapèze réduit et
+d'un terme positif dû à la colonne $J-1$. Ce terme est nul, à l'arrondi près, quand les facteurs de la
+colonne sont exactement égaux~; quand elle n'est dégénérée qu'à la tolérance, il est au plus de l'ordre
+de $10^{-12}$ en valeur absolue (borne à l'observé, constat dans les réplications de trapèzes
+construits), sans borne relative~: il pèse d'autant plus que les autres colonnes sont peu dispersées.
+Il ne change aucun rang tant qu'aucune réplication n'a une statistique aussi proche de l'observée.
+Sous cette condition, les p-values de Monte-Carlo, les p de famille, la p globale et les verdicts sont
+ceux du trapèze réduit~; sinon, seules la p-value de la ligne de la famille~$\alpha$, la p de famille
+de~M1 et la p globale peuvent s'en écarter. À tirages différents, l'égalité est en loi, sous la même
+condition. C'est une propriété du calcul, non une approximation statistique~: la
 colonne est exclue par l'ensemble figé, aucun de ses résidus n'entre dans le vivier, la colonne $J-2$
 est tirée avec la même variance dans les deux trapèzes, et la colonne $J-1$, tirée la dernière avec
 une amplitude négligeable, n'alimente aucune autre cellule et ne fait retirer aucun triangle. Elle
@@ -17956,10 +17962,10 @@ de la tolérance $10^{-12}$ du prédicat, mais son poids reste au dénominateur.
 $\hat\sigma_j^2$ nul ou négligeable (le sien pour $j \le J-2$, l'estimateur direct pour la colonne
 $J-1$ d'un trapèze, section~\ref{sec:boot-mw}), la colonne garde une amplitude négligeable dans les
 réplications, sans que le prédicat y soit toujours vrai (rubrique~7)~: $A$ observée et simulées
-sont multipliées par $\sum' n_j/\sum_j n_j$ ($\sum'$ sur les colonnes non dégénérées), à un écart
-relatif de l'ordre de $10^{-9}$ au plus~; la p-value
-de Monte-Carlo, comme la p de famille de M1 et la p globale, n'en est pas modifiée, à des égalités
-près de cet ordre, et seule la valeur restituée de $A$, diminuée, ne se lit plus
+sont multipliées par $\sum' n_j/\sum_j n_j$ ($\sum'$ sur les colonnes non dégénérées), à un terme
+absolu près, au plus de l'ordre de la tolérance~; la p-value
+de Monte-Carlo, comme la p de famille de M1 et la p globale, n'en est pas modifiée tant qu'aucune $A$
+simulée n'est à cet ordre de l'observée, et la valeur restituée de $A$, diminuée, ne se lit plus
 comme l'amplitude moyenne des colonnes non dégénérées. La colonne $J-1$ d'un carré, qui n'a qu'un
 facteur, ou d'un trapèze à moins de trois facteurs n'entre pas dans $A$.
 
