@@ -200,8 +200,8 @@ motif_refus <- function(r)
   if (isFALSE(r$ok) && is.null(r$parametre_final) && length(r$validation$erreurs)) r$validation$erreurs else NULL
 sigma_de <- function(r) r$parametre_final$sigma_usp
 terme_estime <- function(r) r$parametre_final$sigma_estime
-# Partie 1 : resultat nouveau, calcul avec l'annexe XIV (v4.0.0) et motifs de
-# refus des quatre appels anterieurs.
+# Partie 1 : resultat nouveau, calcul avec l'annexe XIV (v4.0.0) et resultats
+# des quatre appels anterieurs, qui doivent etre des refus.
 juger_change <- function(neuf, faux_v400, methode, T, refus) {
   e <- motifs("sigma_USP nouveau absent" = !rendu(neuf),
               "sigma_USP de l'annexe absent" = !rendu(faux_v400))
@@ -210,7 +210,8 @@ juger_change <- function(neuf, faux_v400, methode, T, refus) {
   acte <- SIGMA_ACTE[[methode]]; annexe <- SIGMA_ANNEXE[[methode]]
   p <- neuf$parametre_final
   motifs("quatre refus anterieurs attendus" = length(refus) != 4L,
-         "un moteur anterieur ne refuse pas" = any(vapply(refus, is.null, logical(1))),
+         "un moteur anterieur ne refuse pas" =
+           any(vapply(refus, function(x) is.null(motif_refus(x)), logical(1))),
          "facteur c inattendu" = !identical(p$credibilite, c0),
          "sigma standard inattendu" = !identical(p$sigma_standard, acte),
          "sigma de l'annexe inattendu" = !identical(faux_v400$parametre_final$sigma_standard, annexe),
@@ -220,17 +221,26 @@ juger_change <- function(neuf, faux_v400, methode, T, refus) {
          "ecart inattendu" =
            abs(p$sigma_usp - sigma_de(faux_v400) - (1 - c0) * (acte - annexe)) > TOL)
 }
-# Partie 2 : resume `l` des grandeurs liees d'un cas a T = 8.
-juger_liees <- function(l, methode, ecart) {
-  e <- motifs("table de tests vide" = !isTRUE(l$n_lignes > 10L),
-              "colonnes de p-values absentes" = !isTRUE(l$n_col_p > 3L),
-              "intervalle absent" = !is.numeric(l$ic) || !identical(ncol(l$ic), 5L))
+# Partie 2 : tables de tests (engine_table_tests()) et intervalles bootstrap du
+# calcul avec l'annexe XIV et du calcul "entierement", compares ici.
+colonnes_changees <- function(ta, tb) {
+  n <- union(names(ta), names(tb))
+  n[!vapply(n, function(co) identical(ta[[co]], tb[[co]]), logical(1))]
+}
+juger_liees <- function(ta, tb, ic_a, ic_b, methode, ecart) {
+  cp <- grep("^p_", names(ta), value = TRUE)
+  e <- motifs("table de tests vide" = !is.data.frame(ta) || !is.data.frame(tb) ||
+                nrow(ta) <= 10L || nrow(tb) <= 10L,
+              "colonnes de p-values absentes" = length(cp) <= 3L,
+              "intervalle absent" = !is.numeric(ic_a) || !is.numeric(ic_b) ||
+                length(ic_a) != 5L || length(ic_b) != 5L)
   if (length(e)) return(e)
-  motifs("lignes differentes" = !l$memes_lignes, "verdicts differents" = !l$verdicts,
-         "p-values differentes" = !l$p,
+  motifs("lignes differentes" = !identical(ta$test, tb$test),
+         "verdicts differents" = !identical(ta$verdict, tb$verdict),
+         "p-values differentes" = !all(cp %in% names(tb)) || !identical(ta[cp], tb[cp]),
          "colonnes changees inattendues" =
-           !identical(l$colonnes, if (methode == "reserve2") character(0) else "estimation"),
-         "intervalle non translate" = any(abs(l$ic[2L, ] - l$ic[1L, ] - ecart) > TOL))
+           !identical(colonnes_changees(ta, tb), if (methode == "reserve2") character(0) else "estimation"),
+         "intervalle non translate" = any(abs(ic_b - ic_a - ecart) > TOL))
 }
 # Partie 3 : objet complet contre la tete d'avant #670, parametre_final contre
 # v4.0.0.
@@ -330,33 +340,22 @@ stopifnot(length(CAS_1) == 14L)
 R1 <- executer(CAS_1, function(k) {
   T <- if (k$T < 8L) k$T
   u <- function(m, p) appel(m, k$variante, XIV1, k$date, p, T = T)
-  refus <- list(motif_refus(u(V400, TRUE)), motif_refus(u(AVANT, TRUE)),
-                motif_refus(u(V400, "entierement")), motif_refus(u(AVANT, "entierement")))
+  refus <- list(u(V400, TRUE), u(AVANT, TRUE), u(V400, "entierement"), u(AVANT, "entierement"))
   neuf <- u(APRES, "entierement"); faux <- u(V400, FALSE); faux_apres <- u(APRES, FALSE)
   methode <- VARIANTES[[k$variante]]$methode
-  liees <- if (k$T == 8L) {
-    ta <- APRES$engine_table_tests(faux_apres); tb <- APRES$engine_table_tests(neuf)
-    cols <- names(ta)[!mapply(identical, ta, tb[names(ta)])]
-    diag <- do.call(rbind, lapply(cols, function(co) {
-      i <- which(!mapply(identical, ta[[co]], tb[[co]]))
-      data.frame(test = ta$test[i], colonne = co, faux = ta[[co]][i], neuf = tb[[co]][i],
-                 stringsAsFactors = FALSE)
-    }))
-    ic <- function(r) unlist(r$ic_bootstrap)
-    list(n_lignes = nrow(ta), memes_lignes = identical(ta$test, tb$test), colonnes = cols, diag = diag,
-         verdicts = identical(ta$verdict, tb$verdict),
-         p = identical(ta[grep("^p_", names(ta))], tb[grep("^p_", names(ta))]),
-         n_col_p = length(grep("^p_", names(ta))),
-         ic = rbind(ic(faux_apres), ic(neuf)),
-         variation = c(faux_apres$parametre_final$variation_relative, neuf$parametre_final$variation_relative),
-         elements = names(neuf)[!mapply(identical, neuf, faux_apres[names(neuf)])])
-  }
+  # Tables et intervalles bruts : compares par juger_liees() seule.
+  ic <- function(r) unname(unlist(r$ic_bootstrap))
+  liees <- if (k$T == 8L) list(
+    ta = APRES$engine_table_tests(faux_apres), tb = APRES$engine_table_tests(neuf),
+    ic_a = ic(faux_apres), ic_b = ic(neuf),
+    variation = c(faux_apres$parametre_final$variation_relative, neuf$parametre_final$variation_relative))
   list(cas = k, methode = methode, sigma = sigma_de(neuf), annexe = sigma_de(faux),
        est = terme_estime(neuf), c = neuf$parametre_final$credibilite,
        liees = liees, echecs = juger_change(neuf, faux, methode, k$T, refus))
 })
+motifs_liees <- function(r) with(r$liees, juger_liees(ta, tb, ic_a, ic_b, r$methode, r$sigma - r$annexe))
 E2 <- unlist(lapply(Filter(function(r) r$cas$T == 8L, R1), function(r)
-  relever(r$cas$nom, juger_liees(r$liees, r$methode, r$sigma - r$annexe))))
+  relever(r$cas$nom, motifs_liees(r))))
 
 # --- Partie 3 : appels valables sous 4.0.0 -------------------------------------
 CAS_3 <- list()
@@ -425,7 +424,8 @@ d1 <- names(DATES)[1L]; pb <- "Primes, brutes"
 n_v400 <- appel(V400, pb, XIV1, d1, FALSE); n_avant <- appel(AVANT, pb, XIV1, d1, FALSE)
 n_faux <- appel(APRES, pb, XIV1, d1, FALSE); n_neuf <- appel(APRES, pb, XIV1, d1, "entierement")
 n_refuse <- appel(APRES, pb, XIV1, d1, TRUE); n_refuse_v400 <- appel(V400, pb, XIV1, d1, TRUE)
-QUATRE <- rep(list("refus"), 4L)
+QUATRE <- list(n_refuse_v400, appel(AVANT, pb, XIV1, d1, TRUE),
+               appel(V400, pb, XIV1, d1, "entierement"), appel(AVANT, pb, XIV1, d1, "entierement"))
 l8 <- R1[[1L]]$liees
 decl_n <- function(m, f, segment = 1L) m[[f]]("premium", segment, "II", nature_donnees = "brutes",
                                               date_reference = d1)
@@ -462,12 +462,20 @@ sans_champ <- n_v400; sans_champ$metadata$activite_perequation <- NULL
 TROIS_REFUS <- c("trace refusee", "derogations refusees", "rapport fige refuse")
 FE <- c("formule non retrouvee", "ecart inattendu")
 change <- function(neuf = n_neuf, faux = n_v400, refus = QUATRE) juger_change(neuf, faux, "premium", 8L, refus)
-liees <- function(champ, valeur) juger_liees(modifier(l8, champ, valeur), "premium", l8_ecart)
+# Vraies tables du premier cas ; tb ou ta altere, une valeur a la fois.
+liees <- function(ta = l8$ta, tb = l8$tb, ic_a = l8$ic_a, ic_b = l8$ic_b)
+  juger_liees(ta, tb, ic_a, ic_b, "premium", l8_ecart)
+cellule <- function(colonne, f) {
+  t <- l8$tb; i <- which(!is.na(t[[colonne]]))[1L]
+  t[[colonne]][i] <- f(t[[colonne]][i])
+  t
+}
+COL <- "colonnes changees inattendues"
 l8_ecart <- R1[[1L]]$sigma - R1[[1L]]$annexe
 inchange <- function(o = n_v400, a = n_avant, b = n_faux) juger_inchange(o, a, b)
 ensemble_ok <- list(temoin = list(n = 2L, attendu = 2L, echecs = character(0)))
 MARQUE_VRAI <- "(activite_perequation = TRUE)"
-TEMOINS <- list(change(), juger_liees(l8, "premium", l8_ecart), inchange(), juger_relu(n_v400, APRES),
+TEMOINS <- list(change(), liees(), inchange(), juger_relu(n_v400, APRES),
                 juger_refus(n_refuse, n_refuse_v400, MARQUE_VRAI), juger_decl(da, db, dx, dy),
                 as.vector(juger_reference(ref_n, ref_n)), juger_ensemble(ensemble_ok))
 neg <- function(attendu, obtenu) list(attendu = attendu, obtenu = as.vector(obtenu))
@@ -483,7 +491,7 @@ NEGATIFS <- c(
   "trois refus ant\u00e9rieurs au lieu de quatre" =
     neg("quatre refus anterieurs attendus", change(refus = QUATRE[1:3])),
   "un moteur ant\u00e9rieur qui ne refuse pas" =
-    neg("un moteur anterieur ne refuse pas", change(refus = list("refus", "refus", NULL, "refus"))),
+    neg("un moteur anterieur ne refuse pas", change(refus = c(QUATRE[1:3], list(n_v400)))),
   "facteur c \u00e0 0,80" = neg("facteur c inattendu", change(neuf = pf(n_neuf, "credibilite", 0.80))),
   "\u03c3 standard du r\u00e9sultat \u00e0 0,05" =
     neg("sigma standard inattendu", change(neuf = pf(n_neuf, "sigma_standard", 0.05))),
@@ -503,19 +511,28 @@ NEGATIFS <- c(
                      VARIANTES[[v]]$methode, 8L, QUATRE))),
     paste("table de l'acte aux valeurs permut\u00e9es,", names(VARIANTES))),
   list(
-  "r\u00e9sum\u00e9 des tests absent" =
+  "tables de tests et intervalles absents" =
     neg(c("table de tests vide", "colonnes de p-values absentes", "intervalle absent"),
-        juger_liees(NULL, "premium", l8_ecart)),
-  "table de tests sans ligne" = neg("table de tests vide", liees("n_lignes", 0L)),
-  "aucune colonne de p-value" = neg("colonnes de p-values absentes", liees("n_col_p", 0L)),
-  "quatre bornes d'intervalle" = neg("intervalle absent", liees("ic", l8$ic[, 1:4])),
-  "lignes de tests chang\u00e9es" = neg("lignes differentes", liees("memes_lignes", FALSE)),
-  "verdicts chang\u00e9s" = neg("verdicts differents", liees("verdicts", FALSE)),
-  "p-values chang\u00e9es" = neg("p-values differentes", liees("p", FALSE)),
-  "colonne `verdict` chang\u00e9e en plus" =
-    neg("colonnes changees inattendues", liees("colonnes", c("estimation", "verdict"))),
+        juger_liees(NULL, NULL, NULL, NULL, "premium", l8_ecart)),
+  "table de tests de l'annexe sans ligne" = neg("table de tests vide", liees(ta = l8$ta[0L, ])),
+  "table de tests nouvelle sans ligne" = neg("table de tests vide", liees(tb = l8$tb[0L, ])),
+  "tables sans colonne de p-value" = neg("colonnes de p-values absentes", local({
+    sans <- function(t) t[!grepl("^p_", names(t))]; liees(ta = sans(l8$ta), tb = sans(l8$tb)) })),
+  "quatre bornes d'intervalle" = neg("intervalle absent", liees(ic_b = l8$ic_b[1:4])),
+  "nom d'une ligne de test chang\u00e9" =
+    neg(c("lignes differentes", COL), liees(tb = cellule("test", function(x) paste0(x, " ")))),
+  "verdict d'une ligne chang\u00e9" =
+    neg(c("verdicts differents", COL),
+        liees(tb = cellule("verdict", function(x) if (x == "OK") "ALERTE" else "OK"))),
+  "p-value retenue d'une ligne d\u00e9cal\u00e9e de 1e-9" =
+    neg(c("p-values differentes", COL), liees(tb = cellule("p_retenue", function(x) x + 1e-9))),
+  "p-value Monte-Carlo d'une ligne d\u00e9cal\u00e9e de 1e-9" =
+    neg(c("p-values differentes", COL), liees(tb = cellule("p_monte_carlo", function(x) x + 1e-9))),
+  "statistique d'une ligne d\u00e9cal\u00e9e de 1e-9" =
+    neg(COL, liees(tb = cellule("statistique", function(x) x + 1e-9))),
+  "colonne ajout\u00e9e \u00e0 la table nouvelle" = neg(COL, liees(tb = cbind(l8$tb, ajout = 1))),
   "borne d'intervalle d\u00e9cal\u00e9e de 1e-9" =
-    neg("intervalle non translate", liees("ic", l8$ic + rbind(0, c(1e-9, 0, 0, 0, 0)))),
+    neg("intervalle non translate", liees(ic_b = l8$ic_b + c(1e-9, 0, 0, 0, 0))),
   "r\u00e9sultat de la 4.0.0 absent" = neg("v4.0.0 sans sigma_USP", inchange(o = NULL)),
   "r\u00e9sultat d'avant #670 refus\u00e9" = neg("avant sans sigma_USP", inchange(a = n_refuse)),
   "r\u00e9sultat nouveau refus\u00e9" = neg("apres sans sigma_USP", inchange(b = n_refuse)),
@@ -606,30 +623,35 @@ BLOCS <- list(
   "references" = list(n = length(RF), attendu = 7L, echecs = unlist(lapply(RF, function(r)
     relever(r$nom, r$echecs)))),
   "temoins" = list(n = length(TEMOINS), attendu = length(JUGEMENTS), echecs = unlist(TEMOINS)),
-  "cas negatifs" = list(n = length(NEGATIFS), attendu = 60L, echecs = names(NEGATIFS)[!negatifs_ok]),
+  "cas negatifs" = list(n = length(NEGATIFS), attendu = 63L, echecs = names(NEGATIFS)[!negatifs_ok]),
   "motifs sans cas negatif" = list(n = length(unique(MOTIFS)), attendu = 46L, echecs = sans_negatif))
 echecs <- juger_ensemble(BLOCS)
 # Temoins, cas negatifs et couverture sont relus ici sans passer par
 # juger_ensemble() : ils jugent aussi cette fonction.
-OK <- !length(echecs) && length(negatifs_ok) == 60L && all(negatifs_ok) &&
+OK <- !length(echecs) && length(negatifs_ok) == 63L && all(negatifs_ok) &&
   length(TEMOINS) == 8L && all(lengths(TEMOINS) == 0L) && !length(sans_negatif)
 condition <- !length(juger_ensemble(BLOCS[c("objets inchanges", "objets relus", "refus maintenus",
                                             "declarations")]))
 
 # --- Mise en forme -------------------------------------------------------------
-ligne_md <- function(...) paste0("| ", paste(c(...), collapse = " | "), " |")
+ligne_md <- function(..., par_ligne = FALSE)
+  paste0("| ", if (par_ligne) paste(..., sep = " | ") else paste(c(...), collapse = " | "), " |")
 entete <- function(...) c(ligne_md(...), ligne_md(rep("---", length(c(...)))))
 oui <- function(x) if (isTRUE(x)) "oui" else "NON"
 blas <- tryCatch(extSoftVersion()[["BLAS"]], error = function(e) NA_character_)
 duree <- as.numeric(difftime(Sys.time(), t_debut, units = "secs"))
 R8 <- Filter(function(r) r$cas$T == 8L && r$cas$date == d1, R1)
+# Lu sur le jugement : ni "table vide" (aucune comparaison faite), ni le motif.
+sans_motif <- function(r, m) oui(!any(c("table de tests vide", "colonnes de p-values absentes",
+                                        "intervalle absent", m) %in% motifs_liees(r)))
 cas_1 <- function(variante, t) Filter(function(r) r$cas$variante == variante && r$cas$T == t &&
                                         r$cas$date == d1, R1)[[1L]]
 relatif <- function(variante, t) { r <- cas_1(variante, t); pct(r$sigma / r$annexe - 1) }
 ecart_t5 <- local({ r <- cas_1(pb, 5L); fmt(r$sigma - r$annexe, 5) })
-diagnostics <- unlist(lapply(R8, function(r) if (!is.null(r$liees$diag)) vapply(seq_len(nrow(r$liees$diag)),
-  function(i) ligne_md(r$cas$variante, r$liees$diag$test[i], court(r$liees$diag$faux[i]),
-                       court(r$liees$diag$neuf[i])), "")))
+diagnostics <- unlist(lapply(R8, function(r) with(r$liees, unlist(lapply(colonnes_changees(ta, tb), function(co) {
+  i <- which(!mapply(identical, ta[[co]], tb[[co]]))
+  ligne_md(r$cas$variante, ta$test[i], court(ta[[co]][i]), court(tb[[co]][i]), par_ligne = TRUE)
+})))))
 par_lieu <- function(sel) c(length(sel), tenus(sel, "inchange"), tenus(sel, "relu"))
 lignes_3 <- unlist(lapply(c("XIV-1", names(LIEUX_HORS)), function(l) vapply(names(DATES), function(d) {
   s <- Filter(function(r) r$cas$lieu == l && r$cas$date == d, R3); n <- par_lieu(s)
@@ -640,7 +662,7 @@ lignes_3 <- unlist(lapply(c("XIV-1", names(LIEUX_HORS)), function(l) vapply(name
 out <- c(
   "# Tableau avant / apr\u00e8s \u2014 \u03c3_USP d'une activit\u00e9 enti\u00e8rement soumise \u00e0 un syst\u00e8me de p\u00e9r\u00e9quation, segment 1 de l'annexe XIV (issue #670, d\u00e9cision CV-10, ADR 0024)",
   "",
-  "**VISA DEMAND\u00c9 au mainteneur. Aucun visa n'a encore \u00e9t\u00e9 donn\u00e9 sur les \u03c3_USP ci-dessous.**",
+  "**Le mainteneur a accord\u00e9 le 25/12/2026, sur le tableau du commit `2d41b4a`, son visa aux \u03c3_USP ci-dessous.**",
   "",
   "## En bref",
   "",
@@ -653,7 +675,7 @@ out <- c(
   sprintf("**Comment lire les \u00e9carts.** \u00c0 T = 8, \u22120,00437 en primes et \u22120,00133 en r\u00e9serve comparent le nouveau \u03c3_USP au calcul fait avec l'annexe XIV. Ils **ne se comparent pas \u00e0 la version 4.0.0, qui refusait** : le changement soumis au visa est \u00ab refus \u2192 \u03c3_USP \u00bb. Ces \u00e9carts ne d\u00e9pendent pas des donn\u00e9es : ils ne tiennent qu'au risque et \u00e0 T, sans bar\u00e8me ni \u03c3 standard saisis. En relatif, le m\u00eame \u00e9cart absolu p\u00e8se %s en r\u00e9serve n\u00b0 2 contre %s en r\u00e9serve n\u00b0 1, dont le \u03c3_USP est plus grand sur ces jeux.",
           relatif("R\u00e9serve 2", 8L), relatif("R\u00e9serve 1", 8L)),
   "",
-  sprintf("**Point d'attention.** L'outil ne peut pas v\u00e9rifier la d\u00e9claration. Faite \u00e0 tort pour une activit\u00e9 non soumise, elle abaisse \u03c3_USP de ces montants : jusqu'\u00e0 %s en primes \u00e0 T = 5, rien d\u00e8s T = 10. Le r\u00e9sultat porte un avertissement, que l'application n'affiche qu'une fois le bandeau d\u00e9pli\u00e9. L'outil ne v\u00e9rifie pas non plus les donn\u00e9es : ann\u00e9es relevant toutes de ce r\u00e9gime, montants apr\u00e8s effets du syst\u00e8me, flux trait\u00e9s comme dans la mesure de volume.",
+  sprintf("**Point d'attention.** L'outil ne peut pas v\u00e9rifier la d\u00e9claration. Faite \u00e0 tort pour une activit\u00e9 non soumise, elle abaisse \u03c3_USP de ces montants : jusqu'\u00e0 %s en primes \u00e0 T = 5, rien d\u00e8s T = 10. Le r\u00e9sultat porte un avertissement : dans l'application, le r\u00e9sum\u00e9 du bandeau repli\u00e9 signale la d\u00e9claration, et le texte entier se lit une fois le bandeau d\u00e9pli\u00e9. L'outil ne v\u00e9rifie pas non plus les donn\u00e9es : ann\u00e9es relevant toutes de ce r\u00e9gime, montants apr\u00e8s effets du syst\u00e8me, flux trait\u00e9s comme dans la mesure de volume.",
           ecart_t5),
   "",
   sprintf("**Condition de la version 4.1.0** (tout appel et tout objet valables sous 4.0.0 le restent, avec le m\u00eame \u03c3_USP) : **%s, sur %d cas compar\u00e9s** (partie 3).",
@@ -684,8 +706,10 @@ out <- c(
   "",
   entete("M\u00e9thode", "Lignes de tests", "Verdicts identiques", "p-values identiques", "Colonnes chang\u00e9es",
          "Variation affich\u00e9e par rapport au standard"),
-  vapply(R8, function(r) ligne_md(r$cas$variante, r$liees$n_lignes, oui(r$liees$verdicts), oui(r$liees$p),
-    if (length(r$liees$colonnes)) paste0("`", r$liees$colonnes, "`", collapse = ", ") else "aucune",
+  vapply(R8, function(r) ligne_md(r$cas$variante, nrow(r$liees$tb), sans_motif(r, "verdicts differents"),
+    sans_motif(r, "p-values differentes"), local({
+      co <- colonnes_changees(r$liees$ta, r$liees$tb)
+      if (length(co)) paste0("`", co, "`", collapse = ", ") else "aucune" }),
     paste(pct(r$liees$variation), collapse = " \u2192 ")), ""),
   "",
   "La variation affich\u00e9e change surtout par son d\u00e9nominateur : elle se mesure au param\u00e8tre standard, qui passe de 5 % \u00e0 2,7 % (primes) ou de 5,7 % \u00e0 5 % (r\u00e9serve).",
@@ -699,8 +723,8 @@ out <- c(
   "",
   entete("M\u00e9thode", "Calcul", "2,5 %", "5 %", "50 %", "95 %", "97,5 %"),
   unlist(lapply(R8, function(r) c(
-    ligne_md(r$cas$variante, "annexe XIV", fmt(r$liees$ic[1L, ], 6)),
-    ligne_md(r$cas$variante, "enti\u00e8rement soumise", fmt(r$liees$ic[2L, ], 6))))),
+    ligne_md(r$cas$variante, "annexe XIV", fmt(r$liees$ic_a, 6)),
+    ligne_md(r$cas$variante, "enti\u00e8rement soumise", fmt(r$liees$ic_b, 6))))),
   "",
   sprintf("Contr\u00f4les tenus aux deux dates : %s.", oui(!length(E2))),
   "",

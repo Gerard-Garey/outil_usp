@@ -1990,16 +1990,30 @@ server <- function(input, output, session) {
   # rapport fige, lu dans le champ res$validation$repere_profondeur
   # (html_repere_profondeur(), #499) ;
   # l'ancien bandeau_T, a seuil propre a l'affichage, est retire (#499).
+  # Le resume nomme la declaration de perequation (#670, decision du
+  # mainteneur du 25/12/2026) quand l'activite est declaree entierement soumise
+  # et que l'avertissement du moteur est dans la liste : celui-ci est redemande
+  # a engine_valider_declarations() et compare tel quel, sans lecture de son
+  # texte ni regle de segment ici.
   output$bandeau_avertissements <- renderUI({
     r <- resultat()
     if (is.null(r) || !isTRUE(r$ok)) return(NULL)
     av <- r$validation$avertissements
     if (!length(av)) return(NULL)
     n <- length(av)
+    m <- r$metadata
+    perequation <- identical(m[["activite_perequation"]], "entierement") &&
+      any(av %in% engine_valider_declarations(
+        m$methode, segment = m[["segment"]], annexe = m$annexe,
+        activite_perequation = m[["activite_perequation"]])$avertissements)
     div(class = "avert",
         tags$details(class = "com",
-                     tags$summary(sprintf("%d %s de validation du calcul", n,
-                                          if (n == 1L) "avertissement" else "avertissements")),
+                     tags$summary(paste0(
+                       sprintf("%d %s de validation du calcul", n,
+                               if (n == 1L) "avertissement" else "avertissements"),
+                       if (perequation)
+                         paste0(if (n == 1L) " : " else ", dont ",
+                                "la d\u00e9claration de p\u00e9r\u00e9quation"))),
                      tags$ul(style = "margin:4px 0", lapply(av, tags$li))))
   })
 

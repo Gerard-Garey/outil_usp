@@ -1,6 +1,6 @@
 # Tableau avant / après — σ_USP d'une activité entièrement soumise à un système de péréquation, segment 1 de l'annexe XIV (issue #670, décision CV-10, ADR 0024)
 
-**VISA DEMANDÉ au mainteneur. Aucun visa n'a encore été donné sur les σ_USP ci-dessous.**
+**Le mainteneur a accordé le 25/12/2026, sur le tableau du commit `2d41b4a`, son visa aux σ_USP ci-dessous.**
 
 ## En bref
 
@@ -12,7 +12,7 @@
 
 **Comment lire les écarts.** À T = 8, −0,00437 en primes et −0,00133 en réserve comparent le nouveau σ_USP au calcul fait avec l'annexe XIV. Ils **ne se comparent pas à la version 4.0.0, qui refusait** : le changement soumis au visa est « refus → σ_USP ». Ces écarts ne dépendent pas des données : ils ne tiennent qu'au risque et à T, sans barème ni σ standard saisis. En relatif, le même écart absolu pèse −4,7 % en réserve n° 2 contre −1,2 % en réserve n° 1, dont le σ_USP est plus grand sur ces jeux.
 
-**Point d'attention.** L'outil ne peut pas vérifier la déclaration. Faite à tort pour une activité non soumise, elle abaisse σ_USP de ces montants : jusqu'à −0,01518 en primes à T = 5, rien dès T = 10. Le résultat porte un avertissement, que l'application n'affiche qu'une fois le bandeau déplié. L'outil ne vérifie pas non plus les données : années relevant toutes de ce régime, montants après effets du système, flux traités comme dans la mesure de volume.
+**Point d'attention.** L'outil ne peut pas vérifier la déclaration. Faite à tort pour une activité non soumise, elle abaisse σ_USP de ces montants : jusqu'à −0,01518 en primes à T = 5, rien dès T = 10. Le résultat porte un avertissement : dans l'application, le résumé du bandeau replié signale la déclaration, et le texte entier se lit une fois le bandeau déplié. L'outil ne vérifie pas non plus les données : années relevant toutes de ce régime, montants après effets du système, flux traités comme dans la mesure de volume.
 
 **Condition de la version 4.1.0** (tout appel et tout objet valables sous 4.0.0 le restent, avec le même σ_USP) : **tenue, sur 136 cas comparés** (partie 3).
 
@@ -114,7 +114,7 @@ L'objet complet n'est pas comparé à la version 4.0.0 : il en diffère déjà a
 | Références de `tests/reference/` conformes sans patch (seuil 1e-06 ; écart maximal 0) | 7 / 7 |
 | Feuilles par objet comparé (aucun vide) | de 4345 à 13056 |
 | Témoins des cas négatifs (résultats non altérés, aucun motif rendu), un par jugement | 8 / 8 |
-| Cas négatifs détectés | 60 / 60 |
+| Cas négatifs détectés | 63 / 63 |
 | Motifs de jugement couverts par au moins un cas négatif | 46 / 46 |
 
 Cas négatifs exécutés par les mêmes fonctions que les contrôles ; un cas est détecté si les motifs rendus sont exactement ceux attendus :
@@ -139,14 +139,17 @@ Cas négatifs exécutés par les mêmes fonctions que les contrôles ; un cas es
 | table de l'acte aux valeurs permutées, Primes, nettes | sigma standard inattendu ; formule non retrouvee ; ecart inattendu | oui |
 | table de l'acte aux valeurs permutées, Réserve 1 | sigma standard inattendu ; formule non retrouvee ; ecart inattendu | oui |
 | table de l'acte aux valeurs permutées, Réserve 2 | sigma standard inattendu ; formule non retrouvee ; ecart inattendu | oui |
-| résumé des tests absent | table de tests vide ; colonnes de p-values absentes ; intervalle absent | oui |
-| table de tests sans ligne | table de tests vide | oui |
-| aucune colonne de p-value | colonnes de p-values absentes | oui |
+| tables de tests et intervalles absents | table de tests vide ; colonnes de p-values absentes ; intervalle absent | oui |
+| table de tests de l'annexe sans ligne | table de tests vide | oui |
+| table de tests nouvelle sans ligne | table de tests vide | oui |
+| tables sans colonne de p-value | colonnes de p-values absentes | oui |
 | quatre bornes d'intervalle | intervalle absent | oui |
-| lignes de tests changées | lignes differentes | oui |
-| verdicts changés | verdicts differents | oui |
-| p-values changées | p-values differentes | oui |
-| colonne `verdict` changée en plus | colonnes changees inattendues | oui |
+| nom d'une ligne de test changé | lignes differentes ; colonnes changees inattendues | oui |
+| verdict d'une ligne changé | verdicts differents ; colonnes changees inattendues | oui |
+| p-value retenue d'une ligne décalée de 1e-9 | p-values differentes ; colonnes changees inattendues | oui |
+| p-value Monte-Carlo d'une ligne décalée de 1e-9 | p-values differentes ; colonnes changees inattendues | oui |
+| statistique d'une ligne décalée de 1e-9 | colonnes changees inattendues | oui |
+| colonne ajoutée à la table nouvelle | colonnes changees inattendues | oui |
 | borne d'intervalle décalée de 1e-9 | intervalle non translate | oui |
 | résultat de la 4.0.0 absent | v4.0.0 sans sigma_USP | oui |
 | résultat d'avant #670 refusé | avant sans sigma_USP | oui |
@@ -191,10 +194,10 @@ Cas négatifs exécutés par les mêmes fonctions que les contrôles ; un cas es
 | Moteur 4.0.0 | `R/engine.R` de `e25dc06e789aee384cdbacf3ee3383aa8bf3d5df` (`git show`), md5 `393cfe9d2ff8b4c1f355baf681a83740` |
 | Moteur d'avant #670 | `R/engine.R` de `e6381bce0630e6d27ab53ef2e3f83b23f6649b55` (`git show`), md5 `4288b3a7f715fc987db962dce2af1cdb` |
 | Moteur nouveau | `R/engine.R` de l'arbre de travail, md5 `347040206e6223601922434a0de99f38` (le relevé ne vaut que pour ce fichier) |
-| Autres fichiers (arbre de travail) | `R/charger_moteur.R` md5 `5ed6226c768d5ad781ea03a7306ccc11` ; `R/display_helpers.R` md5 `91a952c21e13a38b2e7ea94a6041ca8d` ; `tests/outils_tests.R` md5 `cd6f78dd811f125f1755acc55e1fd228` ; `tests/tableau_perequation_entiere.R` md5 `9718e0c999904ba92b7c922dae87b6f1` |
-| HEAD à l'exécution | `3b3d4459c385a22eff24131b828edfc4df0d0491 (arbre de travail modifié)` |
+| Autres fichiers (arbre de travail) | `R/charger_moteur.R` md5 `5ed6226c768d5ad781ea03a7306ccc11` ; `R/display_helpers.R` md5 `91a952c21e13a38b2e7ea94a6041ca8d` ; `tests/outils_tests.R` md5 `cd6f78dd811f125f1755acc55e1fd228` ; `tests/tableau_perequation_entiere.R` md5 `b573f4da71fffa2daa7dfd433d1ee342` |
+| HEAD à l'exécution | `e5a917cccc8abe06fb4e5b6c0873c6fcb95e20b7 (arbre de travail modifié)` |
 | R, plateforme | R version 4.3.3 (2024-02-29) ; Ubuntu 24.04.5 LTS ; BLAS : /usr/lib/x86_64-linux-gnu/blas/libblas.so.3.12.0 |
 | Paramètres | B = 99 (réduit : 999 par défaut, σ_USP n'en dépend pas ; références à 999) ; graine 20260831 ; alpha = 0,10 ; jeux `tests/donnees/donnees_ln.csv` et `triangle_mw.csv` ; à la date du texte 2026/269, `reassurance_np = TRUE` (primes nettes) et `cdd_qualifiante = FALSE` (réserve) |
-| Processus, durée | 4 ; 274 s |
+| Processus, durée | 4 ; 269 s |
 
 CONTROLES OK

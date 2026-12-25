@@ -1229,6 +1229,32 @@ testServer(app, {
     sum(k) == 1L && lengths(regmatches(av, gregexpr(debut_avert634, av, fixed = TRUE))) == 1L &&
       grepl("<details", av, fixed = TRUE) &&
       lengths(regmatches(h, gregexpr(debut_avert634, h, fixed = TRUE))) == 1L)
+  # Resume du bandeau replie (S-6 de l'ADR 0024, decision du 25/12/2026).
+  resume670 <- function() sub(".*<summary>(.*?)</summary>.*", "\\1",
+                              gsub("\n", " ", as.character(output$bandeau_avertissements$html)), perl = TRUE)
+  suite670 <- "la d\u00e9claration de p\u00e9r\u00e9quation"
+  n670 <- length(r$validation$avertissements)
+  a("XIV-1, \"Entierement soumise\" : resume du bandeau replie, \"n avertissements de validation du calcul, dont la declaration de perequation\" (#670)",
+    n670 > 1L && identical(resume670(), paste0(
+      n670, " avertissements de validation du calcul, dont ", suite670)))
+  # Objets poses dans resultat() : l'interface ne transmet pas la declaration
+  # hors de XIV-1, et un avertissement seul ne vient pas des jeux de test.
+  simple670 <- function(v) sprintf("%d %s de validation du calcul", length(v),
+                                   if (length(v) == 1L) "avertissement" else "avertissements")
+  poser670 <- function(o) { resultat(o); session$flushReact(); resume670() }
+  hors <- run_engine(xt = ea$DONNEES_DEFAUT$xt, yt = ea$DONNEES_DEFAUT$yt, methode = "premium",
+                     segment = 2, annexe = "XIV", nature_donnees = "brutes", B = 99,
+                     date_reference = DATE_REFERENCE_TESTS, activite_perequation = "entierement")
+  seul <- r; seul$validation$avertissements <- r$validation$avertissements[k]
+  retire <- r; retire$validation$avertissements <- r$validation$avertissements[!k]
+  faux <- r; faux$metadata$activite_perequation <- FALSE
+  a("resume du bandeau : \"entierement\" en XIV-2 (sans effet), avertissement absent de la liste, declaration non soumise -> resume sans mention ; avertissement seul -> singulier, \" : la declaration de perequation\" (#670)",
+    isTRUE(hors$ok) && identical(hors$metadata$activite_perequation, "entierement") &&
+      length(hors$validation$avertissements) >= 1L && length(retire$validation$avertissements) >= 1L &&
+      identical(poser670(hors), simple670(hors$validation$avertissements)) &&
+      identical(poser670(retire), simple670(retire$validation$avertissements)) &&
+      identical(poser670(faux), simple670(faux$validation$avertissements)) &&
+      identical(poser670(seul), paste0("1 avertissement de validation du calcul : ", suite670)))
   # Bandeau du sigma saisi : la phrase ne nomme pas l'annexe, le parametre
   # reglementaire etant ici celui de l'acte ; meme phrase dans le rapport fige.
   session$setInputs(sigma_manuel = TRUE, sigma_std = 0.027, go = 4)
@@ -1250,7 +1276,8 @@ testServer(app, {
       identical(r$parametre_final$sigma_standard, ANNEXE_XIV$sigma_prime_brut[1]) &&
       identical(txt634(r), "declaree non soumise ; exigee pour ce segment : sigma de l'annexe XIV") &&
       grepl(txt634(r), as.character(output$tab_param_std), fixed = TRUE) &&
-      grepl(txt634(r), h, fixed = TRUE) && !grepl(debut_avert634, h, fixed = TRUE))
+      grepl(txt634(r), h, fixed = TRUE) && !grepl(debut_avert634, h, fixed = TRUE) &&
+      identical(resume670(), simple670(r$validation$avertissements)))
   session$setInputs(segment = "2")
   a("XIV-2, \"Non soumise\" reste dans le panneau masque : question masquee, non transmise (NULL), aucun motif (#634)",
     identical(output$perequation_requise, FALSE) && is.null(declaration_saisie("activite_perequation")) &&
@@ -1505,8 +1532,8 @@ liaison_auto <- TRUE
                         setwd(.ici)
                       })
   .lignes <- grep("^ASSERT\t", .sortie, value = TRUE)
-  verifier("processus Shiny (partie 2 sur 2) : 154 assertions rendues", length(.lignes) == 154L)
-  if (length(.lignes) != 154L) cat(utils::tail(.sortie, 10), sep = "\n")
+  verifier("processus Shiny (partie 2 sur 2) : 156 assertions rendues", length(.lignes) == 156L)
+  if (length(.lignes) != 156L) cat(utils::tail(.sortie, 10), sep = "\n")
   for (.l in strsplit(.lignes, "\t", fixed = TRUE))
     verifier(paste("Application :", .l[2]), identical(.l[3], "TRUE"))
 } else {
