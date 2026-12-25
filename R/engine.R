@@ -5828,32 +5828,35 @@ REFERENCE_P_FAMILLE <- paste(
 # phrases par #514, specification d'actuary, U33/W20) : %s, liste des cles
 # mc_nom des membres, dans l'ordre des lignes, separees par ", " (chaque ligne
 # membre porte la sienne dans son champ mc_nom ; le nom du test n'est plus
-# repete). #506 (specification d'actuary, avis amont K4, par. 2) : la portee
-# d'une p elevee (puissance non mesuree) est fondue dans la premiere phrase,
-# en deux phrases toujours (regle #514) ; sans qualificatif de T : texte
-# imprime pour tout T et pour reserve2 (revue finale K4, Q1).
+# repete). #660 (specification d'actuary de B4, par. C.1) : une p faible met
+# en cause le modele ajuste sans designer d'hypothese en defaut ; la portee
+# d'une p elevee est dans la premiere phrase, en deux phrases toujours (regle
+# #514). Puissance, avis d'actuary du 25/12/2026 : faible sous la plupart des
+# plans mesures, non mesuree pour D. et M2 contre les ecarts qu'elles visent,
+# d'ou "le plus souvent faible ou non mesuree". "etudes prealables sur 8
+# annees" dit ou la mesure est faite : texte imprime pour tout T et pour
+# reserve2, sans qualificatif de T du jeu traite (#506).
 DETAIL_P_FAMILLE <- paste(
-  "Diagnostic sans verdict : une p de famille faible signale qu'au moins une",
-  "hypothese de la famille est mise en cause sous le modele ajuste (p plug-in non",
-  "exacte), une p elevee n'atteste pas l'adequation (puissance non mesuree).",
-  "Tests de la famille (cles mc_nom) : [%s], voir aussi \"p globale (minP, lecture",
+  "Diagnostic sans verdict : une p de famille faible met en cause le modele ajuste",
+  "(p plug-in non exacte) sans designer d'hypothese en defaut, une p elevee n'atteste",
+  "pas l'adequation (puissance le plus souvent faible ou non mesuree, etudes prealables",
+  "sur 8 annees). Tests (cles mc_nom) : [%s], voir aussi \"p globale (minP, lecture",
   "conjointe de la batterie)\".")
 # Texte T-2 (par. 4.4) : %d, nombre de tests ; ne lit aucune valeur numerique
 # du bootstrap, mais peut dependre de la disponibilite d'une p Monte-Carlo
 # (un test n'est membre que si sa p_mc est finie).
 # Reprise du 25/10/2026 (point 5) : la clause sur les verdicts ALERTE ou
 # ECHEC, refutee (verdict fonde sur une p exacte), est remplacee. Reecrit en
-# deux phrases par #514 (specification d'actuary, U34). #506 (avis amont K4,
-# par. 2) : portee d'une p elevee (puissance non mesuree) dans la seconde
-# phrase, sans qualificatif de T (texte imprime pour tout T et pour
-# reserve2 ; revue finale K4, Q1) ; gabarit de 385 caracteres, marge de 15
-# sous la regle #514.
+# deux phrases par #514 (specification d'actuary, U34). #660 (par. C.1) :
+# memes portees que T-1, p faible dans la premiere phrase, p elevee dans la
+# seconde. Longueurs de T-1 et T-2 sous la regle #514 (400 caracteres) sur
+# les sept cas de reference.
 DETAIL_P_GLOBALE <- paste(
-  "Diagnostic sans verdict : une p globale faible signale qu'au moins une hypothese",
-  "de la batterie est mise en cause sous le modele ajuste, compte tenu des %d tests",
-  "et de leur dependance (p plug-in non exacte, sur les p Monte-Carlo et non les p",
-  "retenues). Une p elevee n'atteste pas l'adequation du modele (puissance non",
-  "mesuree), voir les lignes \"p de famille (minP, lecture conjointe)\".")
+  "Diagnostic sans verdict : une p globale faible met en cause le modele ajuste, compte",
+  "tenu des %d tests et de leur dependance (p plug-in non exacte, sur les p Monte-Carlo,",
+  "non les p retenues), sans designer d'hypothese en defaut. Une p elevee n'atteste pas",
+  "l'adequation (puissance le plus souvent faible ou non mesuree, etudes prealables sur",
+  "8 annees), voir \"p de famille (minP, lecture conjointe)\".")
 # Texte T-3a (par. 4.4 ; reprise du 25/10/2026, points 1 et 9), joint a T-1
 # ou T-2 par .engine_joindre() quand le B effectif de famille est inferieur au
 # B effectif d'au moins un membre (nombre de replications finies de sa
