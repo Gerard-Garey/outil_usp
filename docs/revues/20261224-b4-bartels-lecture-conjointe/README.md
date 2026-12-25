@@ -19,6 +19,7 @@
 | `actuary-6-textes-definitifs.md` | #661, textes définitifs du document sur l'ordre des volumes, V-1 à V-5 | plan I cité (0,1061, le plus haut) ; ordres défavorables non uniques ; aucun cas d'information du mainteneur rencontré, trois faits signalés dans la PR |
 | `actuary-7-visa-final.md` | relecture de la dernière retouche du `.tex` | visa plein, réserves levées ; une phrase du suivi `II.md` corrigée |
 | `docwriter-fin-de-branche.md` | passage de fin de branche du document | complet ; quatre écarts aux textes d'`actuary`, acceptés |
+| `audit-revue-finale.md` | revue finale complète (règle 10), tête `f1659ec` | conforme avec réserves : m1 (cas T = 5, `fiche:p-famille`), m2 (suivi `IV.md`), m3 (corps de la PR), corrigés ; `/code-review` sur le même diff : aucun constat important |
 | `essais/` | prototypes d'`actuary`, écrits hors dépôt : `proto.py` (#662), `regime.R` et `reg4000.txt` (#661, aperçu à ne pas citer au document) | repères pour `coder` ; la spécification fait foi, chemins à adapter |
 
 **Décisions du mainteneur, 24/12/2026.** Q-1 : (a), les deux contrôles de `tests/grille_regime_t8.R` en échec avant #48 sont corrigés dans #662. #659 : ordre de régénération donné, puis visa accordé sur le tableau de l'exécution 51664364412. Numéro de version : 4.1.0 gardé, sous la condition déjà prévue (B6, gel).
