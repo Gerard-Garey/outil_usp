@@ -6691,8 +6691,8 @@ Conditionnellement au nombre de tirages retenus, ceux-ci sont indépendants et d
 loi conditionnelle au régime, de sorte que l'arrêt adaptatif n'introduit pas de biais par rapport
 à un test de Monte-Carlo à $B_{\text{eff}}$ fixé (argument élémentaire, sans référence)~; le
 régime de $\hat\delta$ n'est pas une statistique ancillaire, et aucun théorème ne fonde ce
-conditionnement à $T = 8$ (Cox, 1958, et Buehler, 1959, ne fondent que le principe général
-de l'inférence conditionnelle, sur une statistique ancillaire, section~\ref{sec:biblio})~; que cette p-value soit calibrée conditionnellement au régime
+conditionnement à $T = 8$ (Cox, 1958, et Buehler, 1959, textes non relus, ne sont cités que pour le
+principe général de l'inférence conditionnelle, section~\ref{sec:biblio})~; que cette p-value soit calibrée conditionnellement au régime
 intérieur est un \emph{constat de simulation} sur deux jeux à $T = 8$, J2 et J3 (les 75
 réplications intérieures de J1 sont descriptives~; section~\ref{sec:calibration-mc}), non un résultat, et son extension à la méthode de réserve
 n\textsuperscript{o}~1, que la mesure ne couvre pas et dont les volumes ne sont pas fixés
@@ -6719,8 +6719,8 @@ modèle, de sorte que l'échangeabilité avec $S_{\text{obs}}$ n'est pas acquise
 d'exactitude ci-dessus \textbf{ne se transporte donc pas} au bootstrap paramétrique. L'ajout
 de~1 corrige la seule discrétisation liée à un $B$ fini~; il ne corrige pas l'écart entre la loi
 sous $\widehat{M}$ et la loi sous le vrai modèle, dont la disparition, quand $T \to \infty$,
-n'est établie que dans des cadres réguliers (Bickel \& Freedman, 1981~; Singh, 1981, pour le
-bootstrap non paramétrique d'échantillons i.i.d.~; Hall, 1992, ouvrage non relu), dont la
+n'est établie que dans des cadres réguliers (résultats classiques, non relus~: Bickel \& Freedman,
+1981~; Singh, 1981, pour le bootstrap non paramétrique d'échantillons i.i.d.~; Hall, 1992), dont la
 transposition au présent modèle, à volumes tenus pour fixés et à $\hat\delta$ souvent au bord, n'est
 pas démontrée. La validité du
 dispositif reste par conséquent asymptotique, et l'étude de simulation de la
@@ -6763,9 +6763,9 @@ sorties du script, elle figure en colonne \code{p\_monte\_carlo} de la table aud
 \subsection{Bootstrap semi-paramétrique de la méthode Merz--Wüthrich}
 \label{sec:boot-mw}
 
-Le modèle de Mack ne spécifiant aucune loi, aucun bootstrap \emph{paramétrique}
-n'est possible. Le moteur emploie un rééchantillonnage des résidus standardisés
-(England \& Verrall, 2002, \emph{British Actuarial Journal} 8(3), 443--518), qui
+Le modèle de Mack ne spécifiant aucune loi, un bootstrap \emph{paramétrique}
+demanderait d'en ajouter une. Le moteur emploie un rééchantillonnage des résidus standardisés
+(England \& Verrall, 2002, \emph{British Actuarial Journal} 8(3), 443--518, texte non relu), qui
 ne suppose que leur échangeabilité~: les p-values correspondantes sont donc
 \emph{semi-paramétriques} et non paramétriques. Le vivier ne contient que les résidus retenus par
 \code{mw\_residus()}~: ceux des colonnes dégénérées, au sens du prédicat unique et selon
@@ -7578,7 +7578,7 @@ retient une p-value sous une nature «~sous le modèle auxiliaire~».
   des leviers et d'\code{engine\_influence()}, qui restent calculés par \code{lm()}~; pour ces trois derniers, l'ajustement porte sur
   $x_t$ et $y_t$ mis à l'échelle exacte par une puissance de~2 (\code{.usp\_echelle\_exacte()},
   fiche~\ref{fiche:cook}). La loi $\mathcal{F}(2, T-3)$ de RESET est exacte
-  sous ce modèle à erreurs i.i.d. normales (Milliken et Graybill, 1970), non sous le modèle
+  sous ce modèle à erreurs i.i.d. normales (fiche~\ref{fiche:reset}, rubrique~4), non sous le modèle
   réglementaire~; sa p-value retenue est de Monte-Carlo, et la base réduite et ses gardes sont décrites dans sa fiche (fiche~\ref{fiche:reset}). Cook et les leviers sont des
   diagnostics (fiches~\ref{fiche:cook} et~\ref{fiche:leviers}).
   \item \emph{Régressions d'hétéroscédasticité sur $z_t^2$}~: Breusch--Pagan studentisé (Koenker)
@@ -8724,7 +8724,7 @@ testée par la ligne de Pitman (fiche~\ref{fiche:r2}) \\
 
 RESET & LN & $F$ & \textbf{Non} & Oui & Oui & Monte-Carlo &
 \textbf{Déconseillée} : la loi $F$, exacte sous des erreurs additives normales homoscédastiques
-(Milliken et Graybill, 1970), ne l'est pas sous l'erreur lognormale de l'annexe~XVII & Bootstrap
+(fiche~\ref{fiche:reset}), ne l'est pas sous l'erreur lognormale de l'annexe~XVII & Bootstrap
 recommandé~; non applicable à moins de trois volumes distincts \\
 
 Spearman ratio / volume & LN & $S$ & Oui ($T\le 9$, sans ex \ae quo) & Oui & Oui & \textbf{Exacte} si
@@ -8813,8 +8813,8 @@ Monte-Carlo, p de Dallal--Wilkinson en complément & \textbf{Sous conditions} : 
 Version correcte du KS à paramètres estimés \\
 
 Jarque--Bera & LN & JB & Non & Oui & Oui & Monte-Carlo &
-\textbf{Déconseillée} : convergence $\chi^2_2$ lente selon Bowman et Shenton (1975, texte non
-relu), non chiffrée à $T = 8$ ; $b_2$ borné par $\sim T$ & Bootstrap ; test peu informatif à $T=8$ \\
+\textbf{Déconseillée} : convergence $\chi^2_2$ réputée lente (affirmation classique, non relue,
+section~\ref{sec:biblio}), non chiffrée à $T = 8$ ; $b_2$ borné par $\sim T$ & Bootstrap ; test peu informatif à $T=8$ \\
 
 D'Agostino (asym.) & LN & $Z$ & Non & Oui (transf. $S_U$) & Oui & Monte-Carlo &
 \textbf{Sous conditions} : défini dès $T\ge 8$, à la limite du domaine &
@@ -9193,7 +9193,7 @@ $2{,}95\cdot 10^{-6}$, sous la plus petite p de permutation atteignable $1/8! = 
 10^{-5}$~; non retenue, la loi exacte étant énumérée (fiche~\ref{fiche:student-pente}, rubrique~4) \\
 
 RESET & $F$ de Ramsey & \emph{Aucune} en $T$~: $\mathcal{F}(2, T-3)$ exacte à $T$ fini sous le modèle auxiliaire gaussien & --- & Sans objet &
-Erreurs additives indépendantes, normales, homoscédastiques dans $y_t = \beta x_t + \varepsilon_t$ (Milliken et Graybill, 1970), contredites par l'erreur lognormale de l'annexe~XVII &
+Erreurs additives indépendantes, normales, homoscédastiques dans $y_t = \beta x_t + \varepsilon_t$ (fiche~\ref{fiche:reset}), contredites par l'erreur lognormale de l'annexe~XVII &
 p de Fisher restituée, non retenue~; p-value de Monte-Carlo retenue, niveau mesuré sous deux modèles ajustés (constat de simulation, fiche~\ref{fiche:reset}) \\
 
 Breusch--Pagan (Koenker), White & $\mathrm{LM} = TR^2_{\text{aux}}$ & $\chi^2(q)$ &
@@ -9216,12 +9216,13 @@ Non établie dans la littérature consultée &
 Stationnarité, moments d'ordre 2 & Non exploitable ; bootstrap requis \\
 
 Jarque--Bera & $(\sqrt{b_1}, b_2)$ puis JB & $\chi^2(2)$ &
-Convergence en loi & Lente selon Bowman et Shenton (1975, texte non relu), non chiffrée à $T = 8$ & Moments d'ordre 8 finis
+Convergence en loi & Réputée lente (affirmation classique, non relue), non chiffrée à $T = 8$ & Moments d'ordre 8 finis
 pour la normalité asymptotique de $b_2$ & Non exploitable ; $b_2$ borné
 par $\sim T$ \\
 
 Mann--Kendall & $S$ (statistique de rang~; sous $H_0$, loi d'une $U$-statistique) & $\mathcal{N}(0,1)$ après
-normalisation & Convergence en loi & Berry--Esseen pour $U$-statistiques :
+normalisation & Convergence en loi & Berry--Esseen pour $U$-statistiques (résultat classique, non
+relu, section~\ref{sec:biblio}) :
 $\mathcal{O}(T^{-1/2})$, à une constante absolue non explicitée et à un rapport de moments près &
 Variance de la projection non nulle, moment d'ordre 3 &
 Aucune borne chiffrée à $T = 8$~: le facteur $8^{-1/2} \approx 0{,}35$ n'est pas la borne, la
@@ -9292,7 +9293,7 @@ niveau de la procédure mesuré (constats de simulation, fiche~\ref{fiche:rosner
 
 Shapiro--Wilk / Francia & $W$, $W'$ & Approx. normalisée de Royston &
 Approximation numérique, non asymptotique & Sans objet (ajustement empirique) &
-Domaine de validité annoncé par l'auteur (Shapiro--Francia~: d'après des sources secondaires) &
+Domaine lu dans des sources secondaires (Shapiro--Wilk~: documentation de \code{shapiro.test()}) &
 Shapiro--Wilk~: domaine couvert mais transformation distincte à $T\le 11$~; Shapiro--Francia~:
 $T = 8$ dans le domaine selon trois sources, hors du domaine selon le manuel Stata, niveau libéral
 mesuré (C4.c)~; bootstrap en complément \\
@@ -9336,8 +9337,8 @@ Réplications i.i.d. sous le modèle ajusté &
 $B=999 \Rightarrow \pm 0{,}009$ à $p=0{,}10$ ($\pm 0{,}014$ au bilatéral). \textbf{Sans lien avec $T$} \\
 
 Idem & Loi bootstrap $p^{*}$ & Vraie p-value sous $H_0$ &
-Convergence bootstrap en $T$ & Consistance établie asymptotiquement ;
-raffinement d'ordre supérieur pour une statistique asymptotiquement pivotale (Hall, 1992, ouvrage non relu)~; aucun ordre chiffré à $T$ fini &
+Convergence bootstrap en $T$ & Consistance asymptotique dans des cadres réguliers, et
+raffinement d'ordre supérieur pour une statistique asymptotiquement pivotale (résultats classiques, non relus, section~\ref{sec:biblio})~; transposition au présent modèle non démontrée~; aucun ordre chiffré à $T$ fini &
 Modèle correctement spécifié, estimateur consistant &
 \textbf{Non quantifiable à $T=8$} par la théorie~; niveau réel mesuré sous deux modèles
 ajustés (constat de simulation, section~\ref{sec:calibration-mc}). C'est ici, et non dans le choix de $B$, que
@@ -10891,8 +10892,8 @@ Cox--Stuart & $n_p = 4$ paires, donc au plus $m = 4$ différences non nulles
 $\Rightarrow$ $p_{\min} = 2\cdot 2^{-m} \ge 0{,}125$~: le rejet est \emph{impossible} à tout
 seuil usuel & Restitué en diagnostic, sans verdict~: test inopérant, $p_{\min} \ge \alpha$
 (règle~R1)~; la détection de tendance repose sur Mann--Kendall \\
-Jarque--Bera & $b_2$ borné par $\sim T$~; convergence $\chi^2_2$ lente selon Bowman et Shenton
-(1975, texte non relu), non chiffrée à $T = 8$ &
+Jarque--Bera & $b_2$ borné par $\sim T$~; convergence $\chi^2_2$ réputée lente (affirmation
+classique, non relue), non chiffrée à $T = 8$ &
 p-value de Monte-Carlo ajoutée~; test à lire comme purement indicatif \\
 White & 3 coefficients auxiliaires estimés sur 8 points & p-value de
 Monte-Carlo ajoutée~; Breusch--Pagan à privilégier \\
@@ -11685,8 +11686,11 @@ Fonction nommée~: \code{test\_reset()}.
 \Loi
 $F \sim \mathcal{F}(2, T-3)$ \emph{exactement} sous des erreurs additives indépendantes, normales et
 homoscédastiques dans $y_t = \beta x_t + \varepsilon_t$ (section~\ref{sec:modele-auxiliaire-autres})~:
-des régresseurs qui ne sont aléatoires que par l'estimateur des moindres carrés du modèle
-contraint laissent la loi $F$ exacte (Milliken et Graybill, 1970, section~\ref{sec:biblio}).
+dès que $\hat\beta \neq 0$, donc presque sûrement, les régresseurs du modèle augmenté engendrent
+l'espace fixe $\{x, x^2, x^3\}$ (rubrique~1), et $F$ est la statistique de Fisher usuelle de deux
+restrictions dans un modèle linéaire gaussien à régresseurs fixés. Un résultat plus général,
+pour des régresseurs qui ne sont aléatoires que par l'estimateur du modèle contraint, est attribué à
+Milliken et Graybill (1970, texte non relu, section~\ref{sec:biblio}).
 Cette loi n'est \textbf{pas exacte sous le modèle réglementaire}~: $Y_t$ y est lognormale, de
 variance $\beta^2 x_t^2 (e^{1/\pi_t} - 1)$ (erreur multiplicative, asymétrique, hétéroscédastique
 dès que les volumes varient). Constat de simulation (\code{usp\_simuler()} sous le modèle ajusté
@@ -11836,8 +11840,9 @@ Monte-Carlo, même lorsque la p-value exacte est retenue~; la variante temps ne 
 \begin{fiche}{Test de tendance de Mann--Kendall}
 \label{fiche:mann-kendall}%
 \refl{H.\,B. Mann, \emph{Nonparametric tests against trend}, \emph{Econometrica}, 13(3), 1945,
-p.~245--259 ; M.\,G. Kendall, \emph{Rank Correlation Methods}, 4\textsuperscript{e} éd., Griffin,
-Londres, 1975.}
+p.~245--259 (notice vérifiée, texte non relu par le projet) ; M.\,G. Kendall, \emph{Rank
+Correlation Methods}, 4\textsuperscript{e} éd., Griffin, Londres, 1975 (ouvrage non relu). La loi
+exacte de $S$ est recalculée par l'outil (rubrique~5).}
 \Cadre
 Série chronologique $r_1,\dots,r_T$. Hypothèses non testées~: sous $H_0$ les $r_t$ sont
 indépendants et identiquement distribués, la variable est continue. On note $g$ le nombre de
@@ -11871,7 +11876,7 @@ $Z \xrightarrow{\ \mathcal{L}\ } \mathcal{N}(0,1)$.
 \Pval
 p-value exacte, retenue par le moteur~: \code{mk\_p\_exacte()} somme, sur la loi exacte de $S$
 obtenue par la distribution mahonienne du nombre d'inversions (M.\,G. Kendall, J.\,D. Gibbons,
-\emph{Rank Correlation Methods}, 5\textsuperscript{e} éd., Edward Arnold, 1990, ch.~4--5), les
+\emph{Rank Correlation Methods}, 5\textsuperscript{e} éd., Edward Arnold, 1990, ch.~4--5, non relu), les
 probabilités des issues telles que $|S| \ge |S_{\text{obs}}|$, pour $T \le 12$ sans ex \ae quo.
 L'approximation normale $p = 2\big(1 - \Phi(|Z|)\big)$ est restituée comme p-value
 asymptotique, sans être retenue. $p_{\min} = 2/T!$ (\code{mk\_p\_min()}), $5{,}0\cdot 10^{-5}$ à
@@ -11909,7 +11914,7 @@ retenue~; verdict inchangé.
 \begin{fiche}{Test de tendance par signes de Cox--Stuart}
 \label{fiche:cox-stuart}%
 \refl{D.\,R. Cox, A.~Stuart, \emph{Some quick sign tests for trend in location and dispersion},
-\emph{Biometrika}, 42(1/2), 1955, p.~80--95.}
+\emph{Biometrika}, 42(1/2), 1955, p.~80--95 (texte non relu par le projet).}
 \Cadre
 On pose $c = \lceil T/2 \rceil$ et l'on forme les $n_p = T - c$ paires $(r_t, r_{t+c})$
 (valeur centrale écartée si $T$ est impair). Soit $D_t = r_{t+c} - r_t$ et $m \le n_p$ le nombre
@@ -11968,7 +11973,7 @@ variable, ou $m = 0$, où $K$ n'est pas défini), le motif suit la phrase «~\co
 de Monte-Carlo valent~1, l'erreur de Monte-Carlo affichée nulle signifiant une erreur inférieure à
 la granularité, non une absence d'erreur (section~\ref{sec:deuxerreurs}).
 \Usage
-Avantage~: loi exacte, sans normalité ni approximation asymptotique. \textbf{Limite rédhibitoire à
+Loi exacte, sans approximation asymptotique. \textbf{Limite rédhibitoire à
 petit $T$}~: seul le signe de $m \approx T/2$ différences est utilisé. Pour $T = 10$, $m = 5$ et
 $p_{\min} = 2 \times (1/2)^5 = 0{,}0625 > 0{,}05$~: \emph{le test ne peut structurellement jamais
 rejeter à 5~\%}~; il faut $m \ge 6$ ($T \ge 12$). Mann--Kendall doit lui être préféré.
@@ -12064,7 +12069,7 @@ régime un niveau inférieur au nominal, que la p-value conditionnelle ramène a
 \refl{T.\,S. Breusch, A.\,R. Pagan, \emph{A simple test for heteroscedasticity and random
 coefficient variation}, \emph{Econometrica}, 47(5), 1979, p.~1287--1294 ; version robuste
 $T R^2$ due à R.~Koenker, \emph{A note on studentizing a test for heteroscedasticity},
-\emph{Journal of Econometrics}, 17(1), 1981, p.~107--112.}
+\emph{Journal of Econometrics}, 17(1), 1981, p.~107--112. Textes non relus par le projet.}
 \Cadre
 Régression auxiliaire $z_t^2 = c_0 + c_1 x_t + \eta_t$ (section~\ref{sec:modele-auxiliaire-autres}),
 de coefficient de détermination $R^2_{\text{aux}}$ (aux mêmes valeurs que \code{lm()}).
@@ -12171,7 +12176,8 @@ globale (fiche~\ref{fiche:p-globale})~; seul membre de la famille C., sans p de 
 \begin{fiche}{Test de Breusch--Pagan, version originale de 1979}
 \label{fiche:breusch-pagan-1979}%
 \refl{T.\,S. Breusch, A.\,R. Pagan, \emph{A simple test for heteroscedasticity and random
-coefficient variation}, \emph{Econometrica}, 47(5), 1979, p.~1287--1294.}
+coefficient variation}, \emph{Econometrica}, 47(5), 1979, p.~1287--1294 (notice et résumé vérifiés,
+texte non relu par le projet).}
 \Cadre
 Mêmes données et mêmes notations que la fiche précédente. \textbf{Hypothèse de validité
 supplémentaire, et déterminante~: la normalité des erreurs.} C'est elle qui justifie
@@ -12386,8 +12392,8 @@ $p = 1 - F_{\mathcal{F},k-1,N-k}(W)$, approximation restituée~; p-value de Mont
 \code{BF}) calculée~; diagnostic par décision (section~\ref{sec:nature}), verdict \code{INFO},
 sans p-value retenue ($0{,}104$ en Monte-Carlo sur le jeu de contrôle).
 \Usage
-La médiane (plutôt que la moyenne, comme chez Levene) confère une bonne robustesse aux
-distributions asymétriques ou à queues lourdes, précieuse en assurance non-vie. Limite~: comme
+La médiane, plutôt que la moyenne, est réputée donner une bonne robustesse aux
+distributions asymétriques ou à queues lourdes (affirmation classique, textes non relus), précieuse en assurance non-vie. Limite~: comme
 Goldfeld--Quandt, il ne compare que deux blocs et la loi de Fisher n'est qu'approximative, de
 qualité non établie à $T = 8$ (tableau~\ref{tab:conv}). \textbf{Pourquoi aucun verdict} (diagnostic par décision~; motif
 commun en tête de section~\ref{sec:h2})~: la ligne compare la dispersion de deux blocs de volume,
@@ -12670,7 +12676,9 @@ $\mu$ et $\sigma$ non spécifiés.
 $W \in\, ]0,1]$, une valeur proche de 1 étant favorable à la normalité.
 Fonction nommée~: \code{.shapiro\_sur()}.
 \Loi
-Aucune forme analytique fermée. Royston (1992) fournit une transformation normalisante~: pour
+Aucune forme analytique fermée. Transformation normalisante attribuée à Royston (1992, résumé seul
+vérifié), telle que l'emploie \code{stats::shapiro.test()}, dont la documentation cite Royston
+(1995)~: pour
 $12 \le T \le 5000$, $\ln(1-W)$ est approximativement $\mathcal{N}(\mu_W, \sigma_W^2)$, où $\mu_W$
 et $\sigma_W$ sont des polynômes en $\ln T$~; pour $4 \le T \le 11$, la transformation utilisée
 est $-\ln(\varsigma - \ln(1-W))$ avec $\varsigma$ dépendant de $T$.
@@ -12682,8 +12690,8 @@ Monte-Carlo, en queue basse (clé \code{SW}), simulée sous le modèle ajusté (
 contrôle, \code{OK}). À $\hat\pi_t$ variable, le commentaire porte en tête la mention de régime des p-values
 non simulées de~H3 (section~\ref{sec:nature}).
 \Usage
-Test de référence pour les petits échantillons et généralement le plus puissant contre un large
-éventail d'alternatives. Ses limites en régime USP restent néanmoins sévères~: à $T = 8$, sa
+Test usuel pour les petits échantillons, réputé puissant contre un large éventail d'alternatives
+(affirmation classique, non relue). Ses limites en régime USP restent sévères~: à $T = 8$, sa
 puissance est faible (rubrique~7), si bien qu'un $p$ élevé n'apporte quasiment aucune information. Il est par ailleurs sensible aux
 ex \ae quo (fréquents si les montants sont arrondis) et à l'estimation préalable des paramètres.
 \textbf{Lire prioritairement \code{p\_mc}.} \emph{Validation de la normalisation de Royston à
@@ -13026,7 +13034,8 @@ Loi de Lilliefors, \emph{stochastiquement plus concentrée} que celle de Kolmogo
 l'ajustement des paramètres rapproche mécaniquement $\hat F$ de la loi de référence. Elle n'a pas
 de forme analytique fermée.
 \Pval
-Approximation analytique de Dallal \& Wilkinson (1986), valable pour $p < 0{,}10$~:
+Approximation analytique de Dallal \& Wilkinson (1986, texte non relu), valable pour $p < 0{,}10$
+d'après une source secondaire (documentation de la bibliothèque IMSL)~:
 \[
   p \approx \exp\!\Big(-7{,}01256\,K^2(T + 2{,}78019) + 2{,}99587\,K\sqrt{T + 2{,}78019}
   - 0{,}122119 + \tfrac{0{,}974598}{\sqrt{T}} + \tfrac{1{,}67997}{T}\Big),
@@ -13085,7 +13094,7 @@ La p-value asymptotique $p = 1 - F_{\chi^2_2}(\mathrm{JB})$ est calculée et res
 colonne \code{p\_asymptotique}, sans être retenue~: aucune p-value exacte n'est calculée (la loi de JB à $T$ fini n'est pas
 tabulée dans le moteur), et la
 hiérarchie exacte $\succ$ Monte-Carlo $\succ$ p non simulée place la p-value de Monte-Carlo avant
-elle, d'autant que la convergence vers $\chi^2(2)$ est trop lente pour être présumée à $T = 8$
+elle, d'autant que la qualité de l'approximation $\chi^2(2)$ n'est pas établie à $T = 8$
 (rubrique~6). Sur le jeu de contrôle~: $\mathrm{JB} = 0{,}506$, p-value de Monte-Carlo $0{,}674$ retenue
 (erreur $0{,}015$), p asymptotique $0{,}776$ restituée, \code{OK}. La p-value de Monte-Carlo est exacte à l'erreur de Monte-Carlo près
 sous le modèle ajusté pris pour vrai~; sa validité à $T = 8$ est celle du bootstrap
@@ -13099,7 +13108,7 @@ règle des libellés). À $\hat\pi_t$ variable, le commentaire porte en tête la
 simulées de~H3 (section~\ref{sec:nature}).
 \Usage
 \textbf{À manier avec une grande prudence en régime USP.} La convergence vers $\chi^2(2)$ est
-lente (K.\,O. Bowman et L.\,R. Shenton, 1975, section~\ref{sec:biblio}, texte non relu)~; aucune source vérifiée
+réputée lente (affirmation classique, non relue~; K.\,O. Bowman et L.\,R. Shenton, 1975, section~\ref{sec:biblio}, pour l'origine)~; aucune source vérifiée
 n'en chiffre l'écart au niveau nominal à $T = 8$, ni la taille d'échantillon à partir de laquelle
 il devient négligeable, et aucune mesure versionnée de l'outil ne le chiffre.
 Surtout, l'aplatissement empirique est \emph{mécaniquement borné}, $b_2$ ne pouvant dépasser une
@@ -13461,9 +13470,9 @@ La p-value asymptotique $p = 1 - F_{\chi^2_2}(Q_{\mathrm{LB}})$ est restituée d
 haute (clé \code{LB2}, procédure de la fiche~\ref{fiche:procedure-mc}), simulée sous le modèle
 ajusté ($0{,}188$ sur le jeu de contrôle, retenue, \code{OK}).
 \Usage
-Ljung--Box est retenu plutôt que Box--Pierce~: G.\,M. Ljung et G.\,E.\,P. Box (1978, notice
-ci-dessus, texte non relu) présentent leur statistique comme une modification de celle de
-Box--Pierce qui améliore l'approximation $\chi^2$ en échantillon fini~; à $T = 8$, aucune des deux
+Ljung--Box est retenu plutôt que Box--Pierce~: sa pondération est réputée améliorer
+l'approximation $\chi^2$ en échantillon fini (affirmation classique, non relue~; G.\,M. Ljung et
+G.\,E.\,P. Box, 1978, notice ci-dessus, pour l'origine)~; à $T = 8$, aucune des deux
 approximations n'est chiffrée par une source vérifiée, et la p-value retenue étant de Monte-Carlo,
 ce choix porte sur la statistique et non sur la calibration. Limites~: le moteur se limite au retard~2 (tableau~\ref{tab:conv} pour la convergence). Un rejet au retard~2 non confirmé à
 l'ordre~1 par Durbin--Watson (fiche~\ref{fiche:durbin-watson}) doit être interprété avec
@@ -13528,8 +13537,8 @@ n'est exacte au sens de l'outil que dans ce régime, seul où le moteur l'attrib
 R_{\text{obs}}))\}$~: $H_1$ couvre le regroupement comme l'alternance, comme pour
 Durbin--Watson, et c'est la convention de la p-value de Monte-Carlo de la ligne~: \code{p\_exacte}
 et \code{p\_mc} estiment la même quantité.
-C'est l'une des définitions discutées par J.\,D. Gibbons et J.\,W. Pratt
-(1975, section~\ref{sec:biblio}). La sommation des probabilités des issues au plus aussi probables
+C'est l'une des définitions usuelles (J.\,D. Gibbons et J.\,W. Pratt,
+1975, texte non relu, section~\ref{sec:biblio}). La sommation des probabilités des issues au plus aussi probables
 que celle observée n'est pas retenue~: elle donne $p = 1$ pour toute valeur
 modale de $R$.
 
@@ -13775,7 +13784,7 @@ $\max(g, 0)$, à l'intérieur $g$. On en tire~:
   $p_\gamma = -(\mathrm{pg}_\gamma + H_{\gamma\delta}\,p_\delta)/H_{\gamma\gamma}$, minimiseur du
   modèle quadratique convexe sur la face $\delta = b$ (\code{usp\_pas\_newton\_borne()}~; sur
   la projection du gradient pour des contraintes de bornes, J.~Nocedal, S.\,J. Wright,
-  \emph{Numerical Optimization}, 2\textsuperscript{e} éd., Springer, New York, 2006, chap.~16)~;
+  \emph{Numerical Optimization}, 2\textsuperscript{e} éd., Springer, New York, 2006, non relu)~;
 \item l'\emph{erreur relative de premier ordre sur $\sigma$} qu'impliquerait ce pas, grandeur
   jugée par le contrôle~:
   \[
@@ -14364,8 +14373,9 @@ puis $\displaystyle \sup F = \max_{k\in\mathcal{K}} F(k)$.
 Fonction nommée~: \code{stat\_supF()}.
 \Loi
 \textbf{Pas} $\mathcal{F}(1,T-2)$~: le point de rupture étant \emph{estimé} et non fixé a priori,
-la loi de $\sup F$ est celle d'un supremum de processus, tabulée par Andrews (1993) et dépendant
-de $\tau$. Ses quantiles sont sensiblement supérieurs à ceux de la loi de Fisher.
+la loi limite de $\sup F$ est celle d'un supremum de processus, dépendant de $\tau$, dont la table
+est attribuée à Andrews (1993, texte non relu). À $T$ fini, les quantiles de $\sup F$ sont
+supérieurs à ceux de la loi de Fisher, $\sup F$ majorant chaque $F(k)$.
 \Pval
 La p-value retenue est la p-value de Monte-Carlo (clé \code{supF}, rejet en queue haute). Aucune
 p-value asymptotique n'est calculée (colonne \code{p\_asymptotique} à \code{NA})~: l'approximation analytique de la loi limite par B.\,E. Hansen
@@ -14943,8 +14953,8 @@ Fonction nommée~: \code{usp\_lr\_delta()}.
 \Loi
 \emph{Asymptotique.} Sous les conditions de Wilks, $\mathrm{LR} \to \chi^2(1)$ en loi.
 \textbf{Mais $\delta_0 = 0$ et $\delta_0 = 1$ sont sur la frontière de $[0,1]$}~: la régularité
-est violée, et Chernoff (1954), généralisé par Self et Liang (1987) (frontière, nuisances intérieures,
-observations i.i.d.), donne pour loi limite le mélange
+est violée, et la loi limite attribuée à Chernoff (1954) et à Self et Liang (1987) (frontière,
+nuisances intérieures, observations i.i.d.~; résultat classique) est le mélange
 $\tfrac12\,\chi^2(0) + \tfrac12\,\chi^2(1)$ ($\chi^2(0)$~: masse de Dirac en~0). Loi limite en
 $T$, hors de ses hypothèses ici (observations non identiquement distribuées, $T = 8$, information
 sur $\delta$ faible si les volumes varient peu).
@@ -14989,10 +14999,9 @@ Sur les quatre calculs, $B_{\text{eff}} = 999$, \code{n\_echec} et \code{n\_refi
 en $\delta$, fonction de la dispersion des volumes. Sur J1, $\mathrm{LR}^{*}$ ne dépasse jamais $0{,}9$, alors que le mélange place 10~\% de sa masse au-delà
 de $1{,}642$~: la p-value du mélange y est trop grande d'un facteur voisin de 7 ($0{,}229$ contre
 $0{,}034$)~; sur J2, l'écart change de sens à la borne $\delta_0 = 1$ ($0{,}354$ contre $0{,}411$).
-\emph{Constats de simulation sur deux jeux}, qui rejoignent Crainiceanu
+\emph{Constats de simulation sur deux jeux}, qui rejoignent le résumé, seul lu, de Crainiceanu
 et Ruppert (2004, section~\ref{sec:biblio}), composant de variance testé à sa borne dans un modèle
-linéaire mixte~: la loi à distance finie s'écarte du mélange, et c'est la loi simulée qu'il
-faut employer.
+linéaire mixte~: la loi à distance finie s'écarte du mélange.
 Aucune référence ne qualifie l'approximation à $T = 8$ pour le présent modèle.
 \Pval
 \textbf{Aucune p-value retenue} (règle de sortie, section~\ref{sec:nature})~: aucune des trois voies
@@ -15661,12 +15670,11 @@ Sans objet.
 \Usage
 Lecture~: un alignement sur la droite conforte la normalité~; une courbure en S traduit des queues
 plus lourdes (points extrêmes au-dessus à droite et en dessous à gauche) ou plus légères~; une
-courbure convexe ou concave traduit une asymétrie. Limite~: sur 8 à 12 points, l'œil surestime
-facilement les écarts~: il est utile de superposer une enveloppe de simulation pour calibrer la
-lecture.
+courbure convexe ou concave traduit une asymétrie. Sur 8 à 12 points, l'œil surestime les écarts,
+d'où l'enveloppe.
 
-\emph{Construction de l'enveloppe.} \code{engine\_enveloppe\_qq()} suit la construction d'Atkinson
-(1981)~: un bootstrap paramétrique sous le modèle ajusté, chaque échantillon simulé étant
+\emph{Construction de l'enveloppe.} \code{engine\_enveloppe\_qq()} suit la construction attribuée à
+Atkinson (1981)~: un bootstrap paramétrique sous le modèle ajusté, chaque échantillon simulé étant
 \emph{réestimé}, de sorte que l'enveloppe reproduit la loi des résidus \emph{estimés}, et non celle
 d'un échantillon $\mathcal{N}(0,1)$ indépendant. Sans tirage, elle lit les résidus réajustés du
 bootstrap principal (\code{bootstrap\$z\_boot}, matrice $B \times T$,
@@ -18209,7 +18217,7 @@ simulation sous un plan.
 Ce test porte spécifiquement sur \emph{l'exposant~1} de la structure de variance
 $\operatorname{Var}[C(i,j+1)\mid C(i,j)] = \sigma_j^2\,C(i,j)$, à colonne donnée. Un rejet suggère
 un exposant $k$ différent --- variance constante ($k = 0$) ou proportionnelle au
-carré ($k = 2$) --- alternatives discutées par Barnett \& Zehnwirth (2000) mais
+carré ($k = 2$) --- alternatives (Barnett \& Zehnwirth, 2000, non relu)
 \emph{non prévues par l'annexe~XVII}, qui impose $k = 1$. Le rejet ne peut donc
 motiver une modification de l'exposant~; s'il est établi, sa portée relève de la cohérence des
 données avec D(2)(h)(iv) (fiche~\ref{mw:m2b}, rubrique~6). Il n'est pas non plus spécifique~: une cellule fortement aberrante, une année
@@ -20660,8 +20668,8 @@ tableaux~\ref{tab:nature} et~\ref{tab:conv}). \emph{Ce que la théorie apporte.}
 sur la loi marginale du bootstrap, qui mêle les trois régimes de $\hat\delta^{**}$, peut avoir
 un niveau proche du nominal en moyenne et s'en écarter conditionnellement au régime observé~;
 le mécanisme avancé est celui du point~(i) ci-dessus (mécanisme proposé, non démontré).
-Le principe d'un test conditionnel à un événement observable remonte à D.\,R.~Cox (1958) et
-R.\,J.~Buehler (1959) (section~\ref{sec:biblio}), mais il ne s'applique pas ici sans réserve~: le régime
+Le principe d'un test conditionnel à un événement observable est usuellement rapporté à
+D.\,R.~Cox (1958) et R.\,J.~Buehler (1959) (section~\ref{sec:biblio}), mais il ne s'applique pas ici sans réserve~: le régime
 n'est pas une statistique ancillaire --- sous les volumes de J2, la probabilité du bord~0 décroît
 de $0{,}608$ à $\delta = 0$ à $0{,}297$ à $\delta = 1$, celle du régime intérieur restant entre
 $0{,}184$ et $0{,}241$ (grille semi-analytique ci-dessous, $3\,000$ jeux simulés par valeur de $\delta$,
@@ -20899,9 +20907,11 @@ mesure~», jamais «~exact~». L'intervalle de Clopper--Pearson ne mesure que l'
 nombre $R$ de jeux simulés~; l'erreur de Monte-Carlo liée à $B$ fait partie de la procédure
 mesurée (section~\ref{sec:deuxerreurs}). L'écart d'un taux à sa référence est, pour ces deux
 modèles seulement, la mesure de l'effet sur le niveau de l'estimation des paramètres à $T = 8$,
-discrétisation en $B$ comprise~; la littérature ne le quantifie pas à $T = 8$~: la validité du
-bootstrap paramétrique est asymptotique en $T$ (Bickel et Freedman, 1981~; Singh, 1981~;
-section~\ref{sec:biblio}), et l'exactitude à $B$ fini des tests de Monte-Carlo (Dwass, 1957~;
+discrétisation en $B$ comprise~; la littérature consultée ne le quantifie pas à $T = 8$~: la validité
+asymptotique du bootstrap est un résultat classique, non relu, pour le bootstrap non paramétrique
+d'échantillons i.i.d. (Bickel et Freedman, 1981~; Singh, 1981), dont la transposition au bootstrap
+paramétrique du présent modèle n'est pas démontrée (fiche~\ref{fiche:procedure-mc}), et
+l'exactitude à $B$ fini des tests de Monte-Carlo (Dwass, 1957~;
 Hope, 1968) suppose une loi nulle exactement simulable, ce qui n'est pas le cas à paramètres
 estimés (fiche~\ref{fiche:procedure-mc}).
 
@@ -21713,11 +21723,22 @@ indépendante de la méthode. Le document ne cite aucune sortie de cet outil.
 % =============================================================================
 
 Les fiches de la partie~III citent les articles \emph{fondateurs} de chaque
-test~: ils établissent la statistique et sa loi. Les affirmations relatives à la
+test, pour le nom et l'origine de la statistique. Les affirmations relatives à la
 \emph{qualité de l'approximation à $T = 8$} et à la \emph{validité du bootstrap}
 relèvent en revanche d'une littérature distincte, rassemblée ici. Chaque entrée
 précise la portée exacte de la référence, c'est-à-dire l'affirmation qu'elle
 soutient dans le présent document.
+
+\emph{Ce qui a été lu.} Ont été lus, en entier ou pour les pages citées~: Andrews (2000, version de
+travail), Atkinson (1983), Chang et Hall (2015, prépublication), Cook et Weisberg (1982), Davison et
+Hinkley (1997), Dwass (1957), Efron et Tibshirani (1993), Frisch et Waugh (1933), Ge, Dudoit et Speed
+(2003), Grubbs (1950, 1969), Hoaglin et Welsch (1978, document de travail), Imhof (1961), Mack (1993,
+1994, 1997, 1999), Merz et Wüthrich (2008, article), Rosner (1983), Swed et Eisenhart (1943),
+Venter (1998), et, dans sa 12\textsuperscript{e} édition, le §~21.1 de l'ouvrage de Fisher cité à la
+fiche~\ref{mw:m1a}. Les autres références, celles des fiches comprises, n'ont pas été relues sur le texte
+intégral, hors les textes réglementaires et de supervision, dont l'entrée dit la version relue, et les
+sources secondaires désignées comme telles~: la définition et la loi employées sont celles qu'écrivent les fiches, et une propriété dite
+\emph{classique} est rapportée sans avoir été contrôlée sur le texte cité.
 
 \subsection*{Vitesse de convergence et bornes d'erreur}
 
@@ -21727,12 +21748,12 @@ soutient dans le présent document.
   Society}, 49(1), 1941, p.~122--136 ; C.-G. Esseen, \emph{On the Liapounoff
   limit of error in the theory of probability}, \emph{Arkiv för Matematik,
   Astronomi och Fysik}, 28A(9), 1942, p.~1--19.
-  \emph{Portée.} Le théorème de Berry--Esseen est la référence qui permet
-  d'énoncer une vitesse $\mathcal{O}(T^{-1/2})$ pour l'approximation normale
-  d'une somme de variables indépendantes. La borne qu'il donne est
-  $C\rho/(\sigma^3\sqrt{T})$, où $C$ est une constante absolue et $\rho/\sigma^3$, rapport du
-  moment absolu d'ordre~3 au cube de l'écart-type, est au moins égal à~1~: le seul facteur
-  $8^{-1/2} \approx 0{,}35$ n'en est pas la valeur, et le document n'en tire aucune borne
+  \emph{Portée.} Cités pour l'origine du théorème de Berry--Esseen. \emph{Résultat classique, non
+  relu}~: vitesse $\mathcal{O}(T^{-1/2})$ de l'approximation normale d'une somme de variables
+  indépendantes, sous une borne de la forme $C\rho/(\sigma^3\sqrt{T})$, où $C$ est une constante
+  absolue et $\rho/\sigma^3$ le rapport du moment absolu d'ordre~3 au cube de l'écart-type. Ce rapport
+  est au moins égal à~1 (inégalité de Jensen)~: le seul facteur
+  $8^{-1/2} \approx 0{,}35$ n'est pas la valeur de la borne, et le document n'en tire aucune borne
   chiffrée à $T = 8$. Textes non relus par le projet.
 
   \item H.~Callaert, P.~Janssen, \emph{The Berry-Esseen theorem for
@@ -21743,10 +21764,11 @@ soutient dans le présent document.
   de la permutation des rangs, uniforme, et a la loi de $\binom{T}{2}$ fois le $\tau$ de
   Kendall d'un échantillon i.i.d. de $T$ couples à composantes indépendantes continues. Celle-ci
   est une $U$-statistique d'ordre~2, à noyau borné et non dégénérée (variance de la projection
-  $1/9$). C'est par cette représentation, sous $H_0$ seulement, que le théorème s'applique~:
-  vitesse $\mathcal{O}(T^{-1/2})$ à une constante absolue et à un rapport de moments près, sans
-  borne chiffrée à $T = 8$. Texte non relu par le projet. La référence existante (Mann, 1945) établit la statistique,
-  pas sa vitesse de convergence.
+  $1/9$). Cette représentation, sous $H_0$ seulement, est de l'outil. L'article est cité pour la
+  vitesse, d'après son titre~: \emph{résultat classique, non relu}, $\mathcal{O}(T^{-1/2})$ à une
+  constante absolue et à un rapport de moments près~; ses conditions n'ont pas été contrôlées sur
+  le texte, et aucune borne n'est chiffrée à $T = 8$. Texte non relu par le projet. Mann (1945, texte non relu) est
+  cité pour la statistique seule.
 
   \item H.~Chernoff, \emph{On the distribution of the likelihood ratio},
   \emph{Annals of Mathematical Statistics}, 25(3), 1954, p.~573--578~;
@@ -21754,14 +21776,15 @@ soutient dans le présent document.
   estimators and likelihood ratio tests under nonstandard conditions},
   \emph{Journal of the American Statistical Association}, 82(398), 1987,
   p.~605--610.
-  \emph{Portée.} Loi limite du rapport de vraisemblance quand le vrai paramètre
-  est sur la frontière du domaine~; Self et Liang (1987) généralisent Chernoff
-  (1954) et donnent le mélange $\tfrac12\chi^2(0) + \tfrac12\chi^2(1)$ pour un
-  paramètre à la frontière, les autres étant intérieurs, sous des observations
-  i.i.d. Elles fondent la p-value du mélange restituée pour mémoire à la
-  fiche~\ref{fiche:rv-delta}~; elles ne donnent aucune vitesse de convergence, et
-  leurs hypothèses (i.i.d., $T \to \infty$) ne sont pas celles du modèle à
-  $T = 8$, où la mesure contredit le mélange. Textes non relus par le projet.
+  \emph{Portée.} Références auxquelles est attribuée la loi limite du rapport de vraisemblance
+  quand le vrai paramètre est sur la frontière du domaine. \emph{Résultat classique}~: mélange
+  $\tfrac12\chi^2(0) + \tfrac12\chi^2(1)$ pour un paramètre à la frontière, les autres étant
+  intérieurs, sous des observations i.i.d.~; consulté, pour Self et Liang, sur une copie de cours
+  que le projet ne retient pas comme source, et, pour Chernoff, sur la notice de l'éditeur. Il sert
+  à la p-value du mélange, restituée pour mémoire à la fiche~\ref{fiche:rv-delta}~; ses hypothèses
+  (i.i.d., $T \to \infty$) ne sont pas celles du modèle à $T = 8$, où la mesure contredit le
+  mélange, et aucune vitesse de convergence n'en est tirée. Textes non relus par le projet sur la
+  version publiée.
 \end{itemize}
 
 \subsection*{Lois exactes employées à la place des approximations normales}
@@ -21770,18 +21793,15 @@ soutient dans le présent document.
   \item M.\,G. Kendall, J.\,D. Gibbons, \emph{Rank Correlation Methods},
   5\textsuperscript{e} éd., Edward Arnold / Oxford University Press, 1990.
   \emph{Portée.} Les fiches citent aussi Kendall (1975,
-  4\textsuperscript{e} éd.). L'édition de 1990 est celle qui est aujourd'hui
-  la référence courante pour la distribution exacte de $S$ et ses tables. Les
-  deux éditions sont conservées~: la 4\textsuperscript{e} pour l'antériorité de
-  la méthode, la 5\textsuperscript{e} pour le résultat exact effectivement
-  implémenté. Ouvrages non relus par le projet~: le renvoi aux chapitres~4 et~5 de la
+  4\textsuperscript{e} éd.). Les deux éditions sont citées pour l'origine de la statistique $S$ et de
+  sa loi exacte, attribution usuelle. Ouvrages non relus par le projet~: le renvoi aux chapitres~4 et~5 de la
   5\textsuperscript{e} édition (fiche~\ref{fiche:mann-kendall}) n'est pas contrôlé sur le texte,
   et la loi exacte de $S$ est recalculée par \code{mk\_p\_exacte()}.
 
   \item F.~Swed, C.~Eisenhart, \emph{Tables for testing randomness of grouping
   in a sequence of alternatives}, \emph{The Annals of Mathematical Statistics},
   14(1), 1943, p.~66--87.
-  \emph{Portée.} Wald \& Wolfowitz (1940), déjà cité, établit le
+  \emph{Portée.} Wald \& Wolfowitz (1940, texte non relu), déjà cité, l'est pour le
   test~; Swed \& Eisenhart donne la distribution combinatoire exacte du nombre de suites
   (éq.~(1), p.~66, d'après W.\,L. Stevens (1939) et Wald \& Wolfowitz (1940)) et la tabule
   (table~I, $m \le n \le 20$)~; c'est celle implémentée dans le moteur, l'approximation
@@ -21789,18 +21809,17 @@ soutient dans le présent document.
 
   \item J.\,D. Gibbons, J.\,W. Pratt, \emph{P-values: interpretation and
   methodology}, \emph{The American Statistician}, 29(1), 1975, p.~20--25.
-  \emph{Portée.} Référence sur les définitions concurrentes de la p-value
-  bilatérale, citée pour situer la convention du doublement retenue par
-  \code{runs\_p\_exacte()}
-  (fiche~\ref{fiche:suites-wald-wolfowitz}). Elle n'est invoquée que pour
-  établir que le doublement est une convention~; le choix du moteur est motivé
+  \emph{Portée.} Référence usuelle, d'après son titre, sur l'interprétation des p-values, citée pour
+  situer la convention du doublement retenue par \code{runs\_p\_exacte()}
+  (fiche~\ref{fiche:suites-wald-wolfowitz})~: d'autres définitions de la p-value bilatérale existent,
+  dont celle que la fiche écarte. Le choix du moteur est motivé
   dans la fiche par la cohérence avec la p-value de Monte-Carlo et avec
   Durbin--Watson, non par une recommandation de cet article. Texte non relu par le projet.
 
   \item D.\,J. Best, D.\,E. Roberts, \emph{Algorithm AS 89: The upper tail
   probabilities of Spearman's $\rho$}, \emph{Journal of the Royal Statistical
   Society, Series C (Applied Statistics)}, 24(3), 1975, p.~377--379.
-  \emph{Portée.} La référence Spearman (1904) établit le
+  \emph{Portée.} Spearman (1904, texte non relu) est cité pour le
   coefficient. L'algorithme AS~89 évalue la loi exacte par énumération jusqu'à $n = 6$ et par un
   développement d'Edgeworth au-delà~; R (\code{prho.c}) porte l'énumération à $n \le 9$, ce que
   \code{cor.test(..., exact = TRUE)} met en \oe uvre et que le moteur retient à $T = 8$. Le même
@@ -21818,9 +21837,9 @@ soutient dans le présent document.
   de $r$ sur les $T!$ appariements des $y_t$ avec des $x_t$ fixés, exacte à $T$ fini sous
   l'hypothèse d'échangeabilité, sans hypothèse de forme de loi. Le texte intégral n'a pas été relu
   par le projet~: la référence est citée pour le principe du test, et aucun résultat, aucune page
-  ni aucune propriété de puissance n'en est tiré au-delà. Elle ne dit rien de la puissance à
-  $T = 8$ ni du comportement du test sous les hypothèses nulles faibles de la fiche, mesuré par
-  simulation et non tiré de la littérature.
+  ni aucune propriété de puissance n'en est tiré au-delà. La puissance à
+  $T = 8$ et le comportement du test sous les hypothèses nulles faibles de la fiche sont mesurés par
+  simulation et non tirés de la littérature.
 
   \item C.\,J. DiCiccio, J.\,P. Romano, \emph{Robust permutation tests for correlation and
   regression coefficients}, \emph{Journal of the American Statistical Association}, 112(519),
@@ -21833,7 +21852,7 @@ soutient dans le présent document.
   l'indépendance et asymptotiquement valide sous la corrélation nulle, et étendent la construction
   aux coefficients de régression. \textbf{Seul le résumé a été lu} par le projet (notice
   IDEAS/RePEc)~; le texte intégral ne l'a pas été, et aucune page, aucun théorème ni aucune
-  vitesse n'en est tiré. Cadre asymptotique de couples i.i.d.~: la référence ne dit rien du
+  vitesse n'en est tiré. Elle n'est pas invoquée pour le
   comportement du test à $T = 8$, ni sous les hypothèses nulles faibles de la fiche (dispersion
   liée au volume, dépendance temporelle), mesuré par simulation (constat~C6). Le moteur
   n'emploie pas la version studentisée.
@@ -21870,18 +21889,20 @@ soutient dans le présent document.
   fiche~\ref{fiche:procedure-mc}. Dwass (p.~181--182, lues) traite des tests de randomisation
   fondés sur un échantillon aléatoire de permutations, de taille~$\alpha$ sous leur forme originale
   comme sous leur forme modifiée~; la forme de $\hat p$ et la condition sur $\alpha(B+1)$ n'y sont
-  pas relevées, et le texte de Hope n'a pas été relu par le projet. Efron (1979), référence
-  fondatrice du bootstrap citée par les fiches, ne démontre pas
-  cette propriété.
+  pas relevées, et le texte de Hope n'a pas été relu par le projet. Efron (1979, texte non relu),
+  cité par les fiches pour l'origine du bootstrap, ne l'est pas pour cette propriété.
 
   \item P.\,H. Jöckel, \emph{Finite sample properties and asymptotic efficiency
   of Monte Carlo tests}, \emph{The Annals of Statistics}, 14(1), 1986,
   p.~336--347 ; R.\,A. Marriott, \emph{Barnard's Monte Carlo tests: how many
   simulations?}, \emph{Journal of the Royal Statistical Society, Series C},
   28(1), 1979, p.~75--77.
-  \emph{Portée.} Ces travaux quantifient la perte de puissance
-  induite par un $B$ fini, et fondent le choix d'un $B$ de l'ordre du millier.
-  Ils justifient la ligne (B) du tableau~\ref{tab:conv}. Textes non relus par le projet.
+  \emph{Portée.} Cités, d'après leurs titres, comme travaux sur l'effet d'un nombre fini de
+  simulations sur un test de Monte-Carlo. Aucun résultat n'en est tiré~: la ligne~(B) du
+  tableau~\ref{tab:conv} repose sur la loi binomiale du nombre de dépassements
+  (section~\ref{sec:deuxerreurs}), et le choix de $B$ sur la granularité $1/(B+1)$ et sur l'erreur de
+  Monte-Carlo qui en résulte (même section, fiche~\ref{fiche:procedure-mc}), non sur ces textes.
+  Textes non relus par le projet.
 
   \item Y.~Ge, S.~Dudoit, T.\,P. Speed, \emph{Resampling-based multiple testing for microarray
   data analysis}, rapport technique~633, Department of Statistics, University of California,
@@ -21912,19 +21933,19 @@ soutient dans le présent document.
   bootstrap}, \emph{The Annals of Statistics}, 9(6), 1981, p.~1196--1217 ;
   K.~Singh, \emph{On the asymptotic accuracy of Efron's bootstrap},
   \emph{The Annals of Statistics}, 9(6), 1981, p.~1187--1195.
-  \emph{Portée.} Efron (1979), référence fondatrice du bootstrap citée par
-  les fiches, introduit la méthode mais n'en établit pas la consistance. Ces deux
-  articles sont ceux qui démontrent la validité asymptotique, et donc ce qui
-  fonde --- et ce qui limite --- l'emploi du bootstrap ici~: la garantie est
-  \emph{asymptotique en $T$}, ce qui est précisément le point à signaler à
-  $T = 8$. Textes non relus par le projet (notices vérifiées sur les pages de l'éditeur).
+  \emph{Portée.} Références usuelles de la validité asymptotique du bootstrap. \emph{Résultat
+  classique, non relu}~: il est rapporté pour le bootstrap non paramétrique d'échantillons i.i.d.,
+  dans des cadres réguliers, et quand $T \to \infty$. Sa transposition au bootstrap paramétrique du
+  présent modèle n'est pas démontrée (fiche~\ref{fiche:procedure-mc})~: ces articles ne fondent donc
+  pas l'emploi du bootstrap ici, et n'en disent rien à $T = 8$, où le niveau n'est connu que par la
+  mesure (section~\ref{sec:calibration-mc}). Textes non relus par le projet (notices vérifiées sur
+  les pages de l'éditeur).
 
   \item P.~Hall, \emph{The Bootstrap and Edgeworth Expansion}, Springer, 1992 ;
   A.\,C. Davison, D.\,V. Hinkley, \emph{Bootstrap Methods and their
   Application}, Cambridge University Press, 1997.
-  \emph{Portée.} Hall (1992) est l'ouvrage de référence sur les
-  raffinements d'ordre supérieur obtenus pour les statistiques pivotales, qui
-  explique pourquoi le bootstrap améliore l'approximation sans la rendre exacte~; ouvrage non relu
+  \emph{Portée.} Hall (1992) est cité, d'après son titre, comme ouvrage usuel sur les raffinements
+  d'ordre supérieur du bootstrap~; ouvrage non relu
   par le projet, dont aucun résultat ni aucune page n'est tiré. Davison \& Hinkley (1997) traite spécifiquement du bootstrap paramétrique et
   des tests de Monte-Carlo tels qu'employés ici~; son chapitre~4 (tests par
   bootstrap paramétrique sous le modèle nul ajusté, § 4.2.3, éq.~(4.13), p.~148) fonde le
@@ -22002,10 +22023,10 @@ soutient dans le présent document.
   \item C.\,M. Crainiceanu, D.~Ruppert, \emph{Likelihood ratio tests in linear
   mixed models with one variance component}, \emph{Journal of the Royal
   Statistical Society, Series B}, 66(1), 2004, p.~165--185.
-  \emph{Portée.} Lois à distance finie et asymptotique du rapport de
+  \emph{Portée.} D'après son résumé, seul lu~: loi à distance finie du rapport de
   vraisemblance pour un composant de variance testé à sa borne dans un modèle
-  linéaire mixte, simulées à partir de leur représentation spectrale~; elles
-  s'écartent du mélange $\tfrac12\chi^2(0) + \tfrac12\chi^2(1)$. Le modèle
+  linéaire mixte, mélange $\tfrac12\chi^2(0) + \tfrac12\chi^2(1)$ jugé mauvais en simulation, et cadre
+  de Self et Liang limité à des sous-vecteurs i.i.d. Le modèle
   n'est pas le modèle réglementaire~: la référence soutient la démarche --- employer
   la loi simulée plutôt que le mélange --- et non les valeurs mesurées à la
   fiche~\ref{fiche:rv-delta}, qui sont des constats de simulation propres à deux
@@ -22017,8 +22038,9 @@ soutient dans le présent document.
   \emph{The power to see: a new graphical test of normality}, \emph{The
   American Statistician}, 67(4), 2013, p.~249--260 (errata publiés par les
   auteurs en 2014).
-  \emph{Portée.} Atkinson (1981) construit l'enveloppe d'un graphique de
-  probabilité des résidus par simulation sous le modèle ajusté, chaque
+  \emph{Portée.} Une source secondaire (documentation de la fonction \emph{halfnorm} du paquet R
+  \emph{binomTools}) attribue à Atkinson (1981) l'enveloppe d'un graphique de
+  probabilité des résidus construite par simulation sous le modèle ajusté, chaque
   échantillon simulé étant réajusté~: l'enveloppe reproduit ainsi la loi des
   résidus estimés et non celle d'un échantillon indépendant. C'est la
   construction de l'enveloppe du QQ-plot, lue dans les
@@ -22027,11 +22049,10 @@ soutient dans le présent document.
   p.~152--154), avec la règle de rang de l'éq.~(4.17). L'enveloppe du graphique
   dispersion-niveau reprend la même construction et la même règle de rang
   (fiche~\ref{fiche:spread-location}).
-  Aldor-Noiman et al. (2013) construit des bandes
-  \emph{simultanées} pour le QQ-plot normal d'un échantillon et soutient la
-  distinction, faite dans la même fiche, entre bande ponctuelle et bande
-  simultanée~; sa construction n'est pas celle du moteur. Aucune de ces
-  références ne chiffre le comportement de ces bandes pour des résidus
+  Aldor-Noiman et al. (2013) est cité, d'après son titre, comme article sur un graphique de test de
+  la normalité~; la distinction, faite dans la même fiche, entre bande ponctuelle et bande
+  simultanée n'en dépend pas, et la construction du moteur n'en est pas tirée. Aucune source lue
+  ne chiffre le comportement de ces bandes pour des résidus
   d'un modèle à trois paramètres estimés sur $T = 8$ observations, ni le niveau
   réel de l'enveloppe globale à $B$ fini~: les proportions de sortie de bande et
   les niveaux réels cités dans la fiche sont des constats de simulation propres
@@ -22086,11 +22107,13 @@ soutient dans le présent document.
   \emph{The Annals of Mathematical Statistics}, 29(2), 1958, p.~357--372~;
   R.\,J. Buehler, \emph{Some validity criteria for statistical inferences},
   \emph{The Annals of Mathematical Statistics}, 30(4), 1959, p.~845--863.
-  \emph{Portée.} Références de principe sur l'inférence conditionnelle~: une
+  \emph{Portée.} Références auxquelles est usuellement rapporté le principe de l'inférence
+  conditionnelle (pour Cox, d'après une source secondaire~; pour Buehler, d'après une copie de cours
+  que le projet ne retient pas comme source)~: une
   procédure calibrée sur sa loi marginale peut être mal calibrée
   conditionnellement à un événement observable, d'où l'idée de conditionner.
-  Elles ne traitent ni du bootstrap paramétrique, ni d'un paramètre au bord, ni
-  de $T = 8$~; elles ne fondent pas la p-value conditionnelle au régime de
+  Elles ne sont invoquées ni pour le bootstrap paramétrique, ni pour un paramètre au bord, ni
+  à $T = 8$~; elles ne fondent pas la p-value conditionnelle au régime de
   $\hat\delta$ mesurée à la section~\ref{sec:calibration-mc} et retenue par le
   moteur à $\hat\delta$ intérieur, dont
   le régime n'est pas une statistique ancillaire, et ne sont citées que pour
@@ -22114,32 +22137,34 @@ soutient dans le présent document.
   \emph{Biometrika}, 62(2), 1975, p.~243--250 ; C.\,M. Jarque, A.\,K. Bera,
   \emph{A test for normality of observations and regression residuals},
   \emph{International Statistical Review}, 55(2), 1987, p.~163--172.
-  \emph{Portée.} Bowman \& Shenton documente la lenteur de
-  convergence des statistiques fondées sur $\sqrt{b_1}$ et $b_2$ vers leur loi
-  limite, ce qui est le fondement de la mise en garde du
-  tableau~\ref{tab:nature} sur Jarque--Bera. L'article de 1987 est la version
-  complète du test, la note de 1980 dans \emph{Economics Letters} en étant la
-  forme abrégée~: les deux sont conservées. Textes non relus par le projet.
+  \emph{Portée.} Bowman \& Shenton (1975) est cité, d'après son titre, pour les statistiques fondées
+  sur $\sqrt{b_1}$ et $b_2$. La lenteur de leur convergence vers la loi limite est une affirmation
+  \emph{classique, non relue}~: la mise en garde du tableau~\ref{tab:nature} sur Jarque--Bera repose
+  sur la borne de $b_2$, de l'ordre de~$T$, et sur l'absence de toute mesure de l'approximation à
+  $T = 8$, non sur cet article. Jarque et Bera (1987), comme leur note de 1980 dans \emph{Economics
+  Letters}, sont cités pour le nom et l'origine du test. Textes non relus par le projet.
 
   \item S.\,S. Shapiro, M.\,B. Wilk, H.\,J. Chen, \emph{A comparative study of
   various tests for normality}, \emph{Journal of the American Statistical
   Association}, 63(324), 1968, p.~1343--1372.
-  \emph{Portée.} Étude de puissance de référence pour les tests de
-  normalité, qui documente leur faiblesse en très petit échantillon. Elle
-  soutient l'affirmation, présente dans les fiches, selon laquelle une p-value
-  élevée n'apporte quasiment aucune information à $T$ faible. Texte non relu par le projet.
+  \emph{Portée.} Étude comparée de tests de normalité, d'après son titre~: aucun résultat n'en est
+  tiré. L'affirmation des fiches selon laquelle une p-value élevée n'apporte quasiment aucune
+  information à $T = 8$ repose sur les puissances mesurées par l'outil (section~\ref{sec:h3},
+  rubriques~7 des fiches, et tableau~\ref{tab:tracabilite-puissance}), non sur cet article. Texte
+  non relu par le projet.
 
   \item G.\,S. Maddala, \emph{Introduction to Econometrics}, 3\textsuperscript{e}
   éd., Wiley, 2001, pour la présentation du test RESET dans sa forme usuelle.
-  \emph{Portée.} Ramsey (1969), référence de la fiche,
-  développe le test à partir de résidus BLUS. Dans la forme usuellement
+  \emph{Portée.} Ramsey (1969, texte non relu), référence de la fiche, est cité pour le nom et
+  l'origine du test, et Maddala pour sa présentation usuelle, qui n'a pas été contrôlée sur
+  l'ouvrage. Dans la forme usuellement
   implémentée --- et retenue ici --- les régresseurs auxiliaires sont des
   puissances des valeurs ajustées. On ne tire pas de cette entrée que, ces
   régresseurs dépendant de $y$, la statistique ne serait plus exactement de loi de
   Fisher~; cet argument n'est \textbf{pas
   retenu}~: sous des erreurs normales i.i.d., des régresseurs qui ne sont
   aléatoires que par l'estimateur des moindres carrés du modèle contraint
-  laissent la loi $F$ exacte (Milliken et Graybill, 1970, entrée suivante), et,
+  laissent la loi $F$ exacte (résultat attribué à Milliken et Graybill, 1970, entrée suivante), et,
   dans le modèle sans constante à un régresseur de l'outil, ils engendrent de
   toute façon l'espace fixe $\{x, x^2, x^3\}$. Ce qui rend la loi $F$ non exacte
   ici, et motive le recours au bootstrap, est l'erreur lognormale,
@@ -22149,15 +22174,17 @@ soutient dans le présent document.
   \item G.\,A. Milliken, F.\,A. Graybill, \emph{Extensions of the general
   linear hypothesis model}, \emph{Journal of the American Statistical
   Association}, 65(330), 1970, p.~797--807.
-  \emph{Portée.} Établit que, dans un modèle linéaire à erreurs normales
+  \emph{Portée.} Une source secondaire (Stewart, document de travail EWP~9811, University of
+  Victoria, 1998) lui attribue ce résultat~: dans un modèle linéaire à erreurs normales
   i.i.d., le test $F$ de nullité des coefficients de régresseurs ajoutés reste
   de loi exacte lorsque ces régresseurs ne sont aléatoires que comme fonctions
   de l'estimateur des moindres carrés du modèle initial, ce qui couvre les
-  puissances des valeurs ajustées du test RESET. Elle soutient la rubrique~4 de
-  la fiche~\ref{fiche:reset}~: la loi $\mathcal{F}(2, T-3)$ serait exacte sous
-  des erreurs additives normales homoscédastiques~; elle ne dit rien de la loi
-  sous l'erreur lognormale du modèle réglementaire, qui n'entre pas dans ses
-  hypothèses. Texte non relu par le projet~; le résultat est confirmé par une source secondaire.
+  puissances des valeurs ajustées du test RESET. La rubrique~4 de
+  la fiche~\ref{fiche:reset} n'en dépend pas~: dans le modèle à un régresseur sans constante de
+  l'outil, les régresseurs ajoutés engendrent un espace fixe, et la loi $\mathcal{F}(2, T-3)$ sous
+  des erreurs additives normales homoscédastiques relève de la théorie normale du modèle linéaire.
+  Ni l'une ni l'autre ne vaut sous l'erreur lognormale du modèle réglementaire. Texte non relu par le
+  projet~; notice (volume, numéro, pages) non confirmée sur une source.
 
   \item J.\,P. Imhof, \emph{Computing the distribution of quadratic forms in
   normal variables}, \emph{Biometrika}, 48(3/4), 1961, p.~419--426.
@@ -22203,33 +22230,34 @@ soutient dans le présent document.
   $4/(n-k-1)$ (article de 1985)~; le repère $4/T$ du projet (fiche~\ref{fiche:cook})
   est une convention de lecture répandue, qu'aucune source primaire relue ne fonde~; la variante
   $4/(n-k-1)$ vaudrait $0{,}667$ à $T = 8$ et $k = 1$, contre $0{,}5$ pour $4/T$. Règle de lecture,
-  non seuil de test, dans l'une et l'autre forme. Ces textes ne disent rien du taux de
-  franchissement du repère à $T = 8$, mesuré par simulation à la section~\ref{sec:taux-reperes}.
+  non seuil de test, dans l'une et l'autre forme. Le taux de
+  franchissement du repère à $T = 8$ est mesuré par simulation à la section~\ref{sec:taux-reperes}.
 
   \item J.\,M. Bland, D.\,G. Altman, \emph{One and two sided tests of significance},
   \emph{BMJ}, 309(6949), 1994, p.~248.
-  \emph{Portée.} Note sur le choix entre test unilatéral et test bilatéral, citée à la
-  fiche~\ref{fiche:student-pente} pour le principe que le sens d'un test unilatéral se fixe avant
-  l'observation, et non au vu des données. Le texte
+  \emph{Portée.} Note sur le choix entre test unilatéral et test bilatéral, d'après son titre, citée à
+  la fiche~\ref{fiche:student-pente} à l'appui du principe usuel que le sens d'un test unilatéral se
+  fixe avant l'observation, et non au vu des données. Le texte
   intégral n'a pas été relu par le projet~: aucune règle de décision n'en est tirée~; le choix du
   sens unilatéral de l'outil repose sur $\beta > 0$, déduit du texte réglementaire.
 
   \item J.\,M. Hoenig, D.\,M. Heisey, \emph{The abuse of power: the pervasive fallacy of power
   calculations for data analysis}, \emph{The American Statistician}, 55(1), 2001, p.~19--24.
-  \emph{Portée.} Article critique de la puissance calculée à partir des estimations d'une étude
-  achevée pour interpréter un résultat non significatif, cité à la fiche~\ref{fiche:student-pente}
+  \emph{Portée.} D'après son titre et son résumé, seul lu, article critique de la puissance calculée à
+  partir des estimations d'une étude achevée pour interpréter un résultat non significatif, cité à la
+  fiche~\ref{fiche:student-pente}
   au seul titre de \emph{limite connue de la puissance a posteriori}~: la puissance approchée
   $\hat\pi_b$, calculée sur les estimations, n'est restituée que comme contexte de lecture du
   commentaire, sans effet sur le type ni sur le verdict, et jamais pour lire un non-rejet comme
   une absence d'effet. Le texte
-  intégral n'a pas été relu par le projet (données bibliographiques seules vérifiées)~; aucune
+  intégral n'a pas été relu par le projet~; aucune
   propriété de $\hat\pi_b$ à $T = 8$ n'en est tirée, et le retrait de la règle~R4
   (fiche~\ref{fiche:student-pente}, rubrique~6) ne repose pas sur cet article.
 
   \item R.\,J. Carroll, D.~Ruppert, \emph{Transformation and Weighting in Regression}, Chapman
   \& Hall, 1988.
-  \emph{Portée.} Monographie sur la régression à variance non constante, la pondération et
-  l'estimation de la fonction de variance, citée à la fiche~\ref{fiche:student-constante} pour le
+  \emph{Portée.} Monographie, d'après son titre et ses notices, sur la transformation et la
+  pondération en régression, citée à la fiche~\ref{fiche:student-constante} pour le
   principe de la pondération par l'inverse d'une variance modélisée, dont les poids peuvent être
   estimés (modèle auxiliaire pondéré). Le texte n'a pas été relu par le projet~: elle
   n'est citée ni pour une loi exacte à $T$ fini, ni pour une borne d'erreur à $T = 8$~; le
@@ -22770,17 +22798,18 @@ modèle et un mode d'inférence différents.
 
   \item M.\,V. Wüthrich, M.~Merz, \emph{Stochastic Claims Reserving Methods in
   Insurance}, Wiley, 2008.
-  \emph{Portée.} Ouvrage de référence rassemblant le cadre théorique complet
-  (modèle de Mack, résultat de développement des sinistres, erreurs de
-  prédiction). Il est cité pour le cadre général, l'article de 2008 l'étant pour
-  la formule précise. Ouvrage non relu par le projet.
+  \emph{Portée.} Ouvrage usuel, d'après son titre, sur le provisionnement stochastique, cité pour le
+  cadre général, l'article de 2008 l'étant pour la formule précise~; aucun résultat n'en est tiré.
+  Ouvrage non relu par le projet.
 
   \item P.\,D. England, R.\,J. Verrall, \emph{Stochastic claims reserving in
   general insurance}, \emph{British Actuarial Journal}, 8(3), 2002, p.~443--518.
-  \emph{Portée.} Référence du bootstrap par rééchantillonnage des résidus, seul
-  possible ici puisque le modèle de Mack ne spécifie aucune loi. Elle fonde la
-  nature \emph{semi-paramétrique} des p-values de Monte-Carlo de cette méthode,
-  et donc la réserve exposée en section~\ref{sec:boot-mw}. Le redressement du vivier par le
+  \emph{Portée.} Référence usuelle du bootstrap par rééchantillonnage des résidus en
+  provisionnement. L'outil retient ce rééchantillonnage parce qu'il n'ajoute aucune hypothèse de loi
+  au modèle de Mack, qui n'en spécifie aucune~; un bootstrap paramétrique serait possible au prix
+  d'une telle hypothèse. La nature \emph{semi-paramétrique} des p-values de Monte-Carlo de cette
+  méthode, et la réserve exposée en section~\ref{sec:boot-mw}, tiennent à ce choix et non à
+  l'article. Le redressement du vivier par le
   levier ne lui est pas attribué~: c'est une interprétation de l'outil, présentée
   comme telle dans cette section. Texte non relu par le projet (notice vérifiée).
 
@@ -22807,7 +22836,8 @@ modèle et un mode d'inférence différents.
 
   \item G.~Barnett, B.~Zehnwirth, \emph{Best estimates for reserves},
   \emph{Proceedings of the Casualty Actuarial Society}, 87, 2000, p.~245--321.
-  \emph{Portée.} Discussion des exposants alternatifs de la structure de
+  \emph{Portée.} Référence à laquelle le document rapporte, sans l'avoir contrôlé sur le texte, le
+  débat sur l'exposant de la structure de
   variance (exposant $k = 0$, $1$ ou $2$ de $C(i,j)$ dans
   $\operatorname{Var}[C(i,j+1)\mid C(i,j)]$). Citée dans la fiche~\ref{mw:m2bp} pour situer
   l'exposant~1 que fixe la lettre de D(2)(h)(iv) (variance du montant de sinistres cumulé
@@ -22827,14 +22857,14 @@ littérature consultée.
 \begin{enumerate}[itemsep=3pt]
   \item \textbf{Aucune borne d'erreur exploitable à $T = 8$} n'a pu être
   identifiée pour les statistiques de type multiplicateur de Lagrange
-  (Breusch--Pagan, White) ni pour les statistiques portmanteau. Les résultats
-  disponibles sont soit purement asymptotiques, soit des études de simulation
-  portant sur des tailles supérieures. L'affirmation « la loi $\chi^2$ est
+  (Breusch--Pagan, White) ni pour les statistiques portmanteau. Aucune source lue
+  n'en donne à cette taille, et les articles fondateurs, non relus, sont cités pour la
+  statistique. L'affirmation « la loi $\chi^2$ est
   inadéquate à $T = 8$ » est donc fondée sur l'absence de justification, non sur
   une borne quantifiée.
   \item \textbf{La vitesse de convergence du bootstrap paramétrique dans ce
-  modèle} n'est pas établie. Les résultats de Bickel \& Freedman (1981), Singh
-  (1981) et Hall (1992) portent sur des cadres où l'estimateur est
+  modèle} n'est pas établie. Les résultats classiques attribués à Bickel \& Freedman (1981), Singh
+  (1981) et Hall (1992), textes non relus, sont rapportés pour des cadres réguliers, où l'estimateur est
   asymptotiquement normal et le paramètre intérieur au domaine. Ici,
   $\hat\delta$ est fréquemment sur la frontière $\{0,1\}$, situation qui sort de
   ce cadre. Aucun taux ne peut donc être annoncé.
@@ -22863,9 +22893,11 @@ littérature consultée.
   structurelles et sur la comparaison avec une implémentation externe
   (\code{ChainLadder::CDR}), non sur un nombre publié dans la littérature.
   \item \textbf{Le domaine de validité exact de la transformation de Royston}
-  pour Shapiro--Wilk (Royston, 1992), $4 \le T \le 11$, est documenté par son auteur, mais nous
-  n'avons pas identifié d'étude indépendante en évaluant la précision spécifiquement à
-  $T = 8$. Pour Shapiro--Francia, la normalisation est une autre transformation, attribuée
+  pour Shapiro--Wilk, $4 \le T \le 11$, est donné par la documentation de
+  \code{stats::shapiro.test()}, qui cite Royston (1995)~; Royston (1992), article non relu dont seul
+  le résumé a été vérifié, est cité pour l'origine de la transformation. Nous
+  n'avons pas identifié d'étude publiée en évaluant la précision spécifiquement à
+  $T = 8$~; le constat~C4 la mesure (fiche~\ref{fiche:shapiro-wilk}). Pour Shapiro--Francia, la normalisation est une autre transformation, attribuée
   d'après des sources secondaires à J.\,P. Royston, \emph{A pocket-calculator algorithm for the
   Shapiro--Francia test for non-normality: an application to medicine}, \emph{Statistics in
   Medicine}, 12(2), 1993, p.~181--184, article non relu~; la borne basse de son domaine est
@@ -23201,7 +23233,7 @@ restituée en diagnostic ($0{,}33$) et l'effet calendaire est un test ($0{,}048$
 tableau~\ref{tab:pmin}). \\
 Anscombe--Glynn & $T \ge 20$ & Non défini en-deçà~; marqué \code{INFO}. \\
 D'Agostino (asymétrie) & $T \ge 8$ & Non défini en-deçà~; à $T = 8$, niveau de la p-value normale légèrement libéral et puissance contre une loi exponentielle de $39~\%$ au seuil de 10~\%, $81~\%$ à $T = 20$ (constat~C4, fiche~\ref{fiche:dagostino-asymetrie}). \\
-Jarque--Bera & aucun seuil sourcé & $b_2$ borné par $\approx T$~; convergence $\chi^2$ lente (Bowman et Shenton, 1975), non chiffrée à $T = 8$~; p-value asymptotique non retenue. \\
+Jarque--Bera & aucun seuil sourcé & $b_2$ borné par $\approx T$~; convergence $\chi^2$ réputée lente (affirmation classique, non relue), non chiffrée à $T = 8$~; p-value asymptotique non retenue. \\
 Ljung--Box (retard~2) & aucun seuil sourcé & Qualité de l'approximation $\chi^2$ non chiffrée à $T = 8$ dans la littérature consultée (tableau~\ref{tab:conv})~; p-value asymptotique non retenue, p-value de Monte-Carlo retenue. \\
 Wald--Wolfowitz & $n_1,n_2 \ge 10$ & Approximation normale~; granularité de $R$ (loi exacte
 retenue, $p_{\min} = 0{,}057$ à $T = 8$~: \code{ECHEC} inatteignable à $\alpha = 0{,}10$ à
