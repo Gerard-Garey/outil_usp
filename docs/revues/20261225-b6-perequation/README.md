@@ -14,4 +14,8 @@
 | `actuary-4-validation-670.md` | tableau avant / après de #670 | nombres validés ; « En bref » et un libellé de trace à compléter |
 | `regulatory-2-conformite-670-code.md` | conformité du code de #670 | valeurs et formules conformes ; R-1 à R-5, rédaction |
 | `app-review-670-legere.md` | interface de #670, au navigateur | conforme, deux textes à corriger ; S-6 au mainteneur |
+| `audit-670-relecture.md` | corrections de #670 (`e5a917c`) | C1 à C4 levés ; C1 bis (trois comparaisons du script), corrigé en `2809539` |
+| `audit-670-relecture-finale.md` | dernière passe (`2809539`) et report (`4a5ffa7`, `b54e505`) | **conforme**, aucun constat ouvert |
+| `app-review-670-relecture.md` | interface à `2809539`, au navigateur | **conforme** |
+| `coder-1-670.md`, `coder-2-670-reprise.md`, `coder-3-670-derniere-passe.md` | comptes rendus de `coder-approfondi` sur #670 | **surface d'impact documentaire** : § 7 du premier, § 6 du deuxième et du troisième |
 | `mesures/` | scripts de mesure de cet avis | archivés, à adapter pour rejouer |
