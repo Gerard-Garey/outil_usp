@@ -1133,6 +1133,20 @@ a("panneau : intitules des trois choix, objet declare, definition des trois etat
                  EXIGENCES_DONNEES_PEREQUATION),
                function(t) nzchar(t) && grepl(htmltools::htmlEscape(t), panneau634, fixed = TRUE),
                logical(1))))
+# Paragraphes separes : objet, definitions (une par ligne, ordre des choix),
+# exigences ; et l'aide de la nature des donnees dit ce qui remplace le sigma
+# brut de l'annexe.
+blocs634 <- regmatches(panneau634, gregexpr('(?s)<span class="help-block">.*?</span>', panneau634, perl = TRUE))[[1]]
+texte634 <- function(h) trimws(gsub("[[:space:]]+", " ", gsub("<[^>]+>", " ", h)))
+lignes634 <- texte634(strsplit(blocs634[2], "<br/>", fixed = TRUE)[[1]])
+a("panneau : aide en trois paragraphes (objet, definitions une par ligne, exigences) ; aide de la nature des donnees completee (#670)",
+  length(blocs634) == 3L && grepl("Zorgverzekeringswet", blocs634[1], fixed = TRUE) &&
+    identical(lignes634, htmltools::htmlEscape(sprintf("%s : %s.",
+      c("Entierement soumise", "Soumise en partie seulement", "Non soumise"),
+      DEFINITIONS_ETATS_PEREQUATION[c("entierement", "en_partie", "non_soumise")]))) &&
+    grepl(EXIGENCES_DONNEES_PEREQUATION, blocs634[3], fixed = TRUE) &&
+    grepl("B(2)(d)). Activite declaree entierement soumise a un systeme de perequation : l'ecart type de l'acte d'execution remplace le sigma brut de l'annexe.",
+          texte634(ui634), fixed = TRUE))
 # Le texte vient du moteur : aucune des constantes n'est recopiee dans app.R.
 code634 <- gsub("\"[[:space:],]*\"", " ",
                 paste(readLines("app.R", warn = FALSE), collapse = " "))
@@ -1215,7 +1229,20 @@ testServer(app, {
     sum(k) == 1L && lengths(regmatches(av, gregexpr(debut_avert634, av, fixed = TRUE))) == 1L &&
       grepl("<details", av, fixed = TRUE) &&
       lengths(regmatches(h, gregexpr(debut_avert634, h, fixed = TRUE))) == 1L)
-  session$setInputs(activite_perequation = "non", go = 4)
+  # Bandeau du sigma saisi : la phrase ne nomme pas l'annexe, le parametre
+  # reglementaire etant ici celui de l'acte ; meme phrase dans le rapport fige.
+  session$setInputs(sigma_manuel = TRUE, sigma_std = 0.027, go = 4)
+  r <- resultat()
+  h <- gsub("[[:space:]]+", " ", rapport634(r))
+  bd <- gsub("[[:space:]]+", " ", as.character(output$derogations$html))
+  a("XIV-1, \"Entierement soumise\", sigma saisi a 0,027 : bandeau de l'onglet Calibration et du rapport fige, \"non le parametre reglementaire (meme s'il en egale la valeur)\", sans \"de l'annexe\" (#670)",
+    isTRUE(r$ok) && isTRUE(r$metadata$sigma_standard_saisi) &&
+      grepl("et non le parametre reglementaire (meme s'il en egale la valeur)",
+            gsub("&#39;", "'", bd, fixed = TRUE), fixed = TRUE) &&
+      grepl("et non le param\u00e8tre r\u00e9glementaire (m\u00eame s'il en \u00e9gale la valeur)", h, fixed = TRUE) &&
+      !grepl("reglementaire de l'annexe", bd, fixed = TRUE) &&
+      !grepl("r\u00e9glementaire de l'annexe", h, fixed = TRUE))
+  session$setInputs(sigma_manuel = FALSE, activite_perequation = "non", go = 5)
   r <- resultat()
   h <- rapport634(r)
   a("XIV-1, \"Non soumise\" : transmis FALSE, calcul abouti, sigma standard de l'annexe XIV ; ligne restituee dans l'onglet Calibration et le rapport fige ; aucun avertissement de declaration (#634, #670)",
@@ -1232,18 +1259,18 @@ testServer(app, {
   session$setInputs(segment = "1", methode = "reserve2", reinit = 2)
   tri <- ea$triangle_defaut(8); k <- which(mw_cellules_observees(tri), arr.ind = TRUE)
   do.call(session$setInputs, setNames(as.list(tri[k]), sprintf("c_%d_%d", k[, 1] - 1L, k[, 2] - 1L)))
-  session$setInputs(activite_perequation = "en_partie", go = 5)
+  session$setInputs(activite_perequation = "en_partie", go = 6)
   ref <- dernier_refus()
   a("reserve no 2, XIV-1, \"Soumise en partie seulement\" : question montree, refus du moteur relaye par le premier appel de run_engine() (#634, #670)",
     identical(output$perequation_requise, TRUE) && is.null(resultat()) &&
       identical(ref$titre, ea$TITRE_REFUSE) &&
       grepl("(activite_perequation = \"en_partie\")", ref$motifs[1], fixed = TRUE))
-  session$setInputs(activite_perequation = "entierement", go = 6)
+  session$setInputs(activite_perequation = "entierement", go = 7)
   a("reserve no 2, XIV-1, \"Entierement soumise\" : calcul abouti, declaration transmise telle quelle, ecart type de l'acte (0,05), avertissement (#670)",
     isTRUE(resultat()$ok) && identical(resultat()$metadata$activite_perequation, "entierement") &&
       identical(resultat()$parametre_final$sigma_standard, 0.05) &&
       sum(startsWith(resultat()$validation$avertissements, debut_avert634)) == 1L)
-  session$setInputs(activite_perequation = "non", go = 7)
+  session$setInputs(activite_perequation = "non", go = 8)
   a("reserve no 2, XIV-1, \"Non soumise\" : calcul abouti, declaration transmise FALSE, sigma(res,s) de l'annexe XIV (#634)",
     isTRUE(resultat()$ok) && identical(resultat()$metadata$activite_perequation, FALSE) &&
       identical(resultat()$parametre_final$sigma_standard, ANNEXE_XIV$sigma_reserve[1]))
@@ -1478,8 +1505,8 @@ liaison_auto <- TRUE
                         setwd(.ici)
                       })
   .lignes <- grep("^ASSERT\t", .sortie, value = TRUE)
-  verifier("processus Shiny (partie 2 sur 2) : 152 assertions rendues", length(.lignes) == 152L)
-  if (length(.lignes) != 152L) cat(utils::tail(.sortie, 10), sep = "\n")
+  verifier("processus Shiny (partie 2 sur 2) : 154 assertions rendues", length(.lignes) == 154L)
+  if (length(.lignes) != 154L) cat(utils::tail(.sortie, 10), sep = "\n")
   for (.l in strsplit(.lignes, "\t", fixed = TRUE))
     verifier(paste("Application :", .l[2]), identical(.l[3], "TRUE"))
 } else {

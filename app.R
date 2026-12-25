@@ -978,15 +978,20 @@ ui <- fluidPage(
                                                     "Soumise en partie seulement" = "en_partie",
                                                     "Non soumise" = "non"),
                                         selected = character(0)),
+                           # Trois paragraphes : objet declare, definitions
+                           # (une par ligne, dans l'ordre des choix), exigences.
                            helpText(paste0(toupper(substr(LIBELLE_ACTIVITE_PEREQUATION, 1L, 1L)),
                                            substring(LIBELLE_ACTIVITE_PEREQUATION, 2L), "."),
-                                    sprintf(paste("Entierement soumise : %s. Soumise en partie",
-                                                  "seulement : %s. Non soumise : %s."),
-                                            DEFINITIONS_ETATS_PEREQUATION[["entierement"]],
-                                            DEFINITIONS_ETATS_PEREQUATION[["en_partie"]],
-                                            DEFINITIONS_ETATS_PEREQUATION[["non_soumise"]]),
                                     "Question posee quand le moteur l'exige pour ce calcul,",
                                     "sans valeur par defaut."),
+                           helpText(sprintf("Entierement soumise : %s.",
+                                            DEFINITIONS_ETATS_PEREQUATION[["entierement"]]),
+                                    tags$br(),
+                                    sprintf("Soumise en partie seulement : %s.",
+                                            DEFINITIONS_ETATS_PEREQUATION[["en_partie"]]),
+                                    tags$br(),
+                                    sprintf("Non soumise : %s.",
+                                            DEFINITIONS_ETATS_PEREQUATION[["non_soumise"]])),
                            helpText("Cas d'une activite entierement soumise.",
                                     EXIGENCES_DONNEES_PEREQUATION)),
           # Nature des donnees (issue #55, decision M13) : declaration
@@ -1008,7 +1013,10 @@ ui <- fluidPage(
                                     "declaree (100 % sinon) ; donnees ajustees de la",
                                     "reassurance et des vehicules de titrisation,",
                                     "conformement aux contrats en place pour les douze",
-                                    "mois a venir (B(2)(d)).")),
+                                    "mois a venir (B(2)(d)).",
+                                    "Activite declaree entierement soumise a un systeme de",
+                                    "perequation : l'ecart type de l'acte d'execution",
+                                    "remplace le sigma brut de l'annexe.")),
           checkboxInput("sigma_manuel", "Saisir sigma standard manuellement", FALSE),
           conditionalPanel("input.sigma_manuel",
                            numericInput("sigma_std", "sigma standard",
@@ -2342,8 +2350,10 @@ server <- function(input, output, session) {
                                       striped = TRUE, width = "100%")
   # Bandeaux des derogations (issue #93) : une ligne par derogation de
   # engine_derogations(), lue par libelle_derogation() : partie en gras
-  # reprise du libelle du moteur, phrase explicative du sigma standard
-  # inchangee.
+  # reprise du libelle du moteur, suivie d'une phrase explicative du sigma
+  # standard, qui ne nomme pas l'annexe : pour une activite entierement
+  # soumise a un systeme de perequation, le parametre reglementaire est celui
+  # de l'acte d'execution (issue #670).
   output$derogations <- renderUI({
     lib_sigma <- libelle_derogation(R(), "sigma_standard")
     lib_bareme <- libelle_derogation(R(), "bareme")
@@ -2354,7 +2364,7 @@ server <- function(input, output, session) {
       if (!is.null(lib_sigma))
         div(class = "avert", tags$b(lib_sigma),
             " : le sigma standard du melange est une saisie libre, et non le parametre",
-            "reglementaire de l'annexe (meme s'il en egale la valeur)."),
+            "reglementaire (meme s'il en egale la valeur)."),
       if (!is.null(lib_bareme)) div(class = "avert", tags$b(lib_bareme)),
       if (!is.null(lib_prof)) div(class = "avert", tags$b(lib_prof)))
   })

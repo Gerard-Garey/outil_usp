@@ -3820,11 +3820,12 @@ rapport_html <- function(res, selection, chemin, interactif = TRUE, identite = N
                 "bar\u00e8me de cr\u00e9dibilit\u00e9 (annexe XVII, section G)</h3>"),
           # Bandeaux des derogations (issue #93) : une ligne par derogation
           # de engine_derogations() ; partie en gras reprise du libelle du
-          # moteur, phrase explicative du sigma standard inchangee.
+          # moteur, suivie d'une phrase explicative du sigma standard, qui ne
+          # nomme pas l'annexe (issue #670, comme app.R).
           if (!is.null(lib_sigma <- libelle_derogation(res, "sigma_standard")))
             .bandeau_html(paste(paste0("<b>", .echap_html(lib_sigma), "</b>"),
                                 ": le sigma standard du m\u00e9lange est une",
-                                "saisie libre, et non le param\u00e8tre r\u00e9glementaire de l'annexe",
+                                "saisie libre, et non le param\u00e8tre r\u00e9glementaire",
                                 "(m\u00eame s'il en \u00e9gale la valeur) ; nature des donn\u00e9es :",
                                 paste0(.txt(table_parametre_standard(res)$Valeur[1]), "."))),
           if (!is.null(lib_bareme <- libelle_derogation(res, "bareme")))
