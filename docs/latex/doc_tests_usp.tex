@@ -8268,7 +8268,14 @@ références (\code{tests/mesure\_b\_dossier\_t8.R}, option \code{-{}-grubbs-int
 deux \code{OK} et deux \code{ALERTE}~; la p-value à $B$ infini, estimée à $0{,}1005$ sur $39\,996$
 tirages retenus, a pour intervalle de Clopper--Pearson à 99~\% $[0{,}0967~;~0{,}1044]$, qui contient
 $\alpha$~: le verdict à $B$ infini est indécidable entre \code{ALERTE} et \code{OK}, et \code{ECHEC}
-est exclu. Si elle valait $0{,}1005$, la situer par rapport à $\alpha$ à 99~\% demanderait de
+est exclu. Sous la graine des références elle-même, la relance donne $0{,}0926$ à $B = 4\,999$
+(\code{docs/tableaux/}\allowbreak\code{20261022-}\allowbreak\code{issue325-b-dossier.md}) et
+$0{,}0975$ à $B = 9\,999$, \code{ALERTE} dans les deux cas, là où les références, à $B = 999$,
+donnent \code{OK}. Cette graine est exclue de la lecture parce que ce sont ses propres tirages, à
+$B = 999$ et $4\,999$, qui ont désigné ce cas pour la mesure (effet de sélection)~; l'y joindre ne
+change pas la conclusion~: sur les cinq graines, la p-value à $B$ infini est estimée à $0{,}0999$ sur
+$49\,995$ tirages retenus, d'intervalle de Clopper--Pearson à 99~\% $[0{,}0964~;~0{,}1034]$, qui
+contient encore $\alpha$. Si elle valait $0{,}1005$, la situer par rapport à $\alpha$ à 99~\% demanderait de
 l'ordre de $2{,}4\cdot 10^{6}$ tirages retenus (approximation normale). C'est une estimation de
 Monte-Carlo d'une quantité définie par les données, les flux des graines étant tenus pour
 indépendants~; elle réduit l'erreur de Monte-Carlo, non l'erreur d'approximation du bootstrap à
