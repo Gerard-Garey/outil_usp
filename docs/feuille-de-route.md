@@ -5356,7 +5356,7 @@ Une issue gardée créée pendant S11, en particulier par les revues de l'étape
 | #673 | « Fiches d'agents » rendue obligatoire (CV-35) | mainteneur (réglage) ; session (cas négatif) | dès que possible ; cas négatif sur #644 si le réglage est fait, sinon sur la revue `-2` |
 | #674 | tri des cinq contrôles manuels, puis reliquat (CV-23) | mainteneur ; `app-review` pour ce qui se mesure au navigateur | tri avant l'audit de la revue `-2` ; reliquat à la visite au poste |
 | #675 | lecture de la classe A (17 notices) et des deux vitesses (CV-22) | mainteneur, puis `docwriter` | avant la remise |
-| #676 | mesure du niveau des tests en réserve n° 1 (CV-1) | circuit 1, sur sa propre branche | première branche après la clôture de la version et l'étiquette, **avant la remise** |
+| #676 | mesure du niveau des tests en réserve n° 1 (CV-1) | circuit 1, sur sa propre branche | première branche après la clôture de la version et l'étiquette, **avant la remise** ; la mesure devrait inclure un plan à δ < 1 et une ligne témoin (constat d'`actuary`, 25/12/2026 ; « B5 au 25/12/2026 » ci-dessous) |
 | #677 | calibration complète (CV-19) | `actuary-approfondi` (spécification, visa), session (exécution, M42), `audit` léger | après la fusion de B6 ; résultats versés pendant la revue `-2` ; valable pour l'état étiqueté selon les critères de l'issue (A3) |
 | #678 | version, gel, batterie sous Windows, étiquette, erratum de `v4.0.0` (CV-4, CV-26) | session ; mainteneur au poste | dans la revue qui clôt la version, puis PR d'étiquette |
 
@@ -5399,6 +5399,22 @@ Revue finale (`audit` `high` et `/code-review`) faite sur `f1659ec`, conforme av
   - *Ordre des volumes* (`docs/tableaux/20261225-issue661-regime-ordre-volumes.md`) : le sens de l'écart dépend de l'ordre chronologique. Dans un ordre défavorable par plan, Mann-Kendall rejette à 0,10 dans 9,8 à 10,6 % des jeux, plan I compris (le plus haut) ; à 0,05, 5,3 à 6,0 % pour une taille de 3,1 %. Durbin-Watson et les suites y sont au plus en écart mineur ; Durbin-Watson atteint 13,5 % à 0,10 sous le plan IV. Ne pas écrire que la p « reste valide comme borne ».
 - **Constat hors périmètre, tranché par le mainteneur le 25/12/2026** (§ 4, E-25/12 (B4, séance)). `tests/conservatisme_interieur_t8.R` (l. 1029 depuis `97251be`) est le troisième script qui lit les valeurs brutes de #221. Il s'arrête lui aussi parce qu'elles n'ont pas de colonne `Bartels` (*vérifié* le 25/12, `--jeu J1 --R 5`). CV-19 ne le couvre pas. Critère de l'ADR 0018 : E6 si l'on y range les scripts de mesure, sinon aucun.
   - *Décision* : une phrase d'en-tête, faite en `97251be` ; #662 n'est pas étendue à ce script. Il se rejoue au commit `139031d`, que cite son tableau. *Rectification* : la proposition d'`architect` admettait aussi des valeurs brutes produites par le moteur courant (`--brut-221`, `--tableau-221`) ; c'est faux. Elles ne suffisent pas : les contrôles (i1) et (i2) échouent à δ̂ intérieur (mesuré par `coder`, `--jeu J1 --R 5`, code 1 ; `docs/revues/20261224-b4-bartels-lecture-conjointe/coder-661-ordre-volumes.md`).
+
+**B5 au 25/12/2026** (consigné par `architect`, routine). σ_USP, verdicts et p-values inchangés ; `R/engine.R` non modifié.
+
+| Issue | Code et mesures | Document |
+|---|---|---|
+| #665 | `221e31d` (test) | en cours, SHA à compléter |
+| #667 | `b2bd26d` (script hors CI) ; sortie `ea55c8d` | en cours, SHA à compléter |
+| #664, #666, #668 | sans objet | en cours, SHA à compléter |
+| #672, tranche B5 | sans objet (m-2, m-11 : commentaires corrigés en B2, `7036ff9`) | en cours, SHA à compléter |
+
+ADR 0005 (#665), ADR 0014 (#664, #667) et `CONTEXT.md` annotés le même jour, SHA à compléter. Pièces : `docs/revues/20261225-b5-document-et-mesures/`.
+
+- **#667, résultat** (`docs/tableaux/20261225-issue667-niveau-bandes-regime.md`, exécution unique au commit `5ad9ba4`). Protocole amendé avant tout tirage officiel (`a46de0b`). La bande simultanée conditionnelle est au niveau, au critère fixé d'avance (intervalle à 95 % contenu dans [8 ; 12] %), dans cinq cellules sur six ; la sixième n'est pas tranchée. Constat de simulation à T = 8, dans le monde du bootstrap : le niveau sous le vrai modèle n'est pas mesuré.
+- **#667, à porter à la connaissance du mainteneur** (information, sans question). Cellule non tranchée : J2 (`premium_interieur`), graphique dispersion-niveau, 8,62 % [7,77 ; 9,47]. Le document donne ce taux au lieu de « environ un cas sur dix ». Rien n'y indique une sortie plus fréquente qu'annoncé ; la règle de lecture n'en dépend pas.
+- **#676, à prévoir** (constat d'`actuary`). La mesure devrait inclure un plan à δ < 1, où la réserve de CV-1 s'étend à toutes les lignes de la section C, et au moins une ligne témoin, que le mécanisme ne touche pas à δ = 1 (`actuary-2-specification-document.md`, § 2.3 (b)).
+- **Constat hors périmètre, en attente du mainteneur** (`regulatory`, critère E4 de l'ADR 0018, portée faible). `R/display_helpers.R`, l. 157 : le sous-titre du groupe H4, « absence d'autocorrélation des Y_t conditionnellement aux x_t », est suivi de la seule référence à B(2)(g)(iv) et C(2)(e)(iv), sans dire que c'est une lecture de l'outil ; l'énoncé n'est plus celui retenu en réserve n° 1. Issue proposée pour B6, **non créée**.
 
 ---
 
@@ -9421,9 +9437,9 @@ Ce qui bloque le démarrage d'E0 : Q-E1 seule (et la PR brouillon). Ce qui bloqu
   - **#665** : test ;
   - **#667** : script hors CI, spécifié par `actuary` ;
   - **ADR 0005 (#665) et 0014 (#667), `CONTEXT.md`** ;
-  - **document** (#664, #666, #668) et tranche B5 de #672 (m-1 à m-5, m-10 à m-14, m-16, m-29, m-30, m-34, m-37, m-57) : un seul passage de `docwriter`, en `medium`, puis visa d'`actuary-approfondi`. m-2 et m-11 visent aussi des commentaires de `R/engine.R`, et m-11 celui d'un test : part de `coder`, avant `docwriter` ;
+  - **document** (#664, #666, #668) et tranche B5 de #672 (m-1 à m-5, m-10 à m-14, m-16, m-29, m-30, m-34, m-37, m-57) : un seul passage de `docwriter`, en `medium`, puis visa d'`actuary-approfondi`. m-2 et m-11 n'ont plus de part de `coder` : leurs commentaires (`R/engine.R`, tests) sont corrigés depuis B2 (`7036ff9`) ;
   - **revue finale** : `audit` en `high`, `regulatory` sur #664, `/code-review` ; puis le PDF seul en dernier commit, avec la veille réglementaire du jour.
-- **En attente du mainteneur** : hors branche, réglage de CV-35 (#673) ; règle de relèvement du numéro de version dans les cas que l'ADR 0023 ne tranche pas (annotation du 24/12/2026, points 4 et 5), à trancher avant #676 ; `\dateconsultation`, proposée avec #678.
+- **En attente du mainteneur** : hors branche, réglage de CV-35 (#673) ; règle de relèvement du numéro de version dans les cas que l'ADR 0023 ne tranche pas (annotation du 24/12/2026, points 4 et 5), à trancher avant #676 ; `\dateconsultation`, proposée avec #678 ; accord sur une issue proposée pour B6, non créée : sous-titre du groupe H4 de l'application (§ 3, « B5 au 25/12/2026 »).
 - **Règle d'entrée au plan et indicateur de dette** (ADR 0018, § 5) : aucune issue nouvelle, aucune issue gardée hors plan. Constats écartés de B4 : 6 (corps de la PR #682).
 - **Prochaine branche** : **B6**, `claude/perequation`, après la fusion de B5.
 
