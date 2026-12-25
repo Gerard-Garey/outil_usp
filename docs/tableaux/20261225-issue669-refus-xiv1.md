@@ -1,20 +1,20 @@
 # Tableau avant / après — refus en XIV-1 pour une activité soumise à un système de péréquation (issue #669, décision CV-12 ; #634, ADR 0022)
 
-**Le visa du mainteneur est demandé sur le passage, en XIV-1, d'un σ_USP rendu à un refus (sans déclaration, ou déclaration TRUE), qui est un changement de résultat.** **Le refus est en service sur `main` depuis la fusion de la PR #638 (30/11/2026) ; le visa régularise ce changement (CV-12).**
+**Le mainteneur a accordé le 25/12/2026, sur le tableau du commit `e6381bc`, son visa au passage, en XIV-1, d'un σ_USP rendu à un refus (sans déclaration, ou déclaration TRUE), qui est un changement de résultat.** **Le refus est en service sur `main` depuis la fusion de la PR #638 (30/11/2026) ; le visa régularise ce changement (CV-12).**
 
 | Grandeur | Valeur |
 | --- | --- |
 | Date | 2026-12-25 |
-| Commande | `LC_ALL=C.UTF-8 Rscript tests/tableau_refus_xiv1.R --sortie docs/tableaux/20261225-issue669-refus-xiv1.md` (racine du dépôt) |
+| Commande | `LC_ALL=C.UTF-8 Rscript tests/tableau_refus_xiv1.R --sortie docs/tableaux/20261225-issue669-refus-xiv1.md --remplacer` (racine du dépôt) |
 | Moteur avant | `R/engine.R` de `46d49723c5aa8d53945d0f08c54fa2a871593236` (`git show`), md5 `16432601f4a6fb292e46e77f1de9e691` (cité par l'ADR 0022) |
 | Moteur après | `R/engine.R` de `53207887fdae26a6e7fd73b79dd2d37bfad33096` (`git show`), md5 `393cfe9d2ff8b4c1f355baf681a83740` ; commit de fusion d'A5 sur `main` (« Merge pull request #638 from Gerard-Garey/claude/creneau-a5 »), dont le premier parent est le moteur d'avant |
 | Moteur de `main` (XIV-1 seulement) | `R/engine.R` de `1740d01ae9701c87c02a7f170f3899e76fad483c` (`git show`), md5 `4288b3a7f715fc987db962dce2af1cdb` ; tête de `main` avant les changements de moteur suivants |
-| Chargeur et outils (arbre de travail) | `R/charger_moteur.R` md5 `5ed6226c768d5ad781ea03a7306ccc11` ; `tests/outils_tests.R` md5 `cd6f78dd811f125f1755acc55e1fd228` ; `tests/tableau_refus_xiv1.R` md5 `b301b3c83263f01ea6b7a260d5013360` |
-| HEAD à l'exécution | `74674d94922ab2720827f60f6cb6cb7e435c58cb (script non suivi)` |
+| Chargeur et outils (arbre de travail) | `R/charger_moteur.R` md5 `5ed6226c768d5ad781ea03a7306ccc11` ; `tests/outils_tests.R` md5 `cd6f78dd811f125f1755acc55e1fd228` ; `tests/tableau_refus_xiv1.R` md5 `559660cd3c3f7e6fa0880b76af88f041` |
+| HEAD à l'exécution | `e6381bce0630e6d27ab53ef2e3f83b23f6649b55 (arbre de travail modifié)` |
 | R, plateforme | R version 4.3.3 (2024-02-29) ; Ubuntu 24.04.5 LTS ; BLAS : /usr/lib/x86_64-linux-gnu/blas/libblas.so.3.12.0 |
 | Paramètres | B = 99 (réduit : 999 par défaut ; σ_USP ne dépend pas de B, les sorties du bootstrap en dépendent) ; graine 20260831 ; alpha = 0,10 ; jeux `tests/donnees/donnees_ln.csv` et `triangle_mw.csv` |
 | Processus | 4 |
-| Durée | 122 s |
+| Durée | 97 s |
 
 ## 1. Synthèse
 
@@ -27,7 +27,7 @@
 | Feuilles par résultat comparé (aucun vide) | de 4344 à 13055 |
 | Ancrage : σ_USP d'avant (II-1, 2026-12-31) égal à `tests/reference/` à 1e-06 près en relatif | 4 / 4 variantes |
 | Témoin des cas négatifs (II-1 non altéré jugé identique) | oui |
-| Cas négatifs détectés | 6 / 6 |
+| Cas négatifs détectés | 13 / 13 |
 
 Champs écartés de la comparaison (liste fermée) : `metadata$horodatage`, `metadata$duree_sec`, `metadata$version_R` (exécution) et `metadata$activite_perequation` (ajouté par A5 ; son absence avant, sa présence et sa valeur après sont contrôlées).
 
@@ -120,5 +120,12 @@ La grille de 40 cas de la revue finale d'A5 (4 variantes × 5 lieux × 2 dates) 
 | Moteur d'après altéré : `SYSTEMES_PEREQUATION` vidée, XIV-1 sans déclaration | oui |
 | Moteur d'après altéré : `SYSTEMES_PEREQUATION` vidée, XIV-1 avec TRUE | oui |
 | Comparaison vide : deux résultats NULL, puis deux listes vides, puis un refus NULL | oui |
+| Moteur de `main` : σ_USP avec FALSE décalé de deux écarts machine | oui |
+| Moteur de `main` : champ `activite_perequation` retiré du résultat avec FALSE | oui |
+| Moteur de `main` : texte applicable du résultat avec FALSE changé | oui |
+| Primes brutes et nettes : facteur NP à 0,9 à la première date | oui |
+| Primes brutes et nettes : facteur NP absent à la première date | oui |
+| Primes brutes et nettes : un σ_USP des primes nettes décalé de deux écarts machine | oui |
+| Ancrage : σ_USP d'avant décalé de 2e-6 en relatif | oui |
 
 CONTROLES OK

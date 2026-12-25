@@ -55,8 +55,11 @@
 #  nettoyer()) et le champ ajoute par A5, metadata$activite_perequation, dont
 #  la presence (apres), l'absence (avant) et la valeur sont controlees.
 #  Gardes (Q-79-5) : aucune comparaison sur un resultat NULL ou vide ; cas
-#  negatifs executes (alterations du resultat et du moteur d'apres, qui
-#  doivent etre detectees par les memes fonctions de jugement).
+#  negatifs executes, qui doivent etre detectes par les memes fonctions de
+#  jugement que les controles reels : alterations du resultat et du moteur
+#  d'apres, des resultats du moteur main (juger_main()), du facteur NP et de
+#  sigma_USP entre natures (juger_brutes_nettes()) et du sigma_USP d'ancrage
+#  (juger_ancrage()).
 #
 #  Usage (racine du depot, LC_ALL=C.UTF-8 sous Linux) :
 #      Rscript tests/tableau_refus_xiv1.R [--sortie CHEMIN [--remplacer]]
@@ -316,13 +319,35 @@ R_HORS <- RES[-seq_along(CAS_XIV1)]
 # pas dans sigma_USP).
 ANCRES <- c("Primes, brutes" = "premium", "Primes, nettes" = "premium_net",
             "R\u00e9serve 1" = "reserve1", "R\u00e9serve 2" = "reserve2")
-ancrage <- vapply(names(ANCRES), function(v) {
-  r <- Filter(function(x) x$cas$variante == v && x$cas$lieu == "II-1" &&
-                x$cas$date == OT$DATE_REFERENCE_TESTS, R_HORS)
-  ref <- readRDS(OT$chemin_reference(ANCRES[[v]]))$parametre_final$sigma_usp
-  length(r) == 1L && is.numeric(ref) && length(ref) == 1L &&
-    abs(r[[1L]]$sigma_avant / ref - 1) <= OT$TOLERANCE
-}, logical(1))
+# Jugements d'ensemble, partages avec les cas negatifs.
+juger_ancrage <- function(sigmas, ref)
+  length(sigmas) == 1L && is.numeric(ref) && length(ref) == 1L &&
+    isTRUE(abs(sigmas / ref - 1) <= OT$TOLERANCE)
+juger_brutes_nettes <- function(facteurs, brutes, nettes)
+  length(facteurs) == length(DATES) &&
+    all(vapply(facteurs, function(f) identical(as.numeric(f), 1), logical(1))) &&
+    length(brutes) == 4L && identical(brutes, nettes)
+
+sigma_de <- function(liste, variante, lieu = NULL, date = NULL)
+  unlist(lapply(Filter(function(r) r$cas$variante == variante &&
+                         (is.null(lieu) || r$cas$lieu == lieu) &&
+                         (is.null(date) || r$cas$date == date), liste), `[[`, "sigma_avant"))
+sigma_ancre <- lapply(stats::setNames(names(ANCRES), names(ANCRES)), sigma_de, liste = R_HORS,
+                      lieu = "II-1", date = OT$DATE_REFERENCE_TESTS)
+ref_ancre <- lapply(ANCRES, function(a) readRDS(OT$chemin_reference(a))$parametre_final$sigma_usp)
+ancrage <- vapply(names(ANCRES), function(v) juger_ancrage(sigma_ancre[[v]], ref_ancre[[v]]),
+                  logical(1))
+
+# Primes brutes et nettes en XIV-1 (phrase du par. 2) : memes series de test
+# pour les deux (.ln), facteur NP 1 aux deux dates (moteur d'apres) et
+# sigma_USP d'avant identical() entre les deux natures.
+FACTEURS_NP <- lapply(names(DATES), function(d)
+  APRES$engine_valider_declarations("premium", 1L, "XIV", "nettes", d,
+                                    reassurance_np = TRUE,
+                                    activite_perequation = FALSE)$facteur_np)
+S_BRUTES <- sigma_de(R_XIV1, "Primes, brutes")
+S_NETTES <- sigma_de(R_XIV1, "Primes, nettes")
+brutes_nettes <- juger_brutes_nettes(FACTEURS_NP, S_BRUTES, S_NETTES)
 
 # --- Cas negatifs executes (Q-79-5) --------------------------------------------
 # Les memes fonctions de jugement doivent signaler chaque alteration.
@@ -359,6 +384,23 @@ local({
   assign("SYSTEMES_PEREQUATION", get("SYSTEMES_PEREQUATION", envir = env)[0L, ], envir = env)
 })
 
+# Moteur main, cas XIV-1 : resultats reels puis alteres, juges par juger_main().
+av_x <- appel(AVANT, n_xiv1)
+m_sans <- appel(MAIN, n_xiv1)
+m_faux <- appel(MAIN, n_xiv1, FALSE)
+m_vrai <- appel(MAIN, n_xiv1, TRUE)
+detecte_main <- function(faux_altere, motif)
+  !identical(faux_altere, m_faux) &&
+    !length(juger_main(av_x, m_sans, m_faux, m_vrai, n_xiv1$date)) &&
+    identical(juger_main(av_x, m_sans, faux_altere, m_vrai, n_xiv1$date), motif)
+m_sigma <- m_faux
+m_sigma$parametre_final$sigma_usp <- m_sigma$parametre_final$sigma_usp * (1 + 2 * .Machine$double.eps)
+m_champ <- m_faux
+m_champ$metadata$activite_perequation <- NULL
+m_texte <- m_faux
+m_texte$metadata$texte_applicable <- "2026/269"
+ancre_1 <- names(ANCRES)[1L]
+
 NEGATIFS <- list(
   "\u03c3_USP du r\u00e9sultat d'apr\u00e8s d\u00e9cal\u00e9 de deux \u00e9carts machine" =
     !identical(alt_sigma$parametre_final$sigma_usp, ap_n$parametre_final$sigma_usp) &&
@@ -375,7 +417,22 @@ NEGATIFS <- list(
   "Comparaison vide : deux r\u00e9sultats NULL, puis deux listes vides, puis un refus NULL" =
     identical(juger_identite(NULL, NULL, NA, n_ii1$date), "resultat NULL ou vide") &&
     identical(juger_identite(list(), list(), NA, n_ii1$date), "resultat NULL ou vide") &&
-    identical(juger_refus(NULL, "sans"), "resultat NULL ou vide"))
+    identical(juger_refus(NULL, "sans"), "resultat NULL ou vide"),
+  "Moteur de `main` : \u03c3_USP avec FALSE d\u00e9cal\u00e9 de deux \u00e9carts machine" =
+    detecte_main(m_sigma, "FALSE : sigma_USP different"),
+  "Moteur de `main` : champ `activite_perequation` retir\u00e9 du r\u00e9sultat avec FALSE" =
+    detecte_main(m_champ, "FALSE : declaration ou texte applicable inattendu"),
+  "Moteur de `main` : texte applicable du r\u00e9sultat avec FALSE chang\u00e9" =
+    detecte_main(m_texte, "FALSE : declaration ou texte applicable inattendu"),
+  "Primes brutes et nettes : facteur NP \u00e0 0,9 \u00e0 la premi\u00e8re date" =
+    !juger_brutes_nettes(c(list(0.9), FACTEURS_NP[-1L]), S_BRUTES, S_NETTES),
+  "Primes brutes et nettes : facteur NP absent \u00e0 la premi\u00e8re date" =
+    !juger_brutes_nettes(c(list(NULL), FACTEURS_NP[-1L]), S_BRUTES, S_NETTES),
+  "Primes brutes et nettes : un \u03c3_USP des primes nettes d\u00e9cal\u00e9 de deux \u00e9carts machine" =
+    !juger_brutes_nettes(FACTEURS_NP, S_BRUTES,
+                         S_NETTES * c(1 + 2 * .Machine$double.eps, 1, 1, 1)),
+  "Ancrage : \u03c3_USP d'avant d\u00e9cal\u00e9 de 2e-6 en relatif" =
+    !juger_ancrage(sigma_ancre[[ancre_1]] * (1 + 2e-6), ref_ancre[[ancre_1]]))
 negatifs_ok <- vapply(NEGATIFS, isTRUE, logical(1))
 
 # --- Controles d'ensemble ------------------------------------------------------
@@ -383,17 +440,6 @@ echecs <- unlist(lapply(RES, function(r)
   c(paste(nom_cas(r$cas), r$echecs, sep = " -- ", recycle0 = TRUE),
     paste(nom_cas(r$cas), "moteur de main", r$echecs_main, sep = " -- ", recycle0 = TRUE))))
 n_main <- sum(vapply(R_XIV1, function(r) !length(r$echecs_main), logical(1)))
-# Primes brutes et nettes en XIV-1 (phrase du par. 2) : memes series de test
-# pour les deux (.ln), facteur NP 1 aux deux dates (moteur d'apres) et
-# sigma_USP d'avant identical() entre les deux natures.
-facteur_np_1 <- all(vapply(names(DATES), function(d) identical(as.numeric(
-  APRES$engine_valider_declarations("premium", 1L, "XIV", "nettes", d,
-                                    reassurance_np = TRUE,
-                                    activite_perequation = FALSE)$facteur_np), 1), logical(1)))
-sigma_de <- function(variante)
-  unlist(lapply(Filter(function(r) r$cas$variante == variante, R_XIV1), `[[`, "sigma_avant"))
-brutes_nettes <- facteur_np_1 && length(sigma_de("Primes, brutes")) == 4L &&
-  identical(sigma_de("Primes, brutes"), sigma_de("Primes, nettes"))
 motifs_sans <- unique(unlist(lapply(R_XIV1, `[[`, "motif_sans")))
 motifs_vrai <- unique(unlist(lapply(R_XIV1, `[[`, "motif_vrai")))
 n_feuilles <- vapply(RES, `[[`, numeric(1), "n_feuilles")
@@ -423,7 +469,7 @@ duree <- as.numeric(difftime(Sys.time(), t_debut, units = "secs"))
 out <- c(
   "# Tableau avant / apr\u00e8s \u2014 refus en XIV-1 pour une activit\u00e9 soumise \u00e0 un syst\u00e8me de p\u00e9r\u00e9quation (issue #669, d\u00e9cision CV-12 ; #634, ADR 0022)",
   "",
-  paste("**Le visa du mainteneur est demand\u00e9 sur le passage, en XIV-1, d'un \u03c3_USP rendu \u00e0 un refus (sans d\u00e9claration, ou d\u00e9claration TRUE), qui est un changement de r\u00e9sultat.**",
+  paste("**Le mainteneur a accord\u00e9 le 25/12/2026, sur le tableau du commit `e6381bc`, son visa au passage, en XIV-1, d'un \u03c3_USP rendu \u00e0 un refus (sans d\u00e9claration, ou d\u00e9claration TRUE), qui est un changement de r\u00e9sultat.**",
         sprintf("**Le refus est en service sur `main` depuis la fusion de la PR #638 (%s) ; le visa r\u00e9gularise ce changement (CV-12).**",
                 format(as.Date(DATE_FUSION), "%d/%m/%Y"))),
   "",
