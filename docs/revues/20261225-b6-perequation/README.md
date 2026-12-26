@@ -27,4 +27,6 @@
 | `actuary-5-validation-tex.md` | validation du diff du `.tex` | validé avec réserves, A-1 à A-4, repris par le même rappel |
 | `app-review-revue-finale.md` | revue finale de l'interface (Opus), au navigateur | **conforme** |
 | `audit-revue-finale.md` | revue finale complète, `origin/main...232aed3` | conforme avec réserves, quatre mineurs de documentation (m1 à m4), corrigés |
+| `regulatory-5-relecture-correctif.md` | relecture du correctif du `.tex` (`4d0ef7c`) | **conforme**, T-1 à T-4 levés |
+| `audit-revue-finale-relecture.md` | relecture de `232aed3..4d0ef7c` | **conforme**, aucun constat ouvert |
 | `mesures/` | scripts de mesure de cet avis | archivés, à adapter pour rejouer |
