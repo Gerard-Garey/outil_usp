@@ -346,6 +346,20 @@ testServer(app, {
   a("vue Detail : la regle en tete et la colonne Sens (#498)",
     startsWith(hd, "<div class='bloc regle-verdicts'>") && grepl("<th>Sens</th>", hd, fixed = TRUE) &&
       all(vapply(ph, function(x) grepl(.echap_html(x), hd, fixed = TRUE), logical(1))))
+  # Sous-titres de H1, H2 et H4 (#685) : memes chaines que le rapport fige
+  # (test_rapport_html.R), une fois chacune dans l'onglet, les deux vues.
+  sous685 <- c(
+    paste0("E[Y_t] = beta \u00b7 x_t, sans constante, beta stable dans le temps ",
+           "(lecture de l'outil)"),
+    paste0("Var(Y_t) = sigma\u00b2 [(1-delta) \u00b7 xbar \u00b7 x_t + delta \u00b7 x_t\u00b2] ",
+           "(lecture de l'outil)"),
+    paste0("ind\u00e9pendance conditionnelle aux volumes (en section C, factorisation ",
+           "s\u00e9quentielle), sans autocorr\u00e9lation r\u00e9siduelle (lecture de ",
+           "l'outil, non du texte)"))
+  a("onglet Tests : sous-titres de H1, H2 et H4 une fois chacun, vues Synthese et Detail (#685)",
+    all(vapply(list(h, hd), function(v) all(vapply(sous685, function(x)
+      lengths(regmatches(v, gregexpr(paste0(">", x, "</div>"), v, fixed = TRUE))) == 1L,
+      logical(1))), logical(1))))
   a("bloc Etat : alpha du resultat (0,1), aucun signal tant que le panneau est a 0,1 (#498)",
     grepl("<b>&alpha;</b> = 0,1</div>", et, fixed = TRUE) && !grepl("du panneau", et, fixed = TRUE))
   session$setInputs(alpha = 0.2)
@@ -1532,8 +1546,8 @@ liaison_auto <- TRUE
                         setwd(.ici)
                       })
   .lignes <- grep("^ASSERT\t", .sortie, value = TRUE)
-  verifier("processus Shiny (partie 2 sur 2) : 156 assertions rendues", length(.lignes) == 156L)
-  if (length(.lignes) != 156L) cat(utils::tail(.sortie, 10), sep = "\n")
+  verifier("processus Shiny (partie 2 sur 2) : 157 assertions rendues", length(.lignes) == 157L)
+  if (length(.lignes) != 157L) cat(utils::tail(.sortie, 10), sep = "\n")
   for (.l in strsplit(.lignes, "\t", fixed = TRUE))
     verifier(paste("Application :", .l[2]), identical(.l[3], "TRUE"))
 } else {

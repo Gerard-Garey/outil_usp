@@ -2799,6 +2799,39 @@ verifier("GROUPES$M3 : sous-titre fige (interpretation de l'outil pour (ii), Mac
                           "d\u00e9veloppement successifs non corr\u00e9l\u00e9s ",
                           "(interpr\u00e9tation de l'outil pour (ii), Mack 1994)")))
 
+# Sous-titres de H1, H2 et H4 (#685, textes d'actuary) : l'enonce est dit
+# lecture de l'outil. Chaines figees, puis restituees par groupe_de() (lu par
+# l'application) et par la section 5 du rapport fige, primes et reserve no 1.
+sous685 <- c(
+  "B." = paste0("E[Y_t] = beta \u00b7 x_t, sans constante, beta stable dans le temps ",
+                "(lecture de l'outil)"),
+  "C." = paste0("Var(Y_t) = sigma\u00b2 [(1-delta) \u00b7 xbar \u00b7 x_t + delta \u00b7 x_t\u00b2] ",
+                "(lecture de l'outil)"),
+  "E." = paste0("ind\u00e9pendance conditionnelle aux volumes (en section C, ",
+                "factorisation s\u00e9quentielle), sans autocorr\u00e9lation ",
+                "r\u00e9siduelle (lecture de l'outil, non du texte)"))
+res_r1_685 <- run_engine(xt = xt, yt = yt, methode = "reserve1", segment = 1, annexe = "II",
+                         B = 99, date_reference = DATE_REFERENCE_TESTS)
+verifier("GROUPES : sous-titres de H1, H2 et H4 figes (lecture de l'outil) (#685)",
+         all(vapply(names(sous685), function(k) identical(GROUPES[[k]]$sous, sous685[[k]]),
+                    logical(1))))
+verifier("#685 : groupe_de() des familles de H1, H2 et H4 rend le sous-titre fige, primes et reserve no 1",
+         all(vapply(list(res_ln, res_r1_685), function(res) {
+           f <- unique(engine_table_tests(res)$famille)
+           f <- f[substr(f, 1, 2) %in% names(sous685)]
+           setequal(substr(f, 1, 2), names(sous685)) &&
+             all(vapply(f, function(x) identical(groupe_de(x)$sous, sous685[[substr(x, 1, 2)]]),
+                        logical(1)))
+         }, logical(1))))
+verifier("#685 : section 5 du rapport fige, sous-titres de H1, H2 et H4 chacun une fois, primes et reserve no 1",
+         all(vapply(list(res_ln, res_r1_685), function(res) {
+           f <- tempfile(fileext = ".html")
+           rapport_html(res, NULL, f, interactif = FALSE, identite = idt)
+           sec <- entre(lire(f), "<section id='section-tests-retenus'>", "</section>")
+           all(vapply(unname(sous685), function(x)
+             compte(sec, paste0(">", .echap_html(x), "</div>")) == 1L, logical(1)))
+         }, logical(1))))
+
 ## --- Virgule decimale des nombres affiches (issue #236) ------------------------
 # .num_fr() ecrit le nombre comme avant (sprintf(fmt, x), ou format(x, digits)
 # valeur par valeur) et ne change que le separateur decimal ; aucun espace des
