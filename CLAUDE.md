@@ -102,7 +102,7 @@ Si un résultat peut être calculé indépendamment de l'interface, il va dans `
 
 ## Documentation LaTeX (`docs/latex/doc_tests_usp.tex`)
 
-- Document unique (~23 700 lignes), synchronisé avec le code : noms de fonctions (`\code{}`), liste exacte des tests, méthode de calcul de chaque p-value.
+- Document unique (~24 200 lignes), synchronisé avec le code : noms de fonctions (`\code{}`), liste exacte des tests, méthode de calcul de chaque p-value.
 - Sections clés : index des fonctions, « Nature des p-values et validité à T = 8 » (tableaux 1 et 2), H1-H4, M1-M6 ; bibliographie manuelle (`\label{sec:biblio}`), sans BibTeX.
 - **Toute modification du `.tex` respecte `docs/latex/CONVENTIONS.md`** (plan fixe, fiches à six rubriques, plus `\Pertinence` pour un test, `\ref`, conservation du fond, pas de vie du dépôt, typographie).
 - La vie du dépôt (issues, décisions, ADR, SHA) et le détail que la grille sort du document vont dans `docs/suivi-documentation/`, sous le `\label` d'origine.
