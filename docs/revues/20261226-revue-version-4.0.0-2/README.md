@@ -48,3 +48,6 @@ Les constats sont numérotés CV-1 à CV-18 dans `docs/revue-de-version.md`, rub
 | `actuary-677-specification.md` | spécification d'`actuary-approfondi` (Opus, `high`) |
 | `mesures/comparer_brut_677.R` | comparateur au bit près, à réemployer pour le rejeu au gel (md5 `f19fb4a1235aba15013c319afe49bf36`) |
 | `mesures/comparaison-677-au-bit.txt` | sortie du comparateur : 4 000 réplications identiques à la mesure de #297 |
+| `audit-677-audit-leger.md` | `audit` (Opus, `medium`) : conforme avec réserves, quatre mineurs |
+| `actuary-677-visa.md` | visa d'`actuary-approfondi` (Opus, `high`), accordé le 26/12/2026 |
+| `mesures/visa-677-*` | scripts des contrôles faits pour le visa, tels qu'exécutés |
