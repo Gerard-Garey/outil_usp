@@ -60,3 +60,4 @@ Tête auditée : `bc2c0a61`. Brief : `brief-commun-etape-7.md`. Les chemins `eta
 |---|---|---|---|
 | `app-review-1-interface.md` | `app-review`, Opus | interface, trois contrôles de #674 | I-1 à I-7, 11 mineurs |
 | `audit-4-lecture-ecriture.md` | `audit`, Opus | 4, fichiers et empreintes | N4-1 à N4-5, 9 mineurs |
+| `audit-5-merz-wuthrich.md` | `audit`, Opus | 5, Merz-Wüthrich | N5-1 à N5-3, 9 mineurs |
