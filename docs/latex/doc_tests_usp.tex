@@ -45,8 +45,8 @@
 \newcommand{\annee}{2026}
 % Date d'établissement du document, figée au jour où la version est établie
 % (seule la page de garde s'y ancre) ; ne se recalcule pas.
-\newcommand{\datedoc}{25~décembre 2026}
-\newcommand{\versiondoc}{5.6}
+\newcommand{\datedoc}{26~décembre 2026}
+\newcommand{\versiondoc}{5.7}
 % Date de la dernière consultation consignée des sources dont le document
 % constate l'état (introduction de la partie III, sec:biblio), distincte de
 % \datedoc ; ne se recalcule pas.
@@ -791,11 +791,12 @@ fixe l'article~1\textsuperscript{er} de cet acte, $0{,}027$ pour le risque de pr
 $0{,}05$ pour le risque de réserve (point~b))~; sources en
 commentaire~; règle et valeurs tirées par \code{engine\_valider\_declarations()} seule,
 \code{engine\_parametre\_standard()} en citant les segments (§\ref{sec:segments}) \\
+\code{LIBELLE\_ACTIVITE\_}\newline\code{PEREQUATION},\newline
 \code{DEFINITIONS\_ETATS\_}\newline\code{PEREQUATION},\newline
 \code{EXIGENCES\_DONNEES\_}\newline\code{PEREQUATION},\newline
 \code{FORMAT\_AVERTISSEMENT\_}\newline\code{PEREQUATION} & constantes (textes) &
 textes de fond de la déclaration \code{activite\_perequation}, sources uniques des motifs de
-refus, de l'avertissement et de l'aide de l'application~: définition des trois
+refus, de l'avertissement et de l'aide de l'application~: objet déclaré, définition des trois
 états, exigences de données de l'outil pour une activité entièrement soumise, et format de
 l'avertissement, qui reçoit l'écart-type de l'acte et celui de l'annexe
 (§\ref{sec:segments}) \\
@@ -2799,7 +2800,8 @@ alinéa)~; si une partie seulement des activités du segment y est soumise, l'é
 est la moyenne, pondérée par leurs mesures de volume, de la valeur de l'annexe~XIV pour les
 activités non soumises et de l'écart-type des activités soumises (second alinéa,
 $\sigma'_{(\text{prem},s)}$ et $\sigma'_{(\text{res},s)}$, formules lues en rendu graphique)~;
-ces écarts-types peuvent être remplacés par des paramètres propres à l'entreprise
+les écarts-types des activités soumises, et non cette moyenne, peuvent être remplacés par des
+paramètres propres à l'entreprise
 «~conformément à l'article 104, paragraphe 7~» de la directive, et les autorités de contrôle
 «~peuvent exiger~» ce remplacement «~conformément à l'article 110 de la directive
 2009/138/CE~» (paragraphe~5). Le règlement
@@ -3045,7 +3047,8 @@ soumise, il calcule avec l'écart-type de l'acte d'exécution, qui est alors la 
 du $\sigma$ standard qu'il restitue et la référence de la conformité d'un $\sigma$ saisi (paragraphe
 «~Activités soumises à un système de péréquation~», ci-dessus). L'outil ne vérifie pas la
 déclaration~; sans
-segment saisi ($\sigma$ standard saisi seul), elle est sans objet, et un $\sigma$ saisi, à la
+segment saisi ($\sigma$ standard saisi seul~; interface de programmation seule, l'application
+désignant toujours un segment), elle est sans objet, et un $\sigma$ saisi, à la
 valeur de l'acte par exemple, est accepté comme toute saisie libre, en dérogation déclarée au
 paramètre réglementaire, sans valeur réglementaire ni conformité restituées.
 
