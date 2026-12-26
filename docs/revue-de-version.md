@@ -247,7 +247,7 @@ Réunion des listes : 272 lignes d'inventaire, 196 décisions. Entre parenthèse
 
 | N° | Séance | Relevé par | Nature et gravité | Importance | Objet | Décision du mainteneur (date) | Suite |
 |---|---|---|---|---|---|---|---|
-| CV-1 | 1 | `actuary` (AB-1) | décision à reconfirmer | haute | Mann-Kendall à δ̂ = 1 : taux de fausse alerte dépendant de l'ordre des volumes ; Q-2 décidée sans la correction déjà mesurée dans #229 | | |
+| CV-1 | 1 | `actuary` (AB-1) | décision à reconfirmer | haute | Mann-Kendall à δ̂ = 1 : taux de fausse alerte dépendant de l'ordre des volumes ; Q-2 décidée sans la correction déjà mesurée dans #229 | **Décision maintenue** : Q-2 reconfirmée, moteur inchangé ; document complété (V1 0,0305, V3b 0,0803, motif du rejet au bord) ; mesure de la solution 3 programmée avec #676 (26/12/2026) | étape 9 (`docwriter`) ; #676 (protocole) |
 | CV-2 | 1 | `regulatory` (G-1) | **défaut, majeur** | normale | Aide de saisie de la réserve n° 1 : y_t sans la restriction de C(1)(a) (#686) | | |
 | CV-3 | 1 | `architect` (T-1) | **défaut, majeur** | normale | Repli manuel pour poser une étiquette : peut la pousser malgré un contrôle en échec | | |
 | CV-4 | 1 | `actuary` (AR-1) | décision à reconfirmer | normale | Réserve n° 1 : sens et ampleur de l'écart de niveau non dits ; mesure indicative (0,187 pour 0,10) | | |
