@@ -298,16 +298,20 @@ hors634 <- c(lapply(stats::setNames(methodes634, paste0("II-1 ", methodes634)), 
              list("XIV-2 reserve1 TRUE" = appel634("reserve1", 2, "XIV",
                                                    date_reference = DATE_REFERENCE_TESTS,
                                                    activite_perequation = TRUE)))
-verifier("#634 trace : II-1 (trois methodes, non declaree) et XIV-2 (TRUE) sans metadata$activite_perequation : erreur \"<appelant> : metadata$activite_perequation absent ou invalide.\" d'engine_parametre_standard() et d'engine_derogations() ; objets intacts : aucune erreur",
+verifier("#634 trace : II-1 (trois methodes, non declaree) et XIV-2 (TRUE) sans metadata$activite_perequation : erreur \"<appelant> : metadata$activite_perequation absent : objet produit par une version anterieure ...\" (message complet, #671) d'engine_parametre_standard() et d'engine_derogations() ; objets intacts : aucune erreur",
          all(vapply(hors634, function(base) {
            sans <- base; sans$metadata$activite_perequation <- NULL
            message_de <- function(e) if (inherits(e, "error")) conditionMessage(e) else NA_character_
            isTRUE(base$ok) && "activite_perequation" %in% names(base$metadata) &&
              !leve_erreur(engine_parametre_standard(base)) && !leve_erreur(engine_derogations(base)) &&
              identical(message_de(essai634(engine_parametre_standard(sans))),
-                       "engine_parametre_standard() : metadata$activite_perequation absent ou invalide.") &&
+                       paste("engine_parametre_standard() : metadata$activite_perequation absent : objet produit",
+                             "par une version anterieure de l'outil, sans ce champ. Relancer le",
+                             "calcul avec run_engine().")) &&
              identical(message_de(essai634(engine_derogations(sans))),
-                       "engine_derogations() : metadata$activite_perequation absent ou invalide.")
+                       paste("engine_derogations() : metadata$activite_perequation absent : objet produit",
+                             "par une version anterieure de l'outil, sans ce champ. Relancer le",
+                             "calcul avec run_engine()."))
          }, logical(1))))
 verifier("#634 engine_parametre_standard() : ligne \"Activite soumise a un systeme de perequation (art. 149)\" apres celle de la CDD ; premiere ligne et trois dernieres inchangees ; XIV-1 FALSE : exigee pour ce segment ; II-1 non declaree, XIV-2 TRUE : sans effet hors du segment 1 de l'annexe XIV ; sans segment : aucun segment designe",
          {

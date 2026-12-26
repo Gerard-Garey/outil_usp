@@ -19649,13 +19649,33 @@ run_engine <- function(xt, yt,
 # metadata$bareme_saisi, pour les trois methodes (toute saisie est une
 # derogation, meme egale a la table ; decisions du mainteneur du 25/09/2026
 # et du 26/09/2026, issue #93). Un resultat qui ne les porte pas (produit
-# avant l'issue #55 ou #93) est refuse plutot que devine.
-.engine_drapeau <- function(m, nom, appelant) {
+# avant l'issue #55 ou #93) est refuse plutot que devine
+# (.engine_champ_trace()).
+
+# Lecture d'un champ de res$metadata par les traces reglementaires
+# (.engine_trace_sigma(), _bareme(), _profondeur()) ; issue #671, decision
+# CV-28. Regle : une trace reglementaire refuse l'objet dont un de ces champs
+# manque, elle ne le devine pas ; une aide graphique, elle, tolere un champ
+# absent d'un objet anterieur. Deux causes, deux messages, ecrits ici
+# seulement : champ absent (son nom n'est pas dans metadata : objet produit
+# par une version anterieure de l'outil, a recalculer) ; champ present mais
+# non recevable, NULL compris (objet altere). La presence se lit sur le nom,
+# le champ par [[ exact.
+.engine_champ_trace <- function(m, nom, appelant, recevable) {
+  if (!nom %in% names(m))
+    stop(sprintf(paste("%s : metadata$%s absent : objet produit par une version anterieure de",
+                       "l'outil, sans ce champ. Relancer le calcul avec run_engine()."),
+                 appelant, nom))
   v <- m[[nom]]
-  if (!is.logical(v) || length(v) != 1L || is.na(v))
-    stop(sprintf("%s : drapeau metadata$%s absent ou invalide.", appelant, nom))
+  if (!recevable(v))
+    stop(sprintf("%s : metadata$%s invalide : champ present mais non recevable (objet altere).",
+                 appelant, nom))
   v
 }
+
+.engine_drapeau <- function(m, nom, appelant)
+  .engine_champ_trace(m, nom, appelant,
+                      function(v) is.logical(v) && length(v) == 1L && !is.na(v))
 
 # Sigma standard retenu et sa tracabilite, recalcules depuis res$metadata ;
 # controle de coherence avec le sigma standard du resultat.
@@ -19663,43 +19683,37 @@ run_engine <- function(xt, yt,
 # ADR 0019, point 5) : les quatre champs de metadata sont relus et
 # usp_parametre_standard() est rappelee avec eux (declaration NA relue comme
 # "non declaree") ; le sigma standard ET le texte applicable recalcules
-# doivent etre ceux du resultat. Un resultat qui ne porte pas ces champs, ou
-# les porte sous une autre forme (produit avant l'issue #504), est refuse
-# plutot que devine ; une date NA l'est aussi (date obligatoire, commit (b3)
-# de la fiche S3 : run_engine() ne rend plus d'objet ok sans date) ; une date
-# ou une declaration que la regle refuse fait lever l'erreur
-# d'usp_parametre_standard().
+# doivent etre ceux du resultat. Un resultat qui ne porte pas ces champs
+# (produit avant l'issue #504), ou les porte sous une autre forme, est refuse
+# plutot que devine (.engine_champ_trace()) ; une date NA l'est aussi (date
+# obligatoire, commit (b3) de la fiche S3 : run_engine() ne rend plus d'objet
+# ok sans date) ; une date ou une declaration que la regle refuse fait lever
+# l'erreur d'usp_parametre_standard().
 # Declaration d'activite soumise a un systeme de perequation (issue #634,
 # ADR 0022, point 5 ; #670, ADR 0024, point 7) : metadata$activite_perequation
 # relu par .engine_etat_perequation() et transmis (NA logique relu comme "non
 # declaree") ; un objet qui ne le porte pas (produit avant l'issue #634), ou
-# le porte sous une autre forme, est refuse plutot que devine ; une valeur que
-# la regle refuse (TRUE ou "en_partie" en XIV-1) fait lever l'erreur
-# d'usp_parametre_standard().
+# le porte sous une autre forme, est refuse plutot que devine
+# (.engine_champ_trace()) ; une valeur que la regle refuse (TRUE ou
+# "en_partie" en XIV-1) fait lever l'erreur d'usp_parametre_standard().
 .engine_trace_sigma <- function(res, appelant) {
   m <- res$metadata
   saisi <- .engine_drapeau(m, "sigma_standard_saisi", appelant)
-  chaine <- function(nom) {
-    v <- m[[nom]]
-    if (!is.character(v) || length(v) != 1L || !is.null(attributes(v)) || is.na(v))
-      stop(sprintf("%s : metadata$%s absent ou invalide.", appelant, nom))
-    v
-  }
+  chaine <- function(nom)
+    .engine_champ_trace(m, nom, appelant, function(v)
+      is.character(v) && length(v) == 1L && is.null(attributes(v)) && !is.na(v))
   declaree <- function(nom) {
-    v <- m[[nom]]
-    if (!is.logical(v) || length(v) != 1L || !is.null(attributes(v)))
-      stop(sprintf("%s : metadata$%s absent ou invalide.", appelant, nom))
+    v <- .engine_champ_trace(m, nom, appelant, function(v)
+      is.logical(v) && length(v) == 1L && is.null(attributes(v)))
     if (is.na(v)) NULL else v
   }
   date_ref <- chaine("date_reference")
   texte <- chaine("texte_applicable")
   np <- declaree("reassurance_np")
   cdd <- declaree("cdd_qualifiante")
-  peq <- m[["activite_perequation"]]
-  etat_peq <- .engine_etat_perequation(peq, relu = TRUE)
-  if (is.na(etat_peq))
-    stop(sprintf("%s : metadata$activite_perequation absent ou invalide.", appelant))
-  if (identical(etat_peq, "non_declaree")) peq <- NULL
+  peq <- .engine_champ_trace(m, "activite_perequation", appelant, function(v)
+    !is.na(.engine_etat_perequation(v, relu = TRUE)))
+  if (identical(.engine_etat_perequation(peq, relu = TRUE), "non_declaree")) peq <- NULL
   ps <- usp_parametre_standard(m$methode, m$segment, m$annexe, m$nature_donnees,
                                if (saisi) m$sigma_standard else NULL,
                                date_ref, np, cdd, peq)
@@ -19748,15 +19762,16 @@ run_engine <- function(xt, yt,
 # de credibilite de l'annexe XVII, section G, paragraphe 3, lecture (A),
 # decision du mainteneur du 28/09/2026). Un resultat qui ne porte pas
 # n_fournies (produit avant l'issue #104), ou dont n_fournies n'est pas un
-# entier >= T, est refuse plutot que devine ; pour la methode du risque de
-# reserve no 2, le triangle n'est jamais tronque (n_fournies = T exige).
+# entier >= T, est refuse plutot que devine (.engine_champ_trace() pour le
+# champ absent ou non entier) ; pour la methode du risque de reserve no 2, le
+# triangle n'est jamais tronque (n_fournies = T exige).
 # Un T absent ou non entier est refuse ici : engine_derogations() appelle
 # cette fonction avant .engine_trace_bareme() (#135).
 .engine_trace_profondeur <- function(res, appelant) {
   m <- res$metadata
-  n <- m$n_fournies; T <- m$T
-  if (!is.numeric(n) || length(n) != 1L || !is.finite(n) || n != round(n))
-    stop(sprintf("%s : metadata$n_fournies absent ou invalide.", appelant))
+  n <- .engine_champ_trace(m, "n_fournies", appelant, function(v)
+    is.numeric(v) && length(v) == 1L && is.finite(v) && v == round(v))
+  T <- m$T
   if (!is.numeric(T) || length(T) != 1L || !is.finite(T) || T != round(T))
     stop(sprintf("%s : metadata$T absent ou invalide.", appelant))
   if (n < T)
@@ -19955,10 +19970,11 @@ engine_parametre_standard <- function(res) {
 #                        toujours NA pour "profondeur") ; une saisie egale
 #                        reste une derogation ;
 #   libelle              phrase complete pour bandeau et journal.
-# Erreur si un drapeau manque ou est invalide (pas de deduction), si le
-# sigma standard ou le bareme recalcules different du resultat, ou si
-# metadata$n_fournies manque ou est incoherent, ou si metadata$T est absent
-# ou non entier (.engine_trace_profondeur()).
+# Erreur si un champ de metadata relu par les traces manque (objet anterieur)
+# ou n'est pas recevable (.engine_champ_trace() : pas de deduction), si le
+# sigma standard ou le bareme recalcules different du resultat, si
+# metadata$n_fournies est incoherent avec metadata$T, ou si metadata$T est
+# absent ou non entier (.engine_trace_profondeur()).
 engine_derogations <- function(res) {
   .engine_point_decimal()
   if (!isTRUE(res$ok)) return(NULL)

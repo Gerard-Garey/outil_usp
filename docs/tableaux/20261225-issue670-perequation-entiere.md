@@ -189,15 +189,15 @@ Cas négatifs exécutés par les mêmes fonctions que les contrôles ; un cas es
 
 | Grandeur | Valeur |
 | --- | --- |
-| Date | 2026-12-25 |
-| Commande | `LC_ALL=C.UTF-8 Rscript tests/tableau_perequation_entiere.R --sortie docs/tableaux/20261225-issue670-perequation-entiere.md --remplacer` (racine du dépôt) |
+| Date | 2026-12-26 |
+| Commande | `LC_ALL=C.UTF-8 Rscript tests/tableau_perequation_entiere.R` (racine du dépôt) |
 | Moteur 4.0.0 | `R/engine.R` de `e25dc06e789aee384cdbacf3ee3383aa8bf3d5df` (`git show`), md5 `393cfe9d2ff8b4c1f355baf681a83740` |
 | Moteur d'avant #670 | `R/engine.R` de `e6381bce0630e6d27ab53ef2e3f83b23f6649b55` (`git show`), md5 `4288b3a7f715fc987db962dce2af1cdb` |
-| Moteur nouveau | `R/engine.R` de l'arbre de travail, md5 `347040206e6223601922434a0de99f38` (le relevé ne vaut que pour ce fichier) |
-| Autres fichiers (arbre de travail) | `R/charger_moteur.R` md5 `5ed6226c768d5ad781ea03a7306ccc11` ; `R/display_helpers.R` md5 `91a952c21e13a38b2e7ea94a6041ca8d` ; `tests/outils_tests.R` md5 `cd6f78dd811f125f1755acc55e1fd228` ; `tests/tableau_perequation_entiere.R` md5 `b573f4da71fffa2daa7dfd433d1ee342` |
-| HEAD à l'exécution | `e5a917cccc8abe06fb4e5b6c0873c6fcb95e20b7 (arbre de travail modifié)` |
+| Moteur nouveau | `R/engine.R` de l'arbre de travail, md5 `028bd6e01248871ea0463f594504b4e1` (le relevé ne vaut que pour ce fichier) |
+| Autres fichiers (arbre de travail) | `R/charger_moteur.R` md5 `5ed6226c768d5ad781ea03a7306ccc11` ; `R/display_helpers.R` md5 `b4b3ee1e694343ed83e31fdb29fd86ff` ; `tests/outils_tests.R` md5 `cd6f78dd811f125f1755acc55e1fd228` ; `tests/tableau_perequation_entiere.R` md5 `b573f4da71fffa2daa7dfd433d1ee342` |
+| HEAD à l'exécution | `17a700c205bb094df90da7a2144e6fee49b8757e (arbre de travail modifié)` |
 | R, plateforme | R version 4.3.3 (2024-02-29) ; Ubuntu 24.04.5 LTS ; BLAS : /usr/lib/x86_64-linux-gnu/blas/libblas.so.3.12.0 |
 | Paramètres | B = 99 (réduit : 999 par défaut, σ_USP n'en dépend pas ; références à 999) ; graine 20260831 ; alpha = 0,10 ; jeux `tests/donnees/donnees_ln.csv` et `triangle_mw.csv` ; à la date du texte 2026/269, `reassurance_np = TRUE` (primes nettes) et `cdd_qualifiante = FALSE` (réserve) |
-| Processus, durée | 4 ; 269 s |
+| Processus, durée | 4 ; 502 s |
 
 CONTROLES OK

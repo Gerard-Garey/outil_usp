@@ -84,6 +84,7 @@ Inchangé par rapport à l'ADR 0019, point 4 : `run_engine()` appelle `engine_va
 - Dans les deux branches, pour les trois méthodes, placé **après `cdd_qualifiante`** et avant les champs d'exécution (`horodatage`, `duree_sec`, `version_R`).
 - `perequation_requise` n'est pas stocké (se déduit, comme `np_requise` et `cdd_requise`).
 - `.engine_trace_sigma()` relit le champ et le transmet à `usp_parametre_standard()` (`NA` relu comme « non déclarée ») ; un objet qui ne porte pas le champ (produit avant ce changement) est **refusé plutôt que deviné**, comme depuis #55, #93 et S3. `engine_derogations()` suit sans changement propre : un résultat en XIV-1 déclaré soumis n'existe pas (refus), et la restitution « non conforme » d'un σ saisi à 2,7 % disparaît avec lui.
+  *[Annotation du 26/12/2026 (CV-28, #671) : refus **maintenu** par le mainteneur le 23/12/2026 ; le message nomme la cause (objet produit par une version antérieure) et la conduite (relancer le calcul). La règle qui départage refus et tolérance est écrite dans `CONTEXT.md`, « Objet antérieur ».]*
 - `engine_parametre_standard()` gagne une ligne « Activité soumise à un système de péréquation (art. 149) », valeur et effet (« non soumise », « sans effet hors du segment 1 de l'annexe XIV », « non déclarée »), insérée **après la première ligne et avant les trois dernières**, lues par position (ADR 0019, point 5).
 
 ### 6. L'application collecte et transmet ; elle ne connaît pas la règle
