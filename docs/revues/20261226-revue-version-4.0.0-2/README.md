@@ -66,3 +66,4 @@ Tête auditée : `bc2c0a61`. Brief : `brief-commun-etape-7.md`. Les chemins `eta
 | `audit-1-validation-et-orchestrateur.md` | `audit`, Opus | 1, données réglementaires, validation, orchestrateur | N1-1 et N1-2, 10 mineurs |
 | `audit-3-batterie-de-tests.md` | `audit`, Opus | 3, robustesse, batterie, graphiques | N3-1 à N3-5, 10 mineurs (partiel : fiches du document, relance) |
 | `audit-7b-scripts-de-mesure-complement.md` | `audit`, Opus | 7, complément (relance) | aucun, 7 mineurs ; lot 7 complet |
+| `audit-3b-batterie-de-tests-complement.md` | `audit`, Opus | 3, complément (relance) | N3-6, 5 mineurs ; lot 3 complet |
