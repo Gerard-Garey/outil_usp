@@ -282,6 +282,7 @@ AP : aucun constat. Désaccord `actuary` / `regulatory` sur les exigences de don
 - Défauts mineurs (44) : « Corriger ce qui est faux » ; une seule issue pour le lot, le reste écarté avec une ligne dans la PR.
 - Alerte : 16 corrections retenues (2 défauts, 14 décisions modifiées) pour un seuil de dix. Le mainteneur a d'abord répondu « Pas de plan, corriger ici », puis s'est ravisé avant toute correction : « Je change d'avis sur la dernière question, il vaut mieux faire un plan ». **Décision retenue : plan de correction.**
 - Conséquences (procédure, « Plan de correction ») : une issue par correction ; branches de correction, puis une nouvelle revue ciblée ; cette revue ne clôt pas la version, donc ni gel, ni batterie sous Windows, ni étiquette à sa fusion ; l'audit complet du code revient à la revue suivante.
+- **Issues** : CV-1 : #689 ; CV-3 : #690 ; CV-5 : #691 ; CV-6 : #692 ; CV-7 : #693 ; CV-8 : #694 ; CV-9 : #695 ; CV-10 : #696 ; CV-11 : #697 ; CV-12 : #698 ; CV-13 : #699 ; CV-14 : #700 ; CV-15 : #701 ; CV-16 : #702 ; CV-17 : #703 ; CV-18 : #704 ; CV-2 : #686 ; CV-4 : protocole en commentaire de #676, partie B de CV-1 comprise ; lot des mineurs : #705.
 - Les mentions « étape 6 » et « étape 9 » de la colonne « Suite » valent désormais « plan de correction ».
 
 ## 4. Défauts mineurs
