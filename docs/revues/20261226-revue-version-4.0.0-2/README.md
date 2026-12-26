@@ -1,0 +1,42 @@
+# Seconde revue de version 4.0.0 : pièces des agents (ouverture le 26/12/2026)
+
+PR #688, branche `claude/revue-version-4.0.0-2`. Version relue : de `3dae8bb` à `568f802` ; diff relu depuis la fusion de la revue précédente, `c24c922`. Les rapports sont versés tels qu'ils ont été rendus.
+
+## Étape 2 : inventaire des décisions structurantes (26/12/2026)
+
+Trois consultations de lecture seule (Opus, effort `high`). Répartition des sources : `docs/revue-de-version.md`, rubrique 2.
+
+| Fichier | Agent | Lignes | Statut |
+|---|---|---|---|
+| `brief-commun-etape-2.md` | session | — | — |
+| `actuary-1-inventaire.md` | `actuary-approfondi` | A-1 à A-84 | partiel, relancé une fois (lectures à longues lignes coupées) |
+| `actuary-1b-inventaire-complement.md` | `actuary-approfondi`, relance ciblée | A-85 à A-91, six lignes précisées | complet |
+| `regulatory-1-inventaire.md` | `regulatory` | R-1 à R-101 | complet |
+| `coder-1-inventaire.md` | `coder-approfondi` | C-1 à C-80 | complet |
+| `inventaire-par-relecteur.md` | session | D-1 à D-196 | — |
+
+**Réunion des listes** : les 272 lignes font 196 décisions, D-1 à D-196 ; 143 lignes vues de plusieurs côtés sont réunies en 67 décisions, les 129 autres restent seules. Aucune ligne n'est écartée. L'énoncé d'une décision réunie est celui de la première ligne citée entre parenthèses.
+
+## Étape 4 : relecture de fond (26/12/2026)
+
+Six consultations de lecture seule, effort `xhigh` : cinq sur Fable (réponse du mainteneur à l'étape 3), `regulatory` sur Opus. Brief et lots : `brief-commun-etape-4.md`.
+
+| Fichier | Agent | Décisions | Constats | Mineurs | Statut |
+|---|---|---|---|---|---|
+| `actuary-3-relecture-bartels-calibration.md` | `actuary-approfondi`, Fable | 34 | AB-1 | 4 | complet |
+| `actuary-4-relecture-reserve1-trapeze-bandes-sources.md` | `actuary-approfondi`, Fable | 37 | AR-1, AR-2 | 5 | partiel, relancé une fois |
+| `actuary-4b-relecture-complement.md` | relance ciblée du précédent | — | aucun | 4 | complet : les 148 remplacements du `.tex` de B5 relus dans leur contexte, aucun faux |
+| `actuary-5-relecture-perequation-batterie.md` | `actuary-approfondi`, Fable | 20 | aucun | 3 | partiel (deux textes non relus ; l'acte 2015/2013 et la directive l'ont été par `regulatory`) |
+| `architect-1-relecture-organisation.md` | `architect-approfondi`, Fable | 52 | O-1 à O-9 | 12 | complet |
+| `architect-2-relecture-architecture.md` | `architect-approfondi`, Fable | 28 | T-1 à T-3 | 9 | complet |
+| `regulatory-2-relecture-et-matrice.md` | `regulatory`, Opus | 33 | G-1 à G-4 | 7 | complet, matrice comprise |
+| `regulatory-2b-reponses-actuary.md` | `regulatory`, Opus | — | — | — | réponses à deux questions d'`actuary` |
+
+Les constats sont numérotés CV-1 à CV-18 dans `docs/revue-de-version.md`, rubrique 3.
+
+## #677 : calibration complète
+
+| Fichier | Contenu |
+|---|---|
+| `actuary-677-specification.md` | spécification d'`actuary-approfondi` (Opus, `high`) |
+| `mesures/comparer_brut_677.R` | comparateur au bit près, à réemployer pour le rejeu au gel (md5 `f19fb4a1235aba15013c319afe49bf36`) |
