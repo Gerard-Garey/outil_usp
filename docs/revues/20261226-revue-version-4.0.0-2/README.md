@@ -51,3 +51,11 @@ Les constats sont numérotés CV-1 à CV-18 dans `docs/revue-de-version.md`, rub
 | `audit-677-audit-leger.md` | `audit` (Opus, `medium`) : conforme avec réserves, quatre mineurs |
 | `actuary-677-visa.md` | visa d'`actuary-approfondi` (Opus, `high`), accordé le 26/12/2026 |
 | `mesures/visa-677-*` | scripts des contrôles faits pour le visa, tels qu'exécutés |
+
+## Étape 7 : audit complet du code (26/12/2026)
+
+Tête auditée : `bc2c0a61`. Brief : `brief-commun-etape-7.md`. Les chemins `etape7/…` cités dans les rapports désignent un dossier de travail hors du dépôt ; les captures qui portent un constat sont dans `captures/`.
+
+| Fichier | Agent | Lot | Constats |
+|---|---|---|---|
+| `app-review-1-interface.md` | `app-review`, Opus | interface, trois contrôles de #674 | I-1 à I-7, 11 mineurs |
