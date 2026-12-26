@@ -17,6 +17,22 @@ Trois consultations de lecture seule (Opus, effort `high`). Répartition des sou
 
 **Réunion des listes** : les 272 lignes font 196 décisions, D-1 à D-196 ; 143 lignes vues de plusieurs côtés sont réunies en 67 décisions, les 129 autres restent seules. Aucune ligne n'est écartée. L'énoncé d'une décision réunie est celui de la première ligne citée entre parenthèses.
 
+## Étape 4 : relecture de fond (26/12/2026)
+
+Six consultations de lecture seule, effort `xhigh` : cinq sur Fable (réponse du mainteneur à l'étape 3), `regulatory` sur Opus. Brief et lots : `brief-commun-etape-4.md`.
+
+| Fichier | Agent | Décisions | Constats | Mineurs | Statut |
+|---|---|---|---|---|---|
+| `actuary-3-relecture-bartels-calibration.md` | `actuary-approfondi`, Fable | 34 | AB-1 | 4 | complet |
+| `actuary-4-relecture-reserve1-trapeze-bandes-sources.md` | `actuary-approfondi`, Fable | 37 | AR-1, AR-2 | 5 | partiel, relancé une fois |
+| `actuary-5-relecture-perequation-batterie.md` | `actuary-approfondi`, Fable | 20 | aucun | 3 | partiel (deux textes non relus ; l'acte 2015/2013 et la directive l'ont été par `regulatory`) |
+| `architect-1-relecture-organisation.md` | `architect-approfondi`, Fable | 52 | O-1 à O-9 | 12 | complet |
+| `architect-2-relecture-architecture.md` | `architect-approfondi`, Fable | 28 | T-1 à T-3 | 9 | complet |
+| `regulatory-2-relecture-et-matrice.md` | `regulatory`, Opus | 33 | G-1 à G-4 | 7 | complet, matrice comprise |
+| `regulatory-2b-reponses-actuary.md` | `regulatory`, Opus | — | — | — | réponses à deux questions d'`actuary` |
+
+Les constats sont numérotés CV-1 à CV-18 dans `docs/revue-de-version.md`, rubrique 3.
+
 ## #677 : calibration complète
 
 | Fichier | Contenu |
