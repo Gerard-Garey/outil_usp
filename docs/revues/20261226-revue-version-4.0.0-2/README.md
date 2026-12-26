@@ -68,3 +68,4 @@ Tête auditée : `bc2c0a61`. Brief : `brief-commun-etape-7.md`. Les chemins `eta
 | `audit-7b-scripts-de-mesure-complement.md` | `audit`, Opus | 7, complément (relance) | aucun, 7 mineurs ; lot 7 complet |
 | `audit-3b-batterie-de-tests-complement.md` | `audit`, Opus | 3, complément (relance) | N3-6, 5 mineurs ; lot 3 complet |
 | `audit-2-ajustement-et-p-values.md` | `audit`, Opus | 2, ajustement, statistiques, p-values | N2-1 (= N5-1) et N2-2, 5 mineurs |
+| `audit-4b-lecture-ecriture-complement.md` | `audit`, Opus | 4, complément (relance) | aucun, 8 mineurs ; lot 4 complet |
