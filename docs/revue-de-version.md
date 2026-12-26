@@ -267,6 +267,35 @@ Réunion des listes : 272 lignes d'inventaire, 196 décisions. Entre parenthèse
 | CV-16 | 1 | `architect` (T-2) | décision à reconfirmer | normale | Compatibilité 4.1.0 / 4.0.0 : preuve par un script manuel, sans alerte de péremption | **Contrôle unitaire de fraîcheur** (solution 2 de T-2) (26/12/2026) | issue à créer (étape 6) |
 | CV-17 | 1 | `architect` (O-7) | décision à reconfirmer | normale | `docs/handoff.md` dans `main`, périmé et contraire à trois textes | **Cas unique, fichier retiré** sur cette branche (solution 1 de O-7) ; ADR 0023 annoté (26/12/2026) | issue à créer (étapes 6 et 9) |
 | CV-18 | 1 | `architect` (O-8) | décision à reconfirmer | normale | Plafond de Fable : reprises non comptées | **Compter par question** (solution 1 de O-8) ; aucune consignation sur Fable (26/12/2026) | issue, plan de correction |
+| CV-19 | 2 | `audit` (N2-1, N5-1) | **défaut, majeur** | **haute** | p-value Monte-Carlo : simulations égales à l'observé non comptées au dernier bit d'arrondi ; verdict trop sévère possible en réserve n° 2 (reproduit par la session) | *à soumettre* | — |
+| CV-20 | 2 | `audit` (N4-1) | **défaut, majeur** | **haute** | CSV : un guillemet isolé dans une note fait disparaître des années sans message (reproduit par la session) | *à soumettre* | — |
+| CV-21 | 2 | `audit` (N4-2) | **défaut, majeur** | **haute** | Triangle sans ligne d'en-tête : première année d'accident perdue (reproduit par la session ; avec une colonne d'années, un avertissement s'affiche, sans la vraie cause) | *à soumettre* | — |
+| CV-22 | 2 | `audit` (N6-1) | **défaut, majeur** | **haute** | Application : une valeur retirée peut entrer dans le calcul alors que la case est vide à l'écran | *à soumettre* | — |
+| CV-23 | 2 | `audit` (N6-2) | **défaut, majeur** | **haute** | Application : après un changement d'annexe, calcul possible sur l'ancien segment | *à soumettre* | — |
+| CV-24 | 2 | `audit` (N2-2) | **défaut, majeur** | normale | Suites sur ratios bruts : deux années au même ratio médian doublent le taux de fausse alerte | *à soumettre* | — |
+| CV-25 | 2 | `audit` (N1-1) | **défaut, majeur** | normale | `usp_lire_vecteur()` : une virgule décimale crée une année de plus à partir de la sixième ligne | *à soumettre* | — |
+| CV-26 | 2 | `audit` (N1-2) | **défaut, majeur** | normale | L'empreinte d'un résultat dépend de l'option de session `scipen` | *à soumettre* | — |
+| CV-27 | 2 | `audit` (N4-3) | **défaut, majeur** | normale | Classeur altéré lu avec une valeur changée (somme de contrôle non vérifiée) | *à soumettre* | — |
+| CV-28 | 2 | `audit` (N4-4) | **défaut, majeur** | normale | Première feuille masquée lue à la place de la feuille visible | *à soumettre* | — |
+| CV-29 | 2 | `audit` (N4-5) | **défaut, majeur** | normale | Classeur LibreOffice refusé pour une note de deux lignes | *à soumettre* | — |
+| CV-30 | 2 | `audit` (N5-2) | **défaut, majeur** | normale | Ligne « Cellule aberrante » : statistique décrite à l'envers | *à soumettre* | — |
+| CV-31 | 2 | `audit` (N5-3) | **défaut, majeur** | normale | Document : dit que le moteur nomme la cellule aberrante, faux depuis #514 | *à soumettre* | — |
+| CV-32 | 2 | `audit` (N3-1) | **défaut, majeur** | normale | Commentaire « LR nul » alors que la statistique ne l'est pas | *à soumettre* | — |
+| CV-33 | 2 | `audit` (N3-2) | **défaut, majeur** | normale | Profil de vraisemblance en γ parfois faux ; valeurs non affichées | *à soumettre* | — |
+| CV-34 | 2 | `audit` (N3-3) | **défaut, majeur** | normale | Mann-Kendall au-delà de 12 années : loi dite exacte pour une p-value de simulation | *à soumettre* | — |
+| CV-35 | 2 | `audit` (N3-4) | **défaut, majeur** | normale | Marge du test d'équivalence arrondie au pourcent dans le commentaire | *à soumettre* | — |
+| CV-36 | 2 | `audit` (N3-5) | **défaut, majeur** | normale | Aide de l'application : « test exact » là où le moteur dit « loi approchee » | *à soumettre* | — |
+| CV-37 | 2 | `audit` (N3-6) | **défaut, majeur** (importance faible selon le relecteur) | normale | Document : quatre phrases fausses sur le moteur | *à soumettre* | — |
+| CV-38 | 2 | `audit` (N6-3) | **défaut, majeur** | normale | Personnalisation : deux cases décochées de suite, sélection instable | *à soumettre* | — |
+| CV-39 | 2 | `audit` (N6-4), `app-review` (I-5) | **défaut, majeur** | normale | Régressions M1 : colonnes au-delà de la neuvième testées mais non tracées ; document faux dès 13 années | *à soumettre* | — |
+| CV-40 | 2 | `audit` (N6-5), `app-review` (I-6) | décision à reconfirmer | normale | Résultat périmé signalé pour α seulement ; CSV sans méthode, segment ni date | *à soumettre* | — |
+| CV-41 | 2 | `app-review` (I-1) | **défaut, majeur** | normale | Rapport figé interactif : graphiques coupés à l'impression (capture vue par la session) | *à soumettre* | — |
+| CV-42 | 2 | `app-review` (I-2) | **défaut, majeur** | normale | Personnalisation : choisir « ratios » fait disparaître le test | *à soumettre* | — |
+| CV-43 | 2 | `app-review` (I-3) | **défaut, majeur** | normale | Surface de l'objectif tronquée sur un écran étroit (capture vue par la session) | *à soumettre* | — |
+| CV-44 | 2 | `app-review` (I-4) | **défaut, majeur** (à la limite du mineur) | normale | Statut d'import périmé après un calcul abouti | *à soumettre* | — |
+| CV-45 | 2 | `app-review` (I-7) | décision à reconfirmer (D-61) | normale | Deux bandes « 90 % » sous H2 et H3, sans dire laquelle se lit | *à soumettre* | — |
+| CV-46 | 2 | `audit` (N7-1) | **défaut, majeur** | normale | Test des gardes d'écriture : 20 scripts de mesure sur 27 | *à soumettre* | — |
+| CV-47 | 2 | `audit` (question Q-1 du lot 5), `actuary` | décision à reconfirmer | normale | Corrélation entre années : paire à deux facteurs écartée, contrairement à (G5) de Mack (1994) ; écart non déclaré | *à soumettre* | — |
 
 Numérotation propre à cette revue ; au § 4 de la feuille de route, ces constats se citent E-26/12 (CV-n). **Fiches** (constat, preuve, effet, solutions, avis) : rubrique 2 du rapport du relecteur, sous le numéro entre parenthèses, dans `docs/revues/20261226-revue-version-4.0.0-2/` :
 
@@ -276,6 +305,7 @@ Numérotation propre à cette revue ; au § 4 de la feuille de route, ces consta
 - O-n : `architect-1-relecture-organisation.md`
 - T-n : `architect-2-relecture-architecture.md`
 - G-n : `regulatory-2-relecture-et-matrice.md`
+- N-n : `audit-<lot>-….md` ; I-n : `app-review-1-interface.md` ; avis d'`actuary` sur les constats de l'étape 7 : `actuary-6-questions-audit.md`
 
 AP : aucun constat. Désaccord `actuary` / `regulatory` sur les exigences de données de la péréquation (AP, m-1) : levé, `regulatory` se range à l'avis d'`actuary` (`regulatory-2b-reponses-actuary.md`) ; défaut mineur.
 
