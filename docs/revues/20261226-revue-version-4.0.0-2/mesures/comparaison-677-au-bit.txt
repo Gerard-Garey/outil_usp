@@ -1,0 +1,7 @@
+replications 4000 ; colonnes communes 192 ; cellules 768000 dont non NA 633295 ; nouvelles : p_mc:Bartels, e_mc:Bartels, B_eff:Bartels, p_retenue:Test de Bartels (rangs de von Neumann)
+    
+     bord0 bord1 interieur
+  J1   930   995        75
+  J2   814   722       464
+IDENTIQUE au bit pres
+cas negatifs detectes : ulp TRUE ; colonne TRUE ; partielle TRUE ; vide TRUE 

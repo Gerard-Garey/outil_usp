@@ -30,6 +30,8 @@ Version 4.0.0, `Version` 4.1.0 dans `DESCRIPTION` : de `3dae8bb` (inchangé) à 
 
 **#677, spécification** (`actuary-approfondi`, 26/12/2026 ; `actuary-677-specification.md`, dossier de la revue) : `tests/calibration_mc_t8.R` seul, J1 et J2, 2 000 réplications chacun ; ni `grille_regime_t8.R` ni `p_conditionnelle_regime_t8.R` ne sont relancés.
 
+**#677, exécution** (26/12/2026) : 40 tranches sur 40 intègres, segment 1 de 13:45 à 15:05 UTC, segment 2 de 16:06 à 17:27 UTC, commit mesuré `66502ca`. **Identique au bit près à la mesure de #297** (26/10/2026) : 4 000 réplications, 768 000 cellules communes, cas négatifs du comparateur détectés. Bartels, p de Monte-Carlo : 205 et 207 rejets sur 2 000 au seuil 0,10, 91 et 103 au seuil 0,05, compatibles avec la taille lissée. Pièces : `docs/tableaux/20261226-issue297-*` et `20261226-issue677-journal-mesure.md`. **Restent dus** : `audit` léger, visa d'`actuary-approfondi`, puis suppression de `claude/sauvegarde-677` une fois la CI verte ; document en C3 ; #677 reste ouverte jusqu'au contrôle du gel.
+
 **Export hors du dépôt**, à refaire par une session qui reprend : pour chaque PR ci-dessus et #644, `gh api repos/Gerard-Garey/outil_usp/pulls/<n>`, `issues/<n>/comments`, `pulls/<n>/comments`, `pulls/<n>/reviews` ; pour chaque issue fermée, `issues/<n>` et `issues/<n>/comments`. Aucune PR ne porte de commentaire de ligne ni de revue GitHub.
 
 ## 2. Décisions structurantes
