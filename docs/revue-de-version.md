@@ -2,7 +2,7 @@
 
 > *Tenu par la session principale (IA).* Fichier temporaire, dont l'état final est versé dans `docs/revues/` avant son retrait (`docs/agents/revue-de-version.md`, étape 9).
 >
-> **Étape en cours** : 8, seconde séance. Étape 7 faite : neuf rapports d'`audit` rendus et celui d'`app-review` ; le rapport du lot 8 n'est pas versé (écriture refusée à l'agent par le contrôle automatique, accord du mainteneur demandé). Suite : fin de la séance, extension du plan de correction, clôture. Une session qui reprend refait l'export de l'étape 1, qui est hors du dépôt.
+> **Étape en cours** : 8, seconde séance. Étape 7 faite : neuf rapports d'`audit` et celui d'`app-review` versés. Suite : fin de la séance, extension du plan de correction, clôture. Une session qui reprend refait l'export de l'étape 1, qui est hors du dépôt.
 
 ## 1. Périmètre
 
@@ -299,6 +299,11 @@ Réunion des listes : 272 lignes d'inventaire, 196 décisions. Entre parenthèse
 | CV-48 | 2 | `audit` (N9-1) | **défaut, majeur** | normale | L'empreinte d'un résultat change entre deux rapports figés du même calcul, bien qu'elle soit dite stable | *à soumettre* | — |
 | CV-49 | 2 | `audit` (N9-2) | **défaut, majeur** | normale | Série de classe `ts` : issue différente selon l'historique de la session (appel direct seulement) | *à soumettre* | — |
 | CV-50 | 2 | `audit` (N9-3, et m-3 du lot 1) | **défaut, majeur** | normale | Tests : quatre arguments peuvent cesser d'être transmis sans qu'aucune batterie échoue ; moteur livré juste | *à soumettre* | — |
+| CV-51 | 2 | `audit` (N8-1) | décision à reconfirmer (D-128) | normale | Juge Windows : même relevé refusé avec l'historique complet, accepté avec un clone superficiel (reproduit par la session) | *à soumettre* | — |
+| CV-52 | 2 | `audit` (N8-2) | décision à reconfirmer | normale | Batterie unitaire « verte » alors que des blocs n'ont pas tourné (reproduit par la session) | *à soumettre* | — |
+| CV-53 | 2 | `audit` (N8-3) | décision à reconfirmer (#123) | normale | PR documentaire verte, tests cassés après la fusion (reproduit par la session) | *à soumettre* | — |
+| CV-54 | 2 | `audit` (N8-4) | décision à reconfirmer (Q-79-5) | normale | Gardes dont aucun test ne verrait la disparition | *à soumettre* | — |
+| CV-55 | 2 | `audit` (N8-5) | **défaut, majeur** | normale | `tableau_levee_mw04.R` : certifie un tableau versé sans cas négatif, non rejouable à la tête (reproduit par la session) | *à soumettre* | — |
 
 Numérotation propre à cette revue ; au § 4 de la feuille de route, ces constats se citent E-26/12 (CV-n). **Fiches** (constat, preuve, effet, solutions, avis) : rubrique 2 du rapport du relecteur, sous le numéro entre parenthèses, dans `docs/revues/20261226-revue-version-4.0.0-2/` :
 
@@ -342,4 +347,4 @@ AP : aucun constat. Désaccord `actuary` / `regulatory` sur les exigences de don
 
 ## 5. Audit de version
 
-Tête auditée : `bc2c0a61` (`R/`, `app.R`, `tests/` et `DESCRIPTION` identiques à `568f802`, vérifié le 26/12/2026) ; batteries à `bc2c0a61` : concordance `--strict` 0 écart, reproductibilité 7 cas sur 7, unitaires 73 fichiers et 5 258 assertions sans échec (`audit-9-interfaces-et-batteries.md`) ; défauts comptés pour le seuil : 31 avant la seconde séance (2 à la première, 29 à l'étape 7, hors lot 8) ; corrections retenues, pour l'alerte : 16.
+Tête auditée : `bc2c0a61` (`R/`, `app.R`, `tests/` et `DESCRIPTION` identiques à `568f802`, vérifié le 26/12/2026) ; batteries à `bc2c0a61` : concordance `--strict` 0 écart, reproductibilité 7 cas sur 7, unitaires 73 fichiers et 5 258 assertions sans échec (`audit-9-interfaces-et-batteries.md`) ; défauts comptés pour le seuil : 32 avant la seconde séance (2 à la première, 30 à l'étape 7) ; corrections retenues, pour l'alerte : 16.
