@@ -2,7 +2,7 @@
 
 > *Tenu par la session principale (IA).* Fichier temporaire, dont l'état final est versé dans `docs/revues/` avant son retrait (`docs/agents/revue-de-version.md`, étape 9).
 >
-> **Étape en cours** : 5, première séance faite (26/12/2026) ; **plan de correction décidé**, à établir par `architect-approfondi`. Les étapes 6 à 8 n'ont pas lieu sur cette branche. Une session qui reprend refait l'export de l'étape 1, qui est hors du dépôt.
+> **Étape en cours** : 5, première séance faite (26/12/2026) ; **plan de correction approuvé** (rubrique 3, fin). Suite sur cette branche : #703, tri de #674, étape 7 (audit complet, après la calibration #677), étape 8, puis clôture. Une session qui reprend refait l'export de l'étape 1, qui est hors du dépôt.
 
 ## 1. Périmètre
 
@@ -235,7 +235,7 @@ Réunion des listes : 272 lignes d'inventaire, 196 décisions. Entre parenthèse
 | D-187 | Une analyse de l'arbre syntaxique interdit de lire la déclaration dans un contexte logique ; un alias passé par une autre fonction ou par `assign()` n'est pas suivi. (C-42) | `coder-approfondi`, après `audit` | 25/12, `4a5ffa7` | `test_perequation.R:890` | architecture | `audit` | étape 7 |
 | D-188 | Le jugement est testé sur le relevé de JS3 et un extrait figé de ses références (`.rds`, valeurs inutiles à `NA`), à ne pas reconstruire. (C-53) | `actuary` (principe) ; `coder` | 24/12, `1a2c7d3` | `test_juger_batterie_windows.R:42-43` ; handoff de B3 | architecture | `architect`, `audit` | architect : confirmée ; audit : étape 7 |
 | D-189 | La pose est testée réellement sur un dépôt temporaire, l'altération étant injectée par un `git` enveloppé, sans porte dérobée dans le script. (C-55) | `coder`, en exécution de CV-25 | 24/12, `fb19365` | `test_garde_etiquettes.R` (en-tête, (e)) | code | `architect`, `audit` | architect : confirmée ; audit : étape 7 |
-| D-190 | `calibration_mc_t8.R` garde Bartels : sa p Monte-Carlo reste mesurée, sa ligne étant « sans objet » dans la mesure sur p retenue. (C-62) | inconnu (`coder` probable) | 25/12, `257606a` | `calibration_mc_t8.R:103-108` | fond (`actuary`) ; code | `actuary`, `audit` | actuary : confirmée ; audit : étape 7 |
+| D-190 | `calibration_mc_t8.R` garde Bartels : sa p Monte-Carlo reste mesurée, sa ligne étant « sans objet » dans la mesure sur p retenue. (C-62) | `actuary-approfondi` (rectifié : AB, m-3) | 25/12, `257606a` | `calibration_mc_t8.R:103-108` | fond (`actuary`) ; code | `actuary`, `audit` | actuary : confirmée ; audit : étape 7 |
 | D-191 | Ce script charge par `parse()` les définitions du script officiel et exige son md5 et celui du fichier par jeu, tels que cités au relevé daté. (C-70) | `actuary-approfondi` (contrôle 0) ; `coder` | 25/12, `8f4b6db` | même fichier, `:105`, `154`, `277` | architecture | `actuary`, `audit` | actuary : confirmée ; audit : étape 7 |
 | D-192 | Les trois scripts nouveaux n'ont pas `--remplacer` : un relevé existant n'est jamais écrasé ; ils sortent en code 2 (deux d'entre eux) quand le critère demande un arrêt. (C-71) | `actuary-approfondi` ; `coder` | 25/12, `bc0e4dd`, `8f4b6db`, `b2bd26d` | en-têtes ; `test_garde_ecrasement.R:276` | architecture | `architect`, `audit` | architect : confirmée ; audit : étape 7 |
 | D-193 | L'erreur Monte-Carlo compose l'aléa des graines et celui des courbes, avec un Student à G − 1 degrés de liberté. (C-78) | `actuary-approfondi` | 25/12, `b2bd26d` | `outils_mesure_enveloppes.R:49-69` | fond (`actuary`) | `actuary`, `audit` | actuary : confirmée ; audit : étape 7 |
@@ -281,7 +281,12 @@ AP : aucun constat. Désaccord `actuary` / `regulatory` sur les exigences de don
 
 - Défauts mineurs (44) : « Corriger ce qui est faux » ; une seule issue pour le lot, le reste écarté avec une ligne dans la PR.
 - Alerte : 16 corrections retenues (2 défauts, 14 décisions modifiées) pour un seuil de dix. Le mainteneur a d'abord répondu « Pas de plan, corriger ici », puis s'est ravisé avant toute correction : « Je change d'avis sur la dernière question, il vaut mieux faire un plan ». **Décision retenue : plan de correction.**
-- Conséquences (procédure, « Plan de correction ») : une issue par correction ; branches de correction, puis une nouvelle revue ciblée ; cette revue ne clôt pas la version, donc ni gel, ni batterie sous Windows, ni étiquette à sa fusion ; l'audit complet du code revient à la revue suivante.
+- **Plan de correction approuvé par le mainteneur** (26/12/2026, vers 16:05 UTC, outil de questions) ; texte : `docs/revues/20261226-revue-version-4.0.0-2/architect-3-plan-de-correction.md`. Quatre réponses :
+  1. *Plan* : « Approuver ». Trois branches successives : C1 `claude/regles-de-travail-2` (#696, #704, #698, #699, #700), C2 `claude/preuves-et-etiquette` (#697, #702, #701, #690, #695), C3 `claude/textes-et-document` (#686, #689, #691, #692, #693, et #705 soldée), puis la revue `claude/revue-version-4.0.0-3`. Mineurs : 33 corrigés, 11 écartés (§ 3 du plan). C3 fusionnée avant le 30.1.2027, point de contrôle le 20.1.2027.
+  2. *Audit complet du code* : « Maintenant, sur cette branche ». **Exception à la procédure**, qui supprime l'étape 7 quand un plan est décidé à la première séance : étapes 7 et 8 menées ici, après la calibration ; un défaut trouvé entre dans ce plan, dans une branche placée entre C2 et C3.
+  3. *#703 (retrait de `docs/handoff.md`)* : « Oui, ici ».
+  4. *#694 (libellé de H4 dans l'export CSV)* : « Attendre, et le dire » : hors plan, avec une phrase au document en C3 ; libellé changé au premier commit qui touche les références.
+- Conséquence : cette revue ne clôt pas la version, donc ni gel, ni batterie sous Windows, ni étiquette à sa fusion.
 - **Issues** : CV-1 : #689 ; CV-3 : #690 ; CV-5 : #691 ; CV-6 : #692 ; CV-7 : #693 ; CV-8 : #694 ; CV-9 : #695 ; CV-10 : #696 ; CV-11 : #697 ; CV-12 : #698 ; CV-13 : #699 ; CV-14 : #700 ; CV-15 : #701 ; CV-16 : #702 ; CV-17 : #703 ; CV-18 : #704 ; CV-2 : #686 ; CV-4 : protocole en commentaire de #676, partie B de CV-1 comprise ; lot des mineurs : #705.
 - Les mentions « étape 6 » et « étape 9 » de la colonne « Suite » valent désormais « plan de correction ».
 
