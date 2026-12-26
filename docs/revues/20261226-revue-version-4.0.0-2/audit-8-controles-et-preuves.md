@@ -4,10 +4,8 @@
 > - **N8-1, confirmé** : historique complet, « REFUSE », code 1 ; clone de profondeur 1, « ACCEPTE », code 0.
 > - **N8-2, confirmé pour trois situations sur quatre** : sans `shiny` ni `plotly`, 109 assertions et code 0 ; aucun fichier de test, « 0 assertions », « OK », code 0 ; `quit(status = 0)`, pas de ligne TOTAL, fichier suivant non lancé, code 0. Le cas sans `git` n'est pas rejoué.
 > - **N8-3, confirmé pour la première preuve** (budget de `fiche:foc` : 1 échec, code 1) et pour le filtre des chemins, lu dans `ci.yml`. La seconde preuve n'est pas rejouée.
-> - **N8-4** : voir la fin de cette note.
+> - **N8-4, confirmé pour la concordance** : six lignes neutralisées ensemble, 155 assertions sur 155, code 0. Les autres scripts ne sont pas rejoués.
 > - **N8-5, confirmé** : « CONTROLES ECHEC », code 1, `reserve2 identical()` FALSE ; écriture du fichier avant le test du code de sortie, lue dans le script.
->
-> N8-4 : rejeu en cours pour les six lignes de la concordance au moment du versement ; le reste repose sur le rapport.
 
 # Audit de version, lot 8 (contrôles et preuves), tête auditée `bc2c0a61`
 
