@@ -245,3 +245,23 @@ Application : `Version` 4.1.0 relevée en B2 (`01246fa`), sous la condition d'E-
 - correction qui change `app.R` ou un résultat **sans toucher `R/`** : le numéro est dû (point 3), mais la branche qui le relève n'est pas fixée.
 
 **Effet sur les résultats** : aucun.
+
+## Annotation du 26 décembre 2026 — audit complet maintenu malgré un plan (seconde revue de la 4.0.0) ; handoff versé en fichier, cas unique (CV-17, #703)
+
+> *Rédigée par l'agent architect (IA), fiche `architect-approfondi`, sur `claude/revue-version-4.0.0-2` (PR brouillon #688), en application de deux décisions du mainteneur du 26/12/2026 (`docs/revue-de-version.md`, rubrique 3, « Fin de la première séance » et CV-17 ; état final à verser dans `docs/revues/20261226-revue-version-4.0.0-2/`). Le texte qui précède n'est pas réécrit.*
+
+**1. Audit complet mené malgré le plan : exception du mainteneur.** Un plan de correction a été décidé à la première séance ; les points 19 et o suspendraient donc les étapes 6 à 8. Par exception, les étapes 7 et 8 (audit de tout le code, des tests et de l'interface, puis seconde séance) sont menées sur la branche de la seconde revue, avant les branches de correction.
+
+- **Motif** (`docs/revues/20261226-revue-version-4.0.0-2/architect-3-plan-de-correction.md`, § 4) : l'audit complet n'a jamais eu lieu, la première revue l'ayant déjà remis à celle-ci. La raison donnée au point 19, « le code va beaucoup changer », ne vaut pas ici : le plan ne change dans `R/` que des commentaires, et dans `app.R` que l'aide de saisie.
+- **Portée** : cette revue seulement. Les points 19 et o restent la règle.
+- **Suites** : un défaut trouvé entre dans le plan en cours, dans une branche placée entre C2 et C3. L'étape 7 ayant lieu ici, la revue `claude/revue-version-4.0.0-3` n'audite que le diff des branches de correction ; si elle n'était pas achevée ici, l'exception de la revue ciblée (annotation du 23/12/2026) s'appliquerait encore, et l'audit y porterait sur tout le code.
+
+**Question ouverte, non décidée.** Le même mécanisme peut supprimer l'audit d'une revue future : tout plan décidé à la première séance le reporte, sans limite au nombre de reports. Faut-il changer la règle, par exemple en plaçant l'audit complet avant la première séance quand la revue précédente ne l'a pas mené ? Au mainteneur de trancher.
+
+**2. Handoff versé en fichier : cas unique.** Le 26/12/2026, faute de PR ouverte, `docs/handoff.md` a été versé sur instruction du mainteneur (PR #687, `df9f434`). Le mainteneur a décidé d'en faire un cas unique (CV-17) ; le fichier est retiré sur la présente branche (`dcf21ca`, #703).
+
+- **Règle** : `CLAUDE.md`, « Git et GitHub » (« Handoff demandé par le mainteneur »).
+- **Les écarts 1 à 3 de CV-33 restent vrais** : le handoff est un commentaire de PR, et ni `docs/handoff.md` ni `docs/agents/handoff.md` n'existent dans l'état courant du dépôt.
+- **Revue future** : l'export de l'étape 1 lit ce handoff dans l'historique, par `git show df9f434:docs/handoff.md`, en plus des commentaires de PR.
+
+**Effet sur les résultats** : aucun par l'annotation elle-même.
