@@ -2,7 +2,7 @@
 
 > *Tenu par la session principale (IA).* Fichier temporaire, dont l'état final est versé dans `docs/revues/` avant son retrait (`docs/agents/revue-de-version.md`, étape 9).
 >
-> **Étape en cours** : 5, première séance (relecture de fond faite : 184 décisions, 18 constats, 44 défauts mineurs). Une session qui reprend refait l'export de l'étape 1, qui est hors du dépôt.
+> **Étape en cours** : 5, première séance faite (26/12/2026) ; **plan de correction décidé**, à établir par `architect-approfondi`. Les étapes 6 à 8 n'ont pas lieu sur cette branche. Une session qui reprend refait l'export de l'étape 1, qui est hors du dépôt.
 
 ## 1. Périmètre
 
@@ -264,7 +264,7 @@ Réunion des listes : 272 lignes d'inventaire, 196 décisions. Entre parenthèse
 | CV-15 | 1 | `architect` (O-9) | décision à reconfirmer | normale | Juge de la batterie Windows : « ACCEPTE » même si la batterie unitaire a échoué | **Un seul verdict pour les deux conditions** (solution 1 de O-9 ; à défaut, solution 2 si le format du relevé ne le permet pas), avant le gel (26/12/2026) | issue à créer (étape 6) |
 | CV-16 | 1 | `architect` (T-2) | décision à reconfirmer | normale | Compatibilité 4.1.0 / 4.0.0 : preuve par un script manuel, sans alerte de péremption | **Contrôle unitaire de fraîcheur** (solution 2 de T-2) (26/12/2026) | issue à créer (étape 6) |
 | CV-17 | 1 | `architect` (O-7) | décision à reconfirmer | normale | `docs/handoff.md` dans `main`, périmé et contraire à trois textes | **Cas unique, fichier retiré** sur cette branche (solution 1 de O-7) ; ADR 0023 annoté (26/12/2026) | issue à créer (étapes 6 et 9) |
-| CV-18 | 1 | `architect` (O-8) | décision à reconfirmer | normale | Plafond de Fable : reprises non comptées | | |
+| CV-18 | 1 | `architect` (O-8) | décision à reconfirmer | normale | Plafond de Fable : reprises non comptées | **Compter par question** (solution 1 de O-8) ; aucune consignation sur Fable (26/12/2026) | issue, plan de correction |
 
 Numérotation propre à cette revue ; au § 4 de la feuille de route, ces constats se citent E-26/12 (CV-n). **Fiches** (constat, preuve, effet, solutions, avis) : rubrique 2 du rapport du relecteur, sous le numéro entre parenthèses, dans `docs/revues/20261226-revue-version-4.0.0-2/` :
 
@@ -277,18 +277,25 @@ Numérotation propre à cette revue ; au § 4 de la feuille de route, ces consta
 
 AP : aucun constat. Désaccord `actuary` / `regulatory` sur les exigences de données de la péréquation (AP, m-1) : levé, `regulatory` se range à l'avis d'`actuary` (`regulatory-2b-reponses-actuary.md`) ; défaut mineur.
 
+**Fin de la première séance (26/12/2026)**
+
+- Défauts mineurs (44) : « Corriger ce qui est faux » ; une seule issue pour le lot, le reste écarté avec une ligne dans la PR.
+- Alerte : 16 corrections retenues (2 défauts, 14 décisions modifiées) pour un seuil de dix. Le mainteneur a d'abord répondu « Pas de plan, corriger ici », puis s'est ravisé avant toute correction : « Je change d'avis sur la dernière question, il vaut mieux faire un plan ». **Décision retenue : plan de correction.**
+- Conséquences (procédure, « Plan de correction ») : une issue par correction ; branches de correction, puis une nouvelle revue ciblée ; cette revue ne clôt pas la version, donc ni gel, ni batterie sous Windows, ni étiquette à sa fusion ; l'audit complet du code revient à la revue suivante.
+- Les mentions « étape 6 » et « étape 9 » de la colonne « Suite » valent désormais « plan de correction ».
+
 ## 4. Défauts mineurs
 
 | Relevé par | Emplacement | Défaut | Suite décidée |
 |---|---|---|---|
-| `actuary` (AB, m-1 à m-4) | rubrique 3 de `actuary-3-relecture-bartels-calibration.md` | 4 défauts, avec emplacement et texte | |
-| `actuary` (AP, m-1 à m-3) | rubrique 3 de `actuary-5-relecture-perequation-batterie.md` | 3 défauts, avec emplacement et texte | |
-| `actuary` (AR, m-1 à m-5) | rubrique 3 de `actuary-4-relecture-reserve1-trapeze-bandes-sources.md` | 5 défauts, avec emplacement et texte | |
-| `actuary` (AR, m-6 à m-9) | `actuary-4b-relecture-complement.md` | 4 défauts, et une seconde occurrence de m-3 | |
-| `architect` (O, m-1 à m-12) | rubrique 3 de `architect-1-relecture-organisation.md` | 12 défauts, avec emplacement et texte | |
-| `architect` (T, m-1 à m-9) | rubrique 3 de `architect-2-relecture-architecture.md` | 9 défauts, avec emplacement et texte | |
-| `regulatory` (G, m-1 à m-7) | rubrique 3 de `regulatory-2-relecture-et-matrice.md` | 7 défauts, avec emplacement et texte | |
+| `actuary` (AB, m-1 à m-4) | rubrique 3 de `actuary-3-relecture-bartels-calibration.md` | 4 défauts, avec emplacement et texte | lot : corriger ce qui est faux ou périmé, écarter le reste |
+| `actuary` (AP, m-1 à m-3) | rubrique 3 de `actuary-5-relecture-perequation-batterie.md` | 3 défauts, avec emplacement et texte | lot : corriger ce qui est faux ou périmé, écarter le reste |
+| `actuary` (AR, m-1 à m-5) | rubrique 3 de `actuary-4-relecture-reserve1-trapeze-bandes-sources.md` | 5 défauts, avec emplacement et texte | lot : corriger ce qui est faux ou périmé, écarter le reste |
+| `actuary` (AR, m-6 à m-9) | `actuary-4b-relecture-complement.md` | 4 défauts, et une seconde occurrence de m-3 | lot : corriger ce qui est faux ou périmé, écarter le reste |
+| `architect` (O, m-1 à m-12) | rubrique 3 de `architect-1-relecture-organisation.md` | 12 défauts, avec emplacement et texte | lot : corriger ce qui est faux ou périmé, écarter le reste |
+| `architect` (T, m-1 à m-9) | rubrique 3 de `architect-2-relecture-architecture.md` | 9 défauts, avec emplacement et texte | lot : corriger ce qui est faux ou périmé, écarter le reste |
+| `regulatory` (G, m-1 à m-7) | rubrique 3 de `regulatory-2-relecture-et-matrice.md` | 7 défauts, avec emplacement et texte | lot : corriger ce qui est faux ou périmé, écarter le reste |
 
 ## 5. Audit de version
 
-Tête auditée : *à noter avant l'appel de l'étape 7* ; batteries : — ; défauts comptés pour le seuil : 2 (CV-2, CV-3, avant décision) ; corrections retenues, pour l'alerte : 0.
+Tête auditée : *à noter avant l'appel de l'étape 7* ; batteries : — ; défauts comptés pour le seuil : 2 (CV-2, CV-3) ; corrections retenues, pour l'alerte : 16.
