@@ -351,7 +351,8 @@ verifier("#504 engine_parametre_standard() : lignes de la date, du texte et des 
              !"Facteur NP applique a sigma brut" %in% d1$grandeur &&
              is.null(engine_parametre_standard(r_sans[[2]])) &&
              inherits(e_na, "error") &&
-             grepl("metadata$date_reference absent ou invalide", conditionMessage(e_na), fixed = TRUE)
+             grepl("metadata$date_reference invalide : champ present mais non recevable",
+                   conditionMessage(e_na), fixed = TRUE)
          })
 
 ## --- Reproductibilite : deux executions identical() ------------------------

@@ -145,16 +145,20 @@ fmt_pc <- function(v, d = 1) ifelse(is.finite(v),
 # lisible : c'est une pure convention d'affichage, sans effet sur les calculs.
 GROUPES <- list(
   "B." = list(cle = "H1", titre = "H1 \u2014 Lin\u00e9arit\u00e9 et proportionnalit\u00e9",
-              sous = "E[Y_t] = beta \u00b7 x_t, sans constante, beta stable dans le temps",
+              sous = paste("E[Y_t] = beta \u00b7 x_t, sans constante, beta stable dans le temps",
+                           "(lecture de l'outil)"),
               ref  = "annexe XVII, B(2)(g)(i) ; C(2)(e)(i)"),
   "C." = list(cle = "H2", titre = "H2 \u2014 Structure de variance quadratique",
-              sous = "Var(Y_t) = sigma\u00b2 [(1-delta) \u00b7 xbar \u00b7 x_t + delta \u00b7 x_t\u00b2]",
+              sous = paste("Var(Y_t) = sigma\u00b2 [(1-delta) \u00b7 xbar \u00b7 x_t + delta \u00b7 x_t\u00b2]",
+                           "(lecture de l'outil)"),
               ref  = "annexe XVII, B(2)(g)(ii) ; C(2)(e)(ii)"),
   "D." = list(cle = "H3", titre = "H3 \u2014 Lognormalit\u00e9 de la variable mod\u00e9lis\u00e9e",
               sous = "test\u00e9e comme la normalit\u00e9 des r\u00e9sidus standardis\u00e9s z_t",
               ref  = "annexe XVII, B(2)(g)(iii) ; C(2)(e)(iii)"),
   "E." = list(cle = "H4", titre = "H4 \u2014 Ind\u00e9pendance et validit\u00e9 du maximum de vraisemblance",
-              sous = "absence d'autocorr\u00e9lation des Y_t conditionnellement aux x_t",
+              sous = paste("ind\u00e9pendance conditionnelle aux volumes (en section C, factorisation",
+                           "s\u00e9quentielle), sans autocorr\u00e9lation r\u00e9siduelle (lecture de",
+                           "l'outil, non du texte)"),
               ref  = "annexe XVII, B(2)(g)(iv) ; C(2)(e)(iv)"),
   "F." = list(cle = "STAB", titre = "Stabilit\u00e9, ruptures et points aberrants",
               sous = "hors hypoth\u00e8ses r\u00e9glementaires, mais conditionne leur lecture",
@@ -3820,11 +3824,12 @@ rapport_html <- function(res, selection, chemin, interactif = TRUE, identite = N
                 "bar\u00e8me de cr\u00e9dibilit\u00e9 (annexe XVII, section G)</h3>"),
           # Bandeaux des derogations (issue #93) : une ligne par derogation
           # de engine_derogations() ; partie en gras reprise du libelle du
-          # moteur, phrase explicative du sigma standard inchangee.
+          # moteur, suivie d'une phrase explicative du sigma standard, qui ne
+          # nomme pas l'annexe (issue #670, comme app.R).
           if (!is.null(lib_sigma <- libelle_derogation(res, "sigma_standard")))
             .bandeau_html(paste(paste0("<b>", .echap_html(lib_sigma), "</b>"),
                                 ": le sigma standard du m\u00e9lange est une",
-                                "saisie libre, et non le param\u00e8tre r\u00e9glementaire de l'annexe",
+                                "saisie libre, et non le param\u00e8tre r\u00e9glementaire",
                                 "(m\u00eame s'il en \u00e9gale la valeur) ; nature des donn\u00e9es :",
                                 paste0(.txt(table_parametre_standard(res)$Valeur[1]), "."))),
           if (!is.null(lib_bareme <- libelle_derogation(res, "bareme")))

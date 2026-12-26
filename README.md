@@ -91,7 +91,7 @@ La profondeur T est déduite du fichier des séries (méthodes lognormales) ; le
 
 Un triangle à plus d'années d'accident que d'années de développement (trapèze, I > J, #567) se saisit par import, ou par le fichier `usp_donnees_MW` lu au démarrage : « Réinitialiser les données » ne produit que des triangles carrés. La grille prend alors la dimension du trapèze et n'offre que ses cellules observées (i + j ≤ I). Le calcul aboutit avec un avertissement de géométrie, affiché, dès l'import, dans l'aperçu des contrôles de validité placé au-dessus de la grille de l'onglet des données, et parmi les avertissements du calcul : un trapèze ne se distingue pas d'un triangle carré privé de ses dernières colonnes, et le calcul tient pour achevé à la dernière année de développement fournie le développement des années d'accident 0 à I − J.
 
-La date de référence du calcul (`AAAA-MM-JJ`, obligatoire) et, selon la méthode, la déclaration de réassurance non proportionnelle en place (risque de primes) ou de couverture pour développements défavorables qualifiante (risque de réserve n° 1 et n° 2) se saisissent dans le panneau de droite, ainsi que, pour le segment 1 de l'annexe XIV, la déclaration d'activité soumise à un système de péréquation (art. 149, montrée seulement quand le moteur l'exige ; ADR 0022, #634) ; le champ de date est vide au démarrage, sans valeur par défaut, et les déclarations sont sans présélection ; les motifs de refus du moteur (`engine_valider_declarations()`) s'affichent avant le clic sur « Relancer les calculs », dans l'aperçu des contrôles de validité placé au-dessus de la grille de l'onglet des données (#504).
+La date de référence du calcul (`AAAA-MM-JJ`, obligatoire) et, selon la méthode, la déclaration de réassurance non proportionnelle en place (risque de primes) ou de couverture pour développements défavorables qualifiante (risque de réserve n° 1 et n° 2) se saisissent dans le panneau de droite, ainsi que, pour le segment 1 de l'annexe XIV, la déclaration de l'activité au regard d'un système de péréquation (art. 149, trois choix : non soumise, entièrement soumise, soumise en partie ; montrée seulement quand le moteur l'exige ; ADR 0022 et 0024, #634, #670) ; le champ de date est vide au démarrage, sans valeur par défaut, et les déclarations sont sans présélection ; les motifs de refus du moteur (`engine_valider_declarations()`) s'affichent avant le clic sur « Relancer les calculs », dans l'aperçu des contrôles de validité placé au-dessus de la grille de l'onglet des données (#504).
 
 Les textes produits par le moteur (`detail` et motifs des tests, détail des contrôles, messages de validation, libellés de dérogation et de calibration, motifs des graphiques) sont écrits en ASCII, sans accents, avec le point décimal, et l'application les restitue tels quels, alors qu'elle écrit ses propres nombres avec une virgule (#236) : choix délibéré (#294), qui ne modifie ni les références ni les textes cités par la documentation, et évite la conversion à tort des numéros d'article, références et identifiants.
 
@@ -108,10 +108,19 @@ Les textes produits par le moteur (`detail` et motifs des tests, détail des con
     # cdd_qualifiante pour reserve1 et reserve2 (TRUE refuse, hors du domaine) ;
     # ailleurs, une declaration est consignee sans effet (res$metadata)
     # quelle que soit la date, activite_perequation exigee en XIV-1 (segment 1 de
-    # l'annexe XIV), TRUE ou FALSE : activite soumise, en tout ou en partie, au
-    # systeme de perequation designe par le reglement d'execution (UE) 2015/2013
-    # (art. 149) ; TRUE refuse, hors du domaine ; ailleurs, consignee sans effet
-    # (ADR 0022, #634)
+    # l'annexe XIV), sans valeur par defaut : etat de toute l'activite de
+    # l'entreprise dans le segment, a la date de reference, au regard du systeme
+    # de perequation designe par le reglement d'execution (UE) 2015/2013
+    # (art. 149) :
+    #   FALSE          non soumise : ecart type de l'annexe XIV ;
+    #   "entierement"  entierement soumise : ecart type de l'acte d'execution
+    #                  (2,7 % primes, 5 % reserve) comme parametre standard du
+    #                  melange, lecture retenue par l'outil ; avertissement ;
+    #   "en_partie"    soumise en partie : refus (choix de perimetre de l'outil) ;
+    #   TRUE           refus, avec demande de preciser.
+    # ailleurs, consignee sans effet (ADR 0022 et 0024, #634, #670) ;
+    # res$metadata$activite_perequation, logique ou chaine, se compare par
+    # identical(), jamais par isTRUE()
 
     # méthode lognormale
     # nature_donnees obligatoire pour premium : "brutes" ou "nettes" (#55)

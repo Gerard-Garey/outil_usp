@@ -86,8 +86,9 @@ Si un résultat peut être calculé indépendamment de l'interface, il va dans `
 - `run_engine()`, point d'entrée unique, rend un objet `usp_engine` ; données invalides : `ok = FALSE` avec `validation`, sans erreur levée.
 - **Lognormale** (`premium`, section B ; `reserve1`, section C) : `usp_ajuster()` (MV sur δ, γ) → `usp_bootstrap()` → `usp_parametre()` (√((T+1)/(T−1)), crédibilité, mélange avec σ standard) → `usp_tests()`.
 - **Merz-Wüthrich** (`reserve2`, section D) : triangle → `.run_engine_mw()` → `mw_ajuster()`, `mw_msep()`, `mw_bootstrap()`, `mw_parametre()`, `mw_tests()`.
-- Données réglementaires en tête d'`engine.R` (`ANNEXE_II`, `ANNEXE_XIV`, `SEGMENTS`, `CRED_LONG`, `CRED_COURT`), vérifiées contre les sources : ne pas les modifier sans source.
+- Données réglementaires en tête d'`engine.R` (`ANNEXE_II`, `ANNEXE_XIV`, `SEGMENTS`, `SYSTEMES_PEREQUATION`, `CRED_LONG`, `CRED_COURT`), vérifiées contre les sources : ne pas les modifier sans source.
 - Annexes II et XIV selon M6 (règlement délégué (UE) 2019/981) ; date de référence du calcul obligatoire (`date_reference`), contrôlée par `engine_valider_declarations()` contre `TEXTES_APPLICABLES` : refus avant le 1.1.2020 (M6, #19) ; à partir du 30.1.2027, texte 2026/269 (facteur NP conditionnel, déclarations `reassurance_np` / `cdd_qualifiante` ; ADR 0019, #504).
+- Segment XIV-1 : déclaration `activite_perequation` exigée quelle que soit la date (art. 149 ; ADR 0022, #634) ; `FALSE` : calcul avec l'annexe XIV ; `"entierement"` : écart-type de `SYSTEMES_PEREQUATION` (règlement d'exécution (UE) 2015/2013) dans le mélange, lecture retenue par l'outil (ADR 0024, #670) ; `TRUE`, `"en_partie"` ou absence : refus.
 
 ### Structure d'un résultat de test
 
@@ -101,7 +102,7 @@ Si un résultat peut être calculé indépendamment de l'interface, il va dans `
 
 ## Documentation LaTeX (`docs/latex/doc_tests_usp.tex`)
 
-- Document unique (~23 700 lignes), synchronisé avec le code : noms de fonctions (`\code{}`), liste exacte des tests, méthode de calcul de chaque p-value.
+- Document unique (~24 200 lignes), synchronisé avec le code : noms de fonctions (`\code{}`), liste exacte des tests, méthode de calcul de chaque p-value.
 - Sections clés : index des fonctions, « Nature des p-values et validité à T = 8 » (tableaux 1 et 2), H1-H4, M1-M6 ; bibliographie manuelle (`\label{sec:biblio}`), sans BibTeX.
 - **Toute modification du `.tex` respecte `docs/latex/CONVENTIONS.md`** (plan fixe, fiches à six rubriques, plus `\Pertinence` pour un test, `\ref`, conservation du fond, pas de vie du dépôt, typographie).
 - La vie du dépôt (issues, décisions, ADR, SHA) et le détail que la grille sort du document vont dans `docs/suivi-documentation/`, sous le `\label` d'origine.

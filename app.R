@@ -959,23 +959,41 @@ ui <- fluidPage(
                                     "leur version modifiee par le reglement delegue (UE)",
                                     "2026/269. Le moteur dit si elle est exigee pour ce calcul ;",
                                     "ailleurs, elle est consignee sans effet.")),
-          # Activite soumise a un systeme de perequation (issue #634, ADR
-          # 0022, point 6) : choix sans preselection (NULL tant qu'aucun choix
-          # n'est fait), montre seulement quand le moteur dit la declaration
-          # exigee pour la methode, le segment et l'annexe saisis
-          # (output.perequation_requise, lu dans engine_valider_declarations()
-          # par le serveur) ; aucun segment n'est compare ici. Masque : NULL
-          # transmis (declaration_saisie()).
+          # Activite soumise a un systeme de perequation (issues #634 et #670,
+          # ADR 0022, point 6, et 0024, point 9) : trois choix sans
+          # preselection (NULL tant qu'aucun choix n'est fait), "entierement"
+          # et "en_partie" transmis tels quels, "non" transmis FALSE, jamais
+          # TRUE. Seuls les intitules courts sont ecrits ici : l'objet
+          # declare, la definition des trois etats et les exigences de donnees
+          # sont des constantes du moteur. Question montree seulement quand le
+          # moteur dit la declaration exigee pour la methode, le segment et
+          # l'annexe saisis (output.perequation_requise, lu dans
+          # engine_valider_declarations() par le serveur) ; aucun segment n'est
+          # compare ici. Masque : NULL transmis (declaration_saisie()).
           conditionalPanel("output.perequation_requise",
                            radioButtons("activite_perequation",
                                         paste("Activite soumise a un systeme de perequation",
                                               "(declaration, art. 149)"),
-                                        choices = c("Oui" = "oui", "Non" = "non"),
-                                        selected = character(0), inline = TRUE),
+                                        choices = c("Entierement soumise" = "entierement",
+                                                    "Soumise en partie seulement" = "en_partie",
+                                                    "Non soumise" = "non"),
+                                        selected = character(0)),
+                           # Trois paragraphes : objet declare, definitions
+                           # (une par ligne, dans l'ordre des choix), exigences.
                            helpText(paste0(toupper(substr(LIBELLE_ACTIVITE_PEREQUATION, 1L, 1L)),
                                            substring(LIBELLE_ACTIVITE_PEREQUATION, 2L), "."),
                                     "Question posee quand le moteur l'exige pour ce calcul,",
-                                    "sans valeur par defaut.")),
+                                    "sans valeur par defaut."),
+                           helpText(sprintf("Entierement soumise : %s.",
+                                            DEFINITIONS_ETATS_PEREQUATION[["entierement"]]),
+                                    tags$br(),
+                                    sprintf("Soumise en partie seulement : %s.",
+                                            DEFINITIONS_ETATS_PEREQUATION[["en_partie"]]),
+                                    tags$br(),
+                                    sprintf("Non soumise : %s.",
+                                            DEFINITIONS_ETATS_PEREQUATION[["non_soumise"]])),
+                           helpText("Cas d'une activite entierement soumise.",
+                                    EXIGENCES_DONNEES_PEREQUATION)),
           # Nature des donnees (issue #55, decision M13) : declaration
           # obligatoire pour la methode du risque de primes, SANS
           # preselection (selected = character(0) : aucune case cochee,
@@ -995,7 +1013,10 @@ ui <- fluidPage(
                                     "declaree (100 % sinon) ; donnees ajustees de la",
                                     "reassurance et des vehicules de titrisation,",
                                     "conformement aux contrats en place pour les douze",
-                                    "mois a venir (B(2)(d)).")),
+                                    "mois a venir (B(2)(d)).",
+                                    "Activite declaree entierement soumise a un systeme de",
+                                    "perequation : l'ecart type de l'acte d'execution",
+                                    "remplace le sigma brut de l'annexe.")),
           checkboxInput("sigma_manuel", "Saisir sigma standard manuellement", FALSE),
           conditionalPanel("input.sigma_manuel",
                            numericInput("sigma_std", "sigma standard",
@@ -1249,7 +1270,9 @@ server <- function(input, output, session) {
   # affichee. "oui" / "non" deviennent TRUE / FALSE ; toute autre valeur est
   # transmise telle quelle, et le moteur la refuse sans conversion.
   # "activite_perequation" (issue #634, ADR 0022, point 6) : affichee, et
-  # transmise, quand le moteur la dit exigee (perequation_requise()).
+  # transmise, quand le moteur la dit exigee (perequation_requise()) ; ses
+  # choix "entierement" et "en_partie" sont transmis tels quels, "non" devient
+  # FALSE, et aucun ne vaut "oui" (issue #670, ADR 0024, point 9).
   declaration_saisie <- function(nom) {
     affichee <- if (identical(nom, "reassurance_np")) identical(input$methode, "premium")
                 else if (identical(nom, "activite_perequation")) perequation_requise()
@@ -1967,16 +1990,30 @@ server <- function(input, output, session) {
   # rapport fige, lu dans le champ res$validation$repere_profondeur
   # (html_repere_profondeur(), #499) ;
   # l'ancien bandeau_T, a seuil propre a l'affichage, est retire (#499).
+  # Le resume nomme la declaration de perequation (#670, decision du
+  # mainteneur du 25/12/2026) quand l'activite est declaree entierement soumise
+  # et que l'avertissement du moteur est dans la liste : celui-ci est redemande
+  # a engine_valider_declarations() et compare tel quel, sans lecture de son
+  # texte ni regle de segment ici.
   output$bandeau_avertissements <- renderUI({
     r <- resultat()
     if (is.null(r) || !isTRUE(r$ok)) return(NULL)
     av <- r$validation$avertissements
     if (!length(av)) return(NULL)
     n <- length(av)
+    m <- r$metadata
+    perequation <- identical(m[["activite_perequation"]], "entierement") &&
+      any(av %in% engine_valider_declarations(
+        m$methode, segment = m[["segment"]], annexe = m$annexe,
+        activite_perequation = m[["activite_perequation"]])$avertissements)
     div(class = "avert",
         tags$details(class = "com",
-                     tags$summary(sprintf("%d %s de validation du calcul", n,
-                                          if (n == 1L) "avertissement" else "avertissements")),
+                     tags$summary(paste0(
+                       sprintf("%d %s de validation du calcul", n,
+                               if (n == 1L) "avertissement" else "avertissements"),
+                       if (perequation)
+                         paste0(if (n == 1L) " : " else ", dont ",
+                                "la d\u00e9claration de p\u00e9r\u00e9quation"))),
                      tags$ul(style = "margin:4px 0", lapply(av, tags$li))))
   })
 
@@ -2327,8 +2364,10 @@ server <- function(input, output, session) {
                                       striped = TRUE, width = "100%")
   # Bandeaux des derogations (issue #93) : une ligne par derogation de
   # engine_derogations(), lue par libelle_derogation() : partie en gras
-  # reprise du libelle du moteur, phrase explicative du sigma standard
-  # inchangee.
+  # reprise du libelle du moteur, suivie d'une phrase explicative du sigma
+  # standard, qui ne nomme pas l'annexe : pour une activite entierement
+  # soumise a un systeme de perequation, le parametre reglementaire est celui
+  # de l'acte d'execution (issue #670).
   output$derogations <- renderUI({
     lib_sigma <- libelle_derogation(R(), "sigma_standard")
     lib_bareme <- libelle_derogation(R(), "bareme")
@@ -2339,7 +2378,7 @@ server <- function(input, output, session) {
       if (!is.null(lib_sigma))
         div(class = "avert", tags$b(lib_sigma),
             " : le sigma standard du melange est une saisie libre, et non le parametre",
-            "reglementaire de l'annexe (meme s'il en egale la valeur)."),
+            "reglementaire (meme s'il en egale la valeur)."),
       if (!is.null(lib_bareme)) div(class = "avert", tags$b(lib_bareme)),
       if (!is.null(lib_prof)) div(class = "avert", tags$b(lib_prof)))
   })
