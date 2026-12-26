@@ -2,7 +2,7 @@
 
 > *Tenu par la session principale (IA).* Fichier temporaire, dont l'état final est versé dans `docs/revues/` avant son retrait (`docs/agents/revue-de-version.md`, étape 9).
 >
-> **Étape en cours** : 8, seconde séance. Étape 7 faite : neuf rapports d'`audit` et celui d'`app-review` versés. Suite : fin de la séance, extension du plan de correction, clôture. Une session qui reprend refait l'export de l'étape 1, qui est hors du dépôt.
+> **Étape en cours** : 8 terminée le 26/12/2026 (rubrique 3, « Fin de la seconde séance »). Suite : extension du plan de correction par `architect-approfondi`, accord du mainteneur, issues, puis clôture. Une session qui reprend refait l'export de l'étape 1, qui est hors du dépôt.
 
 ## 1. Périmètre
 
@@ -333,6 +333,15 @@ AP : aucun constat. Désaccord `actuary` / `regulatory` sur les exigences de don
 - **Issues** : CV-1 : #689 ; CV-3 : #690 ; CV-5 : #691 ; CV-6 : #692 ; CV-7 : #693 ; CV-8 : #694 ; CV-9 : #695 ; CV-10 : #696 ; CV-11 : #697 ; CV-12 : #698 ; CV-13 : #699 ; CV-14 : #700 ; CV-15 : #701 ; CV-16 : #702 ; CV-17 : #703 ; CV-18 : #704 ; CV-2 : #686 ; CV-4 : protocole en commentaire de #676, partie B de CV-1 comprise ; lot des mineurs : #705.
 - Les mentions « étape 6 » et « étape 9 » de la colonne « Suite » valent désormais « plan de correction ».
 
+**Fin de la seconde séance (26/12/2026)**
+
+- 37 constats (CV-19 à CV-55) tranchés : 30 défauts et 7 décisions à reconfirmer. 35 corrections retenues, une correction remise (CV-33 : issue et phrase au document), une décision maintenue avec déclaration au document (CV-47).
+- **Défauts mineurs** (115) : « Corriger ce qui est faux », une seule issue pour le lot, tri par `architect`, le reste écarté avec une ligne dans la PR.
+- **Plan de correction** : « Étendre le plan ». `architect-approfondi` propose plusieurs branches entre C2 et C3 (ordre, issues, visas) ; plan étendu soumis au mainteneur avant toute correction.
+- **Calibration #677** : « Une fois, au gel » : relance complète unique, après toutes les corrections et avant l'étiquette.
+- Visas à venir, tableau avant / après : CV-19, CV-24, CV-34. Des fichiers lus deviennent des refus : CV-20, CV-21, CV-25, CV-27, CV-28 ; un refus devient une lecture : CV-29 (`CLAUDE.md`, « Approbation des changements de résultats »).
+- **Restent dus** : issues (aucune créée à cette date), plan étendu, feuille de route, clôture.
+
 ## 4. Défauts mineurs
 
 | Relevé par | Emplacement | Défaut | Suite décidée |
@@ -344,7 +353,9 @@ AP : aucun constat. Désaccord `actuary` / `regulatory` sur les exigences de don
 | `architect` (O, m-1 à m-12) | rubrique 3 de `architect-1-relecture-organisation.md` | 12 défauts, avec emplacement et texte | lot : corriger ce qui est faux ou périmé, écarter le reste |
 | `architect` (T, m-1 à m-9) | rubrique 3 de `architect-2-relecture-architecture.md` | 9 défauts, avec emplacement et texte | lot : corriger ce qui est faux ou périmé, écarter le reste |
 | `regulatory` (G, m-1 à m-7) | rubrique 3 de `regulatory-2-relecture-et-matrice.md` | 7 défauts, avec emplacement et texte | lot : corriger ce qui est faux ou périmé, écarter le reste |
+| `audit`, neuf lots (étape 7) | rubrique « mineurs » de chaque rapport `audit-n-….md` | 104 défauts | lot : corriger ce qui est faux ou périmé, écarter le reste |
+| `app-review` (I, m-1 à m-11) | `app-review-1-interface.md`, § 4 | 11 défauts | lot : corriger ce qui est faux ou périmé, écarter le reste |
 
 ## 5. Audit de version
 
-Tête auditée : `bc2c0a61` (`R/`, `app.R`, `tests/` et `DESCRIPTION` identiques à `568f802`, vérifié le 26/12/2026) ; batteries à `bc2c0a61` : concordance `--strict` 0 écart, reproductibilité 7 cas sur 7, unitaires 73 fichiers et 5 258 assertions sans échec (`audit-9-interfaces-et-batteries.md`) ; défauts comptés pour le seuil : 32 avant la seconde séance (2 à la première, 30 à l'étape 7) ; corrections retenues, pour l'alerte : 16.
+Tête auditée : `bc2c0a61` (`R/`, `app.R`, `tests/` et `DESCRIPTION` identiques à `568f802`, vérifié le 26/12/2026) ; batteries à `bc2c0a61` : concordance `--strict` 0 écart, reproductibilité 7 cas sur 7, unitaires 73 fichiers et 5 258 assertions sans échec (`audit-9-interfaces-et-batteries.md`) ; défauts comptés pour le seuil : 32 (2 à la première séance, 30 à la seconde) ; corrections retenues, pour l'alerte : 51 (16, puis 35).
