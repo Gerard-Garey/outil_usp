@@ -2,7 +2,7 @@
 
 > *Tenu par la session principale (IA).* Fichier temporaire, dont l'état final est versé dans `docs/revues/` avant son retrait (`docs/agents/revue-de-version.md`, étape 9).
 >
-> **Étape en cours** : 5, première séance faite (26/12/2026) ; **plan de correction approuvé** (rubrique 3, fin). Suite sur cette branche : #703, tri de #674, étape 7 (audit complet, après la calibration #677), étape 8, puis clôture. Une session qui reprend refait l'export de l'étape 1, qui est hors du dépôt.
+> **Étape en cours** : 7, audit complet du code, lancé le 26/12/2026 (première séance faite, plan de correction approuvé, #703 et tri de #674 faits, calibration #677 versée). Suite sur cette branche : étape 8, puis clôture. Une session qui reprend refait l'export de l'étape 1, qui est hors du dépôt.
 
 ## 1. Périmètre
 
@@ -309,4 +309,4 @@ AP : aucun constat. Désaccord `actuary` / `regulatory` sur les exigences de don
 
 ## 5. Audit de version
 
-Tête auditée : *à noter avant l'appel de l'étape 7* ; batteries : — ; défauts comptés pour le seuil : 2 (CV-2, CV-3) ; corrections retenues, pour l'alerte : 16.
+Tête auditée : `bc2c0a61` (`R/`, `app.R`, `tests/` et `DESCRIPTION` identiques à `568f802`, vérifié le 26/12/2026) ; batteries : *en cours* ; défauts comptés pour le seuil : 2 (CV-2, CV-3) ; corrections retenues, pour l'alerte : 16.
