@@ -399,6 +399,8 @@ Les lignes Q3 et Q4 du point 1 gardent les mots sous lesquels le mainteneur a d�
 
 **Reste dû au titre du présent ADR** : critères 14 (seconde phrase de l'art. 149, § 5, et art. 110 au `.tex`), 15, 17 et 21 (`.tex` et README), au passage de `docwriter` ; contrôle de conformité de `regulatory` sur le `.tex` ; critère 27 au navigateur, par la revue finale.
 
+*[26/12/2026 : **fait**. Critères 14, 15 et 17 : `.tex`, `c51ced9` ; critère 21 : README, `17a700c`, complété en `a97ab77` (lecture du champ par `identical()`, point 7). `regulatory` a contrôlé le `.tex` (`regulatory-4-conformite-tex.md`) : critères 14 à 17 remplis, conforme avec réserves ; T-1 à T-4 sont corrigés par le rappel borné de `docwriter` (commit suivant celui-ci). Critère 27 : mesuré au navigateur, conforme (`app-review-revue-finale.md`). S-5 pour #671 : `64304f0` ; `audit` a relu des objets réellement produits par `v4.0.0`, acceptés par les deux traces et par `rapport_html()` (`audit-revue-finale.md`).]*
+
 ## Renvois
 
 - Issues #670 (CV-10), #669 (CV-12), #671 (CV-28), #672 (m-40 à m-47, m-55, m-58), #634 ; PR #684 ; fiche « Plan de correction de la version 4.0.0 » de `docs/feuille-de-route.md` (§ 3, « B6 au 25/12/2026 ») ; § 4, E-23/12 (CV-10), E-23/12 (plan, 1), E-25/12 (B6, séance).

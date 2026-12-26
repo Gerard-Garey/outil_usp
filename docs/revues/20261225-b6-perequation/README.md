@@ -18,4 +18,13 @@
 | `audit-670-relecture-finale.md` | dernière passe (`2809539`) et report (`4a5ffa7`, `b54e505`) | **conforme**, aucun constat ouvert |
 | `app-review-670-relecture.md` | interface à `2809539`, au navigateur | **conforme** |
 | `coder-1-670.md`, `coder-2-670-reprise.md`, `coder-3-670-derniere-passe.md` | comptes rendus de `coder-approfondi` sur #670 | **surface d'impact documentaire** : § 7 du premier, § 6 du deuxième et du troisième |
+| `coder-4-685-671.md` | #685 et #671, compte rendu de `coder` | batteries vertes ; objets réels de v2.1.0 à v4.0.0 mesurés |
+| `audit-685-671-leger.md` | #685 et #671, audit léger | **conforme**, un mineur (lecture exacte de `n_fournies`), dit au message de commit |
+| `app-review-685-legere.md` | #685, au navigateur | **conforme** |
+| `docwriter-1-fin-de-branche.md` | passage unique sur le `.tex` | #670, #671, #672 ; contrôles verts |
+| `regulatory-3-revue-finale-code.md` | revue finale, code et documents hors `.tex` | **conforme**, R-1 à R-5 soldés ; F-1 et F-2, tenue de dossier, corrigés |
+| `regulatory-4-conformite-tex.md` | conformité du `.tex` | conforme avec réserves, T-1 à T-4, repris par le rappel borné de `docwriter` |
+| `actuary-5-validation-tex.md` | validation du diff du `.tex` | validé avec réserves, A-1 à A-4, repris par le même rappel |
+| `app-review-revue-finale.md` | revue finale de l'interface (Opus), au navigateur | **conforme** |
+| `audit-revue-finale.md` | revue finale complète, `origin/main...232aed3` | conforme avec réserves, quatre mineurs de documentation (m1 à m4), corrigés |
 | `mesures/` | scripts de mesure de cet avis | archivés, à adapter pour rejouer |

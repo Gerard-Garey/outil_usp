@@ -5462,6 +5462,25 @@ Revue finale (`audit` `high`, `regulatory`, `/code-review`) faite sur `ac924cd`,
   3. `2d41b4a`, commit du visa, n'existe que sur `claude/regeneration-670` : la suppression de cette branche le rendra inaccessible (précédent m-65).
 - **Fable** : la rédaction de l'ADR 0024 et ses trois relances bornées, dont celle-ci, sont une même consultation d'`architect-approfondi` ; le compte de B6 est tenu par la session dans la PR #684.
 
+**B6 au 26/12/2026, revue finale faite** (consigné par `architect`, routine ; branche en cours, tête `a97ab77`, écrit avant commit). Aucun σ_USP, verdict ni p-value changé depuis le visa de #670 ; aucune référence régénérée ni patchée.
+
+| Issue | Code et mesures | Document |
+|---|---|---|
+| #669 | `e6381bc`, `06dc05a` | ADR 0022 annoté, `a1607a1` |
+| #670 | `4a5ffa7`, `b54e505` | ADR 0024 ; README `17a700c`, `a97ab77` ; `.tex` `c51ced9` |
+| #671 | `64304f0` | `CONTEXT.md` (« Objet antérieur ») et ADR 0022 annoté, même commit ; `.tex` `2e06d85` |
+| #685 | `82c19d8` | sans objet |
+| #672, tranche B6 | sans objet | m-47 : `a1607a1` ; m-55 : `b27e003` ; m-45, m-46, m-58 : `232aed3` (document en version 5.7) |
+
+- **Tableau de #670 relancé** sur le moteur de #671 (`R/engine.R`, md5 `028bd6e01248871ea0463f594504b4e1`), dans `64304f0` : seules les lignes de provenance changent, aucune ligne de résultat (*vérifié*, `git show`). Le visa vaut donc sans changement.
+- **CI** verte sur `232aed3` (exécution 51921049993) : 5242 assertions sur 5242.
+- **Revue finale** (`docs/revues/20261225-b6-perequation/`) : aucun constat bloquant ni majeur.
+  - `audit` (`high`) : conforme avec réserves, quatre mineurs de documentation. m1 (README) corrigé en `a97ab77` ; m2 (index des revues) dans l'index versé avec les rapports ; m3 et m4 (`.tex`) corrigés par le rappel borné de `docwriter` (commit suivant celui-ci).
+  - `regulatory` : code et documents hors `.tex` conformes ; `.tex` conforme avec réserves, T-1 à T-4. `actuary-approfondi` : `.tex` validé avec réserves, A-1 à A-4. Même rappel borné.
+  - `app-review` (Opus, au navigateur) : conforme.
+  - `/code-review` : un constat, le `.tex` alors en retard sur le code, soldé par `c51ced9` (*selon la session*).
+- **`claude/regeneration-670`** (troisième réserve de l'arrêt 3) : seule à porter `2d41b4a`, commit du tableau visé. Proposition de la session : la garder jusqu'à la fusion ; son sort est ensuite au mainteneur, le proxy de session refusant les suppressions distantes (*selon la session*).
+
 ---
 
 ### Branches E1 — lognormale et E2 — Merz-Wüthrich (scission décidée par le mainteneur le 23/09/2026)
@@ -9534,6 +9553,19 @@ Ce qui bloque le démarrage d'E0 : Q-E1 seule (et la PR brouillon). Ce qui bloqu
 - **En attente du mainteneur**, sur B6 : rien à ce jour ; la fusion, après la clôture. Hors branche : inchangé (réglage de CV-35, #673 ; cas de l'ADR 0023 non tranchés, avant #676 ; `\dateconsultation`).
 - **À décider par la session avant la clôture** : le sort de `claude/regeneration-670`, consommée (troisième réserve).
 - **Indicateur de dette** (ADR 0018, § 5, point 4) : aucune issue gardée en attente hors plan. Constats mineurs écartés sur B6 : selon le corps de la PR #684, *non relu ici*.
+
+*Complément du 26/12/2026 (B6, revue finale faite ; `architect`, routine, sur `claude/perequation`, tête `a97ab77`, écrit avant commit ; aucune issue, aucun commentaire ni libellé posés par cette consultation).* **Douze issues ouvertes** : #669 à #678, #685 et #686 (*vérifié*, `gh api`, 26/12).
+
+- **Fait sur B6** : étapes 1 à 7 de la liste du complément précédent, sauf les corrections du `.tex` issues de la revue finale (§ 3, « B6 au 26/12/2026, revue finale faite »).
+- **Reste à faire, dans l'ordre** :
+  1. rappel borné de `docwriter` (m3, m4, T-1 à T-4, A-1 à A-4 ; commit suivant celui-ci), contrôlé sur son diff ;
+  2. veille réglementaire du jour, puis PDF seul, en dernier commit ;
+  3. cases de la tranche B6 de #672 cochées avec leur SHA ; corps de la PR complété ;
+  4. sortie du brouillon, second passage de la CI vert, puis fusion par le mainteneur.
+- **#686** (aide de saisie de la réserve n° 1, y_t ; créée le 26/12 par décision du mainteneur) : **non rattachée au plan**, hors du périmètre de B6 ; rattachement à proposer au prochain point d'étape (ADR 0018, § 5).
+- **Après la fusion** : seconde revue de version (`claude/revue-version-4.0.0-2`, ciblée selon sa fiche du § 3), sur commande du mainteneur ; #677, sur accord M42.
+- **En attente du mainteneur**, sur B6 : la fusion, puis le sort de `claude/regeneration-670`. Hors branche : inchangé (réglage de CV-35, #673 ; cas de l'ADR 0023 non tranchés, avant #676 ; `\dateconsultation`).
+- **Indicateur de dette** (ADR 0018, § 5, point 4) : une issue hors plan, #686. Constats mineurs écartés sur B6 : corps de la PR #684, à compléter par la session.
 
 ## 6. Historique des jalons terminés
 
