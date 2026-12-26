@@ -1,0 +1,16 @@
+# Seconde revue de version 4.0.0 : pièces des agents (ouverture le 26/12/2026)
+
+PR #688, branche `claude/revue-version-4.0.0-2`. Version relue : de `3dae8bb` à `568f802` ; diff relu depuis la fusion de la revue précédente, `c24c922`. Les rapports sont versés tels qu'ils ont été rendus.
+
+## Étape 2 : inventaire des décisions structurantes (26/12/2026)
+
+Trois consultations de lecture seule (Opus, effort `high`). Répartition des sources : `docs/revue-de-version.md`, rubrique 2.
+
+| Fichier | Agent | Lignes | Statut |
+|---|---|---|---|
+| `brief-commun-etape-2.md` | session | — | — |
+| `actuary-1-inventaire.md` | `actuary-approfondi` | A-1 à A-84 | partiel, relancé une fois (lectures à longues lignes coupées) |
+| `regulatory-1-inventaire.md` | `regulatory` | R-1 à R-101 | complet |
+| `coder-1-inventaire.md` | `coder-approfondi` | C-1 à C-80 | complet |
+
+**Réunion des listes** : les 265 lignes font 194 décisions, D-1 à D-194 ; 136 lignes vues de plusieurs côtés sont réunies en 65 décisions, les 129 autres restent seules. Aucune ligne n'est écartée. L'énoncé d'une décision réunie est celui de la première ligne citée entre parenthèses.
