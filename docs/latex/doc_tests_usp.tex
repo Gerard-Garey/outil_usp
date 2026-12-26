@@ -795,8 +795,8 @@ commentaire~; règle et valeurs tirées par \code{engine\_valider\_declarations(
 \code{DEFINITIONS\_ETATS\_}\newline\code{PEREQUATION},\newline
 \code{EXIGENCES\_DONNEES\_}\newline\code{PEREQUATION},\newline
 \code{FORMAT\_AVERTISSEMENT\_}\newline\code{PEREQUATION} & constantes (textes) &
-textes de fond de la déclaration \code{activite\_perequation}, sources uniques des motifs de
-refus, de l'avertissement et de l'aide de l'application~: objet déclaré, définition des trois
+textes de fond de la déclaration \code{activite\_perequation}, communs aux motifs d'absence
+et de forme, à l'avertissement et à l'aide de l'application~: objet déclaré, définition des trois
 états, exigences de données de l'outil pour une activité entièrement soumise, et format de
 l'avertissement, qui reçoit l'écart-type de l'acte et celui de l'annexe
 (§\ref{sec:segments}) \\
@@ -2774,7 +2774,9 @@ l'écart-type de l'annexe), le
 facteur $\mathrm{Adjust}_{(\mathrm{NP},s)}$ défini au deuxième alinéa, $100~\%$ pour toute autre
 réassurance non proportionnelle (quatrième alinéa) et en l'absence de réassurance non
 proportionnelle (premier alinéa). Sans couverture qualifiante,
-$\sigma_{(\text{res},s)}$ est donc la valeur de l'annexe sous toutes les lectures. Avec elle, le
+$\sigma_{(\text{res},s)}$ est donc la valeur de l'annexe sous toutes les lectures de ce
+paragraphe~4 (activité entièrement soumise à un système de péréquation~: écart-type de l'acte
+d'exécution, paragraphe «~Activités soumises à un système de péréquation~», ci-dessous). Avec elle, le
 paramètre standard à remplacer de C(4) et D(4) peut se lire comme la valeur ajustée (renvoi
 de l'article~218, paragraphe~1, point~a)~iv), à l'article~117, paragraphe~2, point~b), ainsi
 redéfini, et, pour l'annexe~XIV, de l'article~218, paragraphe~1, point~c)~iv), à l'article~148,
@@ -2784,7 +2786,8 @@ question n'est pas tranchée par l'outil}~: sous le texte «~2026/269~», les m�
 n\textsuperscript{o}~1 et n\textsuperscript{o}~2 exigent la déclaration d'une couverture
 qualifiante (\code{cdd\_qualifiante}, sans valeur par défaut, $\sigma$ standard saisi ou non)~;
 déclarée présente, elle fait refuser le calcul comme hors du domaine (\code{ok = FALSE}, $\sigma$
-standard saisi compris)~; déclarée absente, $\sigma_{(\text{res},s)}$ est celui de l'annexe.
+standard saisi compris)~; déclarée absente, $\sigma_{(\text{res},s)}$ est celui de l'annexe, ou, pour une activité déclarée
+entièrement soumise à un système de péréquation, celui de l'acte d'exécution.
 Sous le texte «~2019/981~» et pour la méthode de primes, la déclaration est consignée sans effet.
 L'outil ne calcule pas $\mathrm{Adjust}_{(\mathrm{NP},s)}$ et ne vérifie aucune des conditions.
 
@@ -2800,8 +2803,8 @@ alinéa)~; si une partie seulement des activités du segment y est soumise, l'é
 est la moyenne, pondérée par leurs mesures de volume, de la valeur de l'annexe~XIV pour les
 activités non soumises et de l'écart-type des activités soumises (second alinéa,
 $\sigma'_{(\text{prem},s)}$ et $\sigma'_{(\text{res},s)}$, formules lues en rendu graphique)~;
-les écarts-types des activités soumises, et non cette moyenne, peuvent être remplacés par des
-paramètres propres à l'entreprise
+les écarts-types des activités soumises (le paragraphe~5 ne mentionne pas cette moyenne) peuvent
+être remplacés par des paramètres propres à l'entreprise
 «~conformément à l'article 104, paragraphe 7~» de la directive, et les autorités de contrôle
 «~peuvent exiger~» ce remplacement «~conformément à l'article 110 de la directive
 2009/138/CE~» (paragraphe~5). Le règlement
@@ -2879,36 +2882,42 @@ autre système désigné.
 \noindent
 \emph{Exigences de données d'une activité entièrement soumise.} Ces trois exigences sont celles de
 l'outil, non du règlement~; elles sont à la charge de l'entreprise, et l'outil ne les vérifie pas~:
-les années retenues dans le calcul relèvent toutes de ce régime (à défaut, la profondeur~$T$ est à
-réduire, sans descendre sous cinq années)~; les montants sont pris après effets du système de péréquation~; les flux de ce système
+les années retenues dans le calcul relèvent toutes de ce régime (à défaut, les années antérieures sont à écarter, exclusion à justifier et à documenter~:
+profondeur~$T$ réduite en primes et en réserve n\textsuperscript{o}~1, triangle réduit avant d'être
+fourni en réserve n\textsuperscript{o}~2, où l'outil ne tronque pas~; si moins de cinq années
+relèvent de ce régime, l'exigence ne peut pas être tenue)~; les montants sont pris après effets du système de péréquation~; les flux de ce système
 sont traités comme dans la mesure de volume à laquelle $\sigma_{\mathrm{USP}}$ est appliqué. Leur
 motif est la cohérence des deux termes du mélange~: l'article~149, paragraphe~2, points~b) et~c),
-demande que l'écart-type de l'acte repose sur des montants de sinistres et de provisions qui
-comprennent les effets du système, alors que l'annexe~XVII n'en dit rien pour les données. La
+définit l'estimation qui sert à déterminer l'écart-type de l'acte, dans les bornes de ce paragraphe,
+à partir de montants de sinistres et de provisions qui comprennent les effets du système (il ne le
+précise pas pour la prime acquise)~; l'annexe~XVII ne dit rien de ces effets pour les données. La
 troisième peut peser plus que la déclaration elle-même~: en primes et en réserve
-n\textsuperscript{o}~1, $\hat\sigma$ est inversement proportionnel à l'échelle des volumes~$x_t$
-(B(5), C(5)), et des volumes tous accrus de $25~\%$ par des flux que la mesure de volume ne compte
-pas abaissent $\sigma_{\mathrm{USP}}$ de $0{,}0081$ à $T = 8$ pour un terme estimé de $5~\%$
-(calcul~: $0{,}81 \times 0{,}05 \times (1 - 1/1{,}25)$).
+n\textsuperscript{o}~1, $\hat\sigma$ est, à montants~$y_t$ inchangés, inversement proportionnel à
+l'échelle des volumes~$x_t$ (B(5), C(5)), et des volumes tous accrus de $25~\%$ par des flux que la
+mesure de volume ne compte pas abaissent $\sigma_{\mathrm{USP}}$ de $0{,}0081$ à $T = 8$, pour un
+terme estimé $\sqrt{(T+1)/(T-1)}\,\hat\sigma$ de $5~\%$ avant cet accroissement
+(calcul, non mesure~: $0{,}81 \times 0{,}05 \times (1 - 1/1{,}25)$).
 
 \noindent
 \emph{Effet de la déclaration.} L'outil ne peut pas vérifier la déclaration. Faite à tort pour une
 activité non soumise, la déclaration «~entièrement soumise~» abaisse $\sigma_{\mathrm{USP}}$ de
 $(1-c)\,(\sigma_{\text{annexe}} - \sigma_{\text{acte}})$ (sens non prudent)~; une activité
 entièrement soumise déclarée non soumise à tort l'élève d'autant (sens prudent). Cet écart est
-exact, ne dépend pas des valeurs observées et s'annule quand $c = 100~\%$~; avec un $\sigma$ standard
-saisi, $\sigma_{\mathrm{USP}}$ ne dépend pas de la déclaration, et seule change la valeur
-réglementaire à laquelle la saisie est comparée. À $T = 8$ ($c = 0{,}81$), il vaut $0{,}00437$ en
-primes et $0{,}00133$ dans les deux méthodes de réserve. Mesuré sur des jeux de test (jeu de
-contrôle et triangle de contrôle), non sur des données d'entreprise, et identique sous les deux
+exact et ne dépend pas des valeurs observées. À $T = 8$ ($c = 0{,}81$), il vaut $0{,}00437$ en
+primes et $0{,}00133$ dans les deux méthodes de réserve~; il est plus grand à $T$ plus petit
+(à $T = 5$, $c = 0{,}34$~: $0{,}01518$ et $0{,}00462$) et s'annule quand $c = 100~\%$, soit dès
+$T = 10$ au barème du segment. Avec un $\sigma$ standard saisi, $\sigma_{\mathrm{USP}}$ ne dépend
+pas de la déclaration~; ne changent que la valeur réglementaire à laquelle la saisie est comparée,
+l'avertissement et les lignes du tableau «~Paramètre standard remplacé~». Mesuré sans
+$\sigma$ saisi, sur des jeux de test (jeu de contrôle et triangle de contrôle), non sur des données d'entreprise, et identique sous les deux
 textes applicables~: $\sigma_{\mathrm{USP}}$ vaut $0{,}1018528$ en primes, $0{,}1062228$ en réserve
 n\textsuperscript{o}~1 et $0{,}0271779$ en réserve n\textsuperscript{o}~2, contre $0{,}1062228$,
 $0{,}1075528$ et $0{,}0285079$ avec l'écart-type de l'annexe~XIV, avec les mêmes p-values et les mêmes verdicts~; changent
 aussi l'estimation de trois diagnostics lognormaux, les intervalles
 bootstrap et la variation affichée par rapport au paramètre standard
 (\code{docs/tableaux/20261225-issue670-perequation-entiere.md}, qui donne aussi les
-profondeurs $T = 5$ à~7 en primes et en réserve n\textsuperscript{o}~1~; écarts contrôlés à
-$10^{-12}$ près par le test unitaire cité ci-dessous). Au segment~1 de l'annexe~XIV, tout résultat d'une activité déclarée
+profondeurs $T = 5$ à~7 en primes et en réserve n\textsuperscript{o}~1~; écarts à $T = 8$ contrôlés à
+$10^{-12}$ près par \code{test\_perequation.R}). Au segment~1 de l'annexe~XIV, tout résultat d'une activité déclarée
 entièrement soumise porte un avertissement (\code{validation\$avertissements}), qui cite les deux
 écarts-types, la lecture de l'outil et les trois exigences de données, et le tableau «~Paramètre
 standard remplacé~» donne l'effet au facteur~$c$ retenu. L'outil ne compare pas le $\sigma$ estimé à
@@ -3180,7 +3189,7 @@ paragraphe~4 écrit $\sigma_{(\text{res},s)}$ et que la méthode remplace le poi
 le moteur suit la formule~; l'article~117, paragraphe~2, point~a), renvoie au «~paragraphe~2~»,
 lu comme le paragraphe~3 par parallélisme avec l'article~148, paragraphe~2, point~a)~;
 l'article~218, paragraphe~1, point~c)~iv), renvoie à l'article~148, paragraphe~2, point~a), au
-lieu du point~b)~: le moteur retient $\sigma_{(\text{res},s)}$ de l'annexe~XIV, sens évident du
+lieu du point~b)~: le moteur retient l'écart-type du risque de réserve, $\sigma_{(\text{res},s)}$, sens évident du
 texte~; l'article~219, paragraphe~1, point~c), renvoie à l'article~101, paragraphe~3, «~de la
 directive 2009/13/CE~», lue comme la directive 2009/138/CE que complète le règlement~: le moteur
 n'en dépend pas~; l'article~149, paragraphe~4, second alinéa, fait utiliser «~un écart type pour
