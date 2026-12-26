@@ -62,3 +62,4 @@ Tête auditée : `bc2c0a61`. Brief : `brief-commun-etape-7.md`. Les chemins `eta
 | `audit-4-lecture-ecriture.md` | `audit`, Opus | 4, fichiers et empreintes | N4-1 à N4-5, 9 mineurs |
 | `audit-5-merz-wuthrich.md` | `audit`, Opus | 5, Merz-Wüthrich | N5-1 à N5-3, 9 mineurs |
 | `audit-7-scripts-de-mesure.md` | `audit`, Opus | 7, scripts de mesure | N7-1, 7 mineurs (partiel : commentaires de 22 fichiers, relance) |
+| `audit-6-affichage-et-application.md` | `audit`, Opus | 6, affichage et application | N6-1 à N6-5, 12 mineurs |
