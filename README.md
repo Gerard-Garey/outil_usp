@@ -118,7 +118,9 @@ Les textes produits par le moteur (`detail` et motifs des tests, détail des con
     #                  melange, lecture retenue par l'outil ; avertissement ;
     #   "en_partie"    soumise en partie : refus (choix de perimetre de l'outil) ;
     #   TRUE           refus, avec demande de preciser.
-    # ailleurs, consignee sans effet (ADR 0022 et 0024, #634, #670)
+    # ailleurs, consignee sans effet (ADR 0022 et 0024, #634, #670) ;
+    # res$metadata$activite_perequation, logique ou chaine, se compare par
+    # identical(), jamais par isTRUE()
 
     # méthode lognormale
     # nature_donnees obligatoire pour premium : "brutes" ou "nettes" (#55)
