@@ -71,3 +71,4 @@ Tête auditée : `bc2c0a61`. Brief : `brief-commun-etape-7.md`. Les chemins `eta
 | `audit-4b-lecture-ecriture-complement.md` | `audit`, Opus | 4, complément (relance) | aucun, 8 mineurs ; lot 4 complet |
 | `audit-5b-merz-wuthrich-complement.md` | `audit`, Opus | 5, complément (relance) | aucun, 4 mineurs ; lot 5 complet |
 | `actuary-6-questions-audit.md` | `actuary-approfondi`, Opus, `high` | questions de fond des audits | avis sur 18 points, sept décisions à porter en séance |
+| `audit-9-interfaces-et-batteries.md` | `audit`, Opus | 9, interfaces, batteries complètes | N9-1 à N9-3, 7 mineurs |
