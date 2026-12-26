@@ -2,11 +2,11 @@
 
 > *Tenu par la session principale (IA).* Fichier temporaire, dont l'état final est versé dans `docs/revues/` avant son retrait (`docs/agents/revue-de-version.md`, étape 9).
 >
-> **Étape en cours** : 3, arrêt : inventaire présenté au mainteneur, questions sur les décisions manquantes et sur Fable. Une session qui reprend refait l'export de l'étape 1, qui est hors du dépôt.
+> **Étape en cours** : 4, relecture de fond. Une session qui reprend refait l'export de l'étape 1, qui est hors du dépôt.
 
 ## 1. Périmètre
 
-Version 4.0.0, `Version` 4.1.0 dans `DESCRIPTION` : de `3dae8bb` (inchangé) à `568f802` (tête de `main` à l'ouverture, fusion de la PR #687). Revue **ciblée après un plan de correction**. Modèle de la relecture de fond : *à décider à l'étape 3*.
+Version 4.0.0, `Version` 4.1.0 dans `DESCRIPTION` : de `3dae8bb` (inchangé) à `568f802` (tête de `main` à l'ouverture, fusion de la PR #687). Revue **ciblée après un plan de correction**. Modèle de la relecture de fond : **Fable** (réponse du mainteneur du 26/12/2026) ; `regulatory` sur Opus ; effort `xhigh`.
 
 - **Commande du mainteneur** : 26/12/2026, « Lis le handoff puis continue les travaux », puis réponse « Oui, l'ouvrir » à la question posée par la session. Handoff : `docs/handoff.md`.
 - **Diff relu** : `git diff c24c922..568f802` (`c24c922` : fusion de la revue précédente, PR #644) ; 155 commits, 228 fichiers.
@@ -23,6 +23,12 @@ Version 4.0.0, `Version` 4.1.0 dans `DESCRIPTION` : de `3dae8bb` (inchangé) à 
 - **Clone** : superficiel au démarrage, complété par `git fetch --unshallow`.
 
 **#677, calibration complète** : accord exprès du mainteneur le 26/12/2026 (question posée par la session, réponse « Cloud, 2 segments ») : exécution dans la session cloud, deux segments de 2 h au plus, branche `claude/sauvegarde-677`, après la spécification d'`actuary-approfondi` et un essai de durée. Si l'essai annonce plus de deux segments, retour au mainteneur avant tout lancement.
+
+**Réponses du mainteneur à l'étape 3** (26/12/2026, outil de questions) :
+1. *Manque-t-il une décision ?* « Aucune ne manque » : 196 décisions, D-1 à D-196 (présentation : `docs/revues/20261226-revue-version-4.0.0-2/inventaire-par-relecteur.md`).
+2. *Fable pour la relecture de fond ?* « Oui, Fable » : `actuary-approfondi` et `architect-approfondi` sur Fable, `regulatory` sur Opus. Vaut pour toute la relecture de fond de cette revue, hors du plafond de trois consultations.
+
+**#677, spécification** (`actuary-approfondi`, 26/12/2026 ; `actuary-677-specification.md`, dossier de la revue) : `tests/calibration_mc_t8.R` seul, J1 et J2, 2 000 réplications chacun ; ni `grille_regime_t8.R` ni `p_conditionnelle_regime_t8.R` ne sont relancés.
 
 **Export hors du dépôt**, à refaire par une session qui reprend : pour chaque PR ci-dessus et #644, `gh api repos/Gerard-Garey/outil_usp/pulls/<n>`, `issues/<n>/comments`, `pulls/<n>/comments`, `pulls/<n>/reviews` ; pour chaque issue fermée, `issues/<n>` et `issues/<n>/comments`. Aucune PR ne porte de commentaire de ligne ni de revue GitHub.
 

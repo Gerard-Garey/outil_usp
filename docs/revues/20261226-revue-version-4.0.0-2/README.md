@@ -16,3 +16,10 @@ Trois consultations de lecture seule (Opus, effort `high`). Répartition des sou
 | `inventaire-par-relecteur.md` | session | D-1 à D-196 | — |
 
 **Réunion des listes** : les 272 lignes font 196 décisions, D-1 à D-196 ; 143 lignes vues de plusieurs côtés sont réunies en 67 décisions, les 129 autres restent seules. Aucune ligne n'est écartée. L'énoncé d'une décision réunie est celui de la première ligne citée entre parenthèses.
+
+## #677 : calibration complète
+
+| Fichier | Contenu |
+|---|---|
+| `actuary-677-specification.md` | spécification d'`actuary-approfondi` (Opus, `high`) |
+| `mesures/comparer_brut_677.R` | comparateur au bit près, à réemployer pour le rejeu au gel (md5 `f19fb4a1235aba15013c319afe49bf36`) |
