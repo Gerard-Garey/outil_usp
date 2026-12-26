@@ -286,6 +286,9 @@ AP : aucun constat. Désaccord `actuary` / `regulatory` sur les exigences de don
   2. *Audit complet du code* : « Maintenant, sur cette branche ». **Exception à la procédure**, qui supprime l'étape 7 quand un plan est décidé à la première séance : étapes 7 et 8 menées ici, après la calibration ; un défaut trouvé entre dans ce plan, dans une branche placée entre C2 et C3.
   3. *#703 (retrait de `docs/handoff.md`)* : « Oui, ici ».
   4. *#694 (libellé de H4 dans l'export CSV)* : « Attendre, et le dire » : hors plan, avec une phrase au document en C3 ; libellé changé au premier commit qui touche les références.
+- **Tri de #674** (26/12/2026, réponse du mainteneur) : « 2 à 4 ici, 1 et 5 au poste » : graphique de surface, barre de progression et légende du cas « degenere » mesurés par `app-review` à l'étape 7 ; rapports figés sur données réelles, classeurs Excel et impression avec carte graphique au poste, visite unique de #678.
+- **#703** faite (`dcf21ca`, ADR 0023 annoté) ; commentaire de place posé sur les 18 issues du plan.
+- **Brief de l'étape 7** prêt : `docs/revues/20261226-revue-version-4.0.0-2/brief-commun-etape-7.md` ; audit non lancé.
 - Conséquence : cette revue ne clôt pas la version, donc ni gel, ni batterie sous Windows, ni étiquette à sa fusion.
 - **Issues** : CV-1 : #689 ; CV-3 : #690 ; CV-5 : #691 ; CV-6 : #692 ; CV-7 : #693 ; CV-8 : #694 ; CV-9 : #695 ; CV-10 : #696 ; CV-11 : #697 ; CV-12 : #698 ; CV-13 : #699 ; CV-14 : #700 ; CV-15 : #701 ; CV-16 : #702 ; CV-17 : #703 ; CV-18 : #704 ; CV-2 : #686 ; CV-4 : protocole en commentaire de #676, partie B de CV-1 comprise ; lot des mineurs : #705.
 - Les mentions « étape 6 » et « étape 9 » de la colonne « Suite » valent désormais « plan de correction ».

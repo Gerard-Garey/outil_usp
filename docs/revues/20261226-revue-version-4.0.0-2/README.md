@@ -34,6 +34,13 @@ Six consultations de lecture seule, effort `xhigh` : cinq sur Fable (réponse du
 
 Les constats sont numérotés CV-1 à CV-18 dans `docs/revue-de-version.md`, rubrique 3.
 
+## Plan de correction et étape 7
+
+| Fichier | Contenu |
+|---|---|
+| `architect-3-plan-de-correction.md` | plan établi par `architect-approfondi` (Opus, `high`), approuvé par le mainteneur le 26/12/2026 |
+| `brief-commun-etape-7.md` | brief et lots de l'audit complet du code, non lancé au 26/12/2026 |
+
 ## #677 : calibration complète
 
 | Fichier | Contenu |
