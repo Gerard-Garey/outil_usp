@@ -2,7 +2,7 @@
 
 > *Tenu par la session principale (IA).* Fichier temporaire, dont l'état final est versé dans `docs/revues/` avant son retrait (`docs/agents/revue-de-version.md`, étape 9).
 >
-> **Étape en cours** : 5, première séance (relecture de fond faite : 184 décisions, 18 constats, 40 défauts mineurs). Une session qui reprend refait l'export de l'étape 1, qui est hors du dépôt.
+> **Étape en cours** : 5, première séance (relecture de fond faite : 184 décisions, 18 constats, 44 défauts mineurs). Une session qui reprend refait l'export de l'étape 1, qui est hors du dépôt.
 
 ## 1. Périmètre
 
@@ -256,10 +256,10 @@ Réunion des listes : 272 lignes d'inventaire, 196 décisions. Entre parenthèse
 | CV-7 | 1 | `regulatory` (G-3) | décision à reconfirmer | normale | Veille : la directive 2009/138/CE et les rectificatifs des actes modificatifs manquent à la liste | **Liste de veille complétée** (solution 2 de G-3) : `CLAUDE.md`, et phrase au document sur l’art. 104(7) (26/12/2026) | issue à créer (étapes 6 et 9) |
 | CV-8 | 1 | `regulatory` (G-4) | décision à reconfirmer | normale | Export CSV des tests : libellé de H4 rattaché à l'annexe XVII sans réserve | **Libellé changé au prochain commit qui touche les références** (solution 2 de G-4), dans cette revue si l’occasion se présente (26/12/2026) | issue à créer |
 | CV-9 | 1 | `architect` (O-1) | décision à reconfirmer | normale | Preuve du visa du mainteneur : seule trace, celle qu'écrit la session | **La fusion vaut preuve du visa** (solutions 1 et 3 de O-1) : règle écrite, et liste des visas dans le message de l’étiquette 4.1.0 (26/12/2026) | issue à créer (étape 6) ; #678 |
-| CV-10 | 1 | `architect` (O-2) | décision à reconfirmer | normale | Règle du « code visé » non suivie à la lettre à son premier emploi (#670) | | |
-| CV-11 | 1 | `architect` (O-3), `architect` (T-3) | décision à reconfirmer | normale | Tableau visé de #670 : conservé sur une seule branche temporaire ; phrase du visa écrite en dur dans le script | | |
-| CV-12 | 1 | `architect` (O-4) | décision à reconfirmer | normale | B5 : texte du document écrit puis validé par le même agent | | |
-| CV-13 | 1 | `architect` (O-5) | décision à reconfirmer | normale | Rappels de `docwriter` au-delà des exceptions de l'ADR 0010 | | |
+| CV-10 | 1 | `architect` (O-2) | décision à reconfirmer | normale | Règle du « code visé » non suivie à la lettre à son premier emploi (#670) | **Critère réécrit** (solution 1 de O-2) : le visa lie le md5 du moteur et les lignes de résultat ; question de visa posée après le retour de toutes les relectures (26/12/2026) | issue à créer (étapes 6 et 9) |
+| CV-11 | 1 | `architect` (O-3), `architect` (T-3) | décision à reconfirmer | normale | Tableau visé de #670 : conservé sur une seule branche temporaire ; phrase du visa écrite en dur dans le script | **Verser et verrouiller** (solution 1 de O-3, solution 2 de T-3) : tableau de `2d41b4a` versé avec son empreinte ; scripts de #669 et #670 comparés aux valeurs visées ; branche supprimée ensuite par le mainteneur (26/12/2026) | issue à créer (étape 6) |
+| CV-12 | 1 | `architect` (O-4) | décision à reconfirmer | normale | B5 : texte du document écrit puis validé par le même agent | **Mode admis avec second regard** (solution 1 de O-4) ; pour B5, second regard fait (`actuary-4b-relecture-complement.md`) (26/12/2026) | issue à créer (étapes 6 et 9) |
+| CV-13 | 1 | `architect` (O-5) | décision à reconfirmer | normale | Rappels de `docwriter` au-delà des exceptions de l'ADR 0010 | **Exception écrite, avec plafond** (solution 1 de O-5) : une reprise bornée par vérification, puis arrêt et compte rendu (26/12/2026) | issue à créer (étapes 6 et 9) |
 | CV-14 | 1 | `architect` (O-6) | décision à reconfirmer | normale | `\dateconsultation` liée à des jalons qui n'existent plus | | |
 | CV-15 | 1 | `architect` (O-9) | décision à reconfirmer | normale | Juge de la batterie Windows : « ACCEPTE » même si la batterie unitaire a échoué | | |
 | CV-16 | 1 | `architect` (T-2) | décision à reconfirmer | normale | Compatibilité 4.1.0 / 4.0.0 : preuve par un script manuel, sans alerte de péremption | | |
@@ -284,6 +284,7 @@ AP : aucun constat. Désaccord `actuary` / `regulatory` sur les exigences de don
 | `actuary` (AB, m-1 à m-4) | rubrique 3 de `actuary-3-relecture-bartels-calibration.md` | 4 défauts, avec emplacement et texte | |
 | `actuary` (AP, m-1 à m-3) | rubrique 3 de `actuary-5-relecture-perequation-batterie.md` | 3 défauts, avec emplacement et texte | |
 | `actuary` (AR, m-1 à m-5) | rubrique 3 de `actuary-4-relecture-reserve1-trapeze-bandes-sources.md` | 5 défauts, avec emplacement et texte | |
+| `actuary` (AR, m-6 à m-9) | `actuary-4b-relecture-complement.md` | 4 défauts, et une seconde occurrence de m-3 | |
 | `architect` (O, m-1 à m-12) | rubrique 3 de `architect-1-relecture-organisation.md` | 12 défauts, avec emplacement et texte | |
 | `architect` (T, m-1 à m-9) | rubrique 3 de `architect-2-relecture-architecture.md` | 9 défauts, avec emplacement et texte | |
 | `regulatory` (G, m-1 à m-7) | rubrique 3 de `regulatory-2-relecture-et-matrice.md` | 7 défauts, avec emplacement et texte | |

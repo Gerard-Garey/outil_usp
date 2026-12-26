@@ -25,6 +25,7 @@ Six consultations de lecture seule, effort `xhigh` : cinq sur Fable (réponse du
 |---|---|---|---|---|---|
 | `actuary-3-relecture-bartels-calibration.md` | `actuary-approfondi`, Fable | 34 | AB-1 | 4 | complet |
 | `actuary-4-relecture-reserve1-trapeze-bandes-sources.md` | `actuary-approfondi`, Fable | 37 | AR-1, AR-2 | 5 | partiel, relancé une fois |
+| `actuary-4b-relecture-complement.md` | relance ciblée du précédent | — | aucun | 4 | complet : les 148 remplacements du `.tex` de B5 relus dans leur contexte, aucun faux |
 | `actuary-5-relecture-perequation-batterie.md` | `actuary-approfondi`, Fable | 20 | aucun | 3 | partiel (deux textes non relus ; l'acte 2015/2013 et la directive l'ont été par `regulatory`) |
 | `architect-1-relecture-organisation.md` | `architect-approfondi`, Fable | 52 | O-1 à O-9 | 12 | complet |
 | `architect-2-relecture-architecture.md` | `architect-approfondi`, Fable | 28 | T-1 à T-3 | 9 | complet |
