@@ -1802,8 +1802,9 @@ effet et le facteur NP appliqué et, pour une activité déclarée entièrement 
 péréquation, l'écart-type de l'acte d'exécution et l'effet de la déclaration sur
 $\sigma_{\mathrm{USP}}$, complété du barème et du facteur $c$ applicables et retenus et de
 l'origine du barème, recalculé et contrôlé contre \code{\$metadata} et \code{\$parametre\_final}
-(hors \code{run\_engine()}~; erreur si un drapeau de saisie manque, si la date de référence, le
-texte applicable ou une déclaration manque ou est invalide, ou si le $\sigma$ standard ou le texte
+(hors \code{run\_engine()}~; erreur si un drapeau de saisie, la date de référence, le
+texte applicable ou une déclaration manque dans \code{\$metadata} ou n'est pas recevable
+(\code{.engine\_champ\_trace()}), ou si le $\sigma$ standard ou le texte
 applicable recalculés par \code{.engine\_trace\_sigma()} diffèrent de ceux du résultat) \\
 \code{engine\_derogations()} & \code{res} & \code{NULL} si le calcul n'a pas abouti~; sinon table
 des dérogations (\code{parametre}, \code{valeur\_reglementaire}, \code{valeur\_retenue},
@@ -1811,8 +1812,14 @@ des dérogations (\code{parametre}, \code{valeur\_reglementaire}, \code{valeur\_
 saisi, barème non déterminé faute de segment, troncature des années fournies à la profondeur $T$
 (ligne \code{profondeur}) (§\ref{sec:segments})~; conformité jugée selon le texte applicable~;
 erreur si un drapeau de saisie, la date de référence, le texte applicable, une déclaration ou
-\code{\$metadata\$n\_fournies} manque ou est incohérent (\code{.engine\_trace\_sigma()}), ou si \code{\$metadata\$T} est absent,
+\code{\$metadata\$n\_fournies} manque ou n'est pas recevable (\code{.engine\_champ\_trace()}), si le $\sigma$ standard, le texte
+applicable ou le barème recalculés diffèrent de ceux du résultat, si \code{\$metadata\$n\_fournies}
+contredit \code{\$metadata\$T}, ou si ce dernier est absent,
 non fini ou non entier (\code{.engine\_trace\_profondeur()}, appelée avant la lecture du barème) \\
+\code{.engine\_champ\_}\newline\code{trace()} & \code{\$metadata}, nom du champ, fonction appelante,
+condition de recevabilité & valeur du champ relu par les deux fonctions précédentes~; sinon l'une de
+deux erreurs distinctes~: champ absent (objet produit avant que le moteur ne pose ce champ, calcul à
+relancer), ou champ présent mais non recevable, \code{NULL} compris (objet altéré) \\
 \code{TOLERANCE\_CONFORME\_}\newline\code{SIGMA} & constante ($10^{-12}$) & tolérance relative de
 l'égalité entre $\sigma$ standard saisi et $\sigma$ standard réglementaire (colonne
 \code{conforme} d'\code{engine\_derogations()}) \\
@@ -3128,7 +3135,11 @@ de référence, le texte applicable ou une déclaration manque dans \code{\$meta
 forme (chaîne, logique, ou, pour \code{activite\_perequation}, logique ou l'une des deux chaînes
 admises), ou dont le texte applicable recalculé diffère de celui du résultat
 (\code{.engine\_trace\_sigma()}, commune avec \code{engine\_parametre\_standard()}), plutôt que de
-deviner~; un \code{\$metadata\$T} absent, non fini ou non entier y est refusé par le message
+deviner. Pour un drapeau, la date, le texte applicable, une déclaration ou
+\code{\$metadata\$n\_fournies}, l'erreur distingue deux causes (\code{.engine\_champ\_trace()})~: un
+champ absent dénote un objet enregistré par un moteur qui ne le posait pas, et le message demande de
+relancer le calcul avec \code{run\_engine()}~; un champ présent mais non recevable dénote un objet
+altéré (\code{tests/}\allowbreak\code{unitaires/}\allowbreak\code{test\_trace\_metadata.R}). Un \code{\$metadata\$T} absent, non fini ou non entier y est refusé par le message
 «~\code{metadata\$T absent ou invalide}~», la profondeur étant contrôlée avant le barème. L'égalité du $\sigma$ saisi à la valeur réglementaire y est
 jugée en relatif à $10^{-12}$ près (constante \code{TOLERANCE\_CONFORME\_SIGMA}), parce que le
 produit du facteur NP standard et de $\sigma$ brut n'est pas toujours représentable exactement
@@ -22782,7 +22793,8 @@ Calibration et paramètre final (B(4) et C(4), §\ref{sec:spec-lognormale}, p.~\
 Paramètre standard remplacé, barème de crédibilité et dérogations déclarées
 (§\ref{sec:segments}) & \code{usp\_parametre\_standard()}, \code{usp\_bareme\_segment()},
 \code{engine\_parametre\_standard()}, \code{engine\_derogations()} (constante
-\code{TOLERANCE\_CONFORME\_SIGMA}), \code{.engine\_trace\_sigma()}, \code{.engine\_trace\_profondeur()}~; drapeaux
+\code{TOLERANCE\_CONFORME\_SIGMA}), \code{.engine\_trace\_sigma()}, \code{.engine\_trace\_profondeur()},
+\code{.engine\_champ\_trace()}~; drapeaux
 \code{\$metadata\$sigma\_standard\_saisi} et \code{\$metadata\$bareme\_saisi}, et nombre d'années
 fournies \code{\$metadata\$n\_fournies}, posés par \code{run\_engine()} \\
 Date de référence du calcul, texte applicable, déclarations de réassurance et d'activité soumise
