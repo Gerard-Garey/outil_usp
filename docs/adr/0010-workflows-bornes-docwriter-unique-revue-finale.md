@@ -157,14 +157,15 @@ Les ajustements G (bornes du diff) et H (renumérotation étendue à `docs/suivi
 
 ---
 
-## Annotation du 27 décembre 2026 — règle 9 : reprise des réserves d'une vérification ; texte fourni par `actuary` et second regard (CV-12, CV-13, #698, #699)
+## Annotation du 27 décembre 2026 — règle 9 : reprise des réserves d'une vérification ; texte fourni par `actuary` et second regard ; date de consultation des sources (CV-12, CV-13, CV-14, #698, #699, #700)
 
 **Fait.** Deux pratiques des branches B4 à B6 n'étaient prévues par aucun texte (`docs/revues/20261226-revue-version-4.0.0-2/architect-1-relecture-organisation.md`, O-4 et O-5). `docwriter` y a été rappelé après l'avis d'`actuary`, hors des exceptions (a) et (b) de l'annotation du 23/12/2026. En B5, `actuary` a écrit lui-même 182 remplacements, dont 148 pour le `.tex` ; son visa n'a contrôlé les 117 premiers que par comparaison mécanique.
 
-**Décisions** (mainteneur, 26/12/2026 ; `docs/feuille-de-route.md`, § 4, E-26/12 (CV-13) et E-26/12 (CV-12)).
+**Décisions** (mainteneur, 26/12/2026 ; `docs/feuille-de-route.md`, § 4, E-26/12 (CV-13), E-26/12 (CV-12) et, pour le point 3, E-26/12 (CV-14)).
 
 1. **Exception (c), reprise des réserves.** Quand une vérification du diff du `.tex` rend des réserves, `docwriter` les reprend, sans rien y ajouter, et la reprise est revue sur son diff. **Plafond** : une reprise par vérification ; au-delà, arrêt et compte rendu au mainteneur.
 2. **Texte fourni par `actuary`** : admis. Il est relu dans son contexte par une autre consultation que celle qui l'a écrit, jamais par comparaison mécanique, et la PR dit quels textes sont dictés et qui les a relus. La règle vaut quel que soit le fichier, et non pour le seul `.tex` (mainteneur, 27/12/2026 ; § 4, E-27/12 (CV-12, portée)).
+3. **Exception (d), date de consultation des sources.** Au gel d'une version ou avant la remise, `docwriter` déplace `\dateconsultation` et retouche les entrées de `sec:biblio` qui s'y ancrent, sans rien d'autre ; `regulatory` relit le diff. L'exception découle de la règle E11 de `docs/latex/CONVENTIONS.md` (#700 ; § 4, E-26/12 (CV-14)) : ces deux moments viennent après le passage de fin de branche.
 
 Règle en vigueur : `CLAUDE.md`, règle 9.
 

@@ -257,7 +257,7 @@ Constat : exécution `36055472513` (session principale, 24/09/2026) ; mesures de
 1. **Ce que lie le visa** : le md5 de `R/engine.R` et les lignes de résultat du tableau visé, **non le commit**. Une retouche hors du moteur garde le visa si les deux sont inchangés, contrôles consignés dans la PR. Si le moteur change avant la fusion, le tableau est refait, et un nouveau visa n'est demandé que si une ligne change.
 2. **Moment de la question** : une fois toutes les relectures rendues.
 3. **Test d'interface qui dépend d'un message du moteur** : le commit `moteur:` en porte une version intermédiaire, annoncée dans son message ; le commit `app:` porte la version visée. Sans elle, la CI serait rouge au commit `moteur:`.
-4. **Visas groupés, sans régénération** : une séance par branche de travail, sur une seule branche éphémère (ADR 0007, annotation du même jour). Chaque visa reste exprès, préalable et propre à son issue.
+4. **Visas groupés, sans régénération** : une séance par branche de travail, sur une seule branche éphémère (ADR 0007, annotation du même jour). Chaque visa reste exprès, préalable et propre à son issue. Tous les tableaux du groupe sont rejoués au moteur final **avant** la séance, pour que le visa précède tout commit de code (skill `verifier-reproductibilite`, « Visas groupés », points 4 et 7).
 
 Procédure : skill `verifier-reproductibilite`, « Visa : quand le demander, ce qu'il lie » et « Visas groupés ».
 
