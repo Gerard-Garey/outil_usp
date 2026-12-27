@@ -62,7 +62,7 @@ Pour chaque proposition, précise : les fonctions concernées, le problème conc
 
 ## Décisions consignées
 
-Quand une décision d'architecture est prise, ou qu'une piste est rejetée pour une raison qu'un futur relecteur devrait connaître, rédige un ADR : `docs/adr/NNNN-titre-court.md`, numéroté à la suite, avec **Contexte**, **Décision**, **Conséquences** et le renvoi aux issues. Un nouveau terme du domaine, ou un terme précisé, va dans `CONTEXT.md`. Une proposition qui contredit un ADR existant le signale explicitement et dit pourquoi le rouvrir.
+Quand une décision d'architecture est prise, ou qu'une piste est rejetée pour une raison qu'un futur relecteur devrait connaître, rédige un ADR : `docs/adr/NNNN-titre-court.md`, numéroté à la suite, selon `docs/adr/0000-gabarit.md` (**Contexte**, **Décision**, **Options écartées**, **Conséquences**, renvoi aux issues). Un ADR accepté ne se réécrit pas : on l'annote (daté) ou on le remplace par un nouveau, qui le cite. Un nouveau terme du domaine, ou un terme précisé, va dans `CONTEXT.md`. Une proposition qui contredit un ADR existant le signale explicitement et dit pourquoi le rouvrir.
 
 ## Retour
 
