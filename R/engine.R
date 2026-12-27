@@ -833,9 +833,12 @@ DEFINITIONS_ETATS_PEREQUATION <- c(
   entierement = "tous les engagements y sont soumis",
   en_partie = paste("certains engagements y sont soumis et d'autres non, quelles que soient",
                     "les donnees fournies"))
-# Exigences de donnees d'une activite entierement soumise : exigences de
-# coherence de l'outil, non du reglement (l'annexe XVII n'en dit rien ;
-# decision du mainteneur du 25/12/2026). Le moteur ne les verifie pas.
+# Exigences de donnees d'une activite entierement soumise (decision du
+# mainteneur du 25/12/2026). La premiere applique a ce cas l'annexe XVII,
+# B(2)(a), C(2)(a) et D(2)(a) (representativite), et l'art. 19, paragraphe 2,
+# point b) (coherence entre periodes ; art. 219, paragraphe 1, point a)) ; les
+# deux autres sont de l'outil, le reglement ne les enonce pas. Le moteur ne
+# les verifie pas.
 EXIGENCES_DONNEES_PEREQUATION <- paste(
   "Exigences retenues par l'outil, a la charge de l'entreprise : annees retenues dans le",
   "calcul relevant toutes de ce regime, montants apres effets du systeme de perequation,",
@@ -3042,7 +3045,9 @@ sw_p_loi_nulle <- function(W, n, B_null = 20000) {
   .p_borne((1 + sum(w <= W)) / (length(w) + 1))   # rejet en queue basse
 }
 
-# Kolmogorov (1933) - Smirnov (1948), version Lilliefors (1967) JASA 62, 399-402.
+# Kolmogorov (1933) - Smirnov (1948) : z compare a N(0,1), a parametres connus.
+# La version de Lilliefors (1967), JASA 62, 399-402, moyenne et ecart-type
+# estimes, est stat_lilliefors().
 stat_ks <- function(z) {
   z <- sort(z); n <- length(z)
   p <- stats::pnorm(z)
@@ -4119,10 +4124,9 @@ usp_identifiabilite_pente <- function(x, beta, sigma, alpha, unilateral = FALSE)
 # champ restitue, lu par aucune fonction du moteur (la statistique de la
 # ligne est le t de test_lm_complet()).
 # p_bilateral : p de permutation bilaterale (|r|), calculee sur les memes
-# appariements quel que soit unilateral ; restituee pour information dans le
-# detail de la ligne (enumeration seulement) et dans
+# appariements quel que soit unilateral ; restituee pour information dans
 # metadata$permutation_pente de run_engine() (decision du mainteneur du
-# 06/10/2026), jamais retenue.
+# 06/10/2026), non imprimee dans le detail de la ligne (#514), jamais retenue.
 # x ou y exactement constant apres centrage (S_xx = 0 ou S_yy = 0) : p, r,
 # t et p_min NA. usp_tests()
 # n'appelle pas cette fonction sur une ligne non applicable (volumes
@@ -4646,14 +4650,14 @@ usp_simuler <- function(fit) {
 #     c'est une identite algebrique vraie pour tout (delta, gamma) et donc a
 #     la precision machine, tandis que somme(z_t^2) = T suppose la derivee en
 #     gamma annulee et ne vaut qu'a la tolerance d'arret pres. Sur les donnees
-#     de test (T = 8, delta = 1), mean(z) = -2,0e-16 -- un zero machine qui ne
-#     depend pas de la convergence -- mais somme(z^2) - T = -5,4e-06, soit
-#     6,8e-07 en relatif, qui en depend.
+#     de test (T = 8, delta = 1), mean(z) = 1,5e-16 -- un zero machine qui ne
+#     depend pas de la convergence -- mais somme(z^2) - T = -5,1e-08, soit
+#     6,4e-09 en relatif, qui en depend.
 #     La p-value de Monte-Carlo n'a alors pas de sens, non parce que tout
 #     serait du bruit d'arrondi, mais parce que la loi simulee est un
 #     MELANGE : sur les 999 repliques des donnees de test (graine 20260831),
-#     493 ont delta* = 1 et une moyenne des z* d'ecart-type 2,2e-16 (zero
-#     machine), 460 ont delta* = 0 et un ecart-type de 1,7e-02 (composante
+#     490 ont delta* = 1 et une moyenne des z* d'ecart-type 2,4e-16 (zero
+#     machine), 463 ont delta* = 0 et un ecart-type de 1,7e-02 (composante
 #     diffuse), 46 un delta* interieur. La statistique observee etant elle
 #     aussi un zero machine, la p-value bilaterale se decide au signe du bruit
 #     d'arrondi sur pres de la moitie des repliques : d'ou sa dependance a la
@@ -8012,10 +8016,10 @@ usp_tests <- function(fit, boot, alpha = 0.10,
   # conclure. La constance de pi_t est decidee sur sa cause (delta >= 1 - tol
   # ou volumes constants) par usp_regime(), avec la meme tolerance que
   # delta_au_bord (TOL_DELTA_BORD, issue #31).
-  # Quatre cas sont distingues dans le libelle : pi_t exactement constant,
+  # Trois cas sont distingues dans le libelle : pi_t exactement constant,
   # pi_t constant a la tolerance pres seulement (issue #31, revue de la
-  # PR #57), delta au bord avec pi_t variable, delta interieur (voir aussi le
-  # commentaire de .stats_bootstrapables() pour la loi simulee, qui est un
+  # PR #57), pi_t non constant, que delta soit au bord ou interieur (voir aussi
+  # le commentaire de .stats_bootstrapables() pour la loi simulee, qui est un
   # melange). regime et pi_constant sont calcules en tete de la fonction.
   # Le libelle du cas pi_t constant DIFFERE selon la grandeur, et c'est le
   # coeur du diagnostic. somme(z_t) = 0 decoule de la forme FERMEE de ln(beta)
@@ -8059,7 +8063,7 @@ usp_tests <- function(fit, boot, alpha = 0.10,
   # [1 - TOL_DELTA_BORD ; 1), ou volumes d'etendue relative non nulle mais
   # <= TOL_DELTA_BORD) : l'identite sur moyenne(z) ne tient plus a la
   # precision machine. Mesure (donnees premium, gamma de l'ajustement) :
-  # moyenne(z) = -2,0e-16 a delta = 1, mais 3,6e-10, 1,8e-9 et 3,2e-9 a
+  # moyenne(z) = 1,5e-16 a delta = 1, mais 3,6e-10, 1,8e-9 et 3,2e-9 a
   # 1 - delta = 1e-7, 5e-7 et 9e-7, soit 3,6e-3 * (1 - delta) (meme valeur,
   # 3,575e-9 a 1 - delta = 1e-6, a gamma reoptimise : l'ecart ne renseigne
   # donc pas sur la convergence en gamma ; il suit la position de delta,
@@ -8701,9 +8705,9 @@ usp_tests <- function(fit, boot, alpha = 0.10,
 # meme nom d'engine_lire_triangle() (#518).
 # Regle des lignes et colonnes vides, commune a la lecture des series
 # (engine_lire_donnees_csv()) et a celle du triangle (engine_lire_triangle()),
-# quel que soit le chemin de lecture du fichier : engine_lire_xlsx(), avec
-# openxlsx ou par le lecteur interne, ou data.frame lu d'un CSV en gardant
-# ses lignes vides. Une cellule est vide si elle vaut NA ou si c'est une
+# quel que soit le chemin de lecture du fichier : engine_lire_xlsx() (lecteur
+# interne), ou data.frame lu d'un CSV en gardant ses lignes vides. Une cellule
+# est vide si elle vaut NA ou si c'est une
 # chaine vide ou faite de blancs (issue #483, decisions du mainteneur du
 # 08/11/2026, Q-55-3 (i) et suite). Lignes (toutes colonnes confondues) :
 #  - les lignes entierement vides de fin de tableau sont retirees sans refus
@@ -9079,10 +9083,12 @@ MOTIF_LIGNE1_VIDE <- paste("Ligne 1 du fichier sans aucune valeur : l'en-tete du
 # numerique. Texte et facteur : .cellules_en_nombre() (point decimal). Tout
 # autre vecteur qui n'est pas numerique (logique, Date, POSIXct, complexe,
 # brut, liste) rend NA a chaque position (#579, decision D-S1-3) : une cellule
-# TRUE / FALSE (colonne booleenne ou de textes "TRUE" relue en logique par
-# openxlsx), une date ou un instant n'est pas une valeur ; non vide, elle est
-# refusee en aval avec sa position (as.numeric() lisait TRUE 1 et une date
-# en jours). Une colonne entierement NA reste vide.
+# TRUE / FALSE (colonne logique, par exemple d'un data.frame lu par read.csv()
+# sans colClasses ; la lecture CSV de l'application et le lecteur interne du
+# classeur la rendent en texte, non numerique aussi), une date ou un instant
+# n'est pas une valeur ; non vide, elle est refusee en aval avec sa position
+# (as.numeric() lisait TRUE 1 et une date en jours). Une colonne entierement
+# NA reste vide.
 .en_numerique <- function(v) {
   if (is.factor(v)) v <- as.character(v)
   # Cellule non UTF-8 en locale UTF-8 : non numerique, sans erreur R (#99).
@@ -9854,6 +9860,10 @@ engine_ecrire_xlsx <- function(df, chemin, feuille = "Donnees") {
 # 1.7976931348623157e308 relu Inf). NA et NaN donnent une cellule vide (NaN
 # revient donc NA a la relecture) ; +-Inf s'ecrit "Inf" / "-Inf". Entiers en
 # "%d". Aucun calcul : seule la representation textuelle est produite.
+# Une colonne Date ou POSIXct, de type double, suit la regle des nombres : une
+# date est ecrite en jours (18262) et un instant POSIXct en secondes depuis le
+# 1.1.1970, alors que write.csv() et engine_ecrire_xlsx() les ecrivent en
+# clair (2020-01-01 pour la date) (mesure, R 4.3.3).
 # Ecriture a la main gardee (#558) : la variante qui met les colonnes en texte
 # (nombres par .xlsx_nombre()) puis ecrit par utils::write.table(sep = ",",
 # qmethod = "double", na = "", quote = colonnes ni double, ni entiere, ni
@@ -10106,8 +10116,9 @@ engine_ecrire_csv <- function(df, chemin) {
 # controle fait dans .xlsx_fichier_feuille()), ne portent ni commentaire (<!--), ni section
 # CDATA (<![CDATA[), ni declaration de type de document (<!DOCTYPE), ni
 # instruction de traitement (<?...?>) autre que la declaration XML initiale.
-# Aucun tableur n'en ecrit (hypothese de l'avis, a confirmer par le corpus de
-# l'etape 10). Mesure avant R2 (sonde sondes/sonde_574_r1_r2.R, R 4.3.3,
+# Aucun tableur n'en ecrit (hypothese de l'avis, non eprouvee : le corpus de
+# tests/donnees/classeurs/ n'a aucun classeur ecrit par Excel ou par
+# LibreOffice). Mesure avant R2 (sonde sondes/sonde_574_r1_r2.R, R 4.3.3,
 # openxlsx 4.2.5.2) : une chaine partagee <t>11<!-- x -->.5</t> etait lue
 # 11.5 par le lecteur interne et 11 par openxlsx, deux valeurs differentes
 # acceptees ; une section CDATA ("11.5") lue texte non numerique par les
@@ -11823,8 +11834,9 @@ XML_CODES_REFERENCE_BLANCS <- c(9:13, 0x1680, 0x2000:0x2006, 0x2008:0x200A, 0x20
 # majuscule (&#X30;) n'est decode par aucun des deux chemins (texte
 # litteral) ; il est refuse avec les autres (forme hors de la grammaire
 # XML). Un caractere ASCII ordinaire ecrit en reference numerique n'est,
-# par hypothese de l'avis, ecrit par aucun tableur (a eprouver sur le
-# corpus de l'etape 10). Le texte du <v> d'une cellule t="str" est vise
+# par hypothese de l'avis, ecrit par aucun tableur (non eprouvee : le corpus
+# de tests/donnees/classeurs/ n'a aucun classeur ecrit par Excel ou par
+# LibreOffice). Le texte du <v> d'une cellule t="str" est vise
 # de meme (#606, decisions du mainteneur D-1 (a), option (ii), et D-2 (a)
 # du 18/11/2026 : toute cellule t="str" de la feuille), puis decode par
 # .xml_decoder() ; il etait exclu tant qu'openxlsx et le lecteur interne
@@ -13690,11 +13702,14 @@ engine_plots_data <- function(fit, boot, profil, jackknife = NULL,
 ##     I > J (trapeze), les formules des paragraphes 4 et 5 ne se calculent
 ##     pas a la lettre : elles font intervenir C(i, I-i), qui n'est definie
 ##     que si I - i <= J, et celle du paragraphe 5 aussi Q_(I-i), qui ne l'est
-##     que si I - i <= J - 1 (ni f_j ni sigma2_j au-dela de j = J-1).
+##     que si I - i <= J - 1 (ni f_j ni sigma2_j au-dela de j = J-1), et
+##     S_(I-i), somme de cumuls de l'annee de developpement I-i, qui ne l'est
+##     que si I - i <= J.
 ##     CONVENTION (B) : pour les annees i <= I-J, observees jusqu'a J,
 ##     C_chapeau(i,J) = C(i,J), C(i, I-i) est lu C(i,J) au paragraphe 4 et
-##     Q_j vaut 0 pour j >= J au paragraphe 5 ; leur reserve et leur
-##     contribution a la MSEP sont nulles, f_j et sigma2_j restent estimes sur
+##     Q_j vaut 0 pour j >= J au paragraphe 5 ; le quotient Q_(I-i)/S_(I-i)
+##     y est lu nul quand S_(I-i) n'est pas defini. La reserve de ces
+##     annees et leur contribution a la MSEP sont nulles, f_j et sigma2_j restent estimes sur
 ##     toutes les lignes. Dans la forme consolidee de la MSEP (mw_msep()),
 ##     seule appliquee, elle revient exactement a restreindre les sommes de R
 ##     et de la MSEP aux annees I-J+1..I ; la forme de 2015 n'a pas
@@ -19160,9 +19175,15 @@ mw_plots_data <- function(aj, res, boot, msep = NULL, sigma_usp_boot = NULL,
 # l'integralite des resultats necessaires a l'application.
 #
 # Arguments
-#   xt, yt         methodes lognormales : vecteurs numeriques de meme longueur
-#                  (primes / pertes, ou provision d'ouverture / montant de
-#                  liquidation) ; a ne pas fournir en reserve2 (#489)
+#   xt, yt         methodes lognormales : vecteurs numeriques de meme longueur ;
+#                  a ne pas fournir en reserve2 (#489).
+#                  premium : primes acquises / pertes agregees (annexe XVII,
+#                  B(1)(b) et (a)).
+#                  reserve1 : xt = meilleure estimation, au debut de
+#                  l'exercice, de la provision pour sinistres a payer
+#                  (C(1)(b)) ; yt = pour ces memes sinistres seulement,
+#                  paiements de l'exercice + meilleure estimation de la
+#                  provision a la fin de l'exercice (C(1)(a))
 #   methode        "premium", "reserve1" ou "reserve2", exactement (aucune
 #                  abreviation, #489)
 #   segment        segment de l'annexe choisie (annexe II : 1 a 12 ; annexe
@@ -19591,8 +19612,8 @@ run_engine <- function(xt, yt,
         # ou t non fini, voir plus haut), nombre de permutations aleatoires
         # (NA sinon) et p bilaterale de permutation (|r|), pour information,
         # non retenue (decision du mainteneur du 06/10/2026) : sa valeur dans
-        # les deux methodes (aussi imprimee dans le detail a l'enumeration),
-        # NA si non calcule.
+        # les deux methodes (non imprimee dans le detail, #514), NA si non
+        # calcule.
         list(permutation_pente = list(
           methode = if (is.null(perm_pente)) "non calcule" else perm_pente$methode,
           B = if (is.null(perm_pente)) NA_real_ else perm_pente$B,

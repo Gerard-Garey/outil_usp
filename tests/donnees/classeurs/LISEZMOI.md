@@ -3,7 +3,7 @@
 Ces 38 classeurs sont des copies au bit près de ceux versés sous `docs/revues/20261118-js1-poste-windows/mesure-594/`, sous-dossiers compris (étape 2a d'A1 ; ADR 0020, points 3 et 5 ; Q-68-9 (a)). Leurs md5 sont dans `md5.txt`, au format de `mesure-594/md5.txt`. Pour les contrôler, lancer `md5sum -c md5.txt` depuis ce dossier. Chaque md5 est égal à celui de la source.
 
 - **Aucune donnée réelle** : les classeurs sont synthétiques. Ils sont écrits à partir des jeux de test versionnés `tests/donnees/donnees_ln.csv` et `tests/donnees/triangle_mw.csv`, augmentés au besoin d'une colonne `note`.
-- **Aucun test ne les lit encore.** Le témoin qui les lira est prévu à l'étape 2c d'A1.
+- **Lecture par la batterie** : `tests/unitaires/test_controles_entree.R` lit les 38 classeurs par le lecteur interne et compare la sortie à celle de la source CSV ; le témoin `openxlsx` les relit quand il est installé à une version dont la liste d'écarts est datée (ADR 0020, #604).
 - Les scripts générateurs et les relevés restent dans `mesure-594/`. Ils ne sont pas copiés ici.
 
 ## Arborescence
