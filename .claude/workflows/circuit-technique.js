@@ -481,10 +481,14 @@ function noterConcordance(verif, tour) {
   rapport.surface_documentaire.push(PREFIXE_CONCORDANCE + ' (' + CONCORDANCE + ' --strict, tour ' + tour + ') : ' + synthese + ' -- ' + CONSIGNE_M32)
   log(PREFIXE_CONCORDANCE + ' au tour ' + tour + ' : ' + CONSIGNE_M32)
 }
-// Batteries attendues absentes du rapport de verification
+// Lancement partiel d'une batterie : un lot ou une liste de fichiers (#512)
+// ne vaut pas la batterie complete (#736, 8 m-6)
+function estPartielle(b) { return /--(lot|fichiers)\b/.test(String(b.commande)) }
+// Batteries attendues absentes du rapport de verification, ou rapportees
+// seulement par des lancements partiels
 function batteriesManquantes(verif) {
   return BATTERIES.filter(function (b) {
-    return !verif.batteries.some(function (x) { return String(x.commande).indexOf(b) >= 0 })
+    return !verif.batteries.some(function (x) { return String(x.commande).indexOf(b) >= 0 && !estPartielle(x) })
   })
 }
 function listerRouges(rouges) {
