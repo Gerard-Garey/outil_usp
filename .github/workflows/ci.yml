@@ -694,7 +694,8 @@ jobs:
 
   fiches-agents:
     name: Fiches d'agents
-    # ADR 0013 : fiches -approfondi conformes a leur fiche de base.
+    # ADR 0013 : fiches -approfondi conformes a leur fiche de base ; champs
+    # obligatoires des fiches, fichiers sensibles (repris du depot modele).
     runs-on: ubuntu-22.04
     timeout-minutes: 5
     steps:
@@ -703,6 +704,39 @@ jobs:
           persist-credentials: false
       - name: Fiches -approfondi à jour
         run: bash .claude/outils/fiches_jumelles.sh --verifier
+      - name: Champs obligatoires des fiches
+        run: |
+          set -euo pipefail
+          shopt -s nullglob
+          fiches=(.claude/agents/*.md)
+          if [ ${#fiches[@]} -eq 0 ]; then
+            echo "::error::aucune fiche dans .claude/agents/ : rien n'a été contrôlé"; exit 1
+          fi
+          statut=0
+          for f in "${fiches[@]}"; do
+            # En-tête : lignes entre les deux premiers « --- »
+            tete="$(awk 'NR == 1 && $0 != "---" { exit } NR > 1 && $0 == "---" { exit } NR > 1' "$f")"
+            for champ in name description tools model; do
+              if ! grep -qE "^$champ:[[:space:]]*[^[:space:]]" <<< "$tete"; then
+                echo "::error file=$f::champ '$champ' absent ou vide dans l'en-tête"; statut=1
+              fi
+            done
+          done
+          [ "$statut" -ne 0 ] || echo "${#fiches[@]} fiches : name, description, tools et model présents."
+          exit "$statut"
+      - name: Aucun fichier sensible versionné
+        # Mêmes motifs que .gitignore (« Secrets et identifiants », réglages
+        # personnels de Claude Code) : git add -f les contourne, pas ce contrôle.
+        run: |
+          set -euo pipefail
+          # Affectation seule : un échec de git arrête l'étape (set -e).
+          suivis="$(git ls-files)"
+          motif='(^|/)(\.env(\..*)?|[^/]*\.(pem|key|p12|pfx)|id_rsa[^/]*|id_ed25519[^/]*|settings\.local\.json|CLAUDE\.local\.md)$'
+          if trouves="$(grep -E "$motif" <<< "$suivis")"; then
+            echo "$trouves"
+            echo "::error::fichier sensible versionné (liste ci-dessus) : le retirer, et révoquer tout secret qu'il contient"; exit 1
+          fi
+          echo "Aucun fichier sensible versionné."
       - name: Fichier de revue de version retiré
         # Fichier temporaire de la branche de revue de version
         # (docs/agents/revue-de-version.md, étape 9) : admis sur une PR en
