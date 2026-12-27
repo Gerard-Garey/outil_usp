@@ -68,7 +68,7 @@ Périmètres : annexe II (non-vie, 12 segments) et annexe XIV (santé non-SLT, 4
     .claude/                    Claude Code : sous-agents, règles, skills, workflows, hooks, outils
     AGENTS.md                   consignes de ChatGPT (Codex), contributeur épisodique
     .codex/                     Codex : fiches de rôle, procédures, script de setup (R, TeX Live)
-    .github/                    intégration continue, modèles d'issues et de PR
+    .github/                    intégration continue, modèles d'issues et de PR, protection de main
     DESCRIPTION                 version de R et dépendances
 
 Non versionnés : `sources/` (textes réglementaires) et les fichiers de données
@@ -315,6 +315,40 @@ artefacts de la CI) est lisible par tous et le reste dans l'historique.
 - Aucun secret (jeton, mot de passe, clé) dans le dépôt ni dans les workflows ;
   un secret poussé par erreur est révoqué aussitôt, sa suppression de
   l'historique ne suffisant pas.
+
+## Sécurité du dépôt
+
+Réglages GitHub du dépôt, public. « Relevé » : lu par l'API le 27/12/2026 ;
+« à vérifier » : non lisible depuis une session cloud, à contrôler par le
+mainteneur dans les réglages du dépôt.
+
+| Réglage | État |
+|---|---|
+| Fusion par commit de fusion seulement (squash et rebase désactivés), wiki désactivé | relevé |
+| Ruleset « Protection main » : suppression et push forcé interdits, pull request obligatoire, fils de discussion résolus, cinq contrôles requis à jour avec `main`, aucun contournement | relevé ; copie versionnée dans `.github/ruleset-main.json` |
+| Ruleset « Protection main-GPT » (ADR 0012) : push forcé interdit, pull request obligatoire, quatre contrôles requis | relevé, non versionné |
+| Contrôle « Fiches d'agents » requis sur `main` | à ajouter (#673) |
+| Actions épinglées par SHA ; jeton des workflows en lecture seule, sauf `etiquettes.yml`, qui pose les étiquettes | relevé dans `.github/workflows/` |
+| Secret scanning, push protection, alertes et correctifs Dependabot ; jeton par défaut en lecture seule | à vérifier |
+
+La CI (job « Fiches d'agents ») refuse un fichier sensible versionné : `.env`,
+clés, réglages personnels de Claude Code.
+
+`.github/ruleset-main.json` décrit la protection de `main` et permet de la
+rétablir ; le fichier ne s'applique pas de lui-même. Quand la règle change sur
+GitHub, le mettre à jour dans la même branche. Pour comparer (aucune sortie :
+fichier à jour), puis, par le mainteneur seulement, pour rétablir :
+
+```bash
+R=Gerard-Garey/outil_usp
+ID=$(gh api repos/$R/rulesets --jq '.[] | select(.name == "Protection main") | .id')
+diff <(gh api repos/$R/rulesets/$ID | jq -S '{name,target,enforcement,conditions,bypass_actors,rules}') \
+     <(jq -S . .github/ruleset-main.json)
+gh api -X PUT repos/$R/rulesets/$ID --input .github/ruleset-main.json
+```
+
+Ne pas limiter les actions à celles de GitHub, comme le fait le dépôt modèle :
+la CI emploie aussi `r-lib/actions/setup-r` et `xu-cheng/latex-action`.
 
 ## Routage du modèle et de l'effort
 
