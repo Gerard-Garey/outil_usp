@@ -231,6 +231,8 @@ Un numéro faux à la cible ne se corrige pas dans la PR d'étiquette : la quest
 
 **6. Voie de repli (§ 2) : commandes.** `git tag -a` seul retire du message toute ligne qui commence par « # » : `--cleanup=verbatim` est obligatoire. Le script ne sert pas ici, puisqu'il refuse les mêmes cas. Sous Git Bash, dans le dépôt, le bloc se colle en entier après avoir rempli sa deuxième ligne (SHA complet) :
 
+> **[27/12/2026 : BLOC REMPLACÉ, NE PLUS LE COLLER.** Il peut pousser l'étiquette malgré un contrôle en échec (CV-3, #690). Employer `bash .github/scripts/poser_etiquette_repli.sh v<Version> <SHA complet>` ; voir l'annotation du 27/12/2026, en fin d'ADR. Le texte ci-dessous n'est gardé que pour la trace.**]**
+
 ```
 (
   nom=v<Version> cible=<cible>
@@ -259,7 +261,7 @@ Un numéro faux à la cible ne se corrige pas dans la PR d'étiquette : la quest
 )
 ```
 
-Le push n'a lieu que si toutes les lignes qui le précèdent ont réussi, et l'étiquette n'est posée que si la dernière ligne s'affiche. À tout arrêt, la commande en cause est nommée et l'étiquette locale créée par le bloc est retirée ; une étiquette locale antérieure n'est pas touchée. Si le fichier de message n'est pas encore sur `main` (§ 2, second cas), la ligne `git show "origin/main:…"` est remplacée par une copie du fichier qui sera versé, à l'identique. La comparaison de l'objet au fichier vaut aussi pour la vérification du § 1, point 4, après une pose par le workflow.
+Le push n'a lieu que si toutes les lignes qui le précèdent ont réussi, et l'étiquette n'est posée que si la dernière ligne s'affiche. *[27/12/2026 : **faux** ; voir l'annotation du 27/12/2026, point 1.]* À tout arrêt, la commande en cause est nommée et l'étiquette locale créée par le bloc est retirée ; une étiquette locale antérieure n'est pas touchée. Si le fichier de message n'est pas encore sur `main` (§ 2, second cas), la ligne `git show "origin/main:…"` est remplacée par une copie du fichier qui sera versé, à l'identique. La comparaison de l'objet au fichier vaut aussi pour la vérification du § 1, point 4, après une pose par le workflow.
 
 **7. Écart de `v4.0.0` (PF-4 ; CV-26).** L'étiquette posée (objet `ed82a12`, cible `e25dc06`, PR #640) **reste telle quelle** (§ 1, point 5). Son message diffère du fichier par une seule ligne, retirée par le nettoyage par défaut de `git tag` parce qu'elle commence par « # » :
 
@@ -276,3 +278,35 @@ Le message de la prochaine étiquette (#678) porte :
 **Effet sur les résultats** : aucun.
 
 **Renvois.** #655, #657, #678 ; `docs/revues/20261223-revue-version-4.0.0/etat-final-revue-de-version.md`, fiches CV-4, CV-25, CV-26 et mineur m-74 ; `docs/feuille-de-route.md`, § 4, E-01/12 (fin de JS3), § 6, ligne #640, § 8.
+
+## Annotation du 27/12/2026 — voie de repli : un script testé remplace le bloc à coller (CV-3 ; #690)
+
+> *Rédigée par l'agent architect (IA), fiche `architect-approfondi`, sur la branche de travail `claude/preuves-et-etiquette` (PR brouillon #738), en application de la décision du mainteneur du 26/12/2026 (`docs/feuille-de-route.md`, § 4, E-26/12 (CV-3)). Le texte qui précède n'est pas réécrit ; deux renvois datés sont posés au point 6 de l'annotation du 24/12/2026.*
+
+**1. Ce qui était faux.** Le point 6 affirmait : « Le push n'a lieu que si toutes les lignes qui le précèdent ont réussi, et l'étiquette n'est posée que si la dernière ligne s'affiche. » Le bloc ne s'arrêtait que par `set -e`, que bash ignore dans certains contextes, par exemple à gauche de `&&`. Mesuré le 26/12/2026 sur un dépôt temporaire : deux contrôles en échec, deux messages « ARRET, rien de pousse », puis l'étiquette poussée et « posee sur … », code 0 (`docs/revues/20261226-revue-version-4.0.0-2/architect-2-relecture-architecture.md`, T-1). Aucune étiquette du dépôt n'a été posée par ce bloc : la dernière, `v4.0.0`, lui est antérieure.
+
+**2. Ce qui le remplace : `.github/scripts/poser_etiquette_repli.sh`** (commit `b97e8daf`).
+
+```
+bash .github/scripts/poser_etiquette_repli.sh v<Version> <SHA complet> [<fichier>]
+```
+
+- `<fichier>` ne sert que dans le second cas du § 2 : fichier de message pas encore sur `main`, donné par une copie à l'identique de celui qui sera versé.
+- L'étiquette n'est tenue pour posée que si le code de sortie est 0 et la dernière ligne est `v<Version> posée sur <SHA>`. Au code 5, un push interrompu a pu aboutir : vérifier par `git ls-remote --tags origin`.
+- Partout où le présent ADR décrit la voie de repli (§ 2 ; annotation du 29/11/2026, point 4), les commandes `git tag -a` et `git push` se lisent désormais comme l'appel de ce script. Qui peut poser ne change pas : le mainteneur, ou une session locale sur son ordre exprès, jamais une session cloud.
+
+**3. Ce qu'il contrôle.** Les contrôles du bloc sont repris, chacun avec son arrêt explicite. S'y ajoutent notamment :
+- le refus d'être chargé par `source` ;
+- le refus d'une copie locale quand le fichier est déjà sur `main` d'origine, qui fait foi ;
+- la lecture de `main` par son nom complet, `refs/remotes/origin/main`, qu'une étiquette ou une branche locale nommée « origin/main » ne peut pas masquer ;
+- `--no-follow-tags` au push, pour qu'aucune autre étiquette ne parte.
+
+Il ne compare pas les workflows de la cible et de `main` : leur écart est un motif de repli.
+
+**4. Preuve et limite.** `tests/unitaires/test_garde_etiquettes.R` pose sur une origine temporaire et exécute les refus, y compris à gauche de `&&`, puis les rejoue sur une copie du script privée de `set -e` (171 assertions sur 171 pour le fichier, *vérifié* sous Linux le 27/12/2026). **Sous Git Bash, où il doit servir : *non vérifié*.**
+
+**5. Règle du § 3 étendue.** La modification par une PR fusionnée par le mainteneur vaut aussi pour `poser_etiquette_repli.sh`, pour le motif déjà retenu le 24/12/2026 (point 3) : il porte les mêmes garde-fous (nom, en-tête, cible ancêtre de `main`, `Version`, message, relecture avant le push, seul push de `refs/tags/<nom>`, aucune étiquette déplacée ni réécrite), hors la comparaison des workflows.
+
+**Effet sur les résultats** : aucun.
+
+**Renvois.** #690, #678 ; `docs/feuille-de-route.md`, § 4, E-26/12 (CV-3).
