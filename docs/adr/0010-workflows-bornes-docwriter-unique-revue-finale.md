@@ -165,7 +165,7 @@ Les ajustements G (bornes du diff) et H (renumérotation étendue à `docs/suivi
 
 1. **Exception (c), reprise des réserves.** Quand une vérification du diff du `.tex` rend des réserves, `docwriter` les reprend, sans rien y ajouter, et la reprise est revue sur son diff. **Plafond** : une reprise par vérification ; au-delà, arrêt et compte rendu au mainteneur.
 2. **Texte fourni par `actuary`** : admis. Il est relu dans son contexte par une autre consultation que celle qui l'a écrit, jamais par comparaison mécanique, et la PR dit quels textes sont dictés et qui les a relus. La règle vaut quel que soit le fichier, et non pour le seul `.tex` (mainteneur, 27/12/2026 ; § 4, E-27/12 (CV-12, portée)).
-3. **Exception (d), date de consultation des sources.** Au gel d'une version ou avant la remise, `docwriter` déplace `\dateconsultation` et retouche les entrées de `sec:biblio` qui s'y ancrent, sans rien d'autre ; `regulatory` relit le diff. L'exception découle de la règle E11 de `docs/latex/CONVENTIONS.md` (#700 ; § 4, E-26/12 (CV-14)) : ces deux moments viennent après le passage de fin de branche.
+3. **Exception (d), date de consultation des sources.** Au gel d'une version ou avant la remise, `docwriter` déplace `\dateconsultation` et retouche les entrées de `sec:biblio` qui s'y ancrent, et `\datedoc` si le jour du PDF a changé, avec leur trace dans `docs/suivi-documentation/IV.md`, sans rien d'autre ; `regulatory` relit le diff. L'exception découle de la règle E11 de `docs/latex/CONVENTIONS.md` (#700 ; § 4, E-26/12 (CV-14)) : ces deux moments viennent après le passage de fin de branche.
 
 Règle en vigueur : `CLAUDE.md`, règle 9.
 
