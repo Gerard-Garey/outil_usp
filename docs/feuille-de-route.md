@@ -5561,7 +5561,7 @@ Revue finale (`audit` `high`, `regulatory`, `/code-review`) faite sur `ac924cd`,
 
 **Mineurs de l'étape 7** (115) : 75 corrigés (#736) — C1 1, C2 8, C2-1 37, C2-2 1, C2-3 2, C2-4 5, C2-5 4, C2-6 6, C3 11 — et 40 écartés (PR #688). Tri : § 4 du plan.
 
-**Revue `-3`** : diff relu depuis la fusion de #688, décompte à zéro, étape 7 limitée au diff, l'audit complet ayant eu lieu. À son ouverture, reposer la question laissée ouverte par l'ADR 0023 (annotation du 26/12/2026, point 1).
+**Revue `-3`** : diff relu depuis la fusion de #688, décompte à zéro, étape 7 limitée au diff (plus les fiches d'agents et deux skills, proposition à soumettre à l'ouverture : ADR 0023), l'audit complet ayant eu lieu. À son ouverture, reposer la question laissée ouverte par l'ADR 0023 (annotation du 26/12/2026, point 1).
 
 - [x] #677 versée (`bc2c0a61`, visa d'`actuary` `8bc4f996`) — [x] tri de #674 (26/12) — [x] #703 (`dcf21ca4`) — [x] étape 7 (audit complet, sur #688, 26/12) — [x] étape 8 (seconde séance, 26/12) — [x] plan étendu approuvé (27/12) — [ ] #688 fusionnée — [ ] **C1** — [ ] contrôle du 20.1.2027 (C1 fusionnée) — [ ] C2 — [ ] C2-1 — [ ] C2-2 — [ ] C2-3 — [ ] C2-4 — [ ] C2-5 — [ ] C2-6 — [ ] C3 — [ ] veille du 30.1.2027 — [ ] revue `-3` — [ ] relance complète de #677, au gel — [ ] étiquette (#678) — [ ] #676 — [ ] #675
 

@@ -4,7 +4,7 @@ PR #688, branche `claude/revue-version-4.0.0-2`. Version relue : de `3dae8bb` à
 
 ## Étape 2 : inventaire des décisions structurantes (26/12/2026)
 
-Trois consultations de lecture seule (Opus, effort `high`). Répartition des sources : `docs/revue-de-version.md`, rubrique 2.
+Trois consultations de lecture seule (Opus, effort `high`). Répartition des sources : `etat-final-revue-de-version.md`, rubrique 2.
 
 | Fichier | Agent | Lignes | Statut |
 |---|---|---|---|
@@ -32,7 +32,7 @@ Six consultations de lecture seule, effort `xhigh` : cinq sur Fable (réponse du
 | `regulatory-2-relecture-et-matrice.md` | `regulatory`, Opus | 33 | G-1 à G-4 | 7 | complet, matrice comprise |
 | `regulatory-2b-reponses-actuary.md` | `regulatory`, Opus | — | — | — | réponses à deux questions d'`actuary` |
 
-Les constats sont numérotés CV-1 à CV-18 dans `docs/revue-de-version.md`, rubrique 3.
+Les constats sont numérotés CV-1 à CV-18 dans `etat-final-revue-de-version.md`, rubrique 3.
 
 ## Plan de correction et étape 7
 

@@ -95,3 +95,5 @@
 ---
 
 *Note de la session (27/12/2026).* `/code-review` (effort `medium`, `bc2c0a61..d1e4a9f5`) a rendu trois constats : entrées manquantes des scripts versés (même objet que M-7) ; captures citées mais non versées ; comparaison de couverture de l'étape 7 non consignée. Les dix constats sont traités dans le commit qui verse ce rapport : fichiers et captures versés, couverture consignée à la rubrique 5 du fichier de revue, textes corrigés. Sur M-5 : l'emploi de `coder-approfondi` figurait dans le texte de l'option choisie par le mainteneur ; seuls les trois passages de `docwriter` tiennent au § 5, point 1, du plan.
+
+*Relecture des corrections (`d1e4a9f5..12949247`, même agent, 27/12/2026)* : M-1 à M-7 et les constats de `/code-review` levés ; quatre mineurs de texte, R-1 (couverture du `.tex` et scripts exécutés), R-2 (périmètre de la revue `-3`), R-3 (captures manquantes, versées) et R-4 (renvois au fichier retiré), corrigés avec les textes proposés par l'agent.
