@@ -276,13 +276,46 @@ connus demeurent :
   batterie unitaire complète (`tests/test_unitaires.R`) y est verte
   ([ADR 0006](docs/adr/0006-plateforme-de-production-des-references.md),
   annotation du 24/12/2026) ; le script juge les deux conditions et rend un
-  seul verdict. `codes_de_sortie.txt` porte donc, une fois et une seule, avant
-  la ligne `git status --porcelain (apres)` :
+  seul verdict.
 
-      Rscript tests/test_unitaires.R | debut <aaaa-mm-jj>T<hh:mm:ss>Z | fin <aaaa-mm-jj>T<hh:mm:ss>Z | code de sortie 0
+  Le relevé comporte quatre fichiers, enregistrés en UTF-8 et hors du dépôt
+  (l'arbre doit rester propre) : `codes_de_sortie.txt`,
+  `sortie_comparer_references_deux_parts.txt`,
+  `sortie_test_reproductibilite.txt` et `sortie_test_unitaires.txt`. Les trois
+  sorties sont les sorties standard des commandes, sans la sortie d'erreur,
+  gardée à part (pas de `2>&1`). `codes_de_sortie.txt` porte ces lignes, dans
+  cet ordre (le SHA et l'état « avant » précèdent les commandes, l'état
+  « apres » les suit ; `<instant>` s'écrit `aaaa-mm-jjThh:mm:ssZ`) :
 
-  Ligne absente, en double, avec option (`--lot`, `--fichiers`, `--parallele`)
-  ou de code non nul : relevé refusé.
+      git rev-parse HEAD : <SHA de 40 caractères>
+      git status --porcelain (avant) : []
+      Rscript tests/comparer_references.R --deux-parts | debut <instant> | fin <instant> | code de sortie <0 ou 1>
+      Rscript tests/test_reproductibilite.R | debut <instant> | fin <instant> | code de sortie <0 ou 1>
+      Rscript tests/test_unitaires.R | debut <instant> | fin <instant> | code de sortie 0
+      git status --porcelain (apres) : []
+
+  La ligne de la batterie unitaire est exigée une fois et une seule ; absente,
+  en double, avec option (`--lot`, `--fichiers`, `--parallele`) ou de code non
+  nul, le relevé est refusé. Il l'est aussi :
+
+  - si l'accord entre `tests/reference/` et le SHA relevé n'est pas vérifiable
+    (SHA inconnu du dépôt, clone superficiel compris, git absent ou `git status`
+    en échec) : `git fetch --unshallow`, ou `--references=<dossier>` ;
+  - avec `--references`, si git connaît le SHA et que les `.rds` désignés ne
+    sont pas ceux de ce SHA (SHA inconnu : avertissement « accord non
+    vérifié ») ;
+  - si la sortie de la batterie porte la trace d'un lancement partiel, ou si ses
+    en-têtes `== test_x.R` ne sont pas, une fois chacun, les fichiers
+    `tests/unitaires/test_*.R` du SHA relevé ;
+  - si elle n'a pas une seule ligne `TOTAL` suivie, en dernière ligne, de `OK`,
+    ou si elle ne compte aucune assertion ;
+  - si elle porte une ligne `[saute]` hors de la liste admise
+    (`SAUTS_ADMIS` du script, motivée ligne à ligne : plateforme Windows,
+    témoin `openxlsx`, outils du dépôt et de la documentation).
+
+  Le poste de la batterie a donc `shiny`, `plotly`, `boot`, git, un R dont
+  `capabilities("png")` est vrai, le paquet
+  `zip` et la commande `zip` ; `openxlsx` y est facultatif.
 
 Lancée depuis Git Bash, dont le `pdftotext` (xpdf) ne connaît pas `-bbox`,
 `tests/unitaires/test_controle_doc_nd.R` saute la passe de mesure du

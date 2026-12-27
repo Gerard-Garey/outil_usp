@@ -844,6 +844,10 @@ texte670 <- function(lignes) {
   t <- chartr("\u00e0\u00e2\u00e9\u00e8\u00ea\u00ee\u00f4\u00fb", "aaeeeiou", t)
   tolower(gsub("[[:space:]]+", " ", t))
 }
+# Liste "A proscrire" de regulatory (docs/revues/20261225-b6-perequation/
+# regulatory-1-lecture-670.md, 2.3), moins une formulation : "ces ecarts-types
+# peuvent etre remplaces", juste apres sigma prime, n'est pas cherchee ici
+# (elle n'est fautive que dans ce contexte). Elle n'est donc pas controlee.
 PROSCRITES670 <- c(
   "attribue(nt)? (pas )?de methode",
   "frais medicaux(?! et reass)",

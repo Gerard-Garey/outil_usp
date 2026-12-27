@@ -157,8 +157,8 @@ if (.git_ok) {
   verifier("D-a grille_combinaison() : grille suivie du depot, chemin relatif rapporte a la racine, aucun motif",
            { g <- E$grille_combinaison(sprintf("docs/tableaux/20261010-issue229-grille.md (md5 %s)", MD5A))
              identical(g$chemin, file.path(RACINE_229, "docs/tableaux/20261010-issue229-grille.md")) && !length(g$nv) })
-} else cat(if (!.git_installe) "  (git absent : test de grille_combinaison() sur un fichier suivi saute)\n"
-           else "  (racine hors d'un depot git : test de grille_combinaison() sur un fichier suivi saute)\n")
+} else cat(if (!.git_installe) "  [saute] grille_combinaison() sur un fichier suivi : git absent\n"
+           else "  [saute] grille_combinaison() sur un fichier suivi : racine hors d'un depot git\n")
 verifier("D-a script : JOURNAL, valeurs brutes de #221, de la partie regime et de la grille cites par chemin_affiche(), jamais chemin_cite()",
          { cc <- args_appels("chemin_cite"); ca <- args_appels("chemin_affiche")
            !any(c("OPT_JOURNAL", "frb", "OPT_GRILLE_BRUT", "fb") %in% cc) && all(c("OPT_JOURNAL", "frb", "OPT_GRILLE_BRUT", "fb") %in% ca) })

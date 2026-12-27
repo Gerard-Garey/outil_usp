@@ -395,7 +395,7 @@ if (requireNamespace("plotly", quietly = TRUE)) {
              identical(t1, paste0("Distribution bootstrap de sigma_USP<br><sup>", MOTIF_VC, "</sup>")) &&
                identical(bp$layout$title$text, "Distribution bootstrap de sigma_USP")
            })
-} else cat("  note : plotly absent ; branche plotly de plot_boot_sigma() non exercee (attendu en CI, issue #53).\n")
+} else cat("  [saute] plotly absent : branche plotly de plot_boot_sigma() non exercee (attendu en CI, issue #53).\n")
 
 NOTE_LN <- paste("Niveaux nominaux. À T = 8, sous les modèles ajustés à deux jeux de",
                  "référence, l'intervalle de percentile couvre nettement moins que son niveau",

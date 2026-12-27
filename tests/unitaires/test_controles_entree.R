@@ -971,7 +971,7 @@ if (isTRUE(l10n_info()[["UTF-8"]])) {
              !validUTF8(names(lu)[4]) && isTRUE(s4$v$ok) && !length(s4$w) &&
                isTRUE(all.equal(s4$v$triangle, engine_lire_triangle(tri483)$triangle, tolerance = 1e-15))
            })
-}
+} else cat("  [saute] en-tetes non UTF-8 (#483, #99) : locale de la batterie non UTF-8\n")
 # Cellule texte "NA" (#483, decision par defaut de la session, soumise au
 # mainteneur) : toujours refusee (alignee sur xlsx, na.strings =
 # character(0)), le motif le dit par une phrase fixe ; absente sans "NA".
@@ -3786,11 +3786,19 @@ locale588 <- function(loc) {
   out <- suppressWarnings(system2(file.path(R.home("bin"), "Rscript"),
                                   shQuote(c(fils588, normalizePath(RACINE, winslash = "/"))),
                                   stdout = TRUE, stderr = TRUE, timeout = 120))
+  statut <- attr(out, "status")
   list(utf8 = sub("^UTF8=", "", grep("^UTF8=", out, value = TRUE)),
-       cp = sub("^CP=", "", grep("^CP=", out, value = TRUE)))
+       cp = sub("^CP=", "", grep("^CP=", out, value = TRUE)),
+       # Sortie brute si le fils s'est arrete sur une erreur, NULL sinon (#706).
+       erreur = if (!is.null(statut) || length(grep("^UTF8=", out)) != 1L) paste(out, collapse = " | "))
 }
 for (loc588 in c("C", "C.UTF-8")) {
   r588 <- locale588(loc588)
+  if (!is.null(r588$erreur)) {
+    verifier(sprintf(".echapper_texte() (#588) : le processus fils sous LC_ALL = %s s'execute sans erreur", loc588),
+             r588$erreur)
+    next
+  }
   if (!identical(r588$utf8, if (loc588 == "C") "FALSE" else "TRUE")) {
     cat(sprintf("  [saute] .echapper_texte() sous LC_ALL = %s (#588) : locale indisponible\n", loc588))
     next
@@ -4314,7 +4322,7 @@ if (nzchar(Sys.which("zip")) || requireNamespace("zip", quietly = TRUE)) {
                tous555(c3, engine_lire_triangle, function(r) identical(r$erreurs, H1_I555(c(1, 2), c("i", "I")))) &&
                tous555(tri568(rom568[2:7]), engine_lire_triangle, function(r) isTRUE(r$ok) && identical(r$triangle, r0$triangle))
            })
-}
+} else cat("  [saute] en-tetes romains (#568), classeur : ni paquet zip ni commande zip\n")
 
 ## --- Information de lecture : lignes rangees par t (#569) -------------------
 # Decision Q-66-6 (a) du mainteneur ; texte d'actuary
@@ -4914,7 +4922,7 @@ sous_locale_c <- function(f) {
   }, finally = suppressWarnings(Sys.setlocale("LC_CTYPE", avant)))
   if (!identical(Sys.getlocale("LC_CTYPE"), avant)) stop("locale LC_CTYPE non restauree")
   if (identical(r, "locale C indisponible"))
-    message("  (information) LC_CTYPE = C indisponible ou UTF-8 : assertion BOM non exercee")
+    cat("  [saute] assertion sous LC_CTYPE = C (#96, #99) : locale C indisponible ou UTF-8\n")
   r
 }
 verifier("Lecture vecteur : CSV avec BOM lu sans perte sous LC_CTYPE = C (non UTF-8), locale restauree (#96)",
@@ -4982,7 +4990,7 @@ sous_locale_utf8 <- function(f) {
   }, finally = suppressWarnings(Sys.setlocale("LC_CTYPE", avant)))
   if (!identical(Sys.getlocale("LC_CTYPE"), avant)) stop("locale LC_CTYPE non restauree")
   if (identical(r, "locale UTF-8 indisponible"))
-    message("  (information) aucune locale UTF-8 disponible : assertion #99 non exercee")
+    cat("  [saute] assertion sous locale UTF-8 (#99) : aucune locale UTF-8 disponible\n")
   r
 }
 csv_brut <- function(...) {
@@ -5965,7 +5973,7 @@ if (length(voies488)) {
                  warning = function(w) { n_avert <<- n_avert + 1L; invokeRestart("muffleWarning") })
                refus580p("caf\xe9.xlsx", "UTF-8 valide") && all(autres) && n_avert == 0L
              })
-  }
+  } else cat("  [saute] chemin \"caf\\xe9.xlsx\" non marque (#580) : locale de la batterie non UTF-8\n")
   verifier("engine_ecrire_xlsx() : appels legitimes admis (tempfile(fileext = \".xlsx\"), relatif, relatif avec dossier existant, \"~\"), valeur rendue = fichier existant (#580)",
            {
              rep <- nouveau_rep580("chl580_")
@@ -6004,7 +6012,7 @@ if (length(voies488)) {
                identical(class(e), c("usp_refus_ecriture", "error", "condition")) && !file.exists(f) &&
                  grepl("paquet zip : archive absente apres l'ecriture", conditionMessage(e), fixed = TRUE)
              })
-  }
+  } else cat("  [saute] archive absente apres zip::zipr() (#580) : paquet zip non installe\n")
   if (nzchar(Sys.which("zip"))) {
     verifier("engine_ecrire_xlsx() : utils::zip() rendant 0 sans archive -> usp_refus_ecriture \"statut 0 mais archive absente\", aucune valeur rendue (#580)",
              {
@@ -6014,7 +6022,7 @@ if (length(voies488)) {
                identical(class(e), c("usp_refus_ecriture", "error", "condition")) && !file.exists(f) &&
                  grepl("statut 0 mais archive absente", conditionMessage(e), fixed = TRUE)
              })
-  }
+  } else cat("  [saute] archive absente apres utils::zip() (#580) : commande zip indisponible\n")
   # Guillemet double d'un nom de feuille : echappe &quot; dans l'attribut name
   # (avant : XML mal forme, classeur refuse par le lecteur interne) ; dans le
   # texte d'une cellule il reste ecrit tel quel.
