@@ -1,0 +1,11 @@
+--- a/R/engine.R
++++ b/R/engine.R
+@@ -18645,7 +18645,7 @@
+                              variation_relative = par$variation_relative),
+       plots_data = mw_plots_data(aj, res, boot, msep, sigma_usp_boot = usp_b, ic = ic,
+                                  sigma_usp = par$sigma_usp, sigma_standard = sigma_standard,
+-                                 alpha = alpha),
++                                 alpha = 0.10),
+       metadata = list(methode = "reserve2", segment = segment, annexe = annexe,
+                       libelle_segment = if (!is.null(infos)) infos$libelle else NA_character_,
+                       T = aj$I + 1L, I = aj$I, J = aj$J, B = B, alpha = alpha,

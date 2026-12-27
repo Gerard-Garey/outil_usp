@@ -39,7 +39,7 @@ Les constats sont numérotés CV-1 à CV-18 dans `docs/revue-de-version.md`, rub
 | Fichier | Contenu |
 |---|---|
 | `architect-3-plan-de-correction.md` | plan établi par `architect-approfondi` (Opus, `high`), approuvé par le mainteneur le 26/12/2026 |
-| `brief-commun-etape-7.md` | brief et lots de l'audit complet du code, non lancé au 26/12/2026 |
+| `brief-commun-etape-7.md` | brief et lots de l'audit complet du code, mené le 26/12/2026 (section « Étape 7 ») |
 
 ## #677 : calibration complète
 
@@ -54,7 +54,7 @@ Les constats sont numérotés CV-1 à CV-18 dans `docs/revue-de-version.md`, rub
 
 ## Étape 7 : audit complet du code (26/12/2026)
 
-Tête auditée : `bc2c0a61`. Brief : `brief-commun-etape-7.md`. Les chemins `etape7/…` cités dans les rapports désignent un dossier de travail hors du dépôt ; les captures qui portent un constat sont dans `captures/`.
+Tête auditée : `bc2c0a61`. Brief : `brief-commun-etape-7.md`. Les chemins `etape7/…` cités dans les rapports désignent un dossier de travail hors du dépôt ; les captures citées par les rapports sont dans `captures/` (complétées le 27/12/2026).
 
 | Fichier | Agent | Lot | Constats |
 |---|---|---|---|
@@ -80,3 +80,5 @@ Tête auditée : `bc2c0a61`. Brief : `brief-commun-etape-7.md`. Les chemins `eta
 |---|---|
 | `architect-4-plan-etendu.md` | `architect-approfondi` (Opus, `high`) : plan proposé pour CV-19 à CV-55 et tri des 115 mineurs ; **approuvé par le mainteneur le 27/12/2026** ; issues #706 à #736 |
 | `mesures/README.md` | scripts des auditeurs de l'étape 7, versés pour servir de cas de test aux branches du plan |
+| `audit-10-revue-finale.md` | revue finale de `bc2c0a61..d1e4a9f5` : conforme avec réserves, sept mineurs ; note de la session sur leur traitement et sur `/code-review` |
+| `etat-final-revue-de-version.md` | état final du fichier de suivi, versé à la clôture |
