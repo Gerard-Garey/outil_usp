@@ -50,7 +50,8 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 - **Un commit par issue qui change un résultat**, avec son tableau avant / après (skill `verifier-reproductibilite`) et son visa, obtenu avant tout commit de son code sur la branche de travail (« Approbation des changements de résultats »).
 - **Un problème hors périmètre n'est gardé que s'il est marquant** (ADR 0018) : bloquant ou majeur, ou effet sur σ_USP, un verdict, une p-value, la conformité réglementaire, une affirmation fausse de la documentation sur le code, un contenu prêté à un texte non lu sans le dire, la reproductibilité ; il devient alors une issue, que `architect` rattache au plan.
 - **Un mineur est écarté** : une ligne sous « Constats mineurs écartés (ADR 0018) » du rapport de revue (à défaut, de la PR), pas d'issue ; issue déjà créée : fermée `not planned`, libellé `wontfix`. L'agent rapporte tout, la session trie, le mainteneur décide.
-- **Correctif rapide** (références identiques, un seul domaine, pas de `.tex`) : branche temporaire de `main`, PR directe vers `main`.
+- **Correctif rapide** (références identiques, un seul domaine, pas de `.tex`) : branche temporaire de `main`, PR directe vers `main` ; `main` est ensuite fusionnée dans la branche de travail.
+- **ADR** : un ADR accepté ne se réécrit pas ; il s'annote (daté) ou se remplace par un autre, qui le cite. Une proposition qui en contredit un le dit, et dit pourquoi le rouvrir.
 - **Étiquette de version** : après la fusion de la revue qui clôt la version, jamais avant (exception : `v4.0.0`) ; fichier `.github/etiquettes/v<Version>.txt` par une PR courte (`repo:`), posée par le workflow `etiquettes.yml` à la fusion (ADR 0021) ; une session cloud ne pousse jamais d'étiquette.
 - **Numéro de version** : `Version` de `DESCRIPTION`, relevée par la première branche de correction qui touche `R/`, confirmée au gel ; rang majeur, mineur ou correctif selon l'ADR 0023 (annotations du 24/12/2026 et du 27/12/2026) ; cas que la règle ne tranche pas : question au mainteneur avant le relèvement.
 - **Création d'issue sur accord du mainteneur** : rédigée dans le compte rendu, créée une fois approuvée, sauf autorisation explicite du brief.
@@ -120,6 +121,8 @@ Si un résultat peut être calculé indépendamment de l'interface, il va dans `
 - Distinguer l'erreur Monte-Carlo (fonction de B) de l'erreur d'approximation statistique (fonction de T).
 - L'existence d'une loi asymptotique, ou l'implémentation par défaut d'une fonction R, ne justifie pas son usage à T = 8.
 - Ne fabriquer aucune référence, théorème, numéro de page ni vitesse de convergence ; si la littérature ne permet pas de conclure à T = 8, l'écrire.
+- **Une affirmation sur le comportement du code s'appuie sur une mesure exécutée** (commande et sortie), citée dans le compte rendu.
+- **Un chiffre ne se recopie pas, il se remesure** ; un chiffre tiré d'une source se vérifie contre elle, citée.
 - Faire évoluer les livrables existants plutôt que les réécrire ; ne jamais remplacer silencieusement une méthode ni réintroduire une formule déjà corrigée.
 
 ## Sous-agents
@@ -192,7 +195,7 @@ Le vocabulaire du domaine (test, diagnostic, verdict, test inopérant, p-value e
 
 ### Issue tracker
 
-Issues et specs dans les GitHub Issues de `Gerard-Garey/outil_usp` : outils `mcp__github__*` en session cloud, CLI `gh` sur le poste local. Voir `docs/agents/issue-tracker.md`.
+Issues et specs dans les GitHub Issues de `Gerard-Garey/outil_usp` : CLI `gh` sur le poste local ; en session cloud, `gh api` (REST), ou les outils `mcp__github__*` si la session les a. Voir `docs/agents/issue-tracker.md`.
 
 ### Triage labels
 
