@@ -2,7 +2,7 @@
 
 > *Tenu par la session principale (IA).* Fichier temporaire, dont l'état final est versé dans `docs/revues/` avant son retrait (`docs/agents/revue-de-version.md`, étape 9).
 >
-> **Étape en cours** : 8 terminée le 26/12/2026 (rubrique 3, « Fin de la seconde séance »). Suite : extension du plan de correction par `architect-approfondi`, accord du mainteneur, issues, puis clôture. Une session qui reprend refait l'export de l'étape 1, qui est hors du dépôt.
+> **Étape en cours** : 9, clôture. Plan de correction étendu approuvé et consigné, issues #706 à #736 créées ; restent la revue finale, le versement de l'état final et la sortie du brouillon. Une session qui reprend refait l'export de l'étape 1, qui est hors du dépôt.
 
 ## 1. Périmètre
 
