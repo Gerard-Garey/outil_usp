@@ -11,6 +11,11 @@
 #  derivees (syntheses, REFUS, bilans, codes) par resynchroniser() ; les
 #  gardes sont eprouvees en n'alterant qu'une ligne derivee.
 #
+#  Le releve de JS3 ne contient pas la batterie unitaire complete, exigee
+#  depuis l'issue #701 : les tests le completent en memoire (completer()), sans
+#  modifier le releve verse ; ecrit sur disque, il ne l'est qu'en repertoire
+#  temporaire. Tel quel, il est refuse (teste).
+#
 #  Un releve se juge avec les references de son SHA (R9) : les tests lisent
 #  l'extrait fige js3_references_extrait.rds (references de JS3 dont seuls les
 #  vecteurs lus par le jugement gardent leurs valeurs, les autres elements
@@ -81,9 +86,23 @@ chemins_gardes <- function(nom, ref, blocs) {
 blocs_js3 <- function()
   jb$lire_comparer(jb$lire_releve(RELEVE_JS3)$comparer$lignes)$blocs
 
+# Ligne de codes_de_sortie.txt de la batterie unitaire (issue #701), et releve
+# de JS3 complete de cette ligne, avant son etat "apres".
+ligne_unitaire <- function(code = 0L, debut = "2026-11-30T19:36:41Z", fin = "2026-11-30T20:10:00Z",
+                           options = "")
+  sprintf("Rscript tests/test_unitaires.R%s | debut %s | fin %s | code de sortie %d",
+          options, debut, fin, code)
+completer <- function(r) {
+  l <- r$codes$lignes
+  i <- grep("^git status --porcelain \\(apres\\)", l)
+  stopifnot(length(i) == 1L, !any(grepl("test_unitaires", l, fixed = TRUE)))
+  r$codes$lignes <- append(l, ligne_unitaire(), after = i - 1L)
+  r
+}
+
 if ("--construire-extrait" %in% commandArgs(TRUE)) {
   local({
-    j <- jb$juger_releve(jb$lire_releve(RELEVE_JS3), jb$lire_vues(jb$DOSSIER_REF))
+    j <- jb$juger_releve(completer(jb$lire_releve(RELEVE_JS3)), jb$lire_vues(jb$DOSSIER_REF))
     if (!j$accepte) stop("les references courantes n'acceptent pas le releve de JS3 : extrait non construit")
     blocs <- blocs_js3()
     extrait <- lapply(stats::setNames(names(blocs), names(blocs)), function(nom) {
@@ -122,7 +141,8 @@ local({
 })
 
 ## --- Alterations du releve -----------------------------------------------------
-R0 <- jb$lire_releve(RELEVE_JS3)
+BRUT_JS3 <- jb$lire_releve(RELEVE_JS3)   # tel que verse : sans batterie unitaire
+R0 <- completer(BRUT_JS3)
 avec <- function(r, partie, lignes) { r[[partie]]$lignes <- lignes; r }
 
 # Indices des lignes du bloc d'un cas.
@@ -824,41 +844,73 @@ local({
             "commence avant la fin")
 })
 
-## --- Batterie unitaire : non jugee, signalee et rappelee -----------------------
+## --- Batterie unitaire complete : seconde condition du verdict (#701) ----------
 local({
-  l <- R0$codes$lignes
-  ligne_unitaire <- function(code)
-    sprintf(paste0("Rscript tests/test_unitaires.R | debut 2026-11-30T19:36:41Z | ",
-                   "fin 2026-11-30T20:10:00Z | code de sortie %d"), code)
-  juger <- function(lignes) jb$juger_releve(avec(R0, "codes", lignes), VUES, CAS_JS3)
-  signales <- function(j) grep("code de sortie non nul", j$avertissements, value = TRUE)
-  echec <- juger(c(l, ligne_unitaire(1L)))
-  verifier("batterie unitaire en code 1 : releve toujours accepte, sans motif",
-           echec$accepte && !nrow(echec$motifs))
-  verifier("batterie unitaire en code 1 : un avertissement, avec la commande et son code",
-           identical(signales(echec), paste0("autre commande en code de sortie non nul, non jugee par ce ",
-                                             "script : Rscript tests/test_unitaires.R (code 1)")))
-  verifier("batterie unitaire en code 0 : aucun avertissement de ce type",
-           { j <- juger(c(l, ligne_unitaire(0L))); j$accepte && !length(signales(j)) })
-  # JS3 : les deux commandes jugees sont en code 1, sans avertissement.
-  verifier("releve de JS3 : les deux commandes jugees, en code 1, ne sont pas signalees",
-           sum(grepl("code de sortie 1$", l)) == 2L && !length(signales(juger(l))))
-  # Ligne imprimee juste apres le verdict.
-  apres_verdict <- function(j) {
-    s <- utils::capture.output(jb$imprimer_jugement(j))
-    s[grep("^VERDICT : ", s) + 1L]
-  }
-  verifier("rappel de la batterie unitaire imprime juste apres le verdict, ligne presente ou non, accepte ou refuse",
-           grepl("tests/test_unitaires.R", jb$RAPPEL_UNITAIRE, fixed = TRUE) &&
-             all(vapply(list(juger(l), echec, juger(c(l, ligne_unitaire(0L))), juger(l[!grepl("rev-parse", l)])),
-                        function(j) identical(apres_verdict(j), jb$RAPPEL_UNITAIRE), logical(1))))
+  j <- jb$juger_releve(BRUT_JS3, VUES, CAS_JS3)
+  verifier("#701 : le releve de JS3 tel que verse (sans batterie unitaire) est refuse, par ce seul motif",
+           !j$accepte && nrow(j$motifs) == 1L && j$motifs$point == "releve" &&
+             grepl("^batterie unitaire complete non relevee", j$motifs$motif))
+  l <- BRUT_JS3$codes$lignes
+  i <- grep("\\(apres\\)", l)
+  # Releve de JS3 complete des lignes donnees, avant l'etat "apres".
+  avec_unitaires <- function(...) avec(R0, "codes", append(l, c(...), after = i - 1L))
+  verifier("#701 : batterie unitaire en code 0, relevee une fois -> accepte, sans avertissement",
+           { k <- jb$juger_releve(avec_unitaires(ligne_unitaire(0L)), VUES, CAS_JS3)
+             k$accepte && !nrow(k$motifs) && !any(grepl("code de sortie non nul", k$avertissements)) })
+  for (code in c(1L, 2L, 137L))
+    verifier(sprintf("#701 : batterie unitaire en code %d -> refus", code),
+             refuse(avec_unitaires(ligne_unitaire(code)), "releve",
+                    sprintf("^batterie unitaire en echec : code de sortie %d$", code)))
+  verifier("#701 : ligne de la batterie unitaire en double (les deux en code 0) -> refus",
+           refuse(avec_unitaires(ligne_unitaire(), ligne_unitaire()), "releve",
+                  "^batterie unitaire relevee plusieurs fois : 2 lignes$"))
+  verifier("#701 : batterie en echec puis relancee en succes -> refus (en double)",
+           refuse(avec_unitaires(ligne_unitaire(1L), ligne_unitaire(0L)), "releve",
+                  "relevee plusieurs fois"))
+  for (option in c(" --lot=1/3", " --fichiers=test_bartels", " --parallele"))
+    verifier(sprintf("#701 : batterie unitaire lancee avec%s -> refus", option),
+             refuse(avec_unitaires(ligne_unitaire(options = option)), "releve",
+                    "^batterie unitaire incomplete \\(option\\) ou ligne non conforme"))
+  verifier("#701 : seule la batterie d'un fichier (tests/unitaires/test_bartels.R) ne suffit pas",
+           refuse(BRUT_JS3, "releve", "^batterie unitaire complete non relevee"))
+  # La commande unitaire, meme en echec, n'est pas traitee comme une commande
+  # informative ; une autre commande en echec reste un avertissement.
+  verifier("releve : autre commande en code non nul -> avertissement, sans effet sur le verdict",
+           { r <- avec(R0, "codes", sub("(test_bartels\\.R .*code de sortie )0", "\\11", R0$codes$lignes))
+             k <- jb$juger_releve(r, VUES, CAS_JS3)
+             k$accepte && identical(grep("code de sortie non nul", k$avertissements, value = TRUE),
+                                    paste0("autre commande en code de sortie non nul, non jugee par ce script : ",
+                                           "Rscript tests/unitaires/test_bartels.R (code 1)")) })
+  # Mineur 8 m-1 (revue de version) : horodatages et position de l'etat "apres".
+  verifier("releve : fin anterieure au debut (batterie unitaire) -> refus",
+           refuse(avec_unitaires(ligne_unitaire(fin = "2026-11-30T19:36:40Z")), "releve",
+                  "^fin anterieure au debut : Rscript tests/test_unitaires\\.R$"))
+  verifier("releve : fin anterieure au debut (comparer_references.R) -> refus",
+           refuse(avec(R0, "codes", sub("(--deux-parts .*\\| fin )[^ ]+", "\\12026-11-30T19:26:21Z",
+                                        R0$codes$lignes)),
+                  "releve", "^fin anterieure au debut : Rscript tests/comparer_references\\.R --deux-parts$"))
+  verifier("releve : fin egale au debut -> admise",
+           identical(accepte(avec_unitaires(ligne_unitaire(fin = "2026-11-30T19:36:41Z"))), TRUE))
+  APRES <- "^git status --porcelain \\(apres\\)"
+  lr <- R0$codes$lignes
+  apres <- grep(APRES, lr, value = TRUE); reste <- lr[!grepl(APRES, lr)]
+  for (position in c(2L, length(reste) - 1L))
+    verifier(sprintf("releve : etat \"apres\" place avant %s -> refus",
+                     if (position == 2L) "les commandes" else "la derniere commande"),
+             refuse(avec(R0, "codes", append(reste, apres, after = position)), "releve",
+                    "porcelain \\(apres\\) releve avant la fin des commandes"))
+  verifier("releve : verdict imprime une fois, sans rappel a part", {
+    s <- utils::capture.output(jb$imprimer_jugement(jb$juger_releve(R0, VUES, CAS_JS3)))
+    identical(grep("VERDICT|RAPPEL", s, value = TRUE), "VERDICT : releve ACCEPTE")
+  })
 })
 
 ## --- Script lance par Rscript : codes de sortie --------------------------------
 local({
   references <- tempfile("references_"); dir.create(references)
   altere <- ecrire_releve(poste_f1(0.076))
-  on.exit(unlink(c(references, altere), recursive = TRUE))
+  complet <- ecrire_releve(R0)
+  on.exit(unlink(c(references, altere, complet), recursive = TRUE))
   for (nom in CAS_JS3) saveRDS(EXTRAIT[[nom]]$ref, file.path(references, paste0(nom, ".rds")))
   lancer <- function(args) {
     owd <- setwd(RACINE_DEPOT); on.exit(setwd(owd))
@@ -868,10 +920,10 @@ local({
     list(statut = if (is.null(statut)) 0L else statut, sortie = sortie)
   }
   opt <- shQuote(paste0("--references=", references))
-  a <- lancer(c(shQuote(RELEVE_JS3), opt))
+  a <- lancer(c(shQuote(complet), opt))
   # CAS peut gagner un cas apres JS3 : le releve de JS3 est alors refuse par
   # la ligne de commande, qui juge les cas de CAS.
-  verifier("Rscript : releve de JS3 -> code 0 (tant que CAS est celui de JS3)",
+  verifier("Rscript : releve de JS3 complete -> code 0 (tant que CAS est celui de JS3)",
            if (setequal(names(jb$CAS), CAS_JS3))
              a$statut == 0L && any(a$sortie == "VERDICT : releve ACCEPTE") &&
              sum(grepl("derive / distance a l'observee", a$sortie)) == 2L
@@ -886,9 +938,10 @@ local({
   e <- lancer(character(0))
   verifier("Rscript : sans argument -> code 1, usage",
            e$statut == 1L && any(grepl("usage :", e$sortie)))
-  verifier("Rscript : rappel de la batterie unitaire apres le verdict (accepte, refuse, jugement impossible)",
-           all(vapply(list(a, b, e), function(x)
-             identical(x$sortie[grep("^VERDICT : ", x$sortie) + 1L], jb$RAPPEL_UNITAIRE), logical(1))))
+  f <- lancer(c(shQuote(RELEVE_JS3), opt))
+  verifier("Rscript : releve de JS3 tel que verse -> code 1, batterie unitaire non relevee (#701)",
+           f$statut == 1L && any(f$sortie == "VERDICT : releve REFUSE") &&
+           any(grepl("batterie unitaire complete non relevee", f$sortie)))
 })
 
 fin_fichier()

@@ -272,11 +272,17 @@ connus demeurent :
   verdict ni libellé modifié (#548 ; relevé :
   `docs/revues/20261114-passage-de-remise/etape-3-releve-poste.md`).
   Ce critère est appliqué par `tests/juger_batterie_windows.R` à un relevé
-  déjà produit ; la batterie sous Windows n'est acceptée que si, en outre, la
-  batterie unitaire complète (`tests/test_unitaires.R`) y est verte, ce que le
-  script ne juge pas
+  déjà produit. La batterie sous Windows n'est acceptée que si, en outre, la
+  batterie unitaire complète (`tests/test_unitaires.R`) y est verte
   ([ADR 0006](docs/adr/0006-plateforme-de-production-des-references.md),
-  annotation du 24/12/2026).
+  annotation du 24/12/2026) ; le script juge les deux conditions et rend un
+  seul verdict. `codes_de_sortie.txt` porte donc, une fois et une seule, avant
+  la ligne `git status --porcelain (apres)` :
+
+      Rscript tests/test_unitaires.R | debut <aaaa-mm-jj>T<hh:mm:ss>Z | fin <aaaa-mm-jj>T<hh:mm:ss>Z | code de sortie 0
+
+  Ligne absente, en double, avec option (`--lot`, `--fichiers`, `--parallele`)
+  ou de code non nul : relevé refusé.
 
 Lancée depuis Git Bash, dont le `pdftotext` (xpdf) ne connaît pas `-bbox`,
 `tests/unitaires/test_controle_doc_nd.R` saute la passe de mesure du

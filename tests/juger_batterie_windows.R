@@ -3,8 +3,10 @@
 #
 #  Applique, sans jugement humain, les cinq points du "critere de la batterie
 #  sous Windows" de l'ADR 0006 (annotation du 14/11/2026, note du 25/11/2026 ;
-#  issue #656, decision CV-24) a un releve deja produit sur le poste. Le script
-#  JUGE un releve : il ne lance aucune batterie et n'ecrit aucun fichier.
+#  issue #656, decision CV-24) et la condition de la batterie unitaire complete
+#  (annotation du 24/12/2026, point 4 ; issue #701) a un releve deja produit
+#  sur le poste, et rend un seul verdict. Le script JUGE un releve : il ne
+#  lance aucune batterie et n'ecrit aucun fichier.
 #
 #  Se lance depuis la racine du depot (outils_tests.R y cherche R/engine.R ;
 #  le dossier du releve et --references sont relatifs au repertoire courant) :
@@ -53,17 +55,20 @@
 #  SHA_SANS_FIN, avec avertissement).
 #
 #  Controle ici : les deux sorties et, dans codes_de_sortie.txt, le SHA releve,
-#  `git status --porcelain` vide avant et apres, les deux commandes dans
-#  l'ordre et leurs codes. Reste au releve : que ce SHA soit celui de la
-#  batterie voulue, la plateforme (Windows, version de R, locale), que les
-#  fichiers soient les sorties brutes de ces commandes, et tout ce que le
-#  critere ne contient pas (batterie unitaire, releves informatifs).
+#  `git status --porcelain` vide avant et apres les commandes (la ligne "apres"
+#  suit toutes les commandes), les deux commandes dans l'ordre et leurs codes,
+#  une fin de commande qui ne precede pas son debut, et la batterie unitaire
+#  complete (seconde condition de l'ADR 0006). Reste au releve : que ce SHA
+#  soit celui de la batterie voulue, la plateforme (Windows, version de R,
+#  locale), que les fichiers soient les sorties brutes de ces commandes, et
+#  tout ce que le critere ne contient pas (releves informatifs).
 #
-#  La batterie unitaire complete sous Windows (tests/test_unitaires.R, seconde
-#  condition de l'ADR 0006, annotation du 24/12/2026, point 4) n'est pas jugee
-#  ici : un rappel est imprime juste apres le verdict. Toute autre commande de
-#  codes_de_sortie.txt en code non nul est signalee par un avertissement, sans
-#  effet sur le verdict ni sur le code de sortie.
+#  Batterie unitaire : codes_de_sortie.txt porte une fois, et une seule, la
+#  ligne "Rscript tests/test_unitaires.R | debut ... | fin ... | code de sortie
+#  0", sans option (--lot et --fichiers ne lancent qu'une partie des
+#  fichiers) ; absente, en double ou de code non nul, le releve est refuse.
+#  Toute autre commande de codes_de_sortie.txt en code non nul est signalee par
+#  un avertissement, sans effet sur le verdict ni sur le code de sortie.
 #
 #  Source (plutot que lance par Rscript), le fichier ne juge rien : il definit
 #  ses fonctions (testees par
@@ -96,11 +101,6 @@ FICHIERS_RELEVE <- c(codes = "codes_de_sortie.txt",
 # test_reproductibilite.R (JS3 et 3.1.1) : liste fermee.
 SHA_SANS_FIN <- c("fc023a370359d93015730515c0d94b5045fb62ce",
                   "7ad4e2f7b9875c0692d5b7d3f32dae26173da8e4")
-
-# Ligne imprimee juste apres le verdict, quel qu'il soit.
-RAPPEL_UNITAIRE <- paste0(
-  "RAPPEL : la batterie unitaire complete sous Windows (tests/test_unitaires.R, seconde ",
-  "condition de l'ADR 0006) n'est pas jugee ici et se verifie a part.")
 
 LIBELLES_POINTS <- c("1" = "structure et part non numerique vides",
                      "2" = "parametre_final et sigma_USP",
@@ -142,8 +142,9 @@ groupes_uniques <- function(lignes, rx) {
 }
 
 # codes_de_sortie.txt : SHA, arbre propre avant et apres, les deux commandes
-# dans l'ordre. Renvoie list(sha, code_comparer, code_repro, motifs,
-# avertissements (autres commandes en code de sortie non nul, non jugees)).
+# dans l'ordre, la batterie unitaire complete. Renvoie list(sha, code_comparer,
+# code_repro, motifs, avertissements (autres commandes en code de sortie non
+# nul, non jugees)).
 lire_codes <- function(lignes) {
   motifs <- character(0)
   sha <- groupes_uniques(lignes, "^git rev-parse HEAD : ([0-9a-f]{40})$")
@@ -170,13 +171,41 @@ lire_codes <- function(lignes) {
   rep <- commande("test_reproductibilite.R", "tests/test_reproductibilite\\.R")
   if (!is.null(cmp) && !is.null(rep) && rep$debut < cmp$fin)
     motifs <- c(motifs, "test_reproductibilite.R commence avant la fin de comparer_references.R")
+  # Batterie unitaire complete (issue #701) : toute ligne qui lance le lanceur
+  # compte ; la seule admise est la commande sans option, en code 0.
+  unitaire <- grep("^Rscript [^|]*test_unitaires\\.R", lignes, value = TRUE)
+  if (!length(unitaire)) {
+    motifs <- c(motifs, paste("batterie unitaire complete non relevee : ligne",
+                              "\"Rscript tests/test_unitaires.R\" exigee (ADR 0006)"))
+  } else if (length(unitaire) > 1L) {
+    motifs <- c(motifs, sprintf("batterie unitaire relevee plusieurs fois : %d lignes", length(unitaire)))
+  } else {
+    code <- groupes_uniques(unitaire, sprintf(
+      "^Rscript tests/test_unitaires\\.R \\| debut %s \\| fin %s \\| code de sortie ([0-9]+)$",
+      instant, instant))
+    if (!length(code))
+      motifs <- c(motifs, paste("batterie unitaire incomplete (option) ou ligne non conforme :",
+                                texte_code(unitaire, 120L)))
+    else if (as.integer(code[3L]) != 0L)
+      motifs <- c(motifs, sprintf("batterie unitaire en echec : code de sortie %s", code[3L]))
+  }
+  # Horodatage des commandes (format unique, comparable en texte) et position de
+  # l'etat "apres".
+  horaire <- sprintf("^(Rscript [^|]+) \\| debut %s \\| fin %s \\| code de sortie [0-9]+$", instant, instant)
+  for (g in regmatches(lignes, regexec(horaire, lignes, perl = TRUE)))
+    if (length(g) && g[4L] < g[3L])
+      motifs <- c(motifs, paste("fin anterieure au debut :", g[2L]))
+  apres <- grep("^git status --porcelain \\(apres\\)", lignes)
+  commandes <- grep("^Rscript ", lignes)
+  if (length(apres) == 1L && length(commandes) && apres < max(commandes))
+    motifs <- c(motifs, "git status --porcelain (apres) releve avant la fin des commandes")
   reconnues <- c("^git rev-parse HEAD : [0-9a-f]{40}$",
                  "^git status --porcelain \\((avant|apres)\\) : \\[.*\\]$",
                  sprintf("^Rscript [^|]+ \\| debut %s \\| fin %s \\| code de sortie [0-9]+$", instant, instant))
   inconnues <- lignes[nzchar(lignes) & !grepl(paste(reconnues, collapse = "|"), lignes, perl = TRUE)]
   if (length(inconnues)) motifs <- c(motifs, paste("ligne non reconnue :", texte_code(inconnues, 120L)))
   autres <- grep(reconnues[3L], lignes, value = TRUE, perl = TRUE)
-  autres <- autres[!grepl("^Rscript tests/(comparer_references|test_reproductibilite)\\.R ", autres) &
+  autres <- autres[!grepl("^Rscript tests/(comparer_references|test_reproductibilite|test_unitaires)\\.R ", autres) &
                      !grepl("code de sortie 0+$", autres)]
   avertissements <- sprintf("autre commande en code de sortie non nul, non jugee par ce script : %s (code %s)",
                             sub(" \\| debut .*$", "", autres), sub("^.*code de sortie ", "", autres))
@@ -768,7 +797,6 @@ imprimer_jugement <- function(j) {
     }
   }
   cat(sprintf("\nVERDICT : releve %s\n", if (j$accepte) "ACCEPTE" else "REFUSE"))
-  cat(RAPPEL_UNITAIRE, "\n", sep = "")
   invisible(j)
 }
 
@@ -792,7 +820,6 @@ if (sys.nframe() == 0L) {
     if (j$accepte) 0L else 1L
   }, error = function(e) {
     cat("VERDICT : releve REFUSE (jugement impossible) :", conditionMessage(e), "\n")
-    cat(RAPPEL_UNITAIRE, "\n", sep = "")
     1L
   })
   quit(status = code)
