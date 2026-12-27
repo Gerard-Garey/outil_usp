@@ -2,7 +2,7 @@
 
 > *Tenu par la session principale (IA).* Fichier temporaire, dont l'état final est versé dans `docs/revues/` avant son retrait (`docs/agents/revue-de-version.md`, étape 9).
 >
-> **Étape en cours** : 9, clôture. Plan de correction étendu approuvé et consigné, issues #706 à #736 créées ; restent la revue finale, le versement de l'état final et la sortie du brouillon. Une session qui reprend refait l'export de l'étape 1, qui est hors du dépôt.
+> **Clôture** (27/12/2026) : étapes 1 à 5 et 7 à 9 faites ; l'étape 6 part dans le plan de correction (neuf branches, #706 à #736 comprises). Cette revue ne clôt pas la version, qui reste « en correction » ; suite : C1, `claude/regles-de-travail-2`. État final, versé avant le retrait de `docs/revue-de-version.md`.
 
 ## 1. Périmètre
 
