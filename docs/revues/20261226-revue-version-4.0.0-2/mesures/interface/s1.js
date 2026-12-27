@@ -1,0 +1,26 @@
+const {ouvrir,idle,onglet,radio,sel,calc,CAP}=require('./aide.js');const fs=require('fs');
+(async()=>{const {b,p,errs}=await ouvrir();const out={};
+ out.version=await p.evaluate(()=>window.Plotly?Plotly.version:'non charge');
+ await p.screenshot({path:CAP+'01_donnees_depart.png',fullPage:true});
+ out.panneau=await p.evaluate(()=>{const r=e=>{const q=document.querySelector(e).getBoundingClientRect();return [q.left,q.top,q.width,q.height].map(Math.round)};return {princ:r('.zone-principale'),param:r('.hors-impression.col-sm-3'),go:r('#go')}});
+ // modification sans calcul
+ await p.fill('#x_1','110');await p.keyboard.press('Tab');await idle(p);out.etat_modif=await p.innerText('#etat');
+ await calc(p);out.refus1=await p.innerText('#bandeau_refus');out.notif=await p.locator('.shiny-notification').allInnerTexts();
+ await p.screenshot({path:CAP+'02_refus_sans_declaration.png'});
+ out.validation=await p.innerText('#validation_live');
+ await radio(p,'nature_donnees','brutes');await p.fill('#date_reference','31/12/2026');await p.keyboard.press('Tab');await idle(p);
+ out.validation2=await p.innerText('#validation_live');
+ await calc(p);out.refus2=await p.innerText('#bandeau_refus');
+ await p.fill('#date_reference','2026-12-31');await p.fill('#x_1','-5');await p.keyboard.press('Tab');await idle(p);
+ out.validation3=await p.innerText('#validation_live');out.xsaisi=await p.inputValue('#x_1');
+ await calc(p);out.refus3=await p.innerText('#bandeau_refus');
+ await p.fill('#x_1','');await p.keyboard.press('Tab');await idle(p);out.validation4=await p.innerText('#validation_live');
+ await p.click('#reinit');await idle(p);await p.waitForTimeout(800);out.x_reinit=await p.inputValue('#x_1');
+ out.validation5=await p.innerText('#validation_live');
+ await p.fill('#alpha','0.30');await p.keyboard.press('Tab');await calc(p);out.refus_alpha=await p.innerText('#bandeau_refus');
+ await p.fill('#alpha','0.01');await p.fill('#B','99');await p.keyboard.press('Tab');await idle(p);out.b_alpha=await p.innerText('#avert_b_alpha');
+ await p.fill('#alpha','0.10');await p.fill('#B','');await p.keyboard.press('Tab');await calc(p);out.refus_B=await p.innerText('#bandeau_refus');
+ await p.fill('#B','999');await p.fill('#profondeur','');await p.keyboard.press('Tab');await calc(p);out.refus_T=await p.innerText('#bandeau_refus');
+ out.segments=await p.evaluate(()=>{const s=document.getElementById('segment').selectize;return Object.values(s.options).map(o=>o.label)});
+ await radio(p,'annexe','XIV');await idle(p);await p.waitForTimeout(500);out.segXIV=await p.evaluate(()=>{const s=document.getElementById('segment').selectize;return Object.values(s.options).map(o=>o.label)});
+ out.errs=errs;console.log(JSON.stringify(out,null,1));await b.close();})().catch(e=>{console.error(e);process.exit(1)});

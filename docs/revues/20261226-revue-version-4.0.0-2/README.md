@@ -73,3 +73,10 @@ Tête auditée : `bc2c0a61`. Brief : `brief-commun-etape-7.md`. Les chemins `eta
 | `actuary-6-questions-audit.md` | `actuary-approfondi`, Opus, `high` | questions de fond des audits | avis sur 18 points, sept décisions à porter en séance |
 | `audit-9-interfaces-et-batteries.md` | `audit`, Opus | 9, interfaces, batteries complètes | N9-1 à N9-3, 7 mineurs |
 | `audit-8-controles-et-preuves.md` | `audit`, Opus (texte corrigé rendu par message, versé par la session sur autorisation) | 8, contrôles et preuves | N8-1 à N8-5, 11 mineurs |
+
+## Plan de correction étendu (27/12/2026)
+
+| Fichier | Contenu |
+|---|---|
+| `architect-4-plan-etendu.md` | `architect-approfondi` (Opus, `high`) : plan proposé pour CV-19 à CV-55 et tri des 115 mineurs ; à approuver par le mainteneur |
+| `mesures/README.md` | scripts des auditeurs de l'étape 7, versés pour servir de cas de test aux branches du plan |

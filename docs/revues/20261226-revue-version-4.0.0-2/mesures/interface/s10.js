@@ -1,0 +1,6 @@
+const {chromium}=require('playwright');const fs=require('fs');const CAP=require('./aide.js').CAP;
+(async()=>{const b=await chromium.launch();const p=await b.newPage({viewport:{width:1300,height:700}});await p.setContent('<div id=g></div>');await p.addScriptTag({path:'../plotlyjs2111/package/plotly.min.js'});
+ for(const n of ['tc','tz','td']){const f=JSON.parse(fs.readFileSync(`../sortie/fig_${n}.json`));let s=[];
+  for(const w of [330,390,450,484,530,560,570,584,610,650,690,750,810]){const r=await p.evaluate(async([f,w])=>{const g=document.getElementById('g');g.style.width=w+'px';g.style.height='330px';await Plotly.newPlot(g,JSON.parse(JSON.stringify(f.data)),Object.assign(JSON.parse(JSON.stringify(f.layout)),{width:w,height:330}));await new Promise(r=>setTimeout(r,150));const q=e=>e.getBoundingClientRect();const G=q(g);const x=[...g.querySelectorAll('text')].filter(t=>/annee de dev/.test(t.textContent)).map(q)[0];let ov=[];g.querySelectorAll('.legendtext').forEach(t=>{const r=q(t);const h=Math.min(x.bottom,r.bottom)-Math.max(x.top,r.top),l=Math.min(x.right,r.right)-Math.max(x.left,r.left);if(h>0&&l>0)ov.push([Math.round(l),Math.round(h)])});return ov},[f,w]);s.push(w+':'+(r.length?JSON.stringify(r):'-'));if(n!='tc'&&(w==584||w==690))await p.locator('#g').screenshot({path:CAP+`72_${n}_${w}.png`});}
+  console.log(n,s.join('  '));}
+ await b.close();})();
