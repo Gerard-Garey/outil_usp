@@ -116,7 +116,7 @@ Comme l'étape 5, pour les constats de l'étape 7. Le décompte du seuil cumule 
 ### 9. Corriger et clore
 
 1. Corrections retenues à la seconde séance : comme à l'étape 6.
-2. `docwriter`, en un passage, puis validation de son diff par `actuary-approfondi`, et par `regulatory` si une formule réglementaire est touchée (règle 9).
+2. `docwriter`, en un passage, puis validation de son diff par `actuary-approfondi`, et par `regulatory` si une formule réglementaire est touchée (règle 9, y compris pour un texte fourni par `actuary` et pour la reprise de ses réserves).
 3. `architect` reporte les décisions des deux séances dans la feuille de route (§ 4, une ligne datée par constat, `E-jj/mm (CV-n)`, sans numéro M), consigne par un ADR ou une ligne datée toute décision structurante confirmée que l'inventaire donnait consignée « nulle part », annote ou remplace les ADR des décisions renversées, et note la version « revue faite (PR #n), close à la fusion ». Ce qui est remis à plus tard devient une issue, créée avec l'accord du mainteneur.
 4. Revue finale complète (règle 10) de **ce qui suit la tête auditée** : `git diff <tête auditée>..HEAD`, par `audit` en effort `high` et `/code-review`, et par `app-review` si l'interface a été corrigée depuis. Si les commits qui suivent la tête auditée ne touchent que `docs/revue-de-version.md` et `docs/feuille-de-route.md`, l'audit de version en tient lieu.
 5. Si la revue clôt la version : « Étiquette » (ci-dessous).
