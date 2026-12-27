@@ -164,12 +164,12 @@ Les ajustements G (bornes du diff) et H (renumérotation étendue à `docs/suivi
 **Décisions** (mainteneur, 26/12/2026 ; `docs/feuille-de-route.md`, § 4, E-26/12 (CV-13) et E-26/12 (CV-12)).
 
 1. **Exception (c), reprise des réserves.** Quand une vérification du diff du `.tex` rend des réserves, `docwriter` les reprend, sans rien y ajouter, et la reprise est revue sur son diff. **Plafond** : une reprise par vérification ; au-delà, arrêt et compte rendu au mainteneur.
-2. **Texte fourni par `actuary`** : admis. Il est relu dans son contexte par une autre consultation que celle qui l'a écrit, jamais par comparaison mécanique, et la PR dit quels textes sont dictés et qui les a relus.
+2. **Texte fourni par `actuary`** : admis. Il est relu dans son contexte par une autre consultation que celle qui l'a écrit, jamais par comparaison mécanique, et la PR dit quels textes sont dictés et qui les a relus. La règle vaut quel que soit le fichier, et non pour le seul `.tex` (mainteneur, 27/12/2026 ; § 4, E-27/12 (CV-12, portée)).
 
 Règle en vigueur : `CLAUDE.md`, règle 9.
 
 **Second regard sur B5 : fait pour le `.tex`** (`docs/revues/20261226-revue-version-4.0.0-2/actuary-4b-relecture-complement.md`, § 1.2 et § 4, 26/12/2026). Les 148 remplacements du `.tex` ont été relus sur le fond, chacun dans son paragraphe, sa rubrique ou sa notice, par une autre consultation de la même fiche (`actuary-approfondi`) ; selon ce rapport, aucun n'est faux, un passage relève du constat AR-2 et des défauts mineurs sont relevés. Cette relecture **ne couvre pas** :
-- les 34 remplacements hors du `.tex` (suivi, `CONTEXT.md`, inventaire des références non relues, ADR 0005 et 0014, un fichier de test) ;
+- les 34 remplacements hors du `.tex` (suivi, `CONTEXT.md`, inventaire des références non relues, ADR 0005 et 0014, un fichier de test), laissés tels quels : la règle vaut pour la suite, sans reprise de B5 (même décision) ;
 - les sources secondaires nommées par #668 et la figure d'architecture ;
 - la conformité aux conventions de rédaction.
 
