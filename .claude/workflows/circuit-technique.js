@@ -481,7 +481,7 @@ function noterConcordance(verif, tour) {
   rapport.surface_documentaire.push(PREFIXE_CONCORDANCE + ' (' + CONCORDANCE + ' --strict, tour ' + tour + ') : ' + synthese + ' -- ' + CONSIGNE_M32)
   log(PREFIXE_CONCORDANCE + ' au tour ' + tour + ' : ' + CONSIGNE_M32)
 }
-// Lancement partiel d'une batterie : un lot ou une liste de fichiers (#512)
+// Lancement partiel d'une batterie : un lot (#512) ou une liste de fichiers (#561)
 // ne vaut pas la batterie complete (#736, 8 m-6)
 function estPartielle(b) { return /--(lot|fichiers)\b/.test(String(b.commande)) }
 // Batteries attendues absentes du rapport de verification, ou rapportees
