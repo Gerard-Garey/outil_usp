@@ -1,0 +1,11 @@
+--- a/R/engine.R
++++ b/R/engine.R
+@@ -19400,7 +19400,7 @@
+     controles <- c(controles, usp_controles_numeriques(fit))
+     boot  <- usp_bootstrap(fit, B = B, seed = seed, progres = FALSE)
+     param <- usp_parametre(fit, sigma_standard, bareme)
+-    jack  <- usp_jackknife(fit, sigma_standard, bareme)
++    jack  <- usp_jackknife(fit, sigma_standard, "long")
+     prof  <- usp_profil(fit)
+     # Rapport de vraisemblance aux bornes de delta, bootstrap restreint sous
+     # chaque borne, B et graine de l'appel (issue #45, decision Q2).

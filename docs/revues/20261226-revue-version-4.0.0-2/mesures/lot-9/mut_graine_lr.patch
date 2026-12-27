@@ -1,0 +1,11 @@
+--- a/R/engine.R
++++ b/R/engine.R
+@@ -19404,7 +19404,7 @@
+     prof  <- usp_profil(fit)
+     # Rapport de vraisemblance aux bornes de delta, bootstrap restreint sous
+     # chaque borne, B et graine de l'appel (issue #45, decision Q2).
+-    lrd   <- usp_lr_delta(fit, B = B, seed = seed)
++    lrd   <- usp_lr_delta(fit, B = B)
+ 
+     cred <- param$credibilite; corr <- param$correction_taille
+     usp_b <- cred * boot$sigma_boot * corr + (1 - cred) * sigma_standard

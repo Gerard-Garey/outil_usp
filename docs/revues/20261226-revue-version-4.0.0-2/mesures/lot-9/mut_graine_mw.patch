@@ -1,0 +1,11 @@
+--- a/R/engine.R
++++ b/R/engine.R
+@@ -18584,7 +18584,7 @@
+     # Ensembles de colonnes figes a l'observe (#278) : construits une fois,
+     # lus par mw_bootstrap() et par mw_tests().
+     figes <- .mw_ensembles_figes(aj)
+-    boot <- mw_bootstrap(aj, B = B, seed = seed, figes = figes)
++    boot <- mw_bootstrap(aj, B = B, figes = figes)
+     tests <- mw_tests(aj, boot, alpha, figes = figes)
+     res   <- mw_residus(aj)
+     # L'exclusion de colonnes est restituee par l'avertissement de

@@ -1,0 +1,13 @@
+source("R/charger_moteur.R"); charger_moteur(); source("R/display_helpers.R"); suppressMessages(library(plotly))
+r <- readRDS("../sortie/r_prem.rds"); tb <- engine_table_tests(r)
+s <- selection_defaut(tb); k <- which(tb$test=="Autocorrelation d'ordre 1 (Durbin-Watson)"); s$base[k] <- "r"
+x <- rapport_html(r,s,"../sortie/rap_ratio.html",FALSE,NULL); h <- paste(readLines("../sortie/rap_ratio.html",warn=FALSE),collapse="")
+a <- sub(".*section-annexe-exclus'>","",h); for (m in regmatches(a,gregexpr("<tr><td>H4.*?</tr>",a,perl=TRUE))[[1]]) cat(substr(gsub("<[^>]*>"," | ",m),1,330),"\n")
+s2 <- selection_defaut(tb); s2$garde <- TRUE; cat("tout conserver, retenus:",sum(filtrer_selection(tb,s2)),"sur",nrow(tb),"\n")
+ri <- readRDS("../sortie/r_int.rds"); ti <- engine_table_tests(ri); print(ti[ti$base=="r",c("test","type","verdict","p_retenue")],right=FALSE); s3 <- selection_defaut(ti); s3$garde <- TRUE; print(sum(filtrer_selection(ti,s3))); print(nrow(ti))
+set.seed(1); X <- 100+1:12*3; Y <- .7*X*exp(rnorm(12,0,.1))
+v <- engine_valider_donnees(X,Y,methode="premium",nature_donnees="brutes",segment=1L,annexe="II"); print(v$repere_profondeur); print(v$avertissements); print(engine_regle_verdicts(.1))
+cat("note 9 panneaux: n_j pour T=8..15, j=9 :", sapply(8:15,function(T) T-1-9),"\n")
+p <- run_engine(xt=r$donnees$xt,yt=r$donnees$yt,methode="premium",segment=1L,annexe="XIV",sigma_standard=.1,B=99,nature_donnees="brutes",date_reference="2026-12-31",activite_perequation="entierement")
+rapport_html(p,NULL,"../sortie/rap_saisi.html",FALSE,NULL); h <- paste(readLines("../sortie/rap_saisi.html",warn=FALSE),collapse="\n"); print(regmatches(h,regexpr("<b>sigma standard saisi, d.{0,60}</b> : le sigma.{0,250}",h)))
+print(grepl("ne demontre pas la validite",h))

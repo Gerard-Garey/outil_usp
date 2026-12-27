@@ -1,0 +1,11 @@
+--- a/R/engine.R
++++ b/R/engine.R
+@@ -19331,7 +19331,7 @@
+                           activite_perequation = activite_perequation, declarations = decl))
+ 
+   # --- 1. Donnees et controles de validite ---------------------------------
+-  if (!plus_recent_en_dernier) { xt <- rev(xt); yt <- rev(yt) }
++  if (!plus_recent_en_dernier) { xt <- rev(xt) }
+   # Profondeur T et controles de validite : engine_valider_serie_retenue(),
+   # partagee avec l'apercu de l'application (issue #131). n : nombre
+   # d'annees fournies, restitue par metadata$n_fournies (issue #104).

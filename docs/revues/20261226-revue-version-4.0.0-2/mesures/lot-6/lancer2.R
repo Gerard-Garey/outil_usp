@@ -1,0 +1,10 @@
+args <- commandArgs(TRUE); setwd(args[1])
+suppressMessages(library(shiny))
+ea <- new.env(); app <- source("app.R", local = ea)$value
+orig <- get("run_engine", envir = globalenv())
+h <- function() format(Sys.time(), "%H:%M:%OS3")
+assign("run_engine", function(...) { a <- list(...)
+  message(sprintf("DEBUT %s methode=%s donnee=%s", h(), a$methode, if (is.null(a$triangle)) paste(format(a$xt), collapse=",") else sprintf("tri %dx%d somme=%.2f", nrow(a$triangle), ncol(a$triangle), sum(a$triangle,na.rm=TRUE))))
+  r <- orig(...)
+  message(sprintf("FIN %s ok=%s sigma=%s", h(), isTRUE(r$ok), if (isTRUE(r$ok)) sprintf("%.6f", r$parametre_final$sigma_usp) else paste("refus", substr(r$validation$erreurs[1],1,80)))); r }, envir = globalenv())
+runApp(app, port = as.integer(args[2]), launch.browser = FALSE)

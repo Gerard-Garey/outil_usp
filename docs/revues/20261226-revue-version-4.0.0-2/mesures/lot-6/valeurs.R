@@ -1,0 +1,21 @@
+source("commun.R"); suppressPackageStartupMessages(library(plotly)); out <- readRDS("cas.rds")
+B <- function(p) suppressMessages(suppressWarnings(plotly_build(p)$x$data)); n <- function(v) as.numeric(v)
+ok <- function(l,x) cat(sprintf("%-46s %s\n",l,isTRUE(x)))
+for (cs in c("defaut","interieur","T5")) { p <- out[[cs]]$plots_data; cat("--",cs,"\n")
+ b<-B(plot_ajustement(p)); ok("ajustement", identical(n(b[[2]]$x),n(p$ajustement$x))&&identical(n(b[[2]]$y),n(p$ajustement$y))&&isTRUE(all.equal(n(b[[1]]$y),p$beta*n(b[[1]]$x))))
+ b<-B(plot_ratio(p)); ok("ratio = y/x", isTRUE(all.equal(n(b[[2]]$y),p$ajustement$y/p$ajustement$x))&&isTRUE(all.equal(n(b[[1]]$y),rep(p$beta,2))))
+ b<-B(plot_qq2ech(p)); if(!is.null(p$qq2ech)) ok("qq2ech", identical(n(b[[2]]$x),n(p$qq2ech$faible))&&identical(n(b[[2]]$y),n(p$qq2ech$fort)))
+ b<-B(plot_residus(p)); ok("residus", identical(n(b[[2]]$y),n(p$residus$z)))
+ i<-p$influence; b<-B(plot_influence_levier(p)); m<-b[[length(b)]]; ok("levier", identical(n(m$x),n(i$levier))&&identical(n(m$y),n(i$residu_std))&&identical(as.character(m$marker$color),ifelse(i$influent,COUL$trait,COUL$env <- COUL$pt)))
+ COUL$env <- "#C8DCFA"; b<-B(plot_influence_cook(p)); ok("cook et 4/T", identical(n(b[[1]]$y),n(i$cook))&&isTRUE(all.equal(n(b[[2]]$y),rep(4/nrow(i),2)))&&identical(as.character(b[[1]]$marker$color),ifelse(i$cook>4/nrow(i),COUL$trait,COUL$env)))
+ b<-B(plot_influence_sigma(p)); ok("ecart sigma (%)", isTRUE(all.equal(n(b[[1]]$y),100*i$ecart_sigma)))
+ b<-B(plot_surface_objectif(p)); S<-p$surface; ok("surface : z[delta,gamma], optimum", identical(dim(S$objectif),c(length(S$delta),length(S$gamma)))&&identical(n(b[[2]]$x),n(S$gamma_opt))&&identical(n(b[[2]]$y),n(S$delta_opt)))
+ r<-p$boot_reperes; t<-.boot_reperes_traces(r); ok("reperes bootstrap", isTRUE(all.equal(t$valeur[t$libelle=="sigma_USP retenu"],out[[cs]]$parametre_final$sigma_usp))&&isTRUE(all.equal(t$valeur[t$libelle=="moyenne des sigma_USP simulés"],mean(p$sigma_usp_boot)))&&isTRUE(all.equal(t$valeur[t$libelle=="sigma standard"],out[[cs]]$parametre_final$sigma_standard)))
+}
+for (cs in c("mw_defaut","mw_T5","mw_15","mw_trapeze")) { p <- out[[cs]]$plots_data; cat("--",cs,"\n"); tri <- out[[cs]]$triangle
+ b<-B(plot_mw_reserve(p)); ok("reserve, somme = R", identical(n(b[[1]]$y),n(p$reserve_par_annee$reserve)))
+ b<-B(plot_mw_contributions(p)); ok("contributions, sommes 100 %", identical(n(b[[1]]$y),100*p$contributions$part_reserve)&&identical(n(b[[2]]$y),100*p$contributions$part_terme_variance)&&isTRUE(all.equal(sum(p$contributions$part_reserve),1)))
+ b<-B(plot_mw_alpha(p)); ok("famille alpha", identical(n(b[[1]]$y),n(p$alpha$f0))&&identical(n(b[[2]]$y),n(p$alpha$f1))&&identical(n(b[[3]]$y),n(p$alpha$f2)))
+ L<-p$regressions; ok("regressions : f = somme C1 / somme C0", all(vapply(L,function(e) isTRUE(all.equal(e$f,sum(e$C1)/sum(e$C0))),NA)))
+ ok("residus C / dev / levier", identical(n(B(plot_mw_residus_C(p))[[2]]$y),n(p$residus_C$residu))&&identical(n(B(plot_mw_residus_dev(p))[[2]]$x),n(p$residus_dev$j))&&identical(n(B(plot_mw_levier(p))[[2]]$x),n(p$influence$levier)))
+}

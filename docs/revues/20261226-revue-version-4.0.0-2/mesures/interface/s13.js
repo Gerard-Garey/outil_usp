@@ -1,0 +1,14 @@
+const {idle,onglet,radio,sel,calc,CAP}=require('./aide.js');const {chromium}=require('playwright');
+(async()=>{const b=await chromium.launch();const out={};
+ const p=await b.newPage({viewport:{width:1280,height:900}});await p.goto('http://127.0.0.1:17431/');await p.waitForSelector('#x_1');await p.waitForTimeout(700);
+ await p.fill('#date_reference','2026-12-31');await p.fill('#B','199');await p.setInputFiles('#fichier_import','../copie/tests/donnees/donnees_ln_interieur.csv');await p.waitForTimeout(1200);await idle(p);
+ out.notif=await p.locator('.shiny-notification').allInnerTexts();
+ await radio(p,'nature_donnees','brutes');await idle(p);await calc(p);out.statut=(await p.innerText('#import_statut')).slice(0,170);out.classe=await p.evaluate(()=>document.querySelector('#import_statut > div').className);out.apercu=(await p.innerText('#validation_live')).slice(0,60);out.etat=(await p.innerText('#etat')).match(/sigma_USP.*/)[0];
+ await p.evaluate(()=>scrollTo(0,0));await p.screenshot({path:CAP+'80_statut_import_perime.png'});
+ // progression : largeurs, disparition
+ for(const w of [960,1920]){await p.setViewportSize({width:w,height:900});await p.evaluate(()=>scrollTo(0,0));await p.evaluate(()=>document.querySelector('#go').click());await p.waitForTimeout(600);out['prog'+w]=await p.evaluate(()=>{const n=document.querySelector('.shiny-progress-notification')||document.querySelector('#shiny-notification-panel');const r=n.getBoundingClientRect();const b=document.querySelector('#shiny-notification-panel .progress-bar');return [n.innerText.slice(0,60),[r.left,r.top,r.width,r.height].map(Math.round),b&&b.style.width,getComputedStyle(n.querySelector('.shiny-notification')||n).opacity]});await p.screenshot({path:CAP+`81_progression_${w}.png`});await idle(p);await p.waitForTimeout(500);out['apres'+w]=await p.evaluate(()=>[!!document.querySelector('#shiny-notification-panel .progress-bar'),[...document.querySelectorAll('.shiny-notification')].map(e=>e.innerText)]);}
+ // clic immediatement apres import (grille perimee)
+ await p.setViewportSize({width:1280,height:900});await sel(p,'methode','reserve2');await p.waitForSelector('#c_0_0');
+ await p.evaluate(()=>{window.__o=new MutationObserver(()=>{if(/importe depuis/.test(document.querySelector('#import_statut').innerText)&&!window.__c){window.__c=1;document.querySelector('#go').click();}});window.__o.observe(document.body,{subtree:true,childList:true,characterData:true})});
+ await p.setInputFiles('#fichier_import','../copie/tests/donnees/triangle_mw_trapeze.csv');await p.waitForTimeout(2500);await idle(p,120000);out.course={clic:await p.evaluate(()=>window.__c),refus:await p.innerText('#bandeau_refus'),etat:(await p.innerText('#etat')).match(/sigma_USP.*/)};
+ console.log(JSON.stringify(out,null,1));await b.close();})().catch(e=>{console.error(e);process.exit(1)});

@@ -1,0 +1,11 @@
+--- a/R/engine.R
++++ b/R/engine.R
+@@ -19482,7 +19482,7 @@
+     # permutation est calculee ici (usp_tests() ne l'utilise pas) ;
+     # metadata$permutation_pente decrit alors ce calcul non utilise.
+     perm_pente <- if (!usp_volumes_constants(xt) && !usp_pertes_constantes(yt))
+-      usp_permutation_pente(xt, yt, B = B, seed = seed,
++      usp_permutation_pente(xt, yt, B = B,
+                             unilateral = .pitman_unilateral()) else NULL
+     tests <- usp_tests(fit, boot, alpha, theta_equiv = theta_equiv,
+                        delta_equiv = delta_equiv, robustesse = robustesse,
