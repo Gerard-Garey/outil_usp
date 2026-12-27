@@ -29,4 +29,5 @@
 | `audit-revue-finale.md` | revue finale complète, `origin/main...232aed3` | conforme avec réserves, quatre mineurs de documentation (m1 à m4), corrigés |
 | `regulatory-5-relecture-correctif.md` | relecture du correctif du `.tex` (`4d0ef7c`) | **conforme**, T-1 à T-4 levés |
 | `audit-revue-finale-relecture.md` | relecture de `232aed3..4d0ef7c` | **conforme**, aucun constat ouvert |
+| `tableau-670-vise-commit-2d41b4a.md` | #697, pièce visée de #670 : tableau sur lequel le mainteneur a accordé son visa le 25/12/2026, versé tel quel, octet pour octet (`git show 2d41b4a:docs/tableaux/20261225-issue670-perequation-entiere.md`), son en-tête « VISA DEMANDÉ » compris | commit `2d41b4a2e3c8b00ec2e7b8c6cd784db232009ddd` ; SHA-256 `6d9523f05594286f462431a8cb134aeb3424ac7b1d995864223030c808892b7c` |
 | `mesures/` | scripts de mesure de cet avis | archivés, à adapter pour rejouer |
