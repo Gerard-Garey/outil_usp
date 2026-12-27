@@ -379,3 +379,13 @@ Les plans, les circuits et les surfaces documentaires sont ceux des deux fiches 
 ## Annotation du 23 décembre 2026 — la branche éphémère porte aussi un résultat changé sans régénération (#646 ; ADR 0011, annotation du même jour)
 
 L'annotation du 24/09/2026 (M30) réserve la branche éphémère à la régénération. Elle sert aussi, avec les mêmes bornes (aucune PR, jamais fusionnée, ni `.rds`, ni `.tex`, ni autre issue, supprimée aussitôt), à faire attendre le visa au code d'une issue qui change un résultat **sans** régénération : seul le déclenchement de `references.yml` disparaît. Après le visa, l'issue tient en un commit `moteur:` avec ses tests, suivi s'il y a lieu d'un commit `app:` ; ce second commit ne change aucun résultat, et le point 2 reste tenu. Origine, motif et statut de ce choix : ADR 0011, annotation du 23/12/2026, point 3.
+
+---
+
+## Annotation du 27 décembre 2026 — visas groupés : la branche éphémère peut porter plusieurs issues (#696 ; ADR 0011, annotation du même jour)
+
+**Décision** (mainteneur, 27/12/2026 ; `docs/feuille-de-route.md`, § 4, E-27/12 (visas)). Les annotations du 24/09 et du 23/12/2026 interdisent « autre issue » sur la branche éphémère. Cette borne est levée pour les **visas groupés**, et pour eux seuls : plusieurs issues d'une même branche de travail qui changent chacune un résultat **sans régénération**. Une seule branche éphémère les porte, un commit et un tableau par issue.
+
+**Les autres bornes restent** : aucune PR, jamais fusionnée, ni `.rds`, ni `.tex`, supprimée dès que la dernière issue est entrée. Une issue qui régénère des références garde sa propre branche éphémère (M30).
+
+**Le point 2 est tenu** : chaque issue entre à son tour sur la branche de travail, par ses propres commits et après son propre visa. Procédure et nom de la branche : skill `verifier-reproductibilite`, « Visas groupés ». Première application prévue : C2-2 (#712, #713, #714).
