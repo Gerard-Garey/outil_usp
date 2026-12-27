@@ -266,3 +266,29 @@ Application : `Version` 4.1.0 relevée en B2 (`01246fa`), sous la condition d'E-
 - **Revue future** : l'export de l'étape 1 lit ce handoff dans l'historique, par `git show df9f434:docs/handoff.md`, en plus des commentaires de PR.
 
 **Effet sur les résultats** : aucun par l'annotation elle-même.
+
+## Annotation du 27 décembre 2026 — rang du numéro : deux précédents de rang mineur (E-27/12 (numéro), #696 ; m-5, Refs #705)
+
+> *Rédigée par l'agent architect (IA), fiche `architect-approfondi`, sur `claude/regles-de-travail-2`. Elle complète le point 4 de l'annotation du 24/12/2026. Le texte qui précède n'est pas réécrit.*
+
+**1. Deux précédents s'ajoutent à la ligne « mineur » du tableau**, tous deux pour 4.1.0 :
+
+| Précédent | Décision du mainteneur | Ce qu'il établit |
+|---|---|---|
+| **B4** (#659) : cinq verdicts passent d'OK à INFO, la ligne de Bartels devient un diagnostic, σ_USP inchangé | E-24/12 (B4, séance), 3 : 4.1.0 gardé | un verdict changé, ou une ligne de test devenue diagnostic, ne donne pas à lui seul le rang majeur |
+| **Lecture des fichiers** (corrections prévues en C2-3) : quelques fichiers bien formés, lus sous 4.0.0, seront refusés par prudence, même quand leur lecture était juste | E-27/12 (numéro) : 4.1.0 gardé | un tel refus reste de rang mineur **si `run_engine()` et ses objets restent compatibles** : tout appel et tout objet `usp_engine` valables sous 4.0.0 le restent |
+
+**2. Ce que cela laisse des quatre cas « non tranchés ».** Les deux décisions portent sur une version déjà de rang mineur par ses ajouts ; la question était de savoir si le rang montait.
+
+| Cas | État au 27/12/2026 |
+|---|---|
+| (a) valeurs changées, sans refus nouveau ni capacité ajoutée | **ouvert**. B4 ne le tranche pas : 4.1.0 ajoute par ailleurs une capacité. Un σ_USP changé sur un cas de référence n'a pas de précédent |
+| (b) entrée bien formée désormais refusée | **tranché pour un fichier refusé à la lecture** : rang mineur, sous la condition ci-dessus. **Ouvert** pour une entrée que `run_engine()` lui-même acceptait |
+| (c) champ ou ligne de test retiré, renommé ou qui change de sens | **tranché pour un test devenu diagnostic** : pas de rang majeur. **Ouvert** pour un champ de `usp_engine`, une ligne retirée ou renommée, et pour le choix entre mineur et correctif |
+| (d) `R/` change sans effet, ou interface seule | **ouvert** |
+
+Un cas resté ouvert va au mainteneur avant le relèvement, sans choix par défaut.
+
+**3. Au gel** (#678), le numéro 4.1.0 se confirme en vérifiant la condition, et le message de l'étiquette liste les refus nouveaux de fichiers. Si la condition n'est pas tenue, la question revient au mainteneur (5.0.0 ; E-23/12 (plan, 1)).
+
+**Effet sur les résultats** : aucun.
