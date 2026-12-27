@@ -3,6 +3,9 @@
 | Pièce | Contenu |
 |---|---|
 | `regulatory-1-date-des-sources.md` | #700 : base LEGI, ancrage du règlement 2015/2013, directive 2009/138/CE, ligne « Sources » de la veille ; versé tel que rendu, avant l'écriture d'E11 |
+| `audit-1-revue-finale.md` | revue finale complète de `43a3342` : conforme avec réserves, quatre mineurs, tous corrigés |
+
+`/code-review` (`medium`, même tête) : deux constats, corrigés. L'un est le m-2 d'`audit`, l'autre ajoute aux visas groupés le rejeu de tous les tableaux avant la séance.
 
 ## Décisions du mainteneur (27/12/2026, questions de la session)
 
