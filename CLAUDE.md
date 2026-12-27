@@ -182,6 +182,7 @@ Un constat bloquant ou majeur renvoie à la réalisation. Quand le texte réglem
 - **Point d'arrêt : le visa précède tout commit de code sur la branche de travail** (M30, ADR 0011). D'ici là, le code attend sur `claude/regeneration-<issue>`, y compris quand aucune référence n'est à régénérer (`references.yml` n'est alors pas déclenché).
 - **Moment et portée du visa** (skill `verifier-reproductibilite`) : demandé une fois toutes les relectures rendues ; il lie le md5 de `R/engine.R` et les lignes de résultat du tableau. Les deux inchangés, contrôles consignés dans la PR : pas de nouveau visa ; moteur changé : tableau refait, nouveau visa si une ligne change, s'ajoute ou disparaît.
 - **Visas groupés**, sans régénération : une séance par branche de travail, une seule branche `claude/regeneration-<première issue>`, un commit, un tableau et un visa propre par issue.
+- **Un tableau visé entre tel quel** (#697) : le fichier lu au visa est commité octet pour octet, sans mention du visa ajoutée après coup ; une relance écrit un autre fichier (skill `verifier-reproductibilite`).
 - **« Un seul commit »** : avec régénération, le code, ses tests et les `.rds` ensemble ; sans régénération, un commit `moteur:` avec ses tests (et le patch non numérique éventuel), puis, si l'interface change, un commit `app:`. La CI reste verte à chaque commit ; la revue finale le vérifie.
 
 **Régime du visa du mainteneur** — trois rangs :
