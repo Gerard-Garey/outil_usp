@@ -245,3 +245,24 @@ Constat : exécution `36055472513` (session principale, 24/09/2026) ; mesures de
    - **Écartés** : garder le code non commité (une session cloud perd ce qui n'est pas poussé) ; `claude/sauvegarde-<issue>` (contenu fermé aux sorties brutes, ADR 0007) ; commiter sur la branche de travail et viser ensuite (contraire au point 1).
 
 **Ce que l'annotation ne change pas.** Les points 1 à 6 de M30, M31, M33 et M34 ; aucune régénération hors de la CI ; l'ordre de régénération donné par le mainteneur. Aucun effet sur les résultats.
+
+---
+
+## Annotation du 27 décembre 2026 — ce que lie le visa, quand le demander ; test d'interface dépendant d'un message du moteur ; visas groupés (CV-10, #696)
+
+**Fait.** Au premier emploi de l'annotation du 23/12/2026 (#670, branche B6), le code entré n'était pas celui du commit visé : `app.R`, un test, le script du tableau et le tableau avaient changé après le visa, le moteur et les lignes de résultat étant les mêmes (ADR 0024, « Tableau reporté et tableau visé »). Le report avait aussi précédé la fin d'une relecture. Le résultat visé n'est pas en cause (`docs/revues/20261226-revue-version-4.0.0-2/architect-1-relecture-organisation.md`, O-2).
+
+**Décisions** (mainteneur ; `docs/feuille-de-route.md`, § 4, E-26/12 (CV-10) pour les points 1 à 3, E-27/12 (visas) pour le point 4).
+
+1. **Ce que lie le visa** : le md5 de `R/engine.R` et les lignes de résultat du tableau visé, **non le commit**. Une retouche hors du moteur garde le visa si les deux sont inchangés, contrôles consignés dans la PR. Si le moteur change avant la fusion, le tableau est refait, et un nouveau visa n'est demandé que si une ligne change.
+2. **Moment de la question** : une fois toutes les relectures rendues.
+3. **Test d'interface qui dépend d'un message du moteur** : le commit `moteur:` en porte une version intermédiaire, annoncée dans son message ; le commit `app:` porte la version visée. Sans elle, la CI serait rouge au commit `moteur:`.
+4. **Visas groupés, sans régénération** : une séance par branche de travail, sur une seule branche éphémère (ADR 0007, annotation du même jour). Chaque visa reste exprès, préalable et propre à son issue. Tous les tableaux du groupe sont rejoués au moteur final **avant** la séance, pour que le visa précède tout commit de code (skill `verifier-reproductibilite`, « Visas groupés », points 4 et 7).
+
+Procédure : skill `verifier-reproductibilite`, « Visa : quand le demander, ce qu'il lie » et « Visas groupés ».
+
+**Lecture de l'annotation du 23/12/2026.** Au point 3, « le code qui entre est celui qui a produit le tableau visé » se lit au sens du point 1 ci-dessus.
+
+**Écartés** : redemander un visa à chaque retouche faite entre le visa et le report ; garder la règle telle quelle, l'écart de #670 valant précédent ; viser les neuf tableaux du plan un par un.
+
+**Ce que l'annotation ne change pas.** Le visa précède tout commit de code sur la branche de travail (M30). Avec régénération, les contrôles (a′), (b) et (c) restent entiers : un visa conservé ne dispense pas de recalculer un artefact dont le commit n'est plus la tête. Aucun visa n'est donné ici. Aucun effet sur les résultats.

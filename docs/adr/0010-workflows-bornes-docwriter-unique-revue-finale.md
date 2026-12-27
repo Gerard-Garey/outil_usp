@@ -154,3 +154,26 @@ Les ajustements G (bornes du diff) et H (renumérotation étendue à `docs/suivi
 **Portée.** La fiche d'attente ne compte pas comme le passage de `docwriter`, qui la remplit en fin de branche. Quand une régénération est due, elle se place comme tout commit M32 (ADR 0011, annotation du 29/09/2026, point 1). Le rappel (b) précède le commit de PDF de fin de branche ; sinon, ce commit est à refaire (ADR 0008 amendé).
 
 **Ce que l'annotation ne change pas.** Un seul passage complet, après le dernier commit de code, un commit `docs:` par issue ; `coder` ne touche pas le `.tex` ; `actuary` valide le diff du `.tex`. La concordance `--strict` reste bloquante : la rendre tolérante à un test sans fiche a été écarté. Aucun effet sur les résultats.
+
+---
+
+## Annotation du 27 décembre 2026 — règle 9 : reprise des réserves d'une vérification ; texte fourni par `actuary` et second regard ; date de consultation des sources (CV-12, CV-13, CV-14, #698, #699, #700)
+
+**Fait.** Deux pratiques des branches B4 à B6 n'étaient prévues par aucun texte (`docs/revues/20261226-revue-version-4.0.0-2/architect-1-relecture-organisation.md`, O-4 et O-5). `docwriter` y a été rappelé après l'avis d'`actuary`, hors des exceptions (a) et (b) de l'annotation du 23/12/2026. En B5, `actuary` a écrit lui-même 182 remplacements, dont 148 pour le `.tex` ; son visa n'a contrôlé les 117 premiers que par comparaison mécanique.
+
+**Décisions** (mainteneur, 26/12/2026 ; `docs/feuille-de-route.md`, § 4, E-26/12 (CV-13), E-26/12 (CV-12) et, pour le point 3, E-26/12 (CV-14)).
+
+1. **Exception (c), reprise des réserves.** Quand une vérification du diff du `.tex` rend des réserves, `docwriter` les reprend, sans rien y ajouter, et la reprise est revue sur son diff. **Plafond** : une reprise par vérification ; au-delà, arrêt et compte rendu au mainteneur.
+2. **Texte fourni par `actuary`** : admis. Il est relu dans son contexte par une autre consultation que celle qui l'a écrit, jamais par comparaison mécanique, et la PR dit quels textes sont dictés et qui les a relus. La règle vaut quel que soit le fichier, et non pour le seul `.tex` (mainteneur, 27/12/2026 ; § 4, E-27/12 (CV-12, portée)).
+3. **Exception (d), date de consultation des sources.** Au gel d'une version ou avant la remise, `docwriter` déplace `\dateconsultation` et retouche les entrées de `sec:biblio` qui s'y ancrent, et `\datedoc` si le jour du PDF a changé, avec leur trace dans `docs/suivi-documentation/IV.md`, sans rien d'autre ; `regulatory` relit le diff. L'exception découle de la règle E11 de `docs/latex/CONVENTIONS.md` (#700 ; § 4, E-26/12 (CV-14)) : ces deux moments viennent après le passage de fin de branche.
+
+Règle en vigueur : `CLAUDE.md`, règle 9.
+
+**Second regard sur B5 : fait pour le `.tex`** (`docs/revues/20261226-revue-version-4.0.0-2/actuary-4b-relecture-complement.md`, § 1.2 et § 4, 26/12/2026). Les 148 remplacements du `.tex` ont été relus sur le fond, chacun dans son paragraphe, sa rubrique ou sa notice, par une autre consultation de la même fiche (`actuary-approfondi`) ; selon ce rapport, aucun n'est faux, un passage relève du constat AR-2 et des défauts mineurs sont relevés. Cette relecture **ne couvre pas** :
+- les 34 remplacements hors du `.tex` (suivi, `CONTEXT.md`, inventaire des références non relues, ADR 0005 et 0014, un fichier de test), laissés tels quels : la règle vaut pour la suite, sans reprise de B5 (même décision) ;
+- les sources secondaires nommées par #668 et la figure d'architecture ;
+- la conformité aux conventions de rédaction.
+
+**Écartés** : interdire à `actuary` de fournir un texte (séparation plus stricte, davantage de reprises) ; remplacer « un passage » par « un passage, puis des reprises », qui ferait perdre le plafond.
+
+**Ce que l'annotation ne change pas.** Un seul passage complet de `docwriter`, en fin de branche ; les exceptions (a) et (b) ; la validation du diff du `.tex` par `actuary`. Aucun effet sur les résultats.
