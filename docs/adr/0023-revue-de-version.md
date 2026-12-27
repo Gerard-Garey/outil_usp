@@ -292,3 +292,26 @@ Un cas resté ouvert va au mainteneur avant le relèvement, sans choix par défa
 **3. Au gel** (#678), le numéro 4.1.0 se confirme en vérifiant la condition, et le message de l'étiquette liste les refus nouveaux de fichiers. Si la condition n'est pas tenue, la question revient au mainteneur (5.0.0 ; E-23/12 (plan, 1)).
 
 **Effet sur les résultats** : aucun.
+
+## Annotation du 27 décembre 2026 — handoff en fichier : le cas unique devient la règle (ADR 0025)
+
+> *Rédigée par l'agent architect (IA), fiche `architect-approfondi`, sur `claude/preuves-et-etiquette` (PR #738), en application de la décision du mainteneur du 27/12/2026 (« passer au fichier »). Le texte qui précède n'est pas réécrit.*
+
+**1. Ce que l'ADR 0025 remplace ici.** Le handoff est désormais le fichier `docs/handoff.md`, dernier commit de la branche de travail.
+
+- Le **point 2 de l'annotation du 26/12/2026** (cas unique, CV-17) ne vaut plus.
+- Le **sort des écarts 1 à 3 de CV-33** (annotation du 23/12/2026) ne vaut plus : `docs/handoff.md` et `docs/agents/handoff.md` existent, et le handoff de fin de branche est un commit, comme dans le dépôt modèle. La correspondance de l'en-tête sur le handoff tombe de même. Les écarts 4 à 7 restent soldés comme ils l'étaient.
+
+**2. Où lire les handoffs d'une version** (étapes 1 et 2) :
+
+| Handoff | Où |
+|---|---|
+| jusqu'à C1 comprise (PR #737) | commentaires des PR, dans l'export de l'étape 1 |
+| celui du 26/12/2026 (PR #687), versé puis retiré | `git show df9f434:docs/handoff.md` |
+| à partir de C2 (PR #738) | historique du fichier : `git log -p <départ>..origin/main -- docs/handoff.md` |
+
+La prochaine revue de la 4.0.0 (`claude/revue-version-4.0.0-3`) lit donc les deux sources.
+
+**3. Étape 9.** Le fichier de revue est versé puis retiré, et le PDF commité s'il est dû, **avant** le handoff, qui reste le dernier commit (points 20 et « ADR 0004 du dépôt modèle » du corps).
+
+**Effet sur les résultats** : aucun.

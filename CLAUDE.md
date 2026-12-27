@@ -55,7 +55,10 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 - **Numéro de version** : `Version` de `DESCRIPTION`, relevée par la première branche de correction qui touche `R/`, confirmée au gel ; rang majeur, mineur ou correctif selon l'ADR 0023 (annotations du 24/12/2026 et du 27/12/2026) ; cas que la règle ne tranche pas : question au mainteneur avant le relèvement.
 - **Création d'issue sur accord du mainteneur** : rédigée dans le compte rendu, créée une fois approuvée, sauf autorisation explicite du brief.
 - **Session enfant** (accès réseau complet, par exemple pour relever une source) : sur accord du mainteneur, lecture seule ; elle rend chaque relevé avec requête, heure, réponse et SHA-256, que la session principale verse, et colle son bilan du journal dans la PR avant d'être archivée.
-- **Handoff demandé par le mainteneur** : en commentaire de la PR de la branche de travail, citant en tête les commentaires qu'il remplace ; sans PR ouverte, demander où le déposer, sans rien écrire ; versé en fichier sur instruction expresse, il se retire (`git rm`) au premier commit de la branche suivante.
+- **Handoff dans `docs/handoff.md`** (ADR 0025) : fichier unique de la branche de travail, réécrit en entier, jamais retiré, porté par un commit `docs:` qui ne contient que lui, le dernier de la session.
+  - « Rédige le handoff » (ou `/handoff`) : terminer les tâches autorisées, rédiger, commiter, pousser, donner le SHA. En fin de branche de travail : d'office, et la PR ne sort du brouillon que s'il est le dernier commit (`bash .claude/outils/controle_handoff.sh`).
+  - Correctif rapide : pas de handoff. Aucune branche de travail ouverte : demander où le déposer, sans rien écrire.
+  - Avant de le rédiger ou de le lire, et avant toute sortie du brouillon : `docs/agents/handoff.md`.
 - Messages de commit en français, avec accents, renvoi à l'issue (`#3`), préfixés : `moteur:` (`R/engine.R`), `app:` (`app.R`, `R/display_helpers.R`), `tests:`, `docs:` (LaTeX, `docs/`, README), `claude:` (`CLAUDE.md`, `AGENTS.md`, `.claude/`, `.codex/`), `repo:` (`.github/`, `.gitignore`, `DESCRIPTION`, licence).
 - **Auteur des commits faits par Claude** : `Claude <noreply@anthropic.com>` (`git config user.name` / `user.email` dans le dépôt), jamais l'identité du mainteneur ni un `-c user.name=…` ; pied : `Co-Authored-By` et, en cloud, `Claude-Session`.
 
@@ -108,7 +111,7 @@ Si un résultat peut être calculé indépendamment de l'interface, il va dans `
 - La vie du dépôt (issues, décisions, ADR, SHA) et le détail que la grille sort du document vont dans `docs/suivi-documentation/`, sous le `\label` d'origine.
 - Texte et commentaires en français ; commentaires du code R en français sans accents.
 - PDF versionné, **commité une fois par branche** (ADR 0008 amendé, M37) : chaque commit du `.tex` compile pour contrôle sans indexer le PDF.
-- Le commit `docs:` du PDF seul est fait par la session principale après le dernier commit du `.tex`, juste avant la sortie du brouillon ; branche sans `.tex` : aucun.
+- Le commit `docs:` du PDF seul est fait par la session principale après le dernier commit du `.tex`, avant le handoff de fin de branche, qui précède la sortie du brouillon ; branche sans `.tex` : aucun.
 - Intégration de `main` sans recompilation (conflit : garder le PDF de la branche qui reçoit) ; la CI vérifie que le PDF suit le `.tex`.
 
 ## Rigueur statistique (détail dans `docs/exigences.md`)

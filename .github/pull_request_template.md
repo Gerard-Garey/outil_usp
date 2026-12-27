@@ -26,4 +26,5 @@
 - [ ] Revue finale complète (règle 10) faite et ses rapports versés **avant** la sortie du brouillon
 - [ ] Bilan du journal des agents (`bash .claude/outils/bilan_journal.sh`) collé dans la PR après chaque lot de consultations ; journal absent : modèle servi déclaré non vérifiable
 - [ ] Affichage modifié (sans objet sinon) : mesure au navigateur faite avant la sortie du brouillon
-- [ ] Revue de version (branche de revue de version ; sans objet ailleurs) : chaque constat de version porte la décision du mainteneur, état final de `docs/revue-de-version.md` versé dans `docs/revues/`, puis fichier retiré, avant la sortie du brouillon
+- [ ] Revue de version (branche de revue de version ; sans objet ailleurs) : chaque constat de version porte la décision du mainteneur, état final de `docs/revue-de-version.md` versé dans `docs/revues/`, puis fichier retiré, avant le handoff
+- [ ] Handoff à jour (branche de travail ; sans objet pour un correctif rapide ou une PR d'étiquette) : `bash .claude/outils/controle_handoff.sh origin/<branche>` au statut 0 sur le dernier commit poussé, sortie citée ici

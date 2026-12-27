@@ -63,7 +63,8 @@ Périmètres : annexe II (non-vie, 12 segments) et annexe XIV (santé non-SLT, 4
     tests/                      tests unitaires, de reproductibilité et de non-régression
     docs/exigences.md           cahier des charges
     docs/latex/                 documentation de l'outil (.tex et PDF compilé)
-    docs/agents/                configuration des agents (issues, libellés, domaine, routage, revue de version)
+    docs/agents/                configuration des agents (issues, libellés, domaine, routage, handoff, revue de version)
+    docs/handoff.md             handoff de la dernière branche de travail (ADR 0025)
     .claude/                    Claude Code : sous-agents, règles, skills, workflows, hooks, outils
     AGENTS.md                   consignes de ChatGPT (Codex), contributeur épisodique
     .codex/                     Codex : fiches de rôle, procédures, script de setup (R, TeX Live)
