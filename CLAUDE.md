@@ -186,6 +186,7 @@ Un constat bloquant ou majeur renvoie à la réalisation. Quand le texte réglem
 
 **Régime du visa du mainteneur** — trois rangs :
 - (a) **Toujours exprès et préalable**, ni implicite ni a posteriori : visa de σ_USP ou d'un verdict, choix entre options, extension de périmètre, acceptation d'un constat bloquant ou majeur, ordre de régénération.
+  - **Trace d'un visa de résultat** (#695) : la ligne du § 4 de la feuille de route et la rubrique « Résultats modifiés » de la PR (tableau, SHA du commit visé, date du visa), que le mainteneur lit avant de fusionner ; sa fusion en vaut preuve. Un commentaire de PR n'en tient pas lieu : ceux du mainteneur et de la session partent du même compte.
 - (b) **Autorisation d'avance** : admise si ses conditions sont des faits vérifiables ; la session consigne dans la PR chaque condition et sa vérification.
 - (c) **« Visa de session »** : admis hors du rang (a) seulement, avec la liste des actes couverts dans la PR et leur reconfirmation par le mainteneur avant la fusion.
 
