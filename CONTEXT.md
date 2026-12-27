@@ -307,7 +307,7 @@ Le commit `docs:` qui porte, seul, le PDF compilé `docs/latex/doc_tests_usp.pdf
 _Avoid_ : « recompiler et commiter le PDF avec le `.tex` » (règle antérieure) ; « PDF à jour » pour le PDF versionné d'une branche avant ce commit ; « régénérer le PDF » (« régénération » est réservé aux références de non-régression) ; « commit de PDF » pour la compilation de contrôle, qui ne commite rien ; « aucun commit du `.tex` après le PDF » pour l'invariant (critère d'ascendance écarté, faux négatif sur la fusion de test)
 
 **Consultation** :
-Une sollicitation d'`architect` ou d'`actuary` par la session principale (un appel de l'outil `Agent`), et, en revue de version, de `regulatory` comme relecteur ; se termine par un bloc « Retour » (statut `complet`, `partiel` ou `revue requise`). Voir `docs/agents/routage.md`.
+Une sollicitation d'`architect` ou d'`actuary` par la session principale (un appel de l'outil `Agent`), et, en revue de version, de `regulatory` comme relecteur ; se termine par un bloc « Retour » (statut `complet`, `partiel` ou `revue requise`). Au plafond des consultations Fable, le décompte se fait par **question**, non par appel : la reprise d'une consultation Fable sur une question nouvelle en compte une de plus (ADR 0013, annotation du 27/12/2026). Voir `docs/agents/routage.md`, § 5.2.
 _Avoid_ : requête ; « appel » pour la consultation elle-même
 
 **Routine / jugement** :
@@ -323,7 +323,7 @@ Passage d'une consultation à un niveau supérieur, hausse d'effort (routine →
 _Avoid_ : relance (sans qualificatif), montée en gamme
 
 **Question** (routage) :
-La question résiduelle d'une consultation, rattachée à une issue ou à une mission ; unité des plafonds de `docs/agents/routage.md` (§ 5.2) ; la reformuler ne remet pas ses plafonds à zéro.
+La question résiduelle d'une consultation, rattachée à une issue ou à une mission ; unité des plafonds de `docs/agents/routage.md` (§ 5.2), y compris du plafond des consultations Fable par branche ; la reformuler ne remet pas ses plafonds à zéro, et une question nouvelle posée par reprise d'une consultation en cours reste une question nouvelle.
 _Avoid_ : demande, sujet
 
 **Dossier d'escalade** :
