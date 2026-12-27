@@ -78,5 +78,5 @@ Tête auditée : `bc2c0a61`. Brief : `brief-commun-etape-7.md`. Les chemins `eta
 
 | Fichier | Contenu |
 |---|---|
-| `architect-4-plan-etendu.md` | `architect-approfondi` (Opus, `high`) : plan proposé pour CV-19 à CV-55 et tri des 115 mineurs ; à approuver par le mainteneur |
+| `architect-4-plan-etendu.md` | `architect-approfondi` (Opus, `high`) : plan proposé pour CV-19 à CV-55 et tri des 115 mineurs ; **approuvé par le mainteneur le 27/12/2026** ; issues #706 à #736 |
 | `mesures/README.md` | scripts des auditeurs de l'étape 7, versés pour servir de cas de test aux branches du plan |

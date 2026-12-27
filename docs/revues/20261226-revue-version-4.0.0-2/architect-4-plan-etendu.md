@@ -1,3 +1,5 @@
+> *Note de la session (27/12/2026).* Plan **approuvé** par le mainteneur le 27/12/2026, avec les quatre options recommandées au § 5. Le texte est versé tel que rendu ; N1 à N31 sont les issues #706 à #736, dans l'ordre (N*k* = #(705 + *k*)).
+
 *Rédigé par l'agent `architect-approfondi` (IA), le 27/12/2026. Proposition : rien n'est écrit dans le dépôt ni sur GitHub.*
 
 # Plan de correction de la version 4.0.0, seconde revue : plan étendu (proposé)
