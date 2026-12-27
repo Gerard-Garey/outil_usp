@@ -205,17 +205,17 @@ Issues : #548 ; décisions Q-59-6 (a) et Q-60-7 (a) (`docs/feuille-de-route.md`,
 Rscript tests/juger_batterie_windows.R <dossier du relevé> [--references=<dossier>]
 ```
 
-- **Trois fichiers requis** : `codes_de_sortie.txt`, `sortie_comparer_references_deux_parts.txt`, `sortie_test_reproductibilite.txt` (modèle : `docs/revues/20261130-js3-jalon/poste-windows/`).
+- **Trois fichiers requis** : `codes_de_sortie.txt`, `sortie_comparer_references_deux_parts.txt`, `sortie_test_reproductibilite.txt` (modèle : `docs/revues/20261130-js3-jalon/poste-windows/`). *[27/12/2026 : **quatre** fichiers ; voir l'annotation du 27/12/2026, point 1.]*
 - **Code de sortie** : 0, relevé accepté ; 1, relevé refusé, y compris absent, vide, tronqué, illisible, ou contenant une ligne non reconnue.
 - **Règles détaillées** : `docs/revues/20261224-b3-etiquettes-et-batterie/`, `actuary-1-critere-windows.md` (R1 à R15) et `actuary-2-relecture-du-script.md` (recalcul de l'écart, § 2.2).
 
 **2. Ce que le script contrôle, ce qui reste au relevé.** Il contrôle les cinq points, la concordance des valeurs de référence imprimées avec les `.rds`, l'écart et la mesure de chaque ligne (recalculés sur la référence du `.rds` et la valeur du poste ; le classement au-delà du seuil reste fait sur l'écart imprimé), les décomptes, la présence de chaque cas une seule fois et, dans `codes_de_sortie.txt`, un SHA relevé, un arbre propre avant et après, les deux commandes et leurs codes. Celui qui verse le relevé atteste le reste : que ce SHA est celui de la batterie voulue, la plateforme (Windows, version de R, locale), et que les fichiers sont les sorties brutes de ces commandes.
 
-*Sortie coupée.* `tests/test_reproductibilite.R` finit désormais par « FIN : n echec(s) », que le script exige. Les relevés de JS3 et de 3.1.1, antérieurs à cette ligne, en sont exemptés par une liste fermée de SHA, avec un avertissement. Limite : pour ces deux relevés, la perte de la dernière entrée après un bloc complet reste indétectable.
+*Sortie coupée.* `tests/test_reproductibilite.R` finit désormais par « FIN : n echec(s) », que le script exige. Les relevés de JS3 et de 3.1.1, antérieurs à cette ligne, en sont exemptés par une liste fermée de SHA, avec un avertissement. Limite : pour ces deux relevés, la perte de la dernière entrée après un bloc complet reste indétectable. *[27/12/2026 : ces deux relevés sont désormais refusés, faute de batterie unitaire ; voir l'annotation du 27/12/2026, point 5.]*
 
-**3. Références et enregistrement des sorties.** Un relevé se juge avec les références de **son** SHA. Sans `--references`, `tests/reference/` doit être celui du SHA relevé et non modifié, sinon le relevé est refusé ; si ce SHA est inconnu du dépôt ou si git est absent, le script avertit et imprime les md5 des `.rds`, sans refuser. Si les références ont changé depuis, les extraire par `git worktree add <dossier> <SHA>` et passer `--references=<dossier>/tests/reference` ; jamais par une redirection de PowerShell, qui peut altérer un `.rds`. La liste `CAS` et les catalogues de statistiques restent ceux de l'arbre d'où le script est lancé. Les sorties sont enregistrées en UTF-8 (un fichier en UTF-16 est refusé), hors du dépôt, pour que l'arbre reste propre, et sans les sorties d'erreur, gardées à part (pas de `2>&1`).
+**3. Références et enregistrement des sorties.** Un relevé se juge avec les références de **son** SHA. Sans `--references`, `tests/reference/` doit être celui du SHA relevé et non modifié, sinon le relevé est refusé ; si ce SHA est inconnu du dépôt ou si git est absent, le script avertit et imprime les md5 des `.rds`, sans refuser. *[27/12/2026 : il **refuse** ; voir l'annotation du 27/12/2026, point 3.]* Si les références ont changé depuis, les extraire par `git worktree add <dossier> <SHA>` et passer `--references=<dossier>/tests/reference` ; jamais par une redirection de PowerShell, qui peut altérer un `.rds`. La liste `CAS` et les catalogues de statistiques restent ceux de l'arbre d'où le script est lancé. Les sorties sont enregistrées en UTF-8 (un fichier en UTF-16 est refusé), hors du dépôt, pour que l'arbre reste propre, et sans les sorties d'erreur, gardées à part (pas de `2>&1`).
 
-**4. Batterie unitaire complète : condition nouvelle.** `Rscript tests/test_unitaires.R`, sans `--lot`, tourne aussi sous Windows au SHA de la batterie et doit être verte (code de sortie 0). **Le script du point 1 ne la juge pas** : sa sortie brute et son code sont versés avec le relevé et vérifiés à part. La batterie sous Windows n'est acceptée que si les deux conditions sont remplies. Cette condition remplace le relevé informatif de `tests/unitaires/test_controles_entree.R` (note du 25 novembre), que la batterie complète contient.
+**4. Batterie unitaire complète : condition nouvelle.** `Rscript tests/test_unitaires.R`, sans `--lot`, tourne aussi sous Windows au SHA de la batterie et doit être verte (code de sortie 0). **Le script du point 1 ne la juge pas** : sa sortie brute et son code sont versés avec le relevé et vérifiés à part. *[27/12/2026 : il la **juge** ; voir l'annotation du 27/12/2026, points 1 et 2.]* La batterie sous Windows n'est acceptée que si les deux conditions sont remplies. Cette condition remplace le relevé informatif de `tests/unitaires/test_controles_entree.R` (note du 25 novembre), que la batterie complète contient.
 
 **5. Trois lectures du critère, proposées par `actuary`, confirmées par le mainteneur le 24/12/2026.** Le script les applique déjà.
 
@@ -223,6 +223,41 @@ Rscript tests/juger_batterie_windows.R <dossier du relevé> [--references=<dossi
 - **L2** : une feuille d'une statistique discrète au-delà du seuil arrête la batterie : c'est un changement de rang ou de signe, non une dérive.
 - **L3** : aucune borne d'ampleur n'est posée à la dérive d'une feuille admise, le critère n'en fixant pas ; le script imprime l'écart et le rapport dérive / distance à la statistique observée.
 
-**Conséquences** : aucun résultat ne change, aucune référence n'est régénérée. Sur le relevé accepté de JS3, le script rend 0, avec les deux feuilles déjà connues de `premium_interieur` (`BP` et `BP79`, réplication 483).
+**Conséquences** : aucun résultat ne change, aucune référence n'est régénérée. Sur le relevé accepté de JS3, le script rend 0, avec les deux feuilles déjà connues de `premium_interieur` (`BP` et `BP79`, réplication 483). *[27/12/2026 : il rend désormais 1 ; voir l'annotation du 27/12/2026, point 5.]*
 
 Issues : #656 (script et condition du point 4) ; #678 (première batterie jugée ainsi) ; #548 (critère).
+
+## Annotation du 27 décembre 2026 — batterie sous Windows : un seul verdict, bilan des tests contrôlé, accord aux références exigé (CV-15, CV-51, CV-52 ; #701, #706)
+
+> *Rédigée par l'agent architect (IA), fiche `architect-approfondi`, sur la branche de travail `claude/preuves-et-etiquette` (PR brouillon #738), en application des décisions du mainteneur du 26/12/2026 (`docs/feuille-de-route.md`, § 4, E-26/12 (CV-15), (CV-51) et (CV-52)). Les textes qui précèdent ne sont pas réécrits ; cinq renvois datés sont posés dans l'annotation du 24/12/2026. Les cinq points du critère, `TOLERANCE` et les lectures L1 à L3 sont inchangés.*
+
+**1. Un seul verdict.** `tests/juger_batterie_windows.R` juge désormais les deux conditions de l'annotation du 24/12/2026, le critère en cinq points et la batterie unitaire complète, et rend un seul verdict. Le relevé compte **quatre fichiers** : les trois d'origine et `sortie_test_unitaires.txt`, sortie standard seule de `Rscript tests/test_unitaires.R`. Le format exact est au `README.md` (« Reproductibilité et tests »). Dans `codes_de_sortie.txt` :
+- la ligne de la batterie unitaire figure une fois et une seule, sans aucune option, en code 0 ;
+- le SHA et l'état « avant » précèdent toutes les commandes, l'état « apres » les suit toutes ;
+- aucune commande ne finit avant d'avoir commencé.
+
+**2. Bilan de la batterie unitaire.** Un code 0 ne suffit plus : des blocs pouvaient avoir sauté. Le relevé est refusé si `sortie_test_unitaires.txt` :
+- porte la trace d'un lancement partiel (`--lot`, `--fichiers`), ou n'a pas exactement un en-tête `== test_x.R` par fichier de test du SHA relevé ;
+- n'a pas une seule ligne `TOTAL`, cohérente, d'un nombre d'assertions non nul, sans échec ni succès inattendu, et `OK` en dernière ligne ;
+- porte une ligne `[saute]` hors de `SAUTS_ADMIS`, liste close du script, motivée entrée par entrée : ce que Windows ne permet pas, le témoin `openxlsx`, les outils du dépôt et de la documentation. Les sauts admis sont imprimés avec le verdict.
+
+Le poste doit donc avoir `shiny`, `plotly`, `boot`, le paquet `zip`, la commande `zip`, git, et un R dont `capabilities("png")` est vrai ; `openxlsx` y est facultatif.
+
+**3. Accord avec les références.** Sans `--references`, un accord non vérifiable n'est plus toléré.
+
+| Lancement | SHA relevé connu de git | SHA inconnu (clone superficiel compris) ou git absent |
+|---|---|---|
+| sans `--references` | `tests/reference/` non modifié et égal à celui du SHA, sinon refus (`git status` en échec compris) | **refus**, avec le remède (`git fetch --unshallow`, ou `--references`) |
+| avec `--references` | chaque `.rds` désigné égal, à l'octet, à celui du SHA, sinon refus | AVERTISSEMENT, **sans refus** : ni l'accord ni la liste des fichiers de test ne sont vérifiés |
+
+**4. Au gel d'une version (#678)**, la dernière case ne suffit pas : le relevé se juge dans un clone complet, sans `--references`, et le verdict ne vaut que sans AVERTISSEMENT sur l'accord des références ni sur la liste des fichiers de test.
+
+**5. Relevés antérieurs.** Ceux de JS3 et de 3.1.1, tels que versés, ne sont plus acceptés par le script : ils n'ont pas la batterie unitaire. Leur acceptation passée, prononcée selon le critère alors en vigueur, n'est pas rejugée. Aucune exemption par SHA n'est ajoutée ; la liste fermée du 24/12/2026 ne dispense que de la ligne « FIN ».
+
+**6. Ce qui reste attesté par celui qui verse le relevé** : que le SHA est celui de la batterie voulue, la plateforme, et que les fichiers sont les sorties brutes de ces commandes, la sortie d'erreur étant gardée à part.
+
+**Limite.** Le script et ses cas négatifs (`tests/unitaires/test_juger_batterie_windows.R`) ont tourné sous Linux seulement. Rien n'en a été exécuté sous Windows, et aucun relevé réel complet au nouveau format n'existe encore : le premier sera celui du gel (#678).
+
+**Effet sur les résultats** : aucun ; aucune référence n'est régénérée.
+
+Issues : #701 (verdict unique) ; #706 (accord aux références, bilan des tests) ; #656 (script d'origine) ; #678 (premier usage).
