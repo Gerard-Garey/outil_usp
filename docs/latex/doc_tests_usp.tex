@@ -1686,7 +1686,8 @@ $\mathrm{LR}$ & par borne $\delta_0 \in \{0, 1\}$~: paramètres contraints, $\ma
 du mélange $\tfrac12\chi^2_0 + \tfrac12\chi^2_1$ pour mémoire ($1$ en $\mathrm{LR} = 0$), p-value de
 Monte-Carlo par bootstrap paramétrique restreint et son erreur, $B_{\text{eff}}$, part des
 $\mathrm{LR}^{*}$ nuls, \code{n\_refit\_pire}, \code{n\_echec}, \code{lr\_boot}~; puis $B$,
-\code{seed}, \code{tol\_nul} (\code{res\$lr\_delta}, fiche~\ref{fiche:rv-delta})~; borne dont
+\code{seed}, \code{tol\_nul} (\code{res\$lr\_delta}, fiche~\ref{fiche:rv-delta})~; à volumes
+constants, $\mathrm{LR}$ et $\mathrm{LR}^{*}$ finis exactement nuls~; borne dont
 l'ajustement contraint échoue sur les données observées, ou dont le $\mathrm{LR}$ observé n'est
 pas fini~: mêmes champs à \code{NA}, sans bootstrap restreint \\
 \code{MOTIF\_LR\_DELTA\_ECHEC} & constante & motif de la ligne «~non applicable~» du rapport de
@@ -2437,7 +2438,8 @@ appel direct sans cet argument)~; $T$ & surface de l'objectif en $(\delta,\gamma
 en fin de liste, \code{objectif\_coupe}, coupe exacte de l'objectif à
 $\hat\gamma$ sur la grille des $\delta$, évaluée en $\gamma = \hat\gamma$ et non lue dans la
 colonne de la grille la plus proche, tracée telle quelle par \code{plot\_coupe\_delta()}
-(\code{amplitude\_delta} en est l'étendue)~; leviers,
+(\code{amplitude\_delta} en est l'étendue), et \code{au\_bord}, drapeau du bord de $\delta$,
+\code{NA} à volumes constants (section~\ref{sec:volumes-constants})~; leviers,
 distances de Cook (modèle ajusté après \code{.usp\_echelle\_exacte()}), leurs
 repères de lecture \code{repere\_levier} $=$ \code{REPERE\_LEVIER} $\cdot\,k/T$ ($k$ nombre de
 coefficients du modèle ajusté, $k = 1$) et \code{repere\_cook} $=$ \code{REPERE\_COOK\_LN}$/T$ et les
@@ -5192,7 +5194,9 @@ autres qu'un calcul abouti, à ne pas confondre~:
   statistique du TOST non définie (fiche~\ref{fiche:tost-constante}), garde inatteignable depuis
   \code{run\_engine()}~; d'un rapport de vraisemblance sur
   $\delta$ non calculable sur les données observées à une borne (fiche~\ref{fiche:rv-delta},
-  motif \code{MOTIF\_LR\_DELTA\_ECHEC}), et, pour un graphique et non une ligne, du profil en
+  motif \code{MOTIF\_LR\_DELTA\_ECHEC}, «~\code{Rapport de vraisemblance non calculable sur les
+  donnees observees (ajustement a delta fixe a la borne en echec) : diagnostic non applicable, aucun
+  bootstrap restreint.}~»), et, pour un graphique et non une ligne, du profil en
   $\delta$ et en $\gamma$ (\code{usp\_profil()}~: objectif \code{NA} aux seuls points de grille en
   échec, sans interrompre le calcul). Sur une série exactement proportionnelle, la vraisemblance
   n'a pas de maximum~: \code{run\_engine()} refuse ces données
@@ -15127,7 +15131,10 @@ par construction. \emph{Convention numérique}~: $\mathrm{LR}$ est ramené à $\
 optimisations connues à la résolution de l'optimiseur~; seuil numérique, non statistique, appliqué
 aussi aux réplications (plus petites valeurs simulées non
 nulles sur le jeu de contrôle~: $2{,}0\cdot 10^{-5}$ sous $\delta_0 = 0$, $1{,}4\cdot 10^{-6}$ sous
-$\delta_0 = 1$, au-dessus du seuil). \code{estim}~: $\tilde\sigma(\delta_0) = \tilde\beta_0 e^{\tilde\gamma_0}$, le $\hat\sigma$
+$\delta_0 = 1$, au-dessus du seuil). \emph{Volumes constants}
+(\code{usp\_regime()\$volumes\_constants})~: $\delta$ n'étant pas identifié, $\mathrm{LR}$ et les
+$\mathrm{LR}^{*}$ finis sont rendus exactement nuls aux deux bornes, où que soit $\hat\delta$ (motif et
+constat numérique~: section~\ref{sec:volumes-constants}). \code{estim}~: $\tilde\sigma(\delta_0) = \tilde\beta_0 e^{\tilde\gamma_0}$, le $\hat\sigma$
 estimé sous cette borne. Champs~: \code{res\$lr\_delta}, par borne.
 Fonction nommée~: \code{usp\_lr\_delta()}.
 \Loi
@@ -15193,44 +15200,40 @@ ne fonde un verdict.
   faux), sinon $p = \tfrac12\big(1 - F_{\chi^2_1}(\mathrm{LR})\big)$.
   Non retenue~: loi hors de ses hypothèses, contredite par la mesure ci-dessus (repli sur la loi
   nominale, interdit).
-\item \emph{Monte-Carlo} (\code{p\_mc}, \code{err\_mc}, \code{engine\_p\_mc()} en queue haute,
-  argument \code{p\_mc\_ext} d'\code{add()})~: seule p-value calibrée à
+\item \emph{Monte-Carlo} (\code{p\_mc}, \code{err\_mc}, \code{engine\_p\_mc()} en queue
+  haute)~: seule p-value calibrée à
   $T = 8$, au plug-in près des nuisances (quasi-pivotalité non établie, comme pour toute p-value de
   Monte-Carlo du moteur). Non retenue pour autant~: (a)~à la borne où se trouve $\hat\delta$, $p = 1$ par construction, et la ligne
   «~réussirait~» toujours~; (b)~un \code{OK} sur $\delta_0 = 0$ quand $\hat\delta = 1$ se lirait
   «~$\delta = 0$ acceptable~», qui n'est pas un verdict d'adéquation~; (c)~la
   puissance dépend de la dispersion des volumes ($\mathrm{LR}^{*} \le 0{,}9$ sur J1), et un
-  \code{OK} ne prouverait rien. Tous les $\mathrm{LR}^{*}$ nuls (ainsi à volumes constants)~: \code{p\_mc} à \code{NA}, motif de dispersion nulle, ou, si le $\mathrm{LR}$ observé
+  \code{OK} ne prouverait rien. Tous les $\mathrm{LR}^{*}$ nuls (toujours à volumes constants, par la
+  règle de la rubrique~3~; possible aussi juste hors de la bande de tolérance)~: \code{p\_mc} à \code{NA}, motif de dispersion nulle, ou, si le $\mathrm{LR}$ observé
   est positif, de loi simulée ponctuelle hors de la valeur observée, suivi de la phrase qui appelle
   à examiner le modèle ou le calcul (\code{DETAIL\_MC\_ATOME\_HORS\_OBS}, section~\ref{sec:nature},
   point~(ii)).
 \end{itemize}
-\emph{Ligne non applicable}~: si l'ajustement contraint d'une borne lève une erreur R ou si le $\mathrm{LR}$ observé n'est pas fini, la borne est rendue avec les mêmes
-champs à \code{NA}, sans bootstrap restreint, et sa ligne sort «~non
-applicable~», \code{INFO}, avec le motif \code{MOTIF\_LR\_DELTA\_ECHEC} («~\code{Rapport de
-vraisemblance non calculable sur les donnees observees (ajustement a delta fixe a la borne en
-echec) : diagnostic non applicable, aucun bootstrap restreint.}~»). L'autre borne, à sa propre graine, n'en dépend pas, et
-\code{run\_engine()} reste \code{ok = TRUE}. Mesuré sur le jeu de contrôle
-($B = 99$, panne injectée à $\delta_0 = 0$)~: ligne $\delta_0 = 0$ non applicable, borne
-$\delta_0 = 1$, autres lignes et \code{\$parametre\_final} inchangés.
+\emph{Ligne non applicable}~: si l'ajustement contraint d'une borne lève une erreur R ou si le $\mathrm{LR}$ observé n'est pas fini, la ligne de la borne sort «~non
+applicable~», \code{INFO}, avec le motif \code{MOTIF\_LR\_DELTA\_ECHEC}
+(section~\ref{sec:controles}). L'autre borne, à sa propre graine, n'en dépend pas.
 \Usage
-Lecture, reprise par le commentaire~: $\mathrm{LR} = 0$, borne atteinte par l'estimation~; \code{p\_mc}
+Lecture, reprise par le commentaire~: $\mathrm{LR} = 0$, borne aussi vraisemblable que $\hat\delta$
+(borne atteinte par l'estimation, volumes constants, ou écart inférieur à \code{TOL\_OPTIMUM})~;
+$\mathrm{LR} > 0$ sans \code{p\_mc}, écart à la borne non jugé~; \code{p\_mc}
 faible, borne moins compatible avec les données que $\hat\delta$~; \code{p\_mc} élevée, borne aussi
 défendable que $\hat\delta$ (les données ne la distinguent pas de l'optimum, \textbf{non que la borne
-est établie}~: à $T = 8$, une p-value élevée ne prouve rien). Ces deux lectures supposent \code{p\_mc} définie. Un $\mathrm{LR}$ faible aux deux bornes~: $\delta$ non
+est établie}~: à $T = 8$, une p-value élevée ne prouve rien). Ces deux lectures supposent \code{p\_mc} définie. \code{p\_mc} juge le rang de
+$\mathrm{LR}$ parmi les $\mathrm{LR}^{*}$, non sa grandeur~: à volumes peu dispersés, une \code{p\_mc}
+faible peut accompagner un $\mathrm{LR}$ négligeable, qui ne dit rien de $\delta$ (mesuré à $T = 8$,
+section~\ref{sec:volumes-constants}). $\mathrm{LR}$ se lit donc avec \code{p\_mc}. Un $\mathrm{LR}$ faible aux deux bornes~: $\delta$ non
 identifié, paramètre final reposant sur une convention plutôt que sur l'historique (effet sur
-$\hat\sigma$ dans \code{estim}). Sur le jeu de contrôle,
-$\delta_0 = 0$ donne $\mathrm{LR} = 0{,}551$, \code{p\_mc} $= 0{,}034$ et $\tilde\sigma(0)$
-supérieur de $3{,}3~\%$ à $\hat\sigma$, sans
-verdict. Le commentaire porte en tête le motif d'absence de \code{p\_mc} éventuel, et
+$\hat\sigma$ dans \code{estim}). Le commentaire porte en tête le motif d'absence de \code{p\_mc} éventuel, et
 \code{SOLUTION AU BORD} ou \code{VOLUMES CONSTANTS} (LR nul par construction)~; aucun nombre issu
 du bootstrap.
 
 \emph{Repères du profil en $\delta$} (\code{plot\_profil\_delta()}, section~\ref{sec:graphiques})~:
-quantile du mélange, $\chi^2_{0{,}80}(1) = 1{,}642$ au niveau \code{LR\_DELTA\_NIVEAU\_REPERES}
-$= 0{,}90$, sans lien avec $\alpha$ (masse $\tfrac12$ en~0), et, sous chaque borne, quantile des $\mathrm{LR}^{*}$ au même
-niveau (\code{repere\_asymptotique} et \code{quantile\_bootstrap} de \code{plots\_data\$lr\_delta})~;
-aucun verdict.
+quantiles du mélange et des $\mathrm{LR}^{*}$ au niveau \code{LR\_DELTA\_NIVEAU\_REPERES}
+$= 0{,}90$, sans lien avec $\alpha$~; aucun verdict.
 \end{fiche}
 
 \begin{fiche}{Jackknife (sensibilité au retrait d'une année)}
@@ -15746,9 +15749,10 @@ Suite du recensement~: diagnostics d'influence, estimation et calibration.
 \code{plot\_profil\_delta()} & LN & --- & Profil de vraisemblance en $\delta$~:
 un plateau signale une structure de variance non identifiée. Deux repères
 du rapport de vraisemblance (fiche~\ref{fiche:rv-delta}), calculés par
-\code{engine\_plots\_data()} (\code{plots\_data\$lr\_delta})~: une ligne horizontale à
+\code{engine\_plots\_data()} (\code{plots\_data\$lr\_delta}, champs \code{repere\_asymptotique} et
+\code{quantile\_bootstrap})~: une ligne horizontale à
 $\min\mathcal{O} + \chi^2_{0{,}80}(1) = \min\mathcal{O} + 1{,}642$, quantile à 90~\% du mélange
-$\tfrac12\chi^2(0) + \tfrac12\chi^2(1)$, étiquetée «~repère asymptotique \dots, aide de
+$\tfrac12\chi^2(0) + \tfrac12\chi^2(1)$ (masse $\tfrac12$ en~0), étiquetée «~repère asymptotique \dots, aide de
 lecture~», et deux marques en $\delta = 0$ et $\delta = 1$ à $\min\mathcal{O}$ plus le
 quantile à 90~\% des $\mathrm{LR}^{*}$ simulés sous chaque borne (type~7)~; niveau
 \code{LR\_DELTA\_NIVEAU\_REPERES} du moteur (fiche~\ref{fiche:rv-delta}). Sur le jeu de
@@ -15765,7 +15769,8 @@ lecture fondée est celle des marques, qui n'ont pas d'équivalent pour $\delta$
 l'optimisation échoue vaut \code{NA} (\code{usp\_profil()})~; si tous le valent,
 l'affichage remplace le graphique par un message qui renvoie au motif des lignes~G. \\
 \code{plot\_surface\_objectif()} & LN & --- & Surface $-2\ln L$ sur la grille
-$(\delta,\gamma)$~: montre si l'optimum au bord est un vrai minimum. \\
+$(\delta,\gamma)$~: montre si l'optimum au bord est un vrai minimum~; à volumes constants, ni titre
+ni note de bord, $\delta$ n'étant pas identifié (section~\ref{sec:volumes-constants}). \\
 \code{plot\_coupe\_delta()} & LN & --- & Coupe de la surface à $\hat\gamma$~:
 lecture bidimensionnelle de la même platitude, avec son amplitude chiffrée~; coupe exacte à $\hat\gamma$ lue dans
 \code{plots\_data\$surface\$objectif\_coupe}~; sans les repères du rapport de vraisemblance, qui ne
@@ -23535,7 +23540,23 @@ Mann--Kendall, et n'a pas de ligne de famille, la table comptant une ligne de mo
 pertes du jeu de contrôle, volumes $100\,(1 \pm \varepsilon)$ alternés, $B = 99$, graine
 20260831)~: à $\varepsilon = 0$, $10^{-12}$, $10^{-9}$, $10^{-8}$ et $10^{-7}$, \code{ok = TRUE}
 et ces lignes sont non applicables avec ce motif, auxquelles s'ajoute, à $T = 8$, la ligne
-d'Anscombe--Glynn, non définie en deçà de $T = 20$. Ces lignes ne sont pas des tests
+d'Anscombe--Glynn, non définie en deçà de $T = 20$. Les lignes du rapport de vraisemblance
+sur $\delta$ restent des diagnostics, sans être non applicables~: $\mathrm{LR}$ y est rendu
+exactement nul, à l'observé et dans les réplications, sans p-value de Monte-Carlo
+(fiche~\ref{fiche:rv-delta}). Sans cette règle, un écart de volumes inférieur à la tolérance
+pourrait donner un $\mathrm{LR}$ supérieur à \code{TOL\_OPTIMUM}~: sur le jeu $x_t = 100\,(1 +
+e\,(t-1)/7)$, $T = 8$, pertes $68{,}97$~; $76{,}76$~; $83{,}49$~; $95{,}38$~; $88{,}96$~;
+$70{,}22$~; $78{,}89$~; $10$, $\mathrm{LR}(0)$ est proportionnel à l'étendue relative $e$ des
+volumes, $\mathrm{LR}(0)/e = 3{,}47$ de $e = 3{,}4\cdot 10^{-7}$ à $10^{-4}$ (constat numérique),
+soit $1{,}2\cdot 10^{-6}$ et $3{,}1\cdot 10^{-6}$ à $e = 3{,}4\cdot 10^{-7}$ et $9\cdot 10^{-7}$,
+dans la bande. Hors de la bande, la p-value de Monte-Carlo juge le rang de $\mathrm{LR}$, non sa
+grandeur (même fiche, rubrique~6)~: sur ce jeu ($B = 999$, graine 20260831), \code{p\_mc} $= 0{,}001$ à
+$\delta_0 = 0$ pour $e = 1{,}05\cdot 10^{-6}$ ($\mathrm{LR} = 3{,}6\cdot 10^{-6}$) comme pour $e =
+10^{-2}$ ($\mathrm{LR} = 0{,}034$)~; avec $88$ au lieu de $10$ la dernière année, à $e =
+1{,}05\cdot 10^{-6}$, $\mathrm{LR} = 0$ et \code{p\_mc} $= 1$~: la valeur faible vient de cette année,
+non de $\delta$. À volumes constants, le champ \code{plots\_data\$surface\$au\_bord} vaut \code{NA}~: le graphique de la
+surface ne dit pas $\hat\delta$ au bord, et sa note dit $\delta$ non
+identifié. Les lignes non applicables ne sont pas des tests
 \emph{inopérants} au sens de la section~\ref{sec:nature}~: l'inopérance tient à la loi de référence, qui ne
 peut produire une p-value inférieure à $\alpha$~; ici, c'est la statistique elle-même qui est sans
 objet. Hors de la bande de tolérance, un garde-fou (règle~R12) rend \code{NA} si \code{lm()} écarte malgré tout
