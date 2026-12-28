@@ -7084,8 +7084,10 @@ usp_tests <- function(fit, boot, alpha = 0.10,
         # (p_plancher < alpha, ligne de type test) et branche "non remplie"
         # (regle R14, diagnostic) : textes de #514 ci-dessous.
         "calcule" = local({
+          # Marge theta ecrite telle que saisie, a six chiffres significatifs
+          # (#716) : %g, et non %.0f, qui ecrivait "12 %" pour 12,5 %.
           txt_delta <- if (isTRUE(tost$marge_a_priori)) "marge fixee a priori"
-                       else sprintf("%.0f %% de la moyenne de y", 100 * theta_equiv)
+                       else sprintf("%g %% de la moyenne de y", 100 * theta_equiv)
           # #514 (specification finale d'actuary, U2) : phrase 1, lecture ;
           # phrase 2, ligne liee. rho, p_bas et p_haut ne sont plus imprimes
           # (fiche du .tex ; p_bas et p_haut recalculables par
