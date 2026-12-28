@@ -48,7 +48,7 @@ Arrêtée par le mainteneur le 27 décembre 2026, en session : « passer au fich
 
 ## Conséquences
 
-- **Fichiers** : `CLAUDE.md` (« Git et GitHub »), `docs/agents/handoff.md` et `.claude/outils/controle_handoff.sh` (nouveaux, le script étant celui du modèle), `docs/agents/revue-de-version.md` (étapes 1, 2 et 9), modèle de PR (case « Handoff à jour »), `CONTEXT.md` (« Handoff »). `docs/handoff.md` est créé par le dernier commit de C2, première application.
+- **Fichiers** : `CLAUDE.md` (« Git et GitHub »), `docs/agents/handoff.md` et `.claude/outils/controle_handoff.sh` (nouveaux, le script étant celui du modèle), `docs/agents/revue-de-version.md` (étapes 1, 2 et 9), modèle de PR (case « Handoff à jour »), `CONTEXT.md` (« Handoff »). `docs/handoff.md` est créé en cours de C2 (`130adebf`), première application.
 - **Effet sur les résultats** : aucun.
 - **Coût** : la CI filtre sur tous les fichiers de la PR (`ci.yml`, job « Fichiers modifiés »). Sur une branche qui touche `R/` ou `tests/`, le commit du handoff relance donc les batteries en CI, puis la sortie du brouillon les relance encore. Un push annule aussi la CI en cours sur le commit précédent.
 - **Fichier de `main` daté** : risque accepté. Un handoff de fin de branche est écrit avant la fusion et ne la décrit pas ; la lecture commence par la liste des commits qui l'ont suivi.

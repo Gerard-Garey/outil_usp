@@ -303,7 +303,7 @@ bash .github/scripts/poser_etiquette_repli.sh v<Version> <SHA complet> [<fichier
 
 Il ne compare pas les workflows de la cible et de `main` : leur écart est un motif de repli.
 
-**4. Preuve et limite.** `tests/unitaires/test_garde_etiquettes.R` pose sur une origine temporaire et exécute les refus, y compris à gauche de `&&`, puis les rejoue sur une copie du script privée de `set -e` (171 assertions sur 171 pour le fichier, *vérifié* sous Linux le 27/12/2026). **Sous Git Bash, où il doit servir : *non vérifié*.**
+**4. Preuve et limite.** `tests/unitaires/test_garde_etiquettes.R` pose sur une origine temporaire et exécute les refus, y compris à gauche de `&&`, puis les rejoue sur une copie du script privée de `set -e` (174 assertions sur 174 pour le fichier, *vérifié* sous Linux le 27/12/2026). **Sous Git Bash, où il doit servir : *non vérifié*.**
 
 **5. Règle du § 3 étendue.** La modification par une PR fusionnée par le mainteneur vaut aussi pour `poser_etiquette_repli.sh`, pour le motif déjà retenu le 24/12/2026 (point 3) : il porte les mêmes garde-fous (nom, en-tête, cible ancêtre de `main`, `Version`, message, relecture avant le push, seul push de `refs/tags/<nom>`, aucune étiquette déplacée ni réécrite), hors la comparaison des workflows.
 
