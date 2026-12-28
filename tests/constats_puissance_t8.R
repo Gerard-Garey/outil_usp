@@ -2080,7 +2080,7 @@ if (OPT_PARTIE == "pitman") {
     g3 <- function(cj, sc) { M <- G3_PIT[[cj]][[sc]]$M; c(sum(M[, "p"] < ALPHA_PIT), nrow(M)) }
     pib1 <- usp_identifiabilite_pente(m1$J$x, m1$FIT0$beta, m1$FIT0$sigma, ALPHA_PIT,
                                       unilateral = .pitman_unilateral())$puissance
-    src_tex <- ".tex (\u00ab environ 63/25/12 % \u00bb)"
+    src_tex <- ".tex, \\label{fiche:student-pente}, valeur ant\u00e9rieure (\u00ab environ 63/25/12 % \u00bb)"
     c(unlist(lapply(list(list(0.63, "OK"), list(0.25, "ALERTE"), list(0.12, "ECHEC")), function(z) c(
         anc(z[[1]], src_tex, sprintf("G1 J1, P1, %s", z[[2]]), cpt(m1$P1, z[[2]])),
         anc(z[[1]], src_tex, sprintf("G1 J1, P2, %s", z[[2]]), cpt(m1$P2, z[[2]])),
