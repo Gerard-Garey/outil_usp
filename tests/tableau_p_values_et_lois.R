@@ -1,6 +1,6 @@
 ###############################################################################
 #  tests/tableau_p_values_et_lois.R  --  TABLEAUX AVANT / APRES DE LA BRANCHE
-#  C2-2 (p-values et lois) : une section par issue (#715 et #712 ; #713 et
+#  C2-2 (p-values et lois) : une section par issue (#715, #712 et #713 ;
 #  #714 a venir)
 #
 #  OUTIL HORS CI : ce script n'est ni une batterie de tests ni un generateur
@@ -759,6 +759,289 @@ section_712 <- function(AVANT, APRES) {
        jugements = list(motifs_rendus, juger_inchange, juger_change, juger_conjoint, juger_graines))
 }
 
+# --- Outils des sections #713 et #714 : lignes attendues, valeurs ecrites en dur ------
+conjointes_de <- function(r) Filter(function(l) identical(l$fonction, "engine_p_famille"), r$tests)
+rang_cle <- function(r, cle) which(vapply(r$tests, function(l) identical(l$mc_nom, cle), NA))
+meme_valeur <- function(v, w) length(v) == 1L && (if (is.na(w)) is.na(v) else
+  if (is.numeric(w)) is.numeric(v) && isTRUE(abs(v / w - 1) < 1e-9) else identical(v, w))
+# Cas k : lignes = list(cle mc_nom = list(champ = c(avant, apres))) ; conj =
+# c(avant, apres) de la p Monte-Carlo, par prefixe de famille ("E.", "LC") ;
+# chemins : autres champs dont le changement est admis pour ces lignes
+# (libres) et expressions regulieres des chemins admis hors de tests
+# (hors_tests). Les lignes de lecture conjointe non nommees et tout le reste
+# doivent etre identical().
+CHAMPS_CONJ <- c("stat", "estim", "p_mc", "err_mc", "detail")
+juger_lignes <- function(a, b, k) {
+  e <- motifs_rendus(a, b)
+  if (length(e)) return(e)
+  ra <- lapply(names(k$lignes), rang_cle, r = a); rb <- lapply(names(k$lignes), rang_cle, r = b)
+  ca <- conjointes_de(a); cb <- conjointes_de(b)
+  e <- motifs("ligne attendue absente" = !all(lengths(ra) == 1L) || !identical(ra, rb),
+              "p de famille ou p globale absente" = !length(ca) || length(ca) != length(cb))
+  if (length(e)) return(e)
+  valeurs <- function(r, rangs, i) all(mapply(function(att, rg)
+    all(mapply(function(champ, v) meme_valeur(r$tests[[rg]][[champ]], v[[i]]), names(att), att)), k$lignes, rangs))
+  pref <- function(l) substr(l$famille, 1L, 2L)
+  p_conj <- all(mapply(function(la, lb) {
+    att <- k$conj[[pref(la)]]
+    identical(pref(la), pref(lb)) && if (is.null(att)) identical(la, lb) else
+      meme_valeur(la$p_mc, att[1L]) && meme_valeur(lb$p_mc, att[2L])
+  }, ca, cb)) && all(names(k$conj) %in% vapply(ca, pref, ""))
+  rg_conj <- which(vapply(a$tests, function(l) identical(l$fonction, "engine_p_famille") &&
+                            pref(l) %in% names(k$conj), NA))
+  chemin <- function(rangs, champs) if (length(rangs)) as.vector(outer(rangs, champs, function(i, ch) sprintf("tests[[%d]]$%s", i, ch)))
+  admis <- c(unlist(Map(function(att, rg) chemin(rg, c(names(att), k$libres)), k$lignes, ra)), chemin(rg_conj, CHAMPS_CONJ))
+  ch <- chemins_changes(a, b)
+  ch <- ch[!ch %in% admis]
+  if (length(k$hors_tests)) ch <- ch[!grepl(paste(k$hors_tests, collapse = "|"), ch)]
+  motifs(
+    "valeur d'avant inattendue" = !valeurs(a, ra, 1L),
+    "valeur d'apres inattendue" = !valeurs(b, rb, 2L),
+    "p de famille ou p globale inattendue" = !p_conj,
+    "simulations differentes" = !identical(a$bootstrap$stats_boot, b$bootstrap$stats_boot),
+    "parametre final different" = !identical(a$parametre_final, b$parametre_final),
+    "changement hors de la liste fermee" = length(ch) > 0L)
+}
+mil3 <- function(x) if (length(x) != 1L || is.na(x)) "\u2014" else sub(".", ",", sprintf("%.3f", x), fixed = TRUE)
+p_md <- function(x) if (length(x) == 1L && !is.na(x) && x < 0.001) cel(x, 3) else mil3(x)
+fig <- function(a, b, f = p_md) fleche(f(a), f(b))
+table_sigma <- function(noms, A, P, nom_cas) c(
+  entete("Cas", "\u03c3_USP avant", "\u03c3_USP apr\u00e8s", "Param\u00e8tre final identique", "Lignes de test chang\u00e9es",
+         "Verdicts chang\u00e9s", "P de famille et p globale"),
+  vapply(noms, function(n) {
+    a <- A(n); b <- P(n); v <- function(r) vapply(r$tests, `[[`, "", "verdict")
+    ligne_md(nom_cas(n), cel(a$parametre_final$sigma_usp, 10), cel(b$parametre_final$sigma_usp, 10),
+             oui(identical(a$parametre_final, b$parametre_final)),
+             sprintf("%d sur %d", sum(!mapply(identical, a$tests, b$tests)), length(b$tests)), sum(v(a) != v(b)),
+             if (identical(conjointes_de(a), conjointes_de(b))) "inchang\u00e9es" else "chang\u00e9es")
+  }, ""))
+table_conj <- function(noms, A, P, nom_cas) c(
+  entete("Cas", "Famille", "p avant", "p apr\u00e8s", "Tests avant", "Tests apr\u00e8s"),
+  unlist(lapply(noms, function(n) mapply(function(la, lb)
+    ligne_md(nom_cas(n), lb$famille, mil3(la$p_mc), mil3(lb$p_mc), la$estim, lb$estim),
+    conjointes_de(A(n)), conjointes_de(P(n)))), use.names = FALSE))
+nom_reference <- function(n) if (n %in% names(OT$CAS)) sprintf("r\u00e9f\u00e9rence `%s`", n) else n
+
+# --- Section #713 : suites, ex aequo a la mediane ----------------------------------
+# B = 999 : jeu du rapport d'audit (delta interieur, deux ratios medians
+# egaux), T = 12 a volumes variables (ECHEC perdu), T = 8 a deux annees
+# identiques (residus z aussi a egalite), T = 12 a volumes constants (meme egalite, p exacte 4/252), triangle
+# de controle ou l'annee 2 recoit les deux premiers cumuls de l'annee 1 (deux
+# residus egaux a la mediane) ; temoins : egalite loin de la mediane (primes et
+# triangle), sept references. Controles : juger_lignes() ; condition n1 + n2 <
+# 2 floor(n / 2) recalculee sans fonction du moteur ; temoins et references
+# identical().
+section_713 <- function(AVANT, APRES) {
+  B713 <- 999L
+  x8 <- c(50, 80, 120, 200, 300, 150, 90, 60)
+  r8 <- c(0.52, 0.80, 0.70, 0.66, 0.83, 0.62, 0.70, 0.93)
+  r8_loin <- c(0.52, 0.80, 0.70, 0.66, 0.83, 0.62, 0.74, 0.83)
+  r12 <- c(0.55, 0.80, 0.60, 0.83, 0.62, 0.70, 0.86, 0.64, 0.90, 0.70, 0.66, 0.95)
+  X12 <- c(50, 80, 120, 200, 300, 150, 90, 60, 240, 110, 70, 180)       # jeu d'actuary (reserve R1)
+  X8_EGAUX <- c(50, 80, 120, 200, 300, 150, 120, 60)                    # jeu d'audit : annees 3 et 7 identiques
+  ln <- function(x, r) function(m) appel_ln(m, x, x * r, B = B713)
+  # Annee cible : deux premiers cumuls de l'annee source, ses facteurs suivants gardes.
+  mw <- function(source, cible) function(m) {
+    t <- OT$.tri; t[cible, 1:2] <- OT$.tri[source, 1:2]
+    t[cible, 3:8] <- OT$.tri[cible, 3:8] / OT$.tri[cible, 2] * OT$.tri[source, 2]
+    OT$nettoyer(suppressWarnings(m$run_engine(methode = "reserve2", triangle = t, segment = 1, annexe = "II",
+                                              B = B713, seed = GRAINE, date_reference = OT$DATE_REFERENCE_TESTS)))
+  }
+  LIBRES <- c("err_mc", "detail", "nature_p", "sens", "p_min_mc")
+  hors <- function(cles) c(sprintf("^bootstrap\\$stats_obs\\$%s$", cles),
+                           sprintf("^bootstrap\\$(p_mc|err_mc|motif_mc|p_min_mc)\\[\"%s\"\\]$", cles))
+  N <- NA_real_
+  CHANGES <- list(
+    "jeu du rapport (\u03b4\u0302 int\u00e9rieur)" = list(calc = ln(x8, r8), ties = c(6, 8), delta = 0.167, libres = LIBRES, hors_tests = hors("Runsr"),
+      lignes = list(Runsr = list(stat = rep(2 / sqrt(6 / 5), 2), p_exacte = c(N, N), p_min = c(0.2, 0.2), p_mc = c(0.066, N),
+                                 p_retenue = c(0.066, N), type = c("test", "diagnostic"), verdict = c("ALERTE", "INFO"),
+                                 inoperant = c(FALSE, TRUE))),
+      conj = list(E. = c(0.156, 0.643), LC = c(0.508, 0.759))),
+    "T = 12, volumes variables (\u03b4\u0302 = 0,845)" = list(calc = ln(X12, r12), ties = c(10, 12), delta = 0.845, libres = LIBRES,
+      hors_tests = hors("Runsr"),
+      lignes = list(Runsr = list(stat = rep(4 / sqrt(20 / 9), 2), p_exacte = c(N, N), p_min = rep(4 / 252, 2), p_mc = c(0.006, N),
+                                 p_retenue = c(0.006, N), type = c("test", "test"), verdict = c("ECHEC", "INFO"),
+                                 inoperant = c(FALSE, FALSE))),
+      conj = list(E. = c(0.016, 0.201), LC = c(0.072, 0.511))),
+    "T = 8, deux ann\u00e9es de m\u00eames volume et ratio (\u03b4\u0302 = 0,125)" = list(calc = ln(X8_EGAUX, r8), ties = c(6, 8), delta = 0.125,
+      libres = LIBRES, hors_tests = hors("Runsr?"),
+      lignes = list(
+        Runs = list(stat = rep(2 / sqrt(6 / 5), 2), p_exacte = c(N, N), p_min = c(0.2, 0.2), p_mc = c(0.062, N),
+                    p_retenue = c(0.062, N), type = c("test", "diagnostic"), verdict = c("ALERTE", "INFO"), inoperant = c(FALSE, FALSE)),
+        Runsr = list(stat = rep(2 / sqrt(6 / 5), 2), p_exacte = c(N, N), p_min = c(0.2, 0.2), p_mc = c(0.060, N),
+                     p_retenue = c(0.060, N), type = c("test", "diagnostic"), verdict = c("ALERTE", "INFO"), inoperant = c(FALSE, TRUE))),
+      conj = list(E. = c(0.141, 0.560), LC = c(0.476, 0.756))),
+    "T = 12, volumes constants" = list(calc = ln(rep(100, 12), r12), ties = c(10, 12), delta = 0, libres = LIBRES,
+      hors_tests = hors("Runsr?"),
+      lignes = list(
+        Runs = list(stat = rep(4 / sqrt(20 / 9), 2), p_exacte = rep(4 / 252, 2), p_min = rep(4 / 252, 2), p_mc = c(0.004, N),
+                    p_retenue = rep(4 / 252, 2), type = c("test", "test"), verdict = c("ECHEC", "ECHEC"), inoperant = c(FALSE, FALSE)),
+        Runsr = list(stat = rep(4 / sqrt(20 / 9), 2), p_exacte = rep(4 / 252, 2), p_min = rep(4 / 252, 2), p_mc = c(0.004, N),
+                     p_retenue = c(N, N), type = rep("diagnostic", 2), verdict = c("INFO", "INFO"), inoperant = c(FALSE, FALSE))),
+      conj = list(E. = c(0.009, 0.147), LC = c(0.025, 0.320))),
+    "triangle, deux r\u00e9sidus \u00e9gaux \u00e0 la m\u00e9diane" = list(calc = mw(1L, 2L), ties = c(25, 27), libres = LIBRES,
+      hors_tests = hors("Runs"),
+      lignes = list(Runs = list(p_exacte = c(N, N), p_mc = c(0.346, N), p_retenue = c(N, N), type = rep("diagnostic", 2),
+                                verdict = c("INFO", "INFO"), inoperant = c(FALSE, FALSE))),
+      conj = list()))
+  INCHANGES <- list("\u00e9galit\u00e9 loin de la m\u00e9diane (\u03b4\u0302 int\u00e9rieur)" = list(calc = ln(x8, r8_loin), ties = c(8, 8)),
+                    "triangle, deux r\u00e9sidus \u00e9gaux loin de la m\u00e9diane" = list(calc = mw(1L, 3L), ties = c(26, 27)))
+  REFS <- names(OT$CAS)
+  MOTIF <- "statistique observee non definie : ex aequo a la mediane"
+  # Valeurs hors de la mediane et nombre de valeurs, sans fonction du moteur.
+  serie <- function(r) if (is.null(r$donnees$xt)) r$residus_mack else r$donnees$yt / r$donnees$xt
+  signes <- function(r) {
+    v <- serie(r); m <- stats::median(v)
+    c(sum(abs(v - m) > 1e-9), length(v), max(tabulate(match(round(v, 9), round(v, 9)))))
+  }
+  juger_change <- function(a, b, k) {
+    e <- juger_lignes(a, b, k)
+    c(e, if (rendu(a) && rendu(b)) motifs(
+      "effectifs de part et d'autre de la mediane inattendus" = any(signes(b)[1:2] != k$ties),
+      "delta estime inattendu" = !is.null(k$delta) && !isTRUE(abs(b$ajustement$delta - k$delta) < 5e-4),
+      "aucun ex aequo a la mediane" = !(signes(b)[1L] < 2 * floor(signes(b)[2L] / 2)),
+      "motif d'absence de la p Monte-Carlo inattendu" =
+        !all(vapply(names(k$lignes), function(cle) identical(unname(b$bootstrap$motif_mc[[cle]]), MOTIF), NA))))
+  }
+  juger_loin <- function(a, b, ties) {
+    e <- juger_inchange(a, b)
+    if (!rendu(a) || !rendu(b)) return(e)
+    c(e, motifs("egalite absente" = signes(b)[3L] != 2L,
+                "effectifs de part et d'autre de la mediane inattendus" = any(signes(b)[1:2] != ties),
+                "egalite a la mediane" = signes(b)[1L] < 2 * floor(signes(b)[2L] / 2)))
+  }
+
+  taches <- c(lapply(CHANGES, `[[`, "calc"), lapply(INCHANGES, `[[`, "calc"),
+              lapply(stats::setNames(REFS, REFS), function(n) function(m) appel_cas(m, n)))
+  plan <- c(stats::setNames(taches, paste("avant", names(taches))), stats::setNames(taches, paste("apres", names(taches))))
+  noms <- stats::setNames(names(plan), names(plan))
+  r <- executer_tout(noms, function(n) {
+    m <- if (startsWith(n, "avant ")) AVANT else APRES
+    o <- plan[[n]](m)
+    if (is.null(o$donnees$xt)) o$residus_mack <- m$mw_residus(o$ajustement)$residu
+    o
+  })
+  A <- function(n) r[[paste("avant", n)]]; P <- function(n) r[[paste("apres", n)]]
+  releve <- function(noms, juge) unlist(lapply(noms, function(n) relever(n, juge(n))))
+  blocs <- list(
+    "cas \u00e0 ex \u00e6quo \u00e0 la m\u00e9diane" = list(n = length(CHANGES), attendu = 5L,
+      echecs = releve(names(CHANGES), function(n) juger_change(A(n), P(n), CHANGES[[n]]))),
+    "\u00e9galit\u00e9 loin de la m\u00e9diane, objets identiques au bit" = list(n = length(INCHANGES), attendu = 2L,
+      echecs = releve(names(INCHANGES), function(n) juger_loin(A(n), P(n), INCHANGES[[n]]$ties))),
+    "r\u00e9f\u00e9rences, objets identiques au bit" = list(n = length(REFS), attendu = 7L,
+      echecs = releve(REFS, function(n) juger_inchange(A(n), P(n)))))
+
+  # Cas negatifs : resultats reels alteres d'une seule chose.
+  n0 <- names(CHANGES)[1L]; k0 <- CHANGES[[n0]]; a0 <- A(n0); b0 <- P(n0); i0 <- rang_cle(b0, "Runsr")
+  n12 <- names(CHANGES)[2L]; i12 <- rang_cle(P(n12), "Runsr"); n8 <- names(CHANGES)[3L]; i8 <- rang_cle(P(n8), "Runs")
+  n1 <- names(INCHANGES)[1L]; a1 <- A(n1); b1 <- P(n1); t1 <- INCHANGES[[n1]]$ties
+  ch <- function(a = a0, b = b0, k = k0) juger_change(a, b, k)
+  LISTE <- "changement hors de la liste fermee"; CONJ <- "p de famille ou p globale inattendue"
+  AV <- "valeur d'avant inattendue"; AP <- "valeur d'apres inattendue"; MOT <- "motif d'absence de la p Monte-Carlo inattendu"
+  EFF <- "effectifs de part et d'autre de la mediane inattendus"
+  sans_conj <- function(o) modifier(o, "tests", Filter(function(l) !identical(l$fonction, "engine_p_famille"), o$tests))
+  autre <- which(vapply(b0$tests, function(l) identical(l$verdict, "OK"), NA))[1L]
+  court <- function(o) o[c("ok", "parametre_final")]
+  egale <- modifier(b1, list("donnees", "yt"), x8 * r8)
+  sans_egalite <- modifier(b1, list("donnees", "yt"), x8 * c(r8_loin[1:7], 0.93))
+  negatifs <- list(
+    "r\u00e9sultat d'avant pris pour celui d'apr\u00e8s" = neg(c(AP, CONJ, MOT), ch(b = a0)),
+    "r\u00e9sultat d'apr\u00e8s pris pour celui d'avant" = neg(c(AV, CONJ), ch(a = b0)),
+    "\u03c3_USP d\u00e9cal\u00e9 de deux \u00e9carts machine" =
+      neg(c("parametre final different", LISTE),
+          ch(b = modifier(b0, list("parametre_final", "sigma_usp"),
+                          b0$parametre_final$sigma_usp * (1 + 2 * .Machine$double.eps)))),
+    "\u03b4\u0302 au bord au lieu d'int\u00e9rieur" =
+      neg(c(LISTE, "delta estime inattendu"), ch(b = modifier(b0, list("ajustement", "delta"), 1))),
+    "T = 12, volumes variables : ECHEC gard\u00e9" =
+      neg(AP, ch(A(n12), modifier(P(n12), list("tests", i12, "verdict"), "ECHEC"), CHANGES[[n12]])),
+    "T = 12, volumes variables : r\u00e9sultat d'avant pris pour celui d'apr\u00e8s" =
+      neg(c(AP, CONJ, MOT), ch(A(n12), A(n12), CHANGES[[n12]])),
+    "deux ann\u00e9es identiques : ALERTE gard\u00e9e sur les r\u00e9sidus" =
+      neg(AP, ch(A(n8), modifier(P(n8), list("tests", i8, "verdict"), "ALERTE"), CHANGES[[n8]])),
+    "p exacte attribu\u00e9e \u00e0 la ligne" = neg(AP, ch(b = modifier(b0, list("tests", i0, "p_exacte"), 0.2))),
+    "motif g\u00e9n\u00e9rique au lieu du motif de l'ex \u00e6quo" =
+      neg(MOT, ch(b = modifier(b0, list("bootstrap", "motif_mc", "Runsr"), "statistique observee non finie"))),
+    "verdict d'une autre ligne chang\u00e9" = neg(LISTE, ch(b = modifier(b0, list("tests", autre, "verdict"), "ALERTE"))),
+    "une simulation chang\u00e9e" =
+      neg(c("simulations differentes", LISTE),
+          ch(b = modifier(b0, list("bootstrap", "stats_boot", 1L), b0$bootstrap$stats_boot[[1L]] + 1e-6))),
+    "ligne attendue absente du calcul" = neg(c("ligne attendue absente", MOT), {
+      k <- k0; names(k$lignes) <- "CorrDev"; k$lignes <- k$lignes[1L]
+      b <- b0; b$bootstrap$motif_mc <- c(b$bootstrap$motif_mc, CorrDev = NA_character_); ch(b = b, k = k) }),
+    "lignes de lecture conjointe retir\u00e9es" =
+      neg("p de famille ou p globale absente", ch(a = sans_conj(a0), b = sans_conj(b0))),
+    "donn\u00e9es sans ex \u00e6quo \u00e0 la m\u00e9diane" =
+      neg(c(LISTE, EFF, "aucun ex aequo a la mediane"),
+          ch(b = modifier(b0, list("donnees", "yt"), x8 * r8_loin))),
+    "t\u00e9moin dont l'\u00e9galit\u00e9 est \u00e0 la m\u00e9diane" =
+      neg(c("objets differents", EFF, "egalite a la mediane"), juger_loin(a1, egale, t1)),
+    "t\u00e9moin sans \u00e9galit\u00e9" = neg(c("objets differents", "egalite absente"), juger_loin(a1, sans_egalite, t1)),
+    "deux r\u00e9sultats NULL" = neg(c("avant sans sigma_USP", "apres sans sigma_USP"), ch(NULL, NULL)),
+    "objets r\u00e9duits \u00e0 leur param\u00e8tre final" =
+      neg("resultat presque vide", juger_inchange(court(A("reserve2")), court(P("reserve2")))))
+  temoins <- list(ch(), ch(A(n12), P(n12), CHANGES[[n12]]), ch(A(n8), P(n8), CHANGES[[n8]]), juger_loin(a1, b1, t1), juger_inchange(A("reserve2"), P("reserve2")))
+
+  # Mise en forme.
+  lignes_p <- unlist(lapply(names(CHANGES), function(n) vapply(names(CHANGES[[n]]$lignes), function(cle) {
+    la <- A(n)$tests[[rang_cle(A(n), cle)]]; lb <- P(n)$tests[[rang_cle(P(n), cle)]]
+    ligne_md(n, lb$test, sprintf("%d sur %d", CHANGES[[n]]$ties[1L], CHANGES[[n]]$ties[2L]), cel(lb$stat, 6),
+             fig(la$p_mc, lb$p_mc), fig(la$p_exacte, lb$p_exacte), fig(la$p_min, lb$p_min),
+             fig(la$p_retenue, lb$p_retenue), fleche(paste(la$type, la$verdict, sep = ", "), paste(lb$type, lb$verdict, sep = ", ")))
+  }, "")), use.names = FALSE)
+  textes <- unlist(lapply(names(CHANGES), function(n) lapply(names(CHANGES[[n]]$lignes), function(cle) {
+    da <- A(n)$tests[[rang_cle(A(n), cle)]]; db <- P(n)$tests[[rang_cle(P(n), cle)]]
+    if (!identical(da$detail, db$detail))
+      c(sprintf("**%s**, \u00ab %s \u00bb", n, db$test), "", paste("- avant :", da$detail), paste("- apr\u00e8s :", db$detail), "")
+  })))
+  lignes <- c(
+    "## Ce qui change",
+    "",
+    "Le test des suites \u00e9carte les ann\u00e9es situ\u00e9es \u00e0 la m\u00e9diane. Quand deux ann\u00e9es y sont \u00e0 \u00e9galit\u00e9, la p Monte-Carlo compare la s\u00e9rie \u00e0 des simulations qui comptent plus de signes qu'elle : elle n'est pas fiable. Elle n'est plus calcul\u00e9e dans ce cas, et la ligne en donne le motif. Cox-Stuart suit d\u00e9j\u00e0 cette r\u00e8gle.",
+    "",
+    "**\u00c0 savoir avant le visa**",
+    "",
+    "- **Un verdict peut dispara\u00eetre, m\u00eame un ECHEC.** \u00c0 \u03c0\u0302 variable, la p Monte-Carlo est la seule p retenue ; sans elle, la ligne passe \u00e0 INFO. Ici : ALERTE \u2192 INFO \u00e0 T = 8, ECHEC \u2192 INFO \u00e0 T = 12.",
+    "- **\u00c0 T = 8, le verdict perdu \u00e9tait infond\u00e9.** Avec deux ann\u00e9es \u00e0 la m\u00e9diane, la plus petite p possible vaut 0,20 : le test ne peut rien rejeter au seuil de 0,10.",
+    "- **\u00c0 partir de T = 9, le verdict perdu pouvait \u00eatre fond\u00e9** : une ALERTE \u00e0 T = 9 et 10 (plus petite p possible 0,057), un ECHEC \u00e0 partir de T = 11 (0,016). Dans l'exemple \u00e0 T = 12, la p obtenue en reproduisant l'\u00e9galit\u00e9 dans les simulations vaut 0,016 : l'ECHEC serait rest\u00e9 (mesure d'`actuary`, avis du 28/12/2026, non refaite ici).",
+    "- **\u00c0 \u03c0\u0302 constant, un ECHEC par p exacte reste, mais il ne compte plus dans les p de famille et globale**, qui ne lisent que des p Monte-Carlo. Dans l'exemple \u00e0 volumes constants, la p globale passe de 0,025 \u00e0 0,320 ; elle vaudrait environ 0,083 si la p exacte y entrait (m\u00eame source).",
+    "- **\u03c3_USP** : identique avant et apr\u00e8s sur tous les cas. Les deux t\u00e9moins \u00e0 \u00e9galit\u00e9 loin de la m\u00e9diane et les sept r\u00e9f\u00e9rences sont identiques au bit.",
+    "",
+    "\u00ab La plus petite p possible \u00bb est celle de la loi exacte du test, pour deux ann\u00e9es \u00e0 la m\u00e9diane. La r\u00e8gle s'applique quand moins de 2 \u00d7 partie enti\u00e8re de n/2 valeurs sont hors de la m\u00e9diane, n \u00e9tant le nombre d'ann\u00e9es, ou de r\u00e9sidus de Mack pour le triangle.",
+    "",
+    sprintf("## 1. Lignes chang\u00e9es (B = %d)", B713),
+    "",
+    entete("Cas", "Ligne", "Valeurs hors de la m\u00e9diane", "Z", "p Monte-Carlo", "p exacte", "p minimale (loi exacte)", "p retenue", "Type, verdict"),
+    lignes_p,
+    "",
+    sprintf("- **%s**, ratios bruts : sans p Monte-Carlo, aucune p n'est disponible. La plus petite p possible (0,20) d\u00e9passe 0,10, le test est inop\u00e9rant : ALERTE devient INFO.", names(CHANGES)[1L]),
+    sprintf("- **%s**, ratios bruts : aucune p n'est disponible, l'ECHEC devient INFO. La plus petite p possible (0,016) est sous 0,05 : le test pouvait conclure. `audit` a mesur\u00e9 la m\u00eame perte sur un second jeu \u00e0 T = 12 (\u03b4\u0302 = 0,603 ; p de 0,002), non recalcul\u00e9 ici.", names(CHANGES)[2L]),
+    sprintf("- **%s**, ratios bruts et r\u00e9sidus z : les deux ann\u00e9es ont aussi le m\u00eame volume, donc le m\u00eame r\u00e9sidu, et les deux lignes perdent leur ALERTE. La ligne sur les r\u00e9sidus a encore une p approch\u00e9e, affich\u00e9e mais non retenue : elle devient un diagnostic.", names(CHANGES)[3L]),
+    sprintf("- **%s**, r\u00e9sidus z : la p exacte (4/252) reste retenue, l'ECHEC est inchang\u00e9 ; seule la p Monte-Carlo, non retenue, dispara\u00eet.", names(CHANGES)[4L]),
+    sprintf("- **%s**, ratios bruts : diagnostic (r\u00e8gle R15) avant comme apr\u00e8s ; la p Monte-Carlo, non retenue, dispara\u00eet.", names(CHANGES)[4L]),
+    sprintf("- **%s**, suites de Mack : diagnostic avant comme apr\u00e8s, hors des p de famille ; la p Monte-Carlo, non retenue, dispara\u00eet.", names(CHANGES)[5L]),
+    "",
+    "Aucune autre ligne ne change, hors les p de famille de H4 et les p globales du paragraphe 3 (liste ferm\u00e9e du script).",
+    "",
+    "## 2. \u03c3_USP et \u00e9tendue du changement",
+    "",
+    table_sigma(c(names(CHANGES), names(INCHANGES), REFS), A, P, nom_reference),
+    "",
+    "## 3. P de famille et p globale",
+    "",
+    table_conj(c(names(CHANGES), names(INCHANGES)), A, P, nom_reference),
+    "",
+    "Seules changent celles de H4 et les p globales des quatre premiers cas : une ligne en est sortie, ou deux pour le troisi\u00e8me.",
+    "",
+    "## 4. Commentaires chang\u00e9s",
+    "",
+    textes)
+  list(lignes = lignes, blocs = blocs, temoins = temoins, negatifs = negatifs,
+       parametres = sprintf("primes, segment II-1, donn\u00e9es brutes ; triangles : r\u00e9serve n\u00b0 2, segment II-1 ; r\u00e9f\u00e9rences : appels de `CAS` ; B = %d ; graine %d ; alpha = 0,10 ; date de r\u00e9f\u00e9rence %s",
+                            B713, GRAINE, OT$DATE_REFERENCE_TESTS),
+       jugements = list(motifs_rendus, juger_inchange, juger_lignes, juger_change, juger_loin))
+}
+
 # --- Sections ----------------------------------------------------------------------
 SECTIONS <- list(
   "715" = list(titre = "rapport de vraisemblance nul \u00e0 volumes constants (issue #715 ; mineur 3 m-4 de #736)",
@@ -768,7 +1051,11 @@ SECTIONS <- list(
   # donner --avant et --md5-avant.
   "712" = list(titre = "\u00e9galit\u00e9s compt\u00e9es \u00e0 1e-12 pr\u00e8s dans la p Monte-Carlo (issue #712)",
                avant = "a7acd52541a750dd1db9a51f0ab23c0601d7f9c8", md5 = "ab20fe85d9982fb5796e28f347091631",
-               executer = section_712))
+               executer = section_712),
+  # avant : a figer au SHA du commit qui precede celui de #713 ; d'ici la,
+  # donner --avant et --md5-avant.
+  "713" = list(titre = "test des suites, pas de p Monte-Carlo avec des ex \u00e6quo \u00e0 la m\u00e9diane (issue #713)",
+               avant = "5ecc3cb4b93ff8331a7139111becfee33fb3a508", md5 = "02e2ce09e28691a7ab8b0787c1ce5695", executer = section_713))
 if (is.null(ISSUE) || !ISSUE %in% names(SECTIONS))
   pv_refuser("--issue obligatoire, parmi : ", paste(names(SECTIONS), collapse = ", "))
 SECTION <- SECTIONS[[ISSUE]]

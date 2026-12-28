@@ -3332,22 +3332,47 @@ dw_puissance_ar1 <- function(T, rho, alpha) {
 #   n1 = 0 ou n2 = 0 : un seul cote de la mediane, loi de R non definie ;
 #   n1 = n2 = 1 : V = 2 n1 n2 (2 n1 n2 - n) / (n^2 (n - 1)) = 0 (R = 2 pour
 #   les deux arrangements), garde posee avant .runs_z(), qui rendrait 0/0.
-# Le catalogue Monte-Carlo (Runs, Runsr) ne lit que $stat.
+# ex_aequo_mediane (#713) : TRUE si des valeurs a la mediane sont ecartees par
+# egalite. Sans ex aequo, une seule valeur au plus est a la mediane (n impair)
+# et n1 + n2 = 2 floor(n / 2), n = length(z) ; une egalite loin de la mediane
+# laisse cette egalite vraie.
+# Le catalogue Monte-Carlo (Runs, Runsr) ne lit $stat que par .runs_stat_mc().
 test_runs <- function(z, plancher = 1) {
   z <- engine_aplatir_ex_aequo(z, plancher = plancher)
   s <- sign(z - stats::median(z)); s <- s[s != 0]
   n1 <- sum(s > 0); n2 <- sum(s < 0)
+  ea <- n1 + n2 < 2 * floor(length(z) / 2)
   if (n1 == 0 || n2 == 0)
     return(list(stat = NA_real_, p = NA_real_, runs = NA,
-                cause = "un seul cote de la mediane represente : loi de R non definie"))
+                cause = "un seul cote de la mediane represente : loi de R non definie",
+                ex_aequo_mediane = ea))
   R <- 1 + sum(diff(s) != 0)
   if (n1 == 1 && n2 == 1)
     return(list(stat = NA_real_, p = NA_real_, runs = R,
                 cause = paste("une seule valeur de chaque cote de la mediane (n1 = n2 = 1) :",
-                              "R = 2 pour tout arrangement, loi de R degeneree (variance nulle)")))
+                              "R = 2 pour tout arrangement, loi de R degeneree (variance nulle)"),
+                ex_aequo_mediane = ea))
   Z <- .runs_z(R, n1, n2)
   list(stat = Z, p = .p_borne(2 * (1 - stats::pnorm(abs(Z)))), runs = R,
-       cause = NA_character_)
+       cause = NA_character_, ex_aequo_mediane = ea)
+}
+# Statistique Monte-Carlo des suites (entrees Runs et Runsr d'USP_CATALOGUE_MC,
+# Runs de MW_CATALOGUE_MC) : le Z de test_runs(), NA avec des ex aequo a la
+# mediane (#713, decision du mainteneur ; meme regle que Cox-Stuart, #85). Le Z
+# observe, aux effectifs (n1, n2) reduits, n'a alors plus le support des Z
+# simules, tires d'une loi continue par la methode lognormale. Le Z de la
+# ligne, sa p exacte et sa p_min, conditionnels a (n1, n2), restent ceux de
+# test_runs(), runs_p_exacte() et runs_p_min().
+.runs_stat_mc <- function(z, plancher = 1) {
+  ru <- test_runs(z, plancher = plancher)
+  if (ru$ex_aequo_mediane) NA_real_ else ru$stat
+}
+# Champ non_definie de ces entrees : ex aequo a la mediane si Z existe ; sinon
+# NA, et le motif reste MOTIF_MC_OBS_NON_FINIE (un seul cote de la mediane,
+# n1 = n2 = 1).
+.runs_motif_mc <- function(z, plancher = 1) {
+  ru <- test_runs(z, plancher = plancher)
+  if (ru$ex_aequo_mediane && is.finite(ru$stat)) MOTIF_MC_RUNS_EX_AEQUO else NA_character_
 }
 # Z centre reduit du nombre de suites R aux effectifs (n1, n2), moments de
 # Wald & Wolfowitz ; partage par test_runs() et .runs_extremes() (#125), pour
@@ -4691,9 +4716,10 @@ usp_simuler <- function(fit) {
 # `non_definie` : NULL, ou une fonction du contexte observe rendant le motif
 # (chaine) pour lequel la statistique n'est pas definie sur ces donnees, ou
 # NA_character_ ; lue seulement si la statistique observee n'est pas finie,
-# elle remplace alors le motif generique MOTIF_MC_OBS_NON_FINIE (deux cas :
-# Cox-Stuart avec ex aequo, #85 ; cellule a influence non bornee de l'entree
-# MinP4 de Merz-Wuthrich, #300, option (iii)). La p exacte eventuelle de la
+# elle remplace alors le motif generique MOTIF_MC_OBS_NON_FINIE (trois cas :
+# Cox-Stuart avec ex aequo, #85 ; suites avec ex aequo a la mediane, #713 ;
+# cellule a influence non bornee de l'entree MinP4 de Merz-Wuthrich, #300,
+# option (iii)). La p exacte eventuelle de la
 # ligne n'en est pas affectee.
 # `extremes` (#125 ; ADR 0003 annote le 12/10/2026, point 5 ; D1-7) : NULL,
 # ou une fonction du contexte observe rendant c(bas, haut), numerique de
@@ -4889,7 +4915,8 @@ USP_CATALOGUE_MC <- list(
   # ligne portmanteau au retard 2 conservee ; poids relatifs de rho_2^2 a
   # rho_1^2 de 1 (Box-Pierce) contre (T - 1)/(T - 2), soit 7/6 a T = 8
   # (Ljung-Box). La proximite des deux puissances a T = 8 n'est pas mesuree.
-  Runs   = .mc_entree(function(e) test_runs(e$z)$stat, "deux",
+  Runs   = .mc_entree(function(e) .runs_stat_mc(e$z), "deux",
+                      non_definie = function(e) .runs_motif_mc(e$z),
                       extremes = function(e) .runs_extremes(e$z)),
   MK     = .mc_entree(function(e) test_mann_kendall(e$r, plancher = 0)$stat, "deux",
                       extremes = function(e) .mk_extremes(e$r)),
@@ -4950,7 +4977,8 @@ USP_CATALOGUE_MC <- list(
   # rho_1^2 / (T - 1) est fonction de |rho_1| et, a T = 8, rejette surtout
   # vers rho < 0 (mesures de la decision Q-D1-Fh-9).
   Runsr  = .mc_entree(function(e)
-    test_runs(e$u, plancher = .usp_plancher_u(e$r))$stat, "deux",
+    .runs_stat_mc(e$u, plancher = .usp_plancher_u(e$r)), "deux",
+    non_definie = function(e) .runs_motif_mc(e$u, plancher = .usp_plancher_u(e$r)),
     extremes = function(e) .runs_extremes(e$u, plancher = .usp_plancher_u(e$r))),
   supFr  = .mc_entree(function(e) stat_supF(e$u), "haut"),
   CUSUMr = .mc_entree(function(e) stat_cusum(e$u), "haut"),
@@ -5084,6 +5112,10 @@ B_MIN_DEGENERESCENCE <- 50
 MOTIF_MC_REPLIC_INSUFFISANTES <- sprintf(
   "replications finies insuffisantes (B_effectif < B_MIN_DEGENERESCENCE = %d)",
   B_MIN_DEGENERESCENCE)
+# Suites, valeurs a la mediane ecartees de l'observe (#713, .runs_motif_mc()) :
+# motif non degenere, comme celui de Cox-Stuart ("... : ex aequo", #85) ; la p
+# exacte eventuelle de la ligne reste retenue.
+MOTIF_MC_RUNS_EX_AEQUO    <- "statistique observee non definie : ex aequo a la mediane"
 MOTIF_MC_DISPERSION_NULLE <- "loi simulee de dispersion nulle"
 MOTIF_MC_CONDITION        <- "statistique degeneree sur ces donnees (condition du catalogue)"
 MOTIF_MC_ATOME_HORS_OBS   <- "loi simulee ponctuelle, statistique observee hors de l'atome"
@@ -6875,7 +6907,14 @@ usp_tests <- function(fit, boot, alpha = 0.10,
   # Priorite des motifs non applicables : une ligne dont la statistique
   # observee n'est pas finie (MOTIF_MC_OBS_NON_FINIE) garde son type "test",
   # et add() la rend non applicable ; aucun diagnostic n'y est pose.
-  stat_definie <- function(nm) .engine_stat_definie(boot, nm)
+  # stats_obs : statistiques observees des LIGNES, celles du bootstrap sauf
+  # Runsr avec des ex aequo a la mediane de u (#713) : seule sa statistique
+  # Monte-Carlo n'est alors pas definie (.runs_stat_mc()) ; le Z de la ligne,
+  # sa p exacte et sa p_min le sont (la ligne sur z lit deja test_runs()).
+  stats_obs <- boot$stats_obs
+  ru_u <- test_runs(u, plancher = .usp_plancher_u(r))
+  if (ru_u$ex_aequo_mediane && is.finite(ru_u$stat)) stats_obs$Runsr <- ru_u$stat
+  stat_definie <- function(nm) .engine_stat_definie(boot, nm, stat = stats_obs[[nm]])
   # Enveloppe unique des diagnostics poses par usp_tests() (#358, qui
   # remplace type_decision(), detail_decision(), detail_decision_299(),
   # type_r15() et detail_r15()). regle : condition propre au diagnostic, TRUE
@@ -8318,7 +8357,7 @@ usp_tests <- function(fit, boot, alpha = 0.10,
   plancher_u <- .usp_plancher_u(r)
   # Statistique Runsr non definie (#486) : ni p exacte ni p_min, comme a
   # n1 = 0 ou n2 = 0 sur u (a n1 = n2 = 1, la loi ponctuelle R = 2 rendrait 1).
-  p_ex_r <- if (is.finite(boot$stats_obs$Runsr))
+  p_ex_r <- if (is.finite(stats_obs$Runsr))
     usp_runsr_p_exacte(z, u, pi_constant, plancher_u) else NA_real_
   # #128 : la mention "statistique et p exacte (doublement) egales" du
   # regime 1 n'est ecrite que hors motif de degenerescence de la
@@ -8333,7 +8372,7 @@ usp_tests <- function(fit, boot, alpha = 0.10,
   # phrase txt_r15 est jointe par detail_diag(). Le detail des r_t i.i.d.,
   # de l'estimation par p_mc et de l'aplatissement des ex aequo est dans la
   # fiche.
-  detail_runsr <- if (!is.finite(boot$stats_obs$Runsr)) {
+  detail_runsr <- if (!is.finite(stats_obs$Runsr)) {
     # Runsr non finie : ligne non applicable, detail_runsr n'est pas lu ; la
     # garde precede l'assertion ci-dessous, qui ne vaut que pour Runsr finie
     # (detail_runsr est evalue ici, avant le choix du type de la ligne, #532).
@@ -8390,9 +8429,9 @@ usp_tests <- function(fit, boot, alpha = 0.10,
       "Test des suites sur ratios bruts", "Wald & Wolfowitz (1940)",
       base = "r", H0 = "arrangement aleatoire des signes du ratio centre",
       H1 = "arrangement non aleatoire",
-      stat_nom = "Z", stat = boot$stats_obs$Runsr,
+      stat_nom = "Z", stat = stats_obs$Runsr,
       # Ligne non applicable : aucune loi de reference (#533, Q-C).
-      loi = if (!is.finite(boot$stats_obs$Runsr)) NA_character_
+      loi = if (!is.finite(stats_obs$Runsr)) NA_character_
       else if (is.finite(p_ex_r))
         "loi combinatoire EXACTE de R (pi_t constant : r_t i.i.d., signes identiques a ceux de z_t)"
       else loi_ind,
@@ -8403,21 +8442,21 @@ usp_tests <- function(fit, boot, alpha = 0.10,
       # gaussiens : ni Imhof ni loi normale).
       p_ex = p_ex_r, mc_nom = "Runsr",
       # Regle R15 (#303) a pi_t constant ; non applicable prioritaire.
-      type = if (is.finite(boot$stats_obs$Runsr)) type_diag("Runsr", pi_constant) else "non applicable",
-      p_min = if (is.finite(boot$stats_obs$Runsr)) runs_p_min(eff_u[["n1"]], eff_u[["n2"]]) else NA_real_,
+      type = if (is.finite(stats_obs$Runsr)) type_diag("Runsr", pi_constant) else "non applicable",
+      p_min = if (is.finite(stats_obs$Runsr)) runs_p_min(eff_u[["n1"]], eff_u[["n2"]]) else NA_real_,
       effectifs = sprintf("n1 = %d, n2 = %d", eff_u[["n1"]], eff_u[["n2"]]),
-      detail = if (is.finite(boot$stats_obs$Runsr))
+      detail = if (is.finite(stats_obs$Runsr))
         detail_diag("Runsr", detail_runsr, phrase = txt_r15("Test des suites (aleatoire des signes)"),
                     regle = pi_constant) else
         # Motif choisi par la cause rendue par test_runs() sur u, au
-        # plancher de Runsr au catalogue (#486), un seul appel. Cause NA
-        # (boot$stats_obs$Runsr non finie, test_runs() definie : objet
+        # plancher de Runsr au catalogue (#486 ; ru_u, un seul appel). Cause NA
+        # (stats_obs$Runsr non finie, test_runs() definie : objet
         # bootstrap incoherent, atteint seulement par un bootstrap fictif) :
         # repli neutre sur le motif Monte-Carlo lu au bootstrap
         # s'il vaut MOTIF_MC_OBS_NON_FINIE, au gabarit d'add() ; tout autre
         # motif ou motif absent : assertion de programmation (revue finale de #486).
         local({
-          cause_u <- test_runs(u, plancher = plancher_u)$cause
+          cause_u <- ru_u$cause
           if (!is.na(cause_u)) return(paste0(cause_u, ", test non applicable"))
           motif_u <- motif_mc_lu("Runsr")
           if (!identical(motif_u, MOTIF_MC_OBS_NON_FINIE))
@@ -17327,7 +17366,16 @@ MW_CATALOGUE_MC <- list(
                             .mw_motif_cellule_non_bornee(mw_test_cellule_aberrante(e$aj, e$figes$degeneres,
                                                                                    degeneres_aj = e$degeneres_aj))),
   DW         = .mc_entree(function(e) stat_dw(e$r), "deux"),
-  Runs       = .mc_entree(function(e) test_runs(e$r)$stat, "deux",
+  # Suites : une seule suite de signes, residus de toutes les colonnes empiles
+  # dans l'ordre de parcours du triangle, une seule mediane (aucun groupe) ; la
+  # condition de .runs_stat_mc() porte donc sur n = length(e$r), nombre de
+  # residus de Mack retenus (#713). A l'observe seul : une replication qui tire
+  # le meme residu pour deux annees de meme cumul peut avoir un ex aequo a la
+  # mediane ; elle garde son Z, comme avant #713, sans perte de B effectif.
+  Runs       = .mc_entree(function(e)
+                            if (isTRUE(e$replique)) test_runs(e$r)$stat else .runs_stat_mc(e$r),
+                          "deux",
+                          non_definie = function(e) .runs_motif_mc(e$r),
                           extremes = function(e) .runs_extremes(e$r)),
   # Regression auxiliaire testant la proportionnalite sur l'ensemble du
   # triangle. L'EFFET DE COLONNE EST INDISPENSABLE : le facteur f_j decroit
@@ -17376,8 +17424,9 @@ MW_CATALOGUE_MC <- list(
 # NULL : calcules sur aj). replique : FALSE (defaut), evaluation d'un
 # triangle comme observe ; TRUE, evaluation d'une REPLICATION, passe par la
 # seule boucle de mw_bootstrap() : le contexte porte alors replique = TRUE, lu
-# par la seule entree MinP4 (cellule a influence non bornee : p_ij = 0 en
-# replication, statistique non definie a l'observe ; #300, option (iii)).
+# par les entrees MinP4 (cellule a influence non bornee : p_ij = 0 en
+# replication, statistique non definie a l'observe ; #300, option (iii)) et
+# Runs (ex aequo a la mediane : non definie a l'observe seul, #713).
 # Avec replique = FALSE, le contexte est celui de .mw_contexte_mc(), sans cet
 # element, comme le contexte observe de mw_bootstrap().
 .mw_stats <- function(aj, figes = NULL, replique = FALSE, combn = NULL) {
