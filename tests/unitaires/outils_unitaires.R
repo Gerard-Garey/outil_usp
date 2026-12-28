@@ -5,11 +5,21 @@
 #    verifier(nom, expr)                  : assertion ; expr doit valoir TRUE
 #    echec_attendu(nom, constat, expr)    : defaut CONNU du moteur. expr decrit
 #                                           le comportement CORRECT ; elle doit
-#                                           echouer tant que le defaut existe.
+#                                           echouer tant que le defaut existe,
+#                                           en rendant FALSE ou un message (celui
+#                                           de proche(), par exemple), imprime.
 #                                           Si elle passe, le test est compte en
 #                                           echec ("succes inattendu") afin que
 #                                           le test soit revu avec la correction.
-#    proche(a, b, rel, abs)               : egalite numerique a tolerance pres
+#                                           Si elle leve une erreur R, ou rend
+#                                           autre chose (NA, NULL, nombre...), le
+#                                           test est compte en echec : un test qui
+#                                           plante ne montre pas le defaut.
+#    proche(a, b, rel, abs)               : egalite numerique a tolerance pres ;
+#                                           leve une erreur si a ou b est vide
+#                                           (NULL compris) : rien n'est compare,
+#                                           et verifier() comme echec_attendu()
+#                                           comptent alors un echec
 #    leve_erreur(expr)                    : TRUE si expr leve une erreur
 #    debut_fichier(nom) / bilan_fichier() : regroupement et decompte par fichier
 #
@@ -67,17 +77,23 @@ debut_fichier <- function(nom) {
                 if (nzchar(message)) paste0("\n          -> ", message) else ""))
 }
 
-# Evalue expr dans l'environnement appelant ; renvoie list(ok, message).
-# Les avertissements sont neutralises sans reevaluation : seuls comptent la
-# valeur renvoyee et les erreurs.
+# Evalue expr dans l'environnement appelant ; renvoie list(ok, message,
+# constat). constat : TRUE si expr a rendu un resultat negatif exploitable
+# (FALSE ou message), FALSE si elle a leve une erreur ou rendu autre chose ; lu
+# par echec_attendu() seul. Les avertissements sont neutralises sans
+# reevaluation : seuls comptent la valeur renvoyee et les erreurs.
 .evaluer <- function(expr_sub, env) {
   r <- tryCatch(withCallingHandlers(eval(expr_sub, env),
                                     warning = function(w) invokeRestart("muffleWarning")),
                 error = function(e) e)
-  if (inherits(r, "error")) return(list(ok = FALSE, message = paste("erreur :", conditionMessage(r))))
-  if (isTRUE(r)) return(list(ok = TRUE, message = ""))
-  list(ok = FALSE, message = if (is.character(r)) paste(r, collapse = " ; ")
-                             else paste("valeur obtenue :", paste(format(r), collapse = " ")))
+  if (inherits(r, "error"))
+    return(list(ok = FALSE, message = paste("erreur :", conditionMessage(r)), constat = FALSE))
+  if (isTRUE(r)) return(list(ok = TRUE, message = "", constat = FALSE))
+  texte <- is.character(r) && length(r) > 0L && !anyNA(r) && all(nzchar(r))
+  list(ok = FALSE,
+       message = if (is.character(r)) paste(r, collapse = " ; ")
+                 else paste("valeur obtenue :", paste(format(r), collapse = " ")),
+       constat = texte || isFALSE(r))
 }
 
 verifier <- function(nom, expr) {
@@ -91,14 +107,20 @@ echec_attendu <- function(nom, constat, expr) {
   if (r$ok) .enregistrer(nom, "INATTENDU",
                          paste("le defaut semble corrige (", constat,
                                ") : transformer ce test en test ordinaire"))
-  else .enregistrer(paste0(nom, "  {", constat, "}"), "ATTENDU", "")
-  invisible(!r$ok)
+  else if (r$constat) .enregistrer(paste0(nom, "  {", constat, "}"), "ATTENDU", r$message)
+  else .enregistrer(paste0(nom, "  {", constat, "}"), "ECHEC",
+                    paste("echec attendu non etabli (ni FALSE ni message) :", r$message))
+  invisible(r$constat)
 }
 
 # Egalite numerique elementwise : |a - b| <= abs + rel * |b|. Renvoie TRUE ou
-# un message decrivant le plus grand ecart (affiche en cas d'echec).
+# un message decrivant le plus grand ecart (affiche en cas d'echec). Longueur
+# nulle : erreur R, et non message, qu'echec_attendu() compterait comme le
+# defaut attendu ; un nom de champ mal ecrit rend NULL.
 proche <- function(a, b, rel = 1e-10, abs = 0) {
   a <- unname(as.numeric(a)); b <- unname(as.numeric(b))
+  if (!length(a) || !length(b))
+    stop(sprintf("proche() : longueur nulle (%d et %d), rien n'est compare", length(a), length(b)))
   if (length(a) != length(b)) return(sprintf("longueurs %d et %d", length(a), length(b)))
   if (any(is.na(a) != is.na(b))) return("NA a des positions differentes")
   k <- !is.na(a)

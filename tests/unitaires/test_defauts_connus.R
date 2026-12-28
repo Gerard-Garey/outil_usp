@@ -1676,4 +1676,41 @@ if (requireNamespace("zip", quietly = TRUE) || nzchar(Sys.which("zip"))) {
            })
 } else cat("  [saute] engine_ecrire_xlsx() / engine_lire_xlsx() : ni paquet ni commande zip\n")
 
+## --- Profil de vraisemblance en gamma (#735, CV-33) -----------------------------
+# usp_profil()$gamma_obj doit etre, en chaque gamma de sa grille, le minimum en
+# delta sur [0 ; 1] de l'objectif profile. Le moteur ne cherche delta que par
+# une optimize(), qui peut s'arreter au mauvais minimum local quand le minimum
+# est a une borne. Reference : grille fine en delta, bornes 0 et 1 comprises.
+# Jeu a T = 8 (volumes du jeu a delta interieur, pertes tirees une fois et
+# recopiees ici), sur lequel l'ecart est net. Rien n'affiche ce profil.
+x735 <- c(50, 80, 120, 200, 300, 150, 90, 60)
+y735 <- c(30.94, 55.57, 90.26, 136.53, 209.25, 102.13, 62.35, 45.15)
+f735 <- usp_ajuster(x735, y735)
+prof735 <- usp_profil(f735)
+delta735 <- seq(0, 1, length.out = 2001)
+ref735 <- vapply(prof735$gamma_grid, function(g)
+  min(vapply(delta735, function(d) usp_objectif(c(d, g), f735$x, f735$y, f735$xbar), 0)), 0)
+TOL_735 <- 1e-6   # sur -2 log-vraisemblance
+
+# Garde : la comparaison porte sur des valeurs presentes et finies, hors de la
+# penalite 1e12 d'usp_objectif(), et la grille est bien le minimum : le profil,
+# valeur de l'objectif en un delta de [0 ; 1], ne passe jamais dessous.
+verifier("#735 garde : grille de reference complete (41 gamma, delta = 0 et 1 compris), finie, et jamais battue par le profil",
+         {
+           length(prof735$gamma_grid) == 41L && length(prof735$gamma_obj) == 41L &&
+             all(c(0, 1) %in% delta735) && length(ref735) == 41L &&
+             all(is.finite(ref735)) && all(is.finite(prof735$gamma_obj)) &&
+             all(ref735 < 1e11) && diff(range(ref735)) > 1 &&
+             all(prof735$gamma_obj >= ref735 - TOL_735)
+         })
+echec_attendu("Profil en gamma : minimum en delta sur [0 ; 1] en chaque point, a 1e-6 pres",
+              "#735 : bornes delta = 0 et delta = 1 absentes des candidats d'usp_profil()",
+              {
+                e <- prof735$gamma_obj - ref735
+                if (all(e <= TOL_735)) TRUE else
+                  sprintf(paste("profil au-dessus du minimum, ecart max %.3g (gamma = %.4f) ;",
+                                "%d point(s) sur %d au-dessus de 1e-3, %d au-dessus de 1e-6"),
+                          max(e), prof735$gamma_grid[which.max(e)], sum(e > 1e-3), length(e), sum(e > TOL_735))
+              })
+
 fin_fichier()
