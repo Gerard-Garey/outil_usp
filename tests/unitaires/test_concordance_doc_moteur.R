@@ -36,8 +36,10 @@
 #  compte au BILAN pour six categories (decompte du registre, prefixe hors de
 #  GROUPES, registre de la rubrique 7, declarations hors_jeux, tableau de
 #  tracabilite, chemin inexistant) et pour zero chemin lu, option inconnue
-#  refusee (#709). Le decompte d'un nom de fonction, d'une cle MC, d'une
-#  constante ou d'un champ introuvable n'est vu que par le code 1 de --strict.
+#  refusee (#709). Le decompte d'un nom de fonction ou d'une cle MC
+#  introuvable, d'une constante et d'un champ introuvables (poses ensemble :
+#  le decompte de l'un seul n'est pas controle) n'est vu que par le code 1 de
+#  --strict.
 #  Sans cas negatif sur leur ajout au decompte : formulations non classees ou
 #  exemption de decompte perimee, tableau Cle MC introuvable, sans cle lue ou
 #  a rangee non terminee, ecart de la rubrique 7 des fiches, tableau de
