@@ -4453,9 +4453,11 @@ verifier("Controles qualite : un NA donne une ligne ECHEC (et non une erreur R) 
              identical(unname(verd[tests == "Strict positivite de y_t (requise par la lognormale)"]), "OK") &&
              !any(grepl("NA", det[tests %in% nx], fixed = TRUE))
          })
-verifier("Controles qualite : jeu de test inchange (details identiques, sans mention 'non etabli')",
-         !any(grepl("non etabli", vapply(usp_controle_donnees(x, y), function(l) l$detail, ""),
-                    fixed = TRUE)))
+verifier("Controles qualite : jeu de test, huit lignes, aucun detail ne porte la mention 'non etabli'",
+         {
+           d <- vapply(usp_controle_donnees(x, y), function(l) l$detail, "")
+           length(d) == 8L && all(nzchar(d)) && !any(grepl("non etabli", d, fixed = TRUE))
+         })
 
 ## --- Credibilite pleine et credibilite partielle (issue #131) ----------------
 # Lecture R1 de regulatory (commentaire 5927125080 de #131) et decisions du
@@ -4502,7 +4504,10 @@ verifier("Credibilite pleine : detail du bareme applique (segment G(1) / G(2), c
                          "bareme reglementaire non determine"), d(bareme = "long"), fixed = TRUE) &&
              identical(ligne_cred(usp_controle_donnees(xc[1:10], yc[1:10], segment = 2,
                                                       bareme = "long"))$verdict, "ECHEC") &&
-             !any(grepl("bareme court) /", c(d1, d2, d0, ds), fixed = TRUE))
+             # Seul le bareme applique est nomme (ds cite le bareme
+             # reglementaire "court (G(2))", sans les mots "bareme court").
+             !any(grepl("bareme court", c(d1, ds), fixed = TRUE)) &&
+             !any(grepl("bareme long", c(d2, d0), fixed = TRUE))
          })
 # Resultat partage (#561) : meme appel run_engine(xc[1:16], yc[1:16], T = 10,
 # B = 99) pour les deux assertions qui suivent (duree = T retenu ; serie
@@ -5597,7 +5602,7 @@ sortie580 <- function(chemin) .xlsx_chemin_sortie(chemin, wd580)
 # le test est juste sous Linux, ou le chemin est rendu tel quel, et sous Windows.
 unc580 <- "//serveur/partage/f.xlsx"
 uniforme580 <- function(x) gsub("\\", "/", x, fixed = TRUE)
-verifier("engine_ecrire_xlsx() : .xlsx_chemin_sortie() garde un chemin UNC en barres obliques tel quel (absolu sur tout systeme ; barres inverses de la tete lues comme des barres obliques), sans le prefixer du repertoire courant, depuis deux repertoires courants (#580, #603)",
+verifier("engine_ecrire_xlsx() : .xlsx_chemin_sortie() garde un chemin UNC en barres obliques tel quel (absolu sur tout systeme ; barres inverses de la tete lues comme des barres obliques), sans le prefixer du repertoire courant, depuis deux repertoires courants ; temoin de l'aide uniforme580() (#580, #603)",
          identical(uniforme580(sortie580(unc580)), unc580) &&
            identical(uniforme580(depuis580(cwd580_b, sortie580(unc580))), unc580) &&
            identical(uniforme580("\\\\serveur/partage/f.xlsx"), unc580))
@@ -5659,8 +5664,10 @@ verifier("engine_ecrire_xlsx() : systeme \"windows\" simule, \"C:/a/f.xlsx\", \"
 verifier("engine_ecrire_xlsx() : systeme \"windows\" simule, les autres controles de chemin restent ceux de tout systeme (\"X:/a/\" barre finale, \"X:/a/f.csv\" hors .xlsx, \"\", NA) (#603)",
          identical(.xlsx_defaut_chemin("X:/a/", "windows"),
                    "le chemin doit etre une chaine unique, non NA, non vide et ne pas finir par une barre") &&
-           identical(.xlsx_defaut_chemin("", "windows"), .xlsx_defaut_chemin("", "unix")) &&
-           identical(.xlsx_defaut_chemin(NA_character_, "windows"), .xlsx_defaut_chemin(NA_character_, "unix")) &&
+           all(vapply(c("windows", "unix"), function(s)
+             identical(.xlsx_defaut_chemin("", s), "le chemin doit etre une chaine unique, non NA, non vide et ne pas finir par une barre") &&
+               identical(.xlsx_defaut_chemin(NA_character_, s), "le chemin doit etre une chaine unique, non NA, non vide et ne pas finir par une barre"),
+             logical(1))) &&
            grepl("se termine par .xlsx", .xlsx_defaut_chemin("X:/a/f.csv", "windows"), fixed = TRUE))
 verifier("engine_ecrire_xlsx() : systeme \"unix\", comportement inchange : \"X:f.xlsx\", \"c:f.xlsx\", \"X:\", \"C:/a/f.xlsx\", \"C:\\a\\f.xlsx\" et l'UNC en barres inverses refuses (texte propre a unix), l'UNC en barres obliques admis ; le defaut est le systeme courant (#580, #603)",
          all(vapply(c("X:f.xlsx", "c:f.xlsx", "X:", "C:/a/f.xlsx", "C:\\a\\f.xlsx", "\\\\serveur\\partage\\f.xlsx"),

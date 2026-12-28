@@ -57,6 +57,12 @@ verifier("A0 regle (P) : '.' sans condition de majuscule, crochets, abreviations
            identical(compter_phrases("R2 < 0.5. Diagnostic"), 2L) &&
            identical(compter_phrases("(sous un plan). p-value"), 2L))
 
+verifier("A0 regle (P) : ABREV_FIN_PHRASE_514 identique a .ABREV_FIN_PHRASE de R/display_helpers.R (#736)",
+         {
+           e <- new.env(); sys.source(file.path(RACINE, "R", "display_helpers.R"), envir = e)
+           identical(ABREV_FIN_PHRASE_514, e$.ABREV_FIN_PHRASE)
+         })
+
 ## --- A1 : mentions conditionnelles --------------------------------------------------
 # Registre fictif (aucune simulation, meme construction que
 # test_verdict_sensible_mc.R) : une statistique Monte-Carlo "S".

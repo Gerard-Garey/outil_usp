@@ -397,6 +397,7 @@ lignes_df <- function(L) data.frame(
   sens_du_test = vapply(L, function(l) l$sens, character(1)),
   p_retenue = vapply(L, function(l) l$p_retenue, numeric(1)),
   nature_p = vapply(L, function(l) l$nature_p, character(1)),
+  estimation = vapply(L, function(l) l$estim, numeric(1)),
   commentaire = vapply(L, function(l) l$detail, character(1)),
   stringsAsFactors = FALSE)
 tab_fictif <- lignes_df(usp_tests(fit, boot_fictif(), methode = "premium"))
@@ -696,7 +697,7 @@ verifier("Jackknife et IC sans robustesse : 'Annee la plus influente sur sigma_U
            length(dj) == 1L && length(di) == 1L &&
              identical(dj, paste0("Annee la plus influente sur sigma_USP non determinee.", LIE_JK)) &&
              identical(di, DETAIL_IC) &&
-             all(tb$estimation[match(c(NOM_JK, NOM_IC), tb$test)] == c(0.123, 0.456)) &&
+             identical(tb$estimation[match(c(NOM_JK, NOM_IC), tb$test)], c(0.123, 0.456)) &&
              all(tb$verdict[tb$test %in% c(NOM_JK, NOM_IC)] == "INFO")
          })
 verifier("Jackknife : annee et sens du detail = argmax |d| et signe de d[i], estim = |d[i]| / sigma_USP, depuis res$jackknife",

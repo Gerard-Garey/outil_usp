@@ -895,7 +895,7 @@ local({
            {
              l <- ligne_runs(MOTIF_MC_OBS_NON_FINIE)
              identical(l$type, "non applicable") && identical(l$verdict, "INFO") &&
-               startsWith(l$detail, MOTIF_MC_OBS_NON_FINIE) && !grepl("#312", l$detail, fixed = TRUE)
+               startsWith(l$detail, MOTIF_MC_OBS_NON_FINIE) && !grepl(t1, l$detail, fixed = TRUE)
            })
   # p_min non attribuee (constat de /code-review) : add() ne restitue
   # effectifs qu'aux lignes de type test ; sur le diagnostic, mw_tests() joint

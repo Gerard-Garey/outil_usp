@@ -49,7 +49,7 @@
 #  apres un redemarrage du conteneur reprend la ou elle s'etait arretee.
 #  Code de sortie : 0 si toutes les sorties du plan sont terminees avec
 #  INTEGRITE OK, 1 sinon (dont une sortie encore en cours dans un autre
-#  lanceur). Un pid recycle par le systeme peut faire tenir pour actif un
+#  lanceur, et un plan sans aucune sortie, #736). Un pid recycle par le systeme peut faire tenir pour actif un
 #  verrou perime : la sortie est alors sautee (jamais renommee) ; retirer le
 #  verrou a la main (rm -r DOSSIER/nom.verrou) apres verification.
 ###############################################################################
@@ -164,11 +164,13 @@ done < "$PLAN"
 wait
 
 # Bilan : toutes les sorties du plan terminees, INTEGRITE OK.
-ko=0
+ko=0; n_plan=0
 while IFS=$'\t' read -r nom args || [ -n "$nom" ]; do
   case "$nom" in ''|'#'*) continue ;; esac
+  n_plan=$((n_plan + 1))
   if ! terminee "$DOSSIER/$nom"; then echo "BILAN $nom : non terminee"; ko=1
   elif [ "$(integrite "$DOSSIER/$nom")" != "OK" ]; then echo "BILAN $nom : INTEGRITE $(integrite "$DOSSIER/$nom")"; ko=1; fi
 done < "$PLAN"
+[ "$n_plan" -eq 0 ] && { echo "BILAN : plan sans aucune sortie ($PLAN), rien n'est verifie"; ko=1; }
 [ "$ko" -eq 0 ] && echo "BILAN : toutes les sorties du plan sont terminees, INTEGRITE OK"
 exit "$ko"

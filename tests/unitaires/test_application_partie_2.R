@@ -997,7 +997,7 @@ testServer(app, {
   a("trapeze 8 x 6 : clic, calcul abouti sur le triangle importe (T = I + 1 = 8, I = 7, J = 5 ; sigma_USP du cas reserve2_trapeze a 1e-12 ; (t1) une fois ; bloc Etat rendu) (#567)",
     isTRUE(r$ok) && identical(r$triangle, imp) && identical(r$metadata$T, 8L) &&
       identical(r$metadata$I, 7L) && identical(r$metadata$J, 5L) &&
-      abs(r$parametre$sigma_usp / 0.0475797067089398 - 1) < 1e-12 &&
+      abs(r$parametre_final$sigma_usp / 0.0475797067089398 - 1) < 1e-12 &&
       sum(startsWith(r$validation$avertissements, T1_567)) == 1L &&
       grepl("sigma_USP", as.character(output$etat$html), fixed = TRUE))
   # Legende plotly du graphique des facteurs (#567, constat d'app-review sur
@@ -1112,7 +1112,7 @@ testServer(app, {
   session$setInputs(c_0_0 = NA_real_)
   lu <- lire_triangle()
   a("reserve no 2, c_0_0 rendu puis vide (NA) : une seule cellule lue NA, les 35 autres a leur valeur (#636)",
-    is.na(lu[1, 1]) && sum(is.na(lu) & mw_cellules_observees(lu)) == 1L && identical(lu[-1, ], tri[-1, ]))
+    is.na(lu[1, 1]) && sum(is.na(lu) & mw_cellules_observees(lu)) == 1L && identical(lu[-1], tri[-1]))
   session$setInputs(go = 1)
   m <- dernier_refus()$motifs
   a("reserve no 2, c_0_0 videe : clic refuse, un seul motif (i = 0, j = 0), aucun resultat (#636)",

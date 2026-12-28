@@ -244,7 +244,11 @@ ATTENDU244 <- list(
   premium_ii6 = NULL, premium_net = NULL, reserve1 = NULL,
   premium_interieur = "Valeur aberrante isolee (Grubbs)",
   reserve2 = c("Absence de tendance des facteurs avec le cumul, a colonne donnee",
-               "Nullite de l'ordonnee a l'origine, colonne par colonne"))
+               "Nullite de l'ordonnee a l'origine, colonne par colonne"),
+  # Trapeze 8 x 6 (#567), ajoute par #736 : lignes lues dans sa reference.
+  reserve2_trapeze = c("Absence de tendance des facteurs avec le cumul, a colonne donnee",
+                       "Nullite de l'ordonnee a l'origine, colonne par colonne",
+                       "Homogeneite de f_j entre annees de survenance"))
 for (cas in c("premium_ii6", "premium_net", "reserve1")) ATTENDU244[cas] <- list(ATTENDU244$premium)
 DIAG299_244 <- c("Heteroscedasticite vs volume - Breusch-Pagan original (non robuste)",
                  "Homogeneite des dispersions (mediane)")
@@ -317,8 +321,9 @@ for (cas in names(ATTENDU244)) local({
 # par #301) : marquees, ou diagnostics de #299 (8 : deux lignes dans chacun
 # des quatre cas a delta = 1) ; plus la ligne M1 de pente de reserve2,
 # marquee depuis #307.
-verifier("U244-7 six cas : 10 lignes de la specification (11 moins la ligne M2 de reserve2, #301), marquees ou diagnostics de #299 (2 + 8), plus la ligne de pente de reserve2 (#307) : 3 + 8",
-         n244 == 3L && n_diag299 == 8L)
+verifier("U244-7 sept cas (liste complete de tests/reference/) : 10 lignes de la specification (11 moins la ligne M2 de reserve2, #301), marquees ou diagnostics de #299 (2 + 8), plus la ligne de pente de reserve2 (#307) et les trois lignes de reserve2_trapeze : 6 + 8",
+         setequal(names(ATTENDU244), sub("\\.rds$", "", list.files(file.path(.racine244, "tests", "reference"), "\\.rds$"))) &&
+           n244 == 6L && n_diag299 == 8L)
 
 # #514 (A3) : texte propre en deux phrases au plus et 400 caracteres au
 # plus (phrase de #244 hors compte).

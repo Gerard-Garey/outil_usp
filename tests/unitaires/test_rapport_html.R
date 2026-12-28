@@ -3670,7 +3670,7 @@ if (requireNamespace("plotly", quietly = TRUE)) {
                identical(b$text, .num_fr(cand500$valeur[j], "%.4f")) &&
                identical(b$col, ifelse(cand500$retenu[j], COUL$trait, COUL$env)) &&
                identical(b$col[b$x == cand500$variante[k_ret]], COUL$trait) &&
-               isTRUE(all.equal(b$y[b$x == cand500$variante[k_ret]], res_ln$parametre$sigma_usp)) &&
+               isTRUE(all.equal(b$y[b$x == cand500$variante[k_ret]], res_ln$parametre_final$sigma_usp)) &&
                identical(as.character(unlist(b$xaxis$categoryarray)), perm500$variante) &&
                identical(as.character(unlist(b$xaxis$tickvals)), perm500$variante) &&
                identical(gsub("<br>", " ", as.character(unlist(b$xaxis$ticktext))), perm500$variante)

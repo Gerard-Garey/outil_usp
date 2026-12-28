@@ -1036,7 +1036,7 @@ for (g in c("8x7", "8x6", "8x5", "10x5", "6x5", "10x7", "10x9")) local({
                    fixed = TRUE))
   if (g == "8x6")
     verifier("Levee de MW-04 : sigma_USP du 8 x 6 (reserve2_trapeze) = valeur du tableau, a 1e-12",
-             proche(r$parametre$sigma_usp, SIGMA_USP_8X6, rel = 1e-12))
+             proche(r$parametre_final$sigma_usp, SIGMA_USP_8X6, rel = 1e-12))
 })
 verifier("Refus inchange : 5 x 6 (I < J) recoit MW-03 seul", {
   t <- matrix(NA_real_, 5, 6); t[, 1] <- c(100, 110, 120, 130, 140)
@@ -1068,7 +1068,7 @@ tz_c4 <- list(                                          # MSEP, R, c
   "10x5" = c(tz_c1[["10x5"]][1:2], 0.74), "10x7" = c(tz_c1[["10x7"]][1:2], 0.74),
   "10x9" = c(tz_c1[["10x9"]][1:2], 0.74))
 for (g in names(tz_c4)) local({
-  r <- tz_r[[g]]; t <- tz_jeux[[g]]; v <- tz_c4[[g]]; p <- r$parametre
+  r <- tz_r[[g]]; t <- tz_jeux[[g]]; v <- tz_c4[[g]]; p <- r$parametre_final
   verifier(sprintf("C4 %s : metadata$T = I + 1 = %d (nombre d'annees d'accident), I = %d, J = %d, sigma standard 0,09, credibilite %.2f",
                    g, nrow(t), nrow(t) - 1L, ncol(t) - 1L, v[3]),
            identical(r$ok, TRUE) && identical(r$metadata$T, nrow(t)) &&
@@ -1175,7 +1175,7 @@ local({
                   date_reference = DATE_REFERENCE_TESTS, B = 99, seed = 20260831)
   verifier("C4 rectangle 8 x 6 rempli : run_engine() calcule le 8 x 6 (triangle restitue restreint, sigma_USP du 8 x 6 a 1e-12), deux avertissements une fois chacun",
            identical(e$ok, TRUE) && identical(e$triangle, tz_jeux[["8x6"]]) &&
-             isTRUE(proche(e$parametre$sigma_usp, SIGMA_USP_8X6, rel = 1e-12)) &&
+             isTRUE(proche(e$parametre_final$sigma_usp, SIGMA_USP_8X6, rel = 1e-12)) &&
              sum(startsWith(e$validation$avertissements, "Triangle a ")) == 1L &&
              sum(startsWith(e$validation$avertissements, "Cellule(s) renseignee(s) sous la diagonale")) == 1L)
 })

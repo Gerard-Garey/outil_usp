@@ -173,9 +173,10 @@ fin_fichier <- function() {
 PLAFOND_TEXTE_PROPRE <- 400L
 PHRASES_MAX <- 2L
 # Copie de .ABREV_FIN_PHRASE (R/display_helpers.R), recopiee ici pour que le
-# controle ne depende pas de l'affichage.
+# controle ne depende pas de l'affichage. Egalite a l'original controlee par
+# test_detail_deux_phrases.R (#736).
 ABREV_FIN_PHRASE_514 <- c("al", "cf", "p", "pp", "vol", "no", "ed", "eds", "ch",
-                          "sect", "fig", "eq", "approx", "resp")
+                          "sect", "fig", "eq", "approx", "resp", "ex")
 
 # Regle (P) : nombre de phrases de x (chaine de longueur 1). Fin de phrase :
 # "." suivi d'une espace puis d'un caractere non blanc (toute casse), ou ";"

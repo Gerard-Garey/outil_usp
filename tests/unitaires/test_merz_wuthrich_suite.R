@@ -1875,7 +1875,8 @@ verifier("Decomptes reserve2 (#300, #308, #307, #312, #297) : 25 lignes (12 test
            length(res300$tests) == 25L &&
              identical(as.integer(table(factor(ty, c("test", "diagnostic")))), c(12L, 13L)) &&
              identical(as.integer(table(factor(v, c("OK", "INFO", "ALERTE", "ECHEC")))), c(5L, 13L, 3L, 4L)) &&
-             isTRUE(all.equal(res300$parametre$sigma_usp, ref$parametre$sigma_usp, tolerance = 1e-6))
+             length(ref$parametre_final$sigma_usp) == 1L && is.finite(ref$parametre_final$sigma_usp) &&
+             isTRUE(all.equal(res300$parametre_final$sigma_usp, ref$parametre_final$sigma_usp, tolerance = 1e-6))
          })
 
 ## --- M1 : pente intra-colonne relative et famille alpha (#307) ---------------
