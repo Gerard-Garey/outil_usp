@@ -512,7 +512,7 @@ if (requireNamespace("plotly", quietly = TRUE)) {
                                "<br><sup>moins de 500 replications retenues : bande simultanee non calculee</sup>")) &&
                identical(b0$layout$title$text, "Dispersion-niveau (H2) \u2014 lissage local")
            })
-} else cat("  [saute] plotly absent : branche plotly de plot_spread() non exercee (attendu en CI, issue #53).\n")
+} else cat("  [saute] plotly absent : branche plotly de plot_spread() non exercee.\n")
 
 # --- Affichage des enveloppes conditionnelles au regime (#386, etape 6b) -------
 # plot_spread() : forme d'architect, par. 3 et par. 5.2, criteres 12 a 14 ;
@@ -733,6 +733,6 @@ if (requireNamespace("plotly", quietly = TRUE)) {
                grepl("aucun contour (19 tirages retenus)", plat386(b19$layout$title$text), fixed = TRUE) &&
                .nb_lignes(sup) == 4L
            })
-} else cat("  [saute] plotly absent : branche plotly des contours conditionnels de plot_spread() non exercee (#386, attendu en CI).\n")
+} else cat("  [saute] plotly absent : branche plotly des contours conditionnels de plot_spread() non exercee (#386).\n")
 
 fin_fichier()

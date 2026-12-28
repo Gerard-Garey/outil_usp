@@ -183,6 +183,17 @@ transmis708("activite_perequation", "ecart type de l'acte d'execution",
               identical(r3$parametre_final, usp_parametre(fit3, s3, "court")),
             !identical(std708("reserve1", 1, "XIV", date_reference = DATE_2027,
                               cdd_qualifiante = FALSE, activite_perequation = FALSE), s3))
+# Annexe transmise aux controles A et a la validation de la serie : la ligne et
+# l'avertissement de credibilite lisent le bareme du segment de l'annexe.
+ctl3 <- function(annexe) usp_controle_donnees(xr, yr, 0.10, segment = 1, annexe = annexe)
+avt3 <- function(annexe) engine_valider_serie_retenue(xr, yr, methode = "reserve1", segment = 1,
+                                                      annexe = annexe)$validation$avertissements
+transmis708("annexe", "reserve1, controles de qualite",
+            identical(r3$controles, c(ctl3("XIV"), usp_controles_numeriques(fit3))),
+            !identical(ctl3("II"), ctl3("XIV")))
+transmis708("annexe", "reserve1, avertissements de la serie",
+            length(avt3("XIV")) > 0L && all(avt3("XIV") %in% r3$validation$avertissements),
+            !identical(avt3("II"), avt3("XIV")))
 # cdd_qualifiante : TRUE est refusee par la regle du texte, NULL aussi. Les
 # refus se comparent a engine_valider_declarations(), sans calcul.
 r3v <- run_engine(xr, yr, methode = "reserve1", segment = 1, B = 99, date_reference = DATE_2027,
@@ -263,6 +274,10 @@ transmis708("annexe", "reserve2, sigma standard et declarations",
               identical(m2$metadata$texte_applicable, psm$texte_applicable),
             !identical(std708("reserve2", 1, "II", date_reference = DATE_2027,
                               cdd_qualifiante = FALSE), psm$sigma_standard))
+avt5 <- function(annexe) mw_valider_triangle(tri708, segment = 1, annexe = annexe)$avertissements
+transmis708("annexe", "reserve2, avertissements du triangle",
+            length(avt5("XIV")) > 0L && all(avt5("XIV") %in% m2$validation$avertissements),
+            !identical(avt5("II"), avt5("XIV")))
 m3 <- run_engine(methode = "reserve2", triangle = tri708, segment = 1, B = 99,
                  nature_donnees = "brutes", date_reference = DATE_REFERENCE_TESTS)
 transmis708("nature_donnees", "reserve2, refus des donnees brutes",

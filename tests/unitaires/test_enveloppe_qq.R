@@ -855,7 +855,7 @@ if (isTRUE(capabilities("png"))) {
              n386(t386_echec, "Graphique indisponible") == 1L)
 } else cat("  [saute] capabilities(\"png\") vaut FALSE : rapport fige PNG de #386 non exerce.\n")
 
-# Branche plotly (non exercee sans plotly ; attendu en CI, issue #53) :
+# Branche plotly (non exercee sans plotly ; la CI l'installe, #391) :
 # memes conditions et memes textes qu'en base R. Les annotations existantes
 # du QQ-plot (y = 0,99 et 0,92 au papier) sont inchangees ; celles des
 # contours (une ligne) suit la derniere, decalee de 16 px
@@ -904,7 +904,7 @@ if (requireNamespace("plotly", quietly = TRUE)) {
                length(pointilles386(b19, "dash")) == 0L && length(pointilles386(b19, "dot")) == 0L &&
                grepl("aucun contour (19 tirages retenus)", plat386(b19$layout$title$text), fixed = TRUE)
            })
-} else cat("  [saute] plotly absent : branche plotly des contours conditionnels du QQ-plot non exercee (#386, attendu en CI).\n")
+} else cat("  [saute] plotly absent : branche plotly des contours conditionnels du QQ-plot non exercee (#386).\n")
 
 # --- (vi) graine de l'enveloppe retiree ---------------------------------------
 r_res1 <- run_engine(xt = x, yt = y, methode = "reserve1", segment = 1, annexe = "II",

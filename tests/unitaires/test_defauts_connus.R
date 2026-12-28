@@ -1676,6 +1676,22 @@ if (requireNamespace("zip", quietly = TRUE) || nzchar(Sys.which("zip"))) {
            })
 } else cat("  [saute] engine_ecrire_xlsx() / engine_lire_xlsx() : ni paquet ni commande zip\n")
 
+## --- Gardes du mini-cadre (outils_unitaires.R, #736) ----------------------------
+# echec_attendu() sur une copie dont .enregistrer() retient le statut sans
+# l'ajouter au bilan : les compteurs ne sont pas touches.
+statut_xfail <- local({
+  f <- echec_attendu
+  e <- new.env(parent = environment(f))
+  e$.enregistrer <- function(nom, statut, message = "") e$statut <- statut
+  environment(f) <- e
+  function(v) { f("temoin", "garde", v); e$statut }
+})
+verifier("#736 echec_attendu() : une erreur R, NA ou NULL est un echec, FALSE un echec attendu",
+         identical(c(statut_xfail(stop("x")), statut_xfail(NA), statut_xfail(NULL), statut_xfail(FALSE)),
+                   c("ECHEC", "ECHEC", "ECHEC", "ATTENDU")))
+verifier("#736 proche() : longueur nulle d'un cote ou des deux, erreur R",
+         leve_erreur(proche(NULL, NULL)) && leve_erreur(proche(NULL, 1)) && leve_erreur(proche(1, numeric(0))))
+
 ## --- Profil de vraisemblance en gamma (#735, CV-33) -----------------------------
 # usp_profil()$gamma_obj doit etre, en chaque gamma de sa grille, le minimum en
 # delta sur [0 ; 1] de l'objectif profile. Le moteur ne cherche delta que par

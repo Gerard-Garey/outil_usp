@@ -32,11 +32,18 @@
 #  champs, mentions historiques exemptees ; copie mutante du .tex et copie
 #  du depot a moteur mutant), recapitulatif apres exemptions et
 #  mode --strict (rapport juge sur une copie modifiee du .tex, dans ce
-#  processus ; script lance en processus sur une copie du depot), une faute
-#  par categorie d'ecart comptee au BILAN, zero chemin lu et option inconnue
-#  refusee (#709). L'etat reel
-#  du depot n'est pas juge ici : c'est l'etape --strict de la CI qui le fait
-#  (decision (a) du mainteneur sur l'audit de #65).
+#  processus ; script lance en processus sur une copie du depot), ecart
+#  compte au BILAN pour six categories (decompte du registre, prefixe hors de
+#  GROUPES, registre de la rubrique 7, declarations hors_jeux, tableau de
+#  tracabilite, chemin inexistant) et pour zero chemin lu, option inconnue
+#  refusee (#709). Le decompte d'un nom de fonction, d'une cle MC, d'une
+#  constante ou d'un champ introuvable n'est vu que par le code 1 de --strict.
+#  Sans cas negatif sur leur ajout au decompte : formulations non classees ou
+#  exemption de decompte perimee, tableau Cle MC introuvable, sans cle lue ou
+#  a rangee non terminee, ecart de la rubrique 7 des fiches, tableau de
+#  tracabilite introuvable. L'etat reel du depot n'est pas juge ici : c'est
+#  l'etape --strict de la CI qui le fait (decision (a) du mainteneur sur
+#  l'audit de #65).
 ###############################################################################
 
 if (!exists("verifier", mode = "function")) {
@@ -651,9 +658,10 @@ verifier("8 m-2 : option inconnue (--strcit) refusee par le script lance (code n
 ## --- Une garde par categorie d'ecart (revue de version, N8-4 ; #709) -----------
 # Un code 1 sur une copie mutante ne dit pas quelles categories ont compte : le
 # BILAN de la copie est compare a celui du .tex versionne (quel que soit ce
-# dernier), avec une faute par categorie ; retirer l'addition d'une seule
-# categorie au decompte change la difference. Le decompte faux compte pour deux
-# (la phrase du registre porte deux grandeurs).
+# dernier), avec une faute pour chacune de six categories ; retirer l'addition
+# de l'une d'elles au decompte change la difference. Le decompte faux compte
+# pour deux (la phrase du registre porte deux grandeurs). Les autres additions
+# au decompte ne sont pas exercees ici (voir l'en-tete du fichier).
 .bilan <- function(r) as.integer(sub("^BILAN : ([0-9]+) ecart.*$", "\\1", grep("^BILAN : ", r$sortie, value = TRUE)))
 .tex_709 <- readLines(file.path(.racine, "docs", "latex", "doc_tests_usp.tex"), warn = FALSE, encoding = "UTF-8")
 .juger_lignes <- function(l) {
@@ -692,7 +700,7 @@ verifier("N8-4 concordance : les six categories sont signalees sur la copie muta
            .ecart(sprintf("^  ECART -- %d ecart\\(s\\) des declarations hors_jeux", .n_hj)) &&
            .ecart("^  ECART -- 1 ecart\\(s\\) du tableau de tracabilite") &&
            .ecart("^  ECART -- 1 chemin\\(s\\) cite\\(s\\) inexistant"))
-verifier("N8-4 concordance : chaque categorie est comptee au BILAN (difference avec le .tex versionne)",
+verifier("N8-4 concordance : chacune des six categories est comptee au BILAN (difference avec le .tex versionne)",
          {
            attendu <- 6L + .n_hj
            obtenu <- .bilan(r_709) - .bilan(r_ref)
