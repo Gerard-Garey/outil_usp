@@ -371,7 +371,7 @@ mainteneur dans les réglages du dépôt.
 | Secret scanning, push protection, alertes et correctifs Dependabot ; jeton par défaut en lecture seule | à vérifier |
 
 La CI (job « Fiches d'agents ») refuse un fichier sensible versionné : `.env`,
-clés, réglages personnels de Claude Code.
+`.Renviron`, `.httr-oauth`, clés, réglages personnels de Claude Code.
 
 `.github/ruleset-main.json` décrit la protection de `main` et permet de la
 rétablir ; le fichier ne s'applique pas de lui-même. Quand la règle change sur

@@ -723,12 +723,14 @@ jobs:
           exit "$statut"
       - name: Aucun fichier sensible versionné
         # Mêmes motifs que .gitignore (« Secrets et identifiants », réglages
-        # personnels de Claude Code) : git add -f les contourne, pas ce contrôle.
+        # personnels de Claude Code, .Renviron et .httr-oauth de R) : git add -f les contourne, pas ce contrôle.
         run: |
           set -euo pipefail
           # Affectation seule : un échec de git arrête l'étape (set -e).
-          suivis="$(git ls-files)"
-          motif='(^|/)(\.env(\..*)?|[^/]*\.(pem|key|p12|pfx)|id_rsa[^/]*|id_ed25519[^/]*|settings\.local\.json|CLAUDE\.local\.md)$'
+          # quotePath=false : sinon git met entre guillemets un nom accentué,
+          # que le motif ancré en fin de ligne ne reconnaît plus.
+          suivis="$(git -c core.quotePath=false ls-files)"
+          motif='(^|/)(\.env(\..*)?|\.Renviron|\.httr-oauth|[^/]*\.(pem|key|p12|pfx)|id_rsa[^/]*|id_ed25519[^/]*|settings\.local\.json|CLAUDE\.local\.md)$'
           if trouves="$(grep -E "$motif" <<< "$suivis")"; then
             echo "$trouves"
             echo "::error::fichier sensible versionné (liste ci-dessus) : le retirer, et révoquer tout secret qu'il contient"; exit 1
