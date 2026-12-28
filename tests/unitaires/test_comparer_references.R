@@ -230,4 +230,37 @@ verifier("comparer_references.R : reference absente -> ERREUR dans le markdown e
            identical(statut, 1L) && any(x == "### `premium` : ERREUR") &&
            any(grepl("reference absente", sortie)) })
 
+## --- Bascule refusee : code de sortie 1 (revue de version, N8-4 ; #709) --------
+# Script lance dans un depot temporaire, avec un outils_tests.R factice (le
+# vrai, puis un cas reduit a une liste). Temoin : derive seule, code 0.
+local({
+  racine <- normalizePath(file.path(cr$DOSSIER_TESTS, ".."), winslash = "/")
+  d <- tempfile("bascule_"); dir.create(file.path(d, "tests"), recursive = TRUE)
+  d <- normalizePath(d, winslash = "/")
+  on.exit(unlink(d, recursive = TRUE))
+  file.copy(file.path(racine, "tests", "comparer_references.R"), file.path(d, "tests"))
+  writeLines(c(sprintf(".ici <- setwd(%s); source(\"tests/outils_tests.R\"); setwd(.ici)", deparse(racine)),
+               sprintf("chemin_reference <- function(nom) %s", deparse(file.path(d, "ref.rds"))),
+               "CAS <- list(juste = NULL)",
+               sprintf("executer_cas <- function(nom) readRDS(%s)", deparse(file.path(d, "calcul.rds")))),
+             file.path(d, "tests", "outils_tests.R"))
+  saveRDS(list(x = 0.3, verdict = "OK"), file.path(d, "ref.rds"))
+  lancer <- function(calcul) {
+    saveRDS(calcul, file.path(d, "calcul.rds"))
+    owd <- setwd(d); on.exit(setwd(owd))
+    o <- suppressWarnings(system2(file.path(R.home("bin"), "Rscript"),
+                                  c("tests/comparer_references.R", "--deux-parts"), stdout = TRUE, stderr = TRUE))
+    s <- attr(o, "status")
+    list(code = if (is.null(s)) 0L else s, sortie = o)
+  }
+  verifier("N8-4 comparer_references.R : bascule refusee (part non numerique non vide) -> code 1", {
+    r <- lancer(list(x = 0.3, verdict = "ALERTE"))
+    r$code == 1L && any(grepl("^BASCULE REFUSEE -- ", r$sortie)) && !any(grepl("ERREUR", r$sortie))
+  })
+  verifier("N8-4 comparer_references.R : derive numerique seule (temoin) -> code 0", {
+    r <- lancer(list(x = 0.3 * (1 + 1e-9), verdict = "OK"))
+    r$code == 0L && !any(grepl("REFUS", r$sortie)) && any(grepl("derive numerique seule", r$sortie))
+  })
+})
+
 fin_fichier()

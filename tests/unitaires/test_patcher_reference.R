@@ -146,4 +146,144 @@ verifier("Sous-liste ajoutee portant un nombre : refuse (invariant) ; avec entre
            refuse(patcher(mk257(), mk257(s = list(x = "t", n = 3)), "bootstrap\\$s\\$")) &&
              refuse(patcher(a, b, "\\$n\\$")) })
 
+## --- Un cas negatif par garde de refus (revue de version, N8-4 ; #709) ------
+# Les gardes du patch se recouvrent (un refus non opere par l'une l'est souvent
+# par la suivante) : chaque cas est juge sur le MESSAGE de la garde visee, pour
+# que son retrait fasse echouer le test meme si le patch reste refuse.
+motif_refus <- function(expr, limite = 5) {
+  # Limite de temps : sans sa garde finale, decouper() boucle sans avancer.
+  setTimeLimit(elapsed = limite, transient = TRUE)
+  on.exit(setTimeLimit(elapsed = Inf))
+  r <- NULL
+  utils::capture.output(r <- tryCatch({ expr; "(aucun refus)" }, error = conditionMessage))
+  r
+}
+refus_dit <- function(texte, expr) {
+  r <- motif_refus(expr)
+  if (grepl(texte, r, fixed = TRUE)) TRUE else r
+}
+P <- function(avant, apres, motifs) patcher_env$patcher_objets(avant, apres, motifs)
+dp <- patcher_env$decouper
+
+verifier("N8-4 patcher : chemin commencant par un crochet -> Chemin illisible",
+         refus_dit("Chemin illisible : [1]", dp("[1]")))
+verifier("N8-4 patcher : suite de chemin sans $ ni crochet -> Chemin illisible",
+         refus_dit("Chemin illisible : a[\"x\"]b", dp("a[\"x\"]b")))
+verifier("N8-4 patcher : pas non decoupable (crochet sans indice) -> Chemin illisible",
+         refus_dit("Chemin illisible : a[x]", dp("a[x]")))
+verifier("N8-4 patcher : suppressions melant noms et indices -> refus",
+         refus_dit("Suppressions melangeant noms et indices",
+                   patcher_env$retirer_lot(c(a = "1", b = "2"), list("a", 2L))))
+# Deux feuilles sous le meme chemin aplati : un nom contenant $.
+amb <- list(`a$b` = "x", a = list(b = "y"))
+verifier("N8-4 patcher : chemins ambigus dans la reference -> refus",
+         refus_dit("Chemins ambigus dans le reference : a$b", P(amb, list(t = "z"), "t")))
+verifier("N8-4 patcher : chemins ambigus dans le resultat recalcule -> refus",
+         refus_dit("Chemins ambigus dans le resultat recalcule : a$b", P(list(t = "z"), amb, "t")))
+verifier("N8-4 patcher : motif qui ne filtre rien, a cote d'un motif utile -> refus",
+         refus_dit("Motif sans correspondance", P(list(t = "a"), list(t = "b"), c("^t$", "zzz"))))
+verifier("N8-4 patcher : chemin mal decoupe (nom contenant $, sans ambiguite) -> refus",
+         refus_dit("Chemin mal interprete : a$b", P(list(`a$b` = "x"), list(`a$b` = "y"), "a")))
+verifier("N8-4 patcher : ecart non designe -> refus par la garde des ecarts non imputables",
+         refus_dit("ne sont pas imputables a la derive", P(list(t = "a", x = 0.3), list(t = "b", x = 0.4), "^t$")))
+verifier("N8-4 patcher : nombre designe -> refus par l'invariant (aucune valeur numerique posee)",
+         refus_dit("Un changement de resultat numerique n'est pas patchable", P(list(x = 1), list(x = 2), "x")))
+verifier("N8-4 patcher : vecteur qui change de forme avec un attribut -> refus du vecteur", {
+  s <- utils::capture.output(r <- tryCatch(P(list(x = "a"), list(x = structure(c("a", "b"), note = 3.14)), "x"),
+                                           error = conditionMessage))
+  # "REFUS" est imprime avant stop() et la garde des attributs refuserait
+  # ensuite : le motif de l'arret est juge aussi.
+  any(grepl("^REFUS -- le vecteur x poserait", s)) && is.character(r) && grepl("n.est pas patchable", r)
+})
+vsn <- patcher_env$valeur_sans_nombre
+verifier("N8-4 patcher : valeur_sans_nombre() refuse NaN, Inf, vecteur vide, attribut ; admet NA, NULL, noms",
+         !vsn(NaN) && !vsn(c(NA_real_, NaN)) && !vsn(Inf) && !vsn(character(0)) &&
+           !vsn(structure("a", note = 1)) && !vsn(1) && vsn(NA_real_) && vsn(NULL) && vsn(c(a = "x")))
+
+# Gardes posterieures a l'application : assigner() est remplacee, le temps d'un
+# cas, par une version fautive.
+avec_assigner <- function(f, expr) {
+  vraie <- patcher_env$assigner
+  on.exit(patcher_env$assigner <- vraie)
+  patcher_env$assigner <- f(vraie)
+  expr
+}
+a2 <- list(t = "a", u = "b"); b2 <- list(t = "z", u = "b")
+verifier("N8-4 patcher : une feuille non designee bouge a l'application -> refus",
+         avec_assigner(function(v) function(o, pas, valeur) { o <- v(o, pas, valeur); o$u <- "altere"; o },
+                       refus_dit("grandeur(s) non designee(s) ont bouge", P(a2, b2, "^t$"))))
+verifier("N8-4 patcher : un attribut change a l'application -> refus",
+         avec_assigner(function(v) function(o, pas, valeur) { o <- v(o, pas, valeur); attr(o, "marque") <- "m"; o },
+                       refus_dit("Les attributs de l'objet patche", P(a2, b2, "^t$"))))
+verifier("N8-4 patcher : une grandeur designee non posee -> refus",
+         avec_assigner(function(v) function(o, pas, valeur) o,
+                       refus_dit("grandeur(s) designee(s) n'ont pas ete posees", P(a2, b2, "^t$"))))
+verifier("N8-4 patcher : entrees preexistantes permutees -> refus par la verification de structure",
+         refus_dit("La structure du fichier patche differe",
+                   P(list(b = list(x = 1.5, y = 2.5)), list(b = list(y = 2.5, x = 1.5, c = TRUE)), "c$")))
+verifier("N8-4 patcher : classe ajoutee au recalcule, non portee par le patch -> non-regression rouge, refus",
+         refus_dit("Le patch ne rend pas la non-regression verte",
+                   P(list(t = "a", s = list(u = "b")), list(t = "z", s = structure(list(u = "b"), class = "k")),
+                     "^t$")))
+
+# Programme principal : le script copie dans un depot temporaire, avec un
+# outils_tests.R factice (le vrai, puis des cas et un dossier de references
+# detournes). tests/reference/ du depot n'est ni lu ni ecrit.
+local({
+  racine <- normalizePath(file.path(patcher_env$DOSSIER_TESTS, ".."), winslash = "/")
+  d <- tempfile("patch_"); dir.create(file.path(d, "tests", "reference"), recursive = TRUE)
+  d <- normalizePath(d, winslash = "/")
+  on.exit(unlink(d, recursive = TRUE))
+  file.copy(file.path(racine, "tests", "patcher_reference.R"), file.path(d, "tests"))
+  writeLines(c(sprintf(".ici <- setwd(%s); source(\"tests/outils_tests.R\"); setwd(.ici)", deparse(racine)),
+               sprintf("DOSSIER_REF <- %s", deparse(file.path(d, "tests", "reference"))),
+               "CAS <- list(juste = NULL, sans_ref = NULL)",
+               sprintf("executer_cas <- function(nom) readRDS(%s)", deparse(file.path(d, "calcul.rds")))),
+             file.path(d, "tests", "outils_tests.R"))
+  ref <- file.path(d, "tests", "reference", "juste.rds")
+  objet <- list(t = "a", x = 0.5)
+  # compress = FALSE : toute reecriture par le script (compresse) change le md5.
+  remettre <- function() saveRDS(objet, ref, version = 3, compress = FALSE)
+  remettre()
+  md5 <- unname(tools::md5sum(ref))
+  saveRDS(list(t = "b", x = 0.5), file.path(d, "calcul.rds"))
+  lancer <- function(...) {
+    owd <- setwd(d); on.exit(setwd(owd))
+    o <- suppressWarnings(system2(file.path(R.home("bin"), "Rscript"),
+                                  c("tests/patcher_reference.R", shQuote(c(...))), stdout = TRUE, stderr = TRUE))
+    s <- attr(o, "status")
+    list(code = if (is.null(s)) 0L else s, sortie = o)
+  }
+  refuse_par <- function(texte, ...) {
+    r <- lancer(...)
+    if (r$code == 1L && any(grepl(texte, r$sortie, fixed = TRUE)) && identical(unname(tools::md5sum(ref)), md5))
+      TRUE else paste(c(r$code, utils::tail(r$sortie, 3L)), collapse = " | ")
+  }
+  verifier("N8-4 patcher (Rscript) : aucun cas -> refus",
+           refuse_par("Indiquer exactement un cas", "--motif", "t"))
+  verifier("N8-4 patcher (Rscript) : deux cas -> refus",
+           refuse_par("Indiquer exactement un cas", "juste", "sans_ref", "--motif", "t", "--ecrire"))
+  verifier("N8-4 patcher (Rscript) : cas inconnu -> refus",
+           refuse_par("Cas inconnu : inconnu", "inconnu", "--motif", "t", "--ecrire"))
+  verifier("N8-4 patcher (Rscript) : aucun motif -> refus",
+           refuse_par("Aucun motif", "juste", "--ecrire"))
+  verifier("N8-4 patcher (Rscript) : reference absente -> refus",
+           refuse_par("Reference absente", "sans_ref", "--motif", "t", "--ecrire"))
+  verifier("N8-4 patcher (Rscript) : sans --ecrire, essai a blanc, reference intacte", {
+    r <- lancer("juste", "--motif", "^t$")
+    r$code == 0L && any(grepl("Essai a blanc", r$sortie)) && identical(unname(tools::md5sum(ref)), md5)
+  })
+  verifier("N8-4 patcher (Rscript) : --ecrire avec une grandeur a patcher -> reference ecrite (temoin)", {
+    r <- lancer("juste", "--motif", "^t$", "--ecrire")
+    ok <- r$code == 0L && identical(readRDS(ref), list(t = "b", x = 0.5))
+    remettre()
+    ok
+  })
+  verifier("N8-4 patcher (Rscript) : --ecrire sans grandeur a patcher -> fichier non reecrit", {
+    saveRDS(objet, file.path(d, "calcul.rds"))
+    r <- lancer("juste", "--motif", "^t$", "--ecrire")
+    r$code == 0L && any(grepl("fichier non reecrit", r$sortie)) && identical(unname(tools::md5sum(ref)), md5)
+  })
+})
+
 fin_fichier()

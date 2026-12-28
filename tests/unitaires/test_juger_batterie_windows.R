@@ -696,6 +696,32 @@ verifier("decompte des feuilles non identiques different entre les deux sorties 
          refuse(ligne(R0, "repro", "1584 non strictement", "1583 non strictement"), "garde",
                 "1583 feuille\\(s\\) non identique\\(s\\) pour test_reproductibilite.R, 1584"))
 
+## --- Gardes que les cas ci-dessus ne distinguaient pas (N8-4, #709) ------------
+# Chacune est recouverte par une autre : le cas est juge sur le motif de la
+# garde visee. Un seul cas juge (les six autres sortent alors en "cas
+# inattendu"), pour la duree.
+refuse_un <- function(r, rx) refuse(r, "garde", rx, cas = "premium", exclusif = FALSE)
+verifier("N8-4 juger : ligne parasite dans le bilan BASCULE REFUSEE -> motif propre", {
+  l <- R0$comparer$lignes
+  i <- grep("^Une feuille non numerique", l)
+  refuse_un(avec(R0, "comparer", append(l, "  ligne parasite", after = i - 1L)),
+            "ligne non reconnue dans le bilan BASCULE REFUSEE")
+})
+verifier("N8-4 juger : bilan ECHEC sans aucune entree -> motif propre",
+         refuse_un(ligne(VERT, "repro", "^OK : .*$", "ECHEC"), "bilan ECHEC sans aucune entree"))
+i_premium <- grep("^premium\\s+sigma_USP", R0$repro$lignes)
+verifier("N8-4 juger : ecarts au seuil de test_reproductibilite.R sans feuille au-dela pour la comparaison -> incoherentes",
+         refuse_un(ligne(R0, "repro", "0 en ecart", "1 en ecart", apres = i_premium),
+                   "sorties incoherentes : test_reproductibilite.R CONFORME avec 1 ecart"))
+verifier("N8-4 juger : cas NON CONFORME sans ecart au seuil pour aucune des deux sorties -> incoherentes",
+         refuse_un(ligne(R0, "repro", "CONFORME :", "NON CONFORME :", apres = i_premium),
+                   "sorties incoherentes : test_reproductibilite.R NON CONFORME avec 0 ecart"))
+verifier("N8-4 juger : cas des deux sorties non attendu -> cas inattendu, dans chacune",
+         refuse_un(R0, paste("cas inattendu dans", jb$FICHIERS_RELEVE[c("comparer", "repro")])))
+verifier("N8-4 juger : cas NON CONFORME sans entree ECHEC -> ensembles differents",
+         refuse_un(ligne(VERT, "repro", "CONFORME :", "NON CONFORME :"),
+                   "cas NON CONFORME et entrees ECHEC differents"))
+
 ## --- Ligne FIN : sortie de test_reproductibilite.R non coupee ------------------
 avec_fin <- function(r, n) avec(r, "repro", c(r$repro$lignes, sprintf("FIN : %d echec(s)", n)))
 AUTRE_SHA <- strrep("a", 40L)

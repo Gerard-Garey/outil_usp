@@ -32,7 +32,9 @@
 #  champs, mentions historiques exemptees ; copie mutante du .tex et copie
 #  du depot a moteur mutant), recapitulatif apres exemptions et
 #  mode --strict (rapport juge sur une copie modifiee du .tex, dans ce
-#  processus ; script lance en processus sur une copie du depot). L'etat reel
+#  processus ; script lance en processus sur une copie du depot), une faute
+#  par categorie d'ecart comptee au BILAN, zero chemin lu et option inconnue
+#  refusee (#709). L'etat reel
 #  du depot n'est pas juge ici : c'est l'etape --strict de la CI qui le fait
 #  (decision (a) du mainteneur sur l'audit de #65).
 ###############################################################################
@@ -640,6 +642,75 @@ r_b98 <- .lancer_concordance("--B", "98")
 verifier("--B 98 refuse par le script lance (code 1, erreur explicite, moteur non execute)",
          r_b98$code == 1L && any(grepl("--B = 98 refuse", r_b98$sortie, fixed = TRUE)) &&
            !any(grepl("^=== 2", r_b98$sortie)))
+# Options de ligne de commande (revue de version, 8 m-2 ; #709) : une faute de
+# frappe etait ignoree et le mode rapport rendait 0.
+r_opt <- .lancer_concordance("--strcit")
+verifier("8 m-2 : option inconnue (--strcit) refusee par le script lance (code non nul, message), moteur non execute",
+         r_opt$code != 0L && any(grepl("argument inconnu : --strcit", r_opt$sortie, fixed = TRUE)) &&
+           !any(grepl("^=== ", r_opt$sortie)))
+## --- Une garde par categorie d'ecart (revue de version, N8-4 ; #709) -----------
+# Un code 1 sur une copie mutante ne dit pas quelles categories ont compte : le
+# BILAN de la copie est compare a celui du .tex versionne (quel que soit ce
+# dernier), avec une faute par categorie ; retirer l'addition d'une seule
+# categorie au decompte change la difference. Le decompte faux compte pour deux
+# (la phrase du registre porte deux grandeurs).
+.bilan <- function(r) as.integer(sub("^BILAN : ([0-9]+) ecart.*$", "\\1", grep("^BILAN : ", r$sortie, value = TRUE)))
+.tex_709 <- readLines(file.path(.racine, "docs", "latex", "doc_tests_usp.tex"), warn = FALSE, encoding = "UTF-8")
+.juger_lignes <- function(l) {
+  f <- tempfile(fileext = ".tex"); on.exit(unlink(f))
+  writeLines(l, f, useBytes = TRUE)
+  .juger_tex(f)
+}
+r_ref <- .juger_lignes(.tex_709)
+# Trois fautes dans le .tex : decompte faux dans une phrase du registre ;
+# rangee de tracabilite sans renvoi ; chemin cite inexistant.
+.m709 <- sub(.rx75, "Les onze tests d'hypoth\u00e8se reposent tous", .tex_709)
+.kp <- grep("(\\ref{fiche:student-pente}) &", .m709, fixed = TRUE)
+.m709[.kp] <- sub("issue221-J2.md", "issue221-J9.md", .m709[.kp], fixed = TRUE)
+.k709 <- grep("(\\ref{fiche:jarque-bera}) &", .m709, fixed = TRUE)
+.k709 <- .k709[.k709 > grep("\\label{tab:tracabilite-puissance}", .m709, fixed = TRUE)[1L]][1L]
+.m709 <- append(.m709, "Rang\u00e9e sans renvoi & x & --- \\\\", after = .k709 - 1L)
+# Trois fautes hors du .tex : prefixe de famille retire de GROUPES, nom de ligne
+# perime au registre de la rubrique 7, jeux de la verification positive vides.
+.groupes_ini <- .conc$env$GROUPES
+.registre_ini <- cc$REGISTRE_RUBRIQUE7
+.hors_jeux_ini <- .conc$objets$hors_jeux
+.n_hj <- sum(vapply(.registre_ini, function(r) !is.null(r$hors_jeux), logical(1)))
+.i_reg <- which(vapply(.registre_ini, function(r) is.null(r$hors_jeux), logical(1)))[1L]
+.conc$env$GROUPES <- .groupes_ini[names(.groupes_ini) != "M1"]
+cc$REGISTRE_RUBRIQUE7[[.i_reg]]$tests <- c(.registre_ini[[.i_reg]]$tests, "Ligne perimee (709)")
+.conc$objets$hors_jeux <- .hors_jeux_ini[0L, , drop = FALSE]
+r_709 <- tryCatch(.juger_lignes(.m709), finally = {
+  .conc$env$GROUPES <- .groupes_ini
+  cc$REGISTRE_RUBRIQUE7 <- .registre_ini
+  .conc$objets$hors_jeux <- .hors_jeux_ini
+})
+.ecart <- function(rx) any(grepl(rx, r_709$sortie))
+verifier("N8-4 concordance : les six categories sont signalees sur la copie mutante",
+         .ecart("^    \\[ECART +\\] .*annonce 11 +mesure") && .ecart("^  ECART -- prefixe\\(s\\) non declare") &&
+           .ecart("^  ECART -- 1 ecart\\(s\\) du registre REGISTRE_RUBRIQUE7") &&
+           .ecart(sprintf("^  ECART -- %d ecart\\(s\\) des declarations hors_jeux", .n_hj)) &&
+           .ecart("^  ECART -- 1 ecart\\(s\\) du tableau de tracabilite") &&
+           .ecart("^  ECART -- 1 chemin\\(s\\) cite\\(s\\) inexistant"))
+verifier("N8-4 concordance : chaque categorie est comptee au BILAN (difference avec le .tex versionne)",
+         {
+           attendu <- 6L + .n_hj
+           obtenu <- .bilan(r_709) - .bilan(r_ref)
+           if (.n_hj > 0L && identical(obtenu, as.integer(attendu))) TRUE
+           else sprintf("difference de BILAN %s, attendue %d", obtenu, attendu)
+         })
+# 8 m-3 : les chemins du tableau de tracabilite ne sont plus ecrits en \code{}
+# (la comparaison ne porte plus sur rien).
+.deb <- grep("\\label{tab:tracabilite-puissance}", .tex_709, fixed = TRUE)[1L]
+.fin <- grep("\\end{longtable}", .tex_709, fixed = TRUE); .fin <- .fin[.fin > .deb][1L]
+.m_vide <- .tex_709
+.m_vide[.deb:.fin] <- gsub("\\\\code\\{([^{}]*(?:/|\\.(?:R|md|csv|rds|tex|pdf))[^{}]*)\\}", "\\\\texttt{\\1}",
+                           .m_vide[.deb:.fin], perl = TRUE)
+r_vide <- .juger_lignes(.m_vide)
+verifier("8 m-3 : aucun chemin lu dans le tableau de tracabilite -> ecart compte (code 1)",
+         r_vide$code == 1L && any(grepl("cites dans la sous-section : 0 ", r_vide$sortie, fixed = TRUE)) &&
+           any(grepl("ECART -- aucun chemin de fichier lu", r_vide$sortie, fixed = TRUE)) &&
+           identical(.bilan(r_vide) - .bilan(r_ref), 1L))
 # Natures des p retenues (#44, reprise) : exacte, sous le modele auxiliaire
 # pondere (MCO avant #215), Monte-Carlo, asymptotique et sans p retenue partitionnent les lignes.
 # Lignes construites en memoire (une par nature), et table du moteur sur les
