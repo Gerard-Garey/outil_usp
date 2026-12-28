@@ -6,7 +6,7 @@
 #  leur valeur enregistree, au bit pres.
 #
 #  Pourquoi ce script existe. Regenerer une reference (generer_references.R)
-#  reecrit les ~12 400 valeurs du fichier avec celles de la machine qui lance
+#  reecrit toutes les valeurs du fichier avec celles de la machine qui lance
 #  la commande : une regeneration faite ailleurs que sur la plateforme
 #  designee par l'ADR 0006 y injecte une derive de plateforme (mesuree :
 #  jusqu'a 3,5e-07 en relatif sur les tirages bootstrap de la branche

@@ -5,15 +5,9 @@
 #  la maniere d'executer le moteur pour chacun, et le comparateur unique de
 #  non-regression (comparer_objets). Source par test_reproductibilite.R,
 #  generer_references.R, comparer_references.R, patcher_reference.R et
-#  regenerer_et_rendre_compte.R ; source aussi par les seize scripts de
-#  mesure hors CI qui ont --ecrire (puissance_t8.R, constats_puissance_t8.R,
-#  calibration_mc_t8.R, taux_franchissement_reperes.R,
-#  conservatisme_interieur_t8.R, grille_regime_t8.R,
-#  p_conditionnelle_regime_t8.R, calibration_mc_mw_t8.R,
-#  mesure_precision_residus_mw.R, enumeration_spearman_ex_aequo.R,
-#  mesure_b_dossier_t8.R, mesure_lb1_dw_t8.R, puissance_mw_t8.R,
-#  mesure_calendaire_t8.R, couverture_ic_sigma_t8.R,
-#  mesure_dw_rho_negatif_t8.R), qui y
+#  regenerer_et_rendre_compte.R ; source aussi par les scripts de mesure hors
+#  CI qui ont --ecrire (liste : SCRIPTS_ECRIRE de
+#  tests/unitaires/test_garde_ecrasement.R, completude controlee, #711), qui y
 #  trouvent la
 #  garde d'ecrasement des tableaux versionnes (garde_ecrasement(), #173),
 #  le commit du depot et les motifs de non-versionnement (commit_depot(),
@@ -100,7 +94,7 @@ TOLERANCE <- 1e-6
 # Date de reference du calcul (issue #504, ADR 0019, decision Q-S3-7 du
 # mainteneur) : les jeux de tests/donnees/ sont REPUTES calcules pour
 # l'arrete du 31.12.2026, sous le texte "2019/981" (anterieur au reglement
-# delegue (UE) 2026/269), comme ils sont reputes bruts depuis M13 ; les six
+# delegue (UE) 2026/269), comme ils sont reputes bruts depuis M13 ; les
 # cas gardent ainsi leurs valeurs. Constante definie ici seulement, et lue
 # par tests/unitaires/outils_unitaires.R dans le texte de ce fichier, sans
 # l'executer : une affectation litterale unique, a garder de cette forme.
@@ -659,16 +653,8 @@ empreinte_sans_commentaires <- function(fichier = file.path(RACINE, "R", "engine
 
 # ---------------------------------------------------------------------------
 #  Garde d'ecrasement des tableaux versionnes (issue #173). Seul lieu de la
-#  regle, appelee par les seize scripts de mesure hors CI qui ont --ecrire
-#  (tests/puissance_t8.R, tests/constats_puissance_t8.R,
-#  tests/calibration_mc_t8.R, tests/taux_franchissement_reperes.R,
-#  tests/conservatisme_interieur_t8.R, tests/grille_regime_t8.R,
-#  tests/p_conditionnelle_regime_t8.R, tests/calibration_mc_mw_t8.R,
-#  tests/mesure_precision_residus_mw.R,
-#  tests/enumeration_spearman_ex_aequo.R, tests/mesure_b_dossier_t8.R,
-#  tests/mesure_lb1_dw_t8.R, tests/puissance_mw_t8.R,
-#  tests/mesure_calendaire_t8.R, tests/couverture_ic_sigma_t8.R,
-#  tests/mesure_dw_rho_negatif_t8.R), APRES
+#  regle, appelee par les scripts de mesure hors CI qui ont --ecrire (liste :
+#  SCRIPTS_ECRIRE de tests/unitaires/test_garde_ecrasement.R), APRES
 #  leurs gardes propres (arbre propre, motifs_non_versionnable()) et AVANT
 #  toute ecriture : tous les chemins cibles d'une execution sont controles
 #  d'abord, puis seulement ecrits. tests/puissance_t8.R (constat m2 d'audit

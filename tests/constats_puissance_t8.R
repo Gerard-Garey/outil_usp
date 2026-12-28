@@ -130,8 +130,8 @@
 #          les fonctions quantiles de N(0,1) (niveau), t a 5 et 3 degres de
 #          liberte, exp(1) et lognormale(0 ; 0,5) ;
 #        - W par .shapiro_sur() ; p de W par sw_p_loi_nulle(W, 8) (loi nulle
-#          simulee du moteur, p exacte de la ligne secondaire a pi chapeau
-#          constant) et par la normalisation de Royston (p de
+#          simulee du moteur ; la ligne secondaire Shapiro-Wilk qui la
+#          portait est retiree, #302) et par la normalisation de Royston (p de
 #          stats::shapiro.test(), p_asymptotique de la ligne principale) ; Z
 #          et p de test_dagostino_skew() (p_asymptotique de la ligne) ;
 #        - second tableau D'Agostino a T = 20, uniformes sous --graine + 6,
@@ -405,10 +405,10 @@
 #        - toutes les quantites sont lues dans la sortie de test_rosner() du
 #          moteur (nb_outliers = k chapeau, R, lambda), sans copie de sa
 #          formule ; k par defaut, floor(T / 4) = 2 a T = 8 (controle) ;
-#          alpha = defaut de run_engine() (0,10) et 0,05 ; verdict de la
-#          ligne du moteur : ALERTE si k chapeau = 1, ECHEC si 2 ;
-#        - par alpha : P(k chapeau >= 1) (ALERTE ou ECHEC), P(k chapeau = 2)
-#          (ECHEC), P(k chapeau = 1), premiere etape seule P(R1 > lambda1),
+#          alpha = defaut de run_engine() (0,10) et 0,05 ; la ligne du moteur
+#          est un diagnostic, verdict INFO (#304) ;
+#        - par alpha : P(k chapeau >= 1), P(k chapeau = 2), P(k chapeau = 1),
+#          premiere etape seule P(R1 > lambda1),
 #          et P(R2 > lambda2, R1 <= lambda1), part que la seconde etape
 #          (n = 7) ajoute a la premiere ; IC de Clopper-Pearson ; valeurs
 #          critiques lambda1, lambda2 (deterministes) restituees ;
@@ -1297,8 +1297,8 @@ if (OPT_PARTIE %in% c("tout", "normalite")) {
           "(shapiro.test()) ; Z et p de test_dagostino_skew() ; rejet si p < \u03b1."), "",
     paste("Port\u00e9e : W et Z sont invariants par transformation affine croissante, et, \u00e0 \u03c0\u0302 constant, les",
           "r\u00e9sidus z du moteur sont une telle transformation des log-ratios. La mesure vaut donc **exactement**",
-          "pour les p ci-dessus (p exacte de la ligne secondaire Shapiro-Wilk, p_asymptotique des lignes",
-          "principales Shapiro-Wilk et D'Agostino) quand les log-ratios sont i.i.d. de la loi indiqu\u00e9e et \u03c0\u0302",
+          "pour les p ci-dessus (p par loi nulle simul\u00e9e, sans ligne dans le moteur depuis #302 ; p_asymptotique",
+          "des lignes Shapiro-Wilk et D'Agostino) quand les log-ratios sont i.i.d. de la loi indiqu\u00e9e et \u03c0\u0302",
           "constant ; pour les **p Monte-Carlo retenues** par le moteur sur les lignes principales (bootstrap",
           "param\u00e9trique), elle n'est qu'**approch\u00e9e**. \u00c0 \u03c0\u0302 variable, elle ne s'applique pas."), "",
     sprintf("R\u00e9plications : %d par loi et par T. Graines : T = 8 %s ; T = 20 %s ; loi nulle de W : %d tirages (SEED_LOI_NULLE_SW = %s).",
@@ -2060,15 +2060,15 @@ if (OPT_PARTIE == "pitman") {
   anc_det <- function(v, src, lib, val) ligne_md(num(v, 3), src, lib, num(val, 4),
     sprintf("valeur d\u00e9terministe ; arrondi au milli\u00e8me : %s", if (round(val, 3) == v) "\u00e9gal" else "**diff\u00e9rent**"))
   cpt <- function(mod, mo) c(sum(mod == mo, na.rm = TRUE), sum(!is.na(mod)))
-  # Plages du .tex (l. 6177-6178, avis A2) : min-max des tailles de
-  # permutation de G3 sur k dans {1 ; 2 ; 3}, scenario de chaque extreme, et
+  # Plages anterieures a #220 du .tex (fiche:student-pente ; avis A2) :
+  # min-max des tailles de permutation de G3 sur k dans {1 ; 2 ; 3}, scenario de chaque extreme, et
   # min-max sur les six scenarios autres que k = 0 ; sans verdict d'IC.
   plage <- function(v, cj) {
     tx <- vapply(SCEN_G3, function(sc) { M <- G3_PIT[[cj]][[sc]]$M; mean(M[, "p"] < ALPHA_PIT) }, numeric(1))
     lib <- stats::setNames(c(paste0("k = ", sub(".", ",", as.character(KS_G3), fixed = TRUE)), "marche al\u00e9atoire", "AR(1)"), SCEN_G3)
     mm <- function(sc) sprintf("%s (%s) \u00e0 %s (%s)", num(min(tx[sc]), 4), lib[sc][which.min(tx[sc])],
                                num(max(tx[sc]), 4), lib[sc][which.max(tx[sc])])
-    ligne_md(v, ".tex (l. 6177-6178, CV(x) \u2248 10 % / 64 %)",
+    ligne_md(v, ".tex, \\label{fiche:student-pente}, valeur ant\u00e9rieure (CV(x) \u2248 10 % / 64 %)",
              sprintf("G3 %s, tailles de permutation (CV(x) = %s %%)", cj, num(100 * cv_x(MES_PIT[[cj]]$J$x), 2)),
              sprintf("k \u2208 {1 ; 2 ; 3} : %s ; six sc\u00e9narios hors k = 0 : %s", mm(c("k=1", "k=2", "k=3")),
                      mm(setdiff(SCEN_G3, "k=0"))),
@@ -2376,7 +2376,7 @@ if (OPT_PARTIE == "esd") {
     ligne_md(loi, num(al, 2), cell_esd(k >= 1), cell_esd(k == 2), cell_esd(k == 1), cell_esd(e1),
              cell_esd(e2 & !e1))
   }))
-  cols_esd <- c("Loi simul\u00e9e", "\u03b1", "P(k\u0302 \u2265 1) : ALERTE ou ECHEC", "P(k\u0302 = 2) : ECHEC", "P(k\u0302 = 1) : ALERTE",
+  cols_esd <- c("Loi simul\u00e9e", "\u03b1", "P(k\u0302 \u2265 1)", "P(k\u0302 = 2)", "P(k\u0302 = 1)",
                 "Premi\u00e8re \u00e9tape seule : P(R\u2081 > \u03bb\u2081)", "Seconde \u00e9tape seule d\u00e9passe : P(R\u2082 > \u03bb\u2082, R\u2081 \u2264 \u03bb\u2081)")
   lignes_lam <- vapply(seq_along(ALPHAS_ESD), function(j)
     ligne_md(num(ALPHAS_ESD[j], 2), num(lam[1, j], 4), num(lam[2, j], 4)), "")
@@ -2458,8 +2458,8 @@ if (OPT_PARTIE == "esd") {
           "d'\u00e9chantillons i.i.d. N(0, 1) de taille 8 ; C7.b : sous le mod\u00e8le r\u00e9glementaire ajust\u00e9 \u00e0 J1 et \u00e0 J2.",
           "Toutes les quantit\u00e9s sont lues dans la",
           "sortie de test_rosner() du moteur (nb_outliers = k\u0302, R, \u03bb), sans copie de sa formule ; k = \u230aT/4\u230b = 2",
-          "(d\u00e9faut de test_rosner()). Verdict de la ligne du moteur : ALERTE si k\u0302 = 1, ECHEC si k\u0302 = 2. Il n'y a",
-          "pas de p-value : chaque taux est une fr\u00e9quence de d\u00e9cision, avec son IC de Clopper-Pearson \u00e0 95 %",
+          "(d\u00e9faut de test_rosner()). La ligne du moteur est un diagnostic, de verdict INFO (#304) ; en C7.d,",
+          "OK / ALERTE / ECHEC d\u00e9signent k\u0302 = 0 / 1 / 2, verdicts de la ligne avant #304. Il n'y a pas de p-value : chaque taux est une fr\u00e9quence de d\u00e9cision, avec son IC de Clopper-Pearson \u00e0 95 %",
           "(erreur Monte-Carlo, fonction de R ; elle ne dit rien de l'erreur d'approximation en T)."), "",
     paste("Port\u00e9e de C7.a : C7.a est la fr\u00e9quence de d\u00e9cision de la r\u00e8gle sur huit observations i.i.d. normales.",
           "Elle co\u00efncide, r\u00e9plication par r\u00e9plication, avec la ligne du moteur lorsque \u03c0\u0302 est constant (z affine",
