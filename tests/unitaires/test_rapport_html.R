@@ -3754,7 +3754,7 @@ if (requireNamespace("plotly", quietly = TRUE)) {
                all(px500(tc$texte, tc$taille) <= 300) && tc$marge >= .marge_sous_titre(1L) &&
                identical(gsub("<[^>]*>", " ", tc$texte), paste0("Coupe a gamma optimal  amplitude = ", amp, " "))
            })
-} else cat("  [saute] plotly absent : branche plotly ouverte sur requireNamespace() (second bloc sans else) non exercee\n")
+} else cat("  [saute] plotly absent : barres de plot_calibration() (#500), legende de plot_ratio() (#582), huit titres longs (#500) et titre de plot_coupe_delta() (#526) non exerces en plotly\n")
 verifier(".coupe_mots() : replie aux espaces en lignes d'au plus max_car caracteres, aucun mot retire ni change, lignes reparties (pas de mot isole a la fin), \":\" isole garde la ligne du mot precedent, texte court ou NA inchange",
          {
            long1 <- "bootstrap param\u00e9trique sous le mod\u00e8le ajust\u00e9, bande ponctuelle et bande simultan\u00e9e (rang k = 7 sur 999 r\u00e9plications)"
