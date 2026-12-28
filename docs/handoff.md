@@ -1,48 +1,58 @@
-# Handoff — claude/preuves-et-etiquette (28 décembre 2026, fin de branche)
+# Handoff — claude/filet-de-tests (28 décembre 2026, cours de branche)
 
-> *Rédigé par la session principale (IA).* État mesuré : tête `bdfba329`, égale à `origin/claude/preuves-et-etiquette` ; batteries complètes vertes à `475fe52b` (CI, trois lots unitaires, reproductibilité, concordance stricte), rien de ce qu'elles lisent n'ayant changé depuis (`git diff --quiet`, liste de `docs/agents/handoff.md`) ; CI verte sur `bdfba329` (« PDF à jour » sauté : PR en brouillon). PR #738.
+> *Rédigé par la session principale (IA).* État mesuré : tête `7f3d1cc`, égale à `origin/claude/filet-de-tests` ; CI verte sur cette tête (trois lots unitaires, reproductibilité, concordance stricte, témoin openxlsx, compilation ; « PDF à jour » sauté : PR en brouillon). Batteries lancées aussi en session sur `bb0ea32`, vertes ; non relancées ici depuis. `R/engine.R` inchangé, md5 `1cf8d7af89edaeca9d6810890488e8f4`. PR #739, en brouillon.
 
 ## 1. Suite prévue
 
-C2 est terminée : revue finale faite et corrigée. Il reste au mainteneur à fusionner la PR #738 (commit de fusion).
+Finir C2-1. Les cinq issues (#707 à #711) et l'échec attendu de CV-33 sont commités et audités. Dans l'ordre :
 
-**Après la fusion** :
-1. cinq minutes plus tard, vérifier que #690, #695, #697, #701 et #706 sont fermées, sinon suivre `CLAUDE.md`, « Git et GitHub » ;
-2. ouvrir, sur commande du mainteneur, la branche suivante, **C2-1** `claude/filet-de-tests` (#707, #708, #709, #710, #711 ; `Refs` #735, #736), depuis le `main` fusionné, PR en brouillon ;
-3. premier commit de C2-1 : consignation par `architect` (routine) de la fusion de C2 et de l'ouverture de C2-1 dans `docs/feuille-de-route.md`, où C2 est encore donnée comme en attente de sa revue finale.
+1. **`audit` léger de `7f3d1cc`** (textes des scripts de `tests/*.R`), commité sans audit pour ne pas être perdu.
+2. **Fin des mineurs de #736**, par `coder`, dans `tests/unitaires/` : 1 m-8, 3 m-8, 4b m-17, 5 m-7, 6 m-4, 8 m-9 et la partie `outils_unitaires.R` de 9 m-5 ; avec eux, les trois mineurs de texte du § 2. Puis `audit` léger.
+3. **Table des durées** `tests/durees_unitaires.tsv` : plusieurs fichiers ont changé de durée et `test_transmission_arguments.R` n'y est pas (compté 60 s par défaut). Elle ne sert qu'à répartir les lots ; à décider une fois tous les tests posés.
+4. **Revue finale complète** (règle 10) : `audit` en `high` et `/code-review`, rapports versés dans `docs/revues/`.
+5. Case C2-1 de #736 à cocher avec ses SHA, consignation par `architect`, handoff de fin de branche, sortie du brouillon (`docs/agents/handoff.md`).
+
+Ni visa, ni `docwriter`, ni PDF : aucun résultat ne change.
 
 ## 2. En cours, et pourquoi
 
-Rien n'est engagé sans être terminé. Points utiles à la suite, écrits nulle part ailleurs :
-
-- **`R/engine.R`** est au md5 `1cf8d7af89edaeca9d6810890488e8f4`, cité par les tableaux de #669 et #670. Ces tableaux sont une pièce datée : un changement ultérieur du moteur ne les périme pas, mais une relance s'écrit dans un autre fichier (#697).
-- **Ne pas modifier** `tests/outils_tests.R` ni `tests/calibration_mc_t8.R` sans penser à la calibration #677, qui cite leurs md5.
-- **Le juge de la batterie Windows reconnaît des textes exacts de lignes « [saute] »** (`SAUTS_ADMIS`) : changer un de ces messages dans un test fait refuser le relevé. Utile à C2-1, qui doit reprendre plusieurs de ces libellés (6 m-4).
-- **Limites du contrôle des fichiers sensibles de la CI**, laissées telles quelles : extension en majuscules, `.Renviron.site`, nom contenant un guillemet.
-- **En session cloud**, `openxlsx`, `boot` et `zip` ne sont pas installés : leurs tests sautent, la CI les couvre.
+- **Trois mineurs de texte de l'audit de `29e0b57`**, non repris :
+  - `tests/unitaires/test_p_famille.R:448` : le libellé annonce des « numérateurs du par. 6 » pour les sept cas ; ceux de `reserve2_trapeze` sont figés depuis la référence ;
+  - décomptes périmés par ce commit : `test_p_famille.R:21`, `test_verdict_sensible_mc.R:16` et `:218` (« six références », sept), `:240` (« 3 lignes marquées au total », six) ;
+  - `tests/outillage/controler_md5.sh:20-22` et `:60-61` : sur zéro sortie terminée, le bilan dit « ECARTS ci-dessus » alors que rien n'est comparé, et l'en-tête ne dit pas que ce cas rend le code 1 ; `lancer_tranches.sh:52`, ligne à replier.
+- **4b m-17** : le `coder` propose d'ajouter le trapèze à la liste de l'aller-retour au bit, qui ne le teste pas.
+- **6 m-4** : ses libellés touchent peut-être des lignes « [saute] » que `SAUTS_ADMIS` (`tests/juger_batterie_windows.R`) reconnaît mot pour mot ; changer les deux ensemble.
+- **`docs/latex/CONVENTIONS.md`, § 5** : `controle_doc_nd.R --bloquant` rend désormais aussi le code 2 pour une fiche de la partie III sans étendue lisible et pour un journal vide ou coupé (`c670d36`). Phrase à compléter par `docwriter`, en C3 avec les autres textes.
+- **`tests/outils_tests.R` a changé** dans `7f3d1cc`, par des commentaires seulement : son md5 n'est plus celui que cite la calibration #677. Le `coder` n'a trouvé aucun contrôle exécuté qui le compare ; supposé, tant que l'audit de `7f3d1cc` ne l'a pas confirmé.
+- **`tableau_levee_mw04.R` exige un historique complet** : dans un clone superficiel, comme celui d'une session cloud, il refuse en code 1. Travailler dans un clone complet hors du dépôt.
+- **L'échec attendu de CV-33** (#735) compte pour un « échec attendu » au bilan unitaire ; c'est normal jusqu'à la correction du profil en γ.
+- **TeX Live** a été installé dans le conteneur de cette session seulement.
 
 ## 3. En attente du mainteneur
 
-1. **Fusion de la PR #738.**
-2. **#678, trois ajouts à porter à son texte**, avec l'accord du mainteneur : (a) au gel, juger le relevé Windows dans un clone complet, sans `--references`, et sans AVERTISSEMENT (ADR 0006, annotation du 27/12, point 4) ; (b) la batterie unitaire fait désormais partie du relevé jugé par le script (même annotation, points 1 et 2) ; (c) lancer `Rscript tests/unitaires/test_garde_etiquettes.R` depuis Git Bash sur le poste, le repli d'étiquette n'ayant jamais tourné sous Windows.
-3. **Exception (d) de la règle 9** (au gel, `docwriter` déplace la date des sources) : écrite en C1, portée par la fusion de #737, jamais confirmée expressément.
-4. **Place du chantier d'archivage** de la feuille de route et de `CONTEXT.md`, décidé « après C3 ». `architect` recommande : après la revue `-3` et l'étiquette 4.1.0, dans une branche à part.
-5. **#673** : « Fiches d'agents » à rendre obligatoire sur `main`. Une fois le réglage fait, mettre à jour `.github/ruleset-main.json`.
-6. **Réglages de sécurité** marqués « à vérifier » au README, non lisibles depuis une session cloud.
-7. **Branches** : `claude/sauvegarde-677` peut être supprimée ; `claude/regeneration-670` peut l'être après la fusion de C2 (pièce visée versée).
+Nouveaux, sans effet sur C2-1 (détail : PR #739, « Points à soumettre au mainteneur ») :
 
-Aucune issue proposée. Les mineurs écartés sont dans la PR.
+1. **#612, trois p-values** changées sur les trapèzes d'essai 8 × 5 et 8 × 7, sans trace trouvée qu'elles aient été montrées au visa. σ_USP et verdicts inchangés. À décider : simple mention, ou avis d'`actuary`.
+2. **`tests/couverture_ic_sigma_mw_imbrique_t8.R --niveau M1`** s'arrête à la tête : `tests/simulation_jm1_trapeze_t8.R:312` réserve la plage de graines de #610. Mesure d'`audit` ; les deux plages ont été relues par la session, le script n'a pas été relancé. Non vérifié : s'il se relance au commit de son relevé. À décider : issue, ou mineur écarté.
+
+Repris du handoff précédent (`git show 49c47a4:docs/handoff.md`, § 3), inchangés :
+
+3. #678 : accord sur les trois ajouts à son texte.
+4. Exception (d) de la règle 9 : confirmation expresse.
+5. Place du chantier d'archivage de la feuille de route et de `CONTEXT.md`.
+6. #673 : « Fiches d'agents » à rendre obligatoire, puis `.github/ruleset-main.json` à mettre à jour.
+7. Réglages de sécurité marqués « à vérifier » au README.
+8. Branches à supprimer : `claude/regeneration-670` et `claude/sauvegarde-677`, toutes deux présentes (`git ls-remote`).
 
 ## 4. Renvois
 
-- PR #738 : périmètre, SHA par issue, escalades, mineurs écartés, bilans du journal.
-- Revue finale : `docs/revues/20261228-c2-preuves-et-etiquette/` (rapports, synthèse, décisions du 28/12) ; corrections de `f5a7a4c4` à `475fe52b`, puis `bdfba329`.
-- ADR annotés ou créés : 0006, 0021, 0024, 0025.
-- Plan de C2-1 : `docs/revues/20261226-revue-version-4.0.0-2/architect-4-plan-etendu.md`, qui modifie `architect-3-plan-de-correction.md`.
-- Handoff précédent : `371420fa`, entièrement repris ici ou fait.
+- PR #739 : périmètre, SHA par issue, issue des audits, mineurs écartés, bilans du journal.
+- Plan : `docs/revues/20261226-revue-version-4.0.0-2/architect-4-plan-etendu.md`, § 2.4 (C2-1) et § 4 (tri des mineurs) ; le détail de chaque mineur est dans le rapport `audit-<lot>-*.md` du même dossier.
+- Feuille de route : 96e point (`d7c08f4`).
+- Commits : `073e15d` (CV-33), `0ef5c0e` (#708), `c670d36` (#709), `2d4b386` (#710), `bb0ea32` (#711), `b6fd342` (#707), `29e0b57` et `7f3d1cc` (#736).
 
 ## 5. Skills, agents et workflows suggérés
 
-- Session neuve : sonde des fiches (`docs/agents/routage.md`, § 2) avant toute consultation, et abonnement à la PR en cours.
-- C2-1 : `architect` (routine) pour l'ouverture ; `coder`, puis `audit` léger par issue ; workflow `circuit-technique` sur commande du mainteneur seulement.
-- Toute correction de la PR #738 après ce handoff : revue sur son diff, puis handoff réécrit (« Sortir du brouillon » de `docs/agents/handoff.md`).
+- Session neuve : sonde de `audit`, `coder` et `architect` (`docs/agents/routage.md`, § 2), abonnement à la PR #739.
+- `coder` pour les mineurs restants, `audit` léger ensuite, puis `audit` en `high` et `/code-review` pour la revue finale, `architect` (routine) pour la consignation.
+- Grouper les push : chacun annule la CI en cours de la PR.
