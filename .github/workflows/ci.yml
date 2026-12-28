@@ -56,15 +56,21 @@ jobs:
           fi
           # Sûreté : si la liste ne peut pas être établie, tout s'exécute
           # (jamais un job requis sauté à tort).
-          if ! git diff --name-only HEAD^1 HEAD > fichiers.txt; then
+          # Noms accentués non échappés ; un renommage compte aussi pour son
+          # chemin d'origine.
+          if ! git -c core.quotepath=off diff --no-renames --name-only HEAD^1 HEAD > fichiers.txt; then
             echo "::warning title=Filtre des chemins::liste des fichiers indisponible, tous les jobs s'exécutent."
             echo "moteur=true" >> "$GITHUB_OUTPUT"
             echo "latex=true" >> "$GITHUB_OUTPUT"
             exit 0
           fi
           echo "Fichiers modifiés par la PR :"; cat fichiers.txt
-          # Tests du moteur : moteur, application, tests, dépendances, CI.
-          if grep -qE '^(R/|app\.R$|tests/|DESCRIPTION$|\.github/)' fichiers.txt; then
+          # Tests du moteur : moteur, application, tests, dépendances, CI, et
+          # les dossiers de docs/ dont les tests lisent des fichiers (#707) :
+          # latex (.tex et CONVENTIONS.md), tableaux, specifications, revues.
+          # Dossiers entiers ; aucun test ne confronte ce motif aux chemins
+          # lus : un test qui lit un autre chemin du dépôt l'ajoute ici.
+          if grep -qE '^(R/|app\.R$|tests/|DESCRIPTION$|\.github/|docs/(latex|tableaux|specifications|revues)/)' fichiers.txt; then
             echo "moteur=true" >> "$GITHUB_OUTPUT"
           else
             echo "moteur=false" >> "$GITHUB_OUTPUT"
@@ -118,7 +124,9 @@ jobs:
   tests-unitaires:
     name: Tests unitaires (lot ${{ matrix.lot }}/${{ matrix.total }})
     runs-on: ubuntu-22.04
-    # Issue #123 : seulement si le moteur change (le .tex seul ne les lance pas).
+    # Issue #123 : seulement si le filtre « moteur » est vrai. Il l'est aussi
+    # quand seuls changent des documents que les tests lisent, dont le .tex
+    # (#707).
     needs: changements
     if: needs.changements.outputs.moteur == 'true'
     # Durées de l'ancien job unique (avant l'issue #512) : tests unitaires en
@@ -282,9 +290,10 @@ jobs:
   reproductibilite:
     name: Reproductibilité et concordance
     # Même image et même BLAS que les lots (références testées sur la
-    # plateforme qui les produit). Issue #123 : le job s'exécute si le moteur
-    # ou le .tex change ; la reproductibilité seulement si le moteur change,
-    # la concordance (qui lit le moteur et le .tex) dans les deux cas.
+    # plateforme qui les produit). Issue #123 : le job s'exécute si le filtre
+    # « moteur » ou « latex » est vrai ; la reproductibilité seulement avec
+    # « moteur » (vrai aussi pour les documents lus par les tests, #707), la
+    # concordance (qui lit le moteur et le .tex) dans les deux cas.
     runs-on: ubuntu-22.04
     needs: changements
     if: needs.changements.outputs.moteur == 'true' || needs.changements.outputs.latex == 'true'
@@ -538,12 +547,15 @@ jobs:
   # Agrégat portant le nom de l'ancien job unique, vérification requise des
   # rulesets (voir plus haut). Réussit si et seulement si le job
   # « changements » et les jobs attendus ont réussi : les lots et la
-  # reproductibilité quand le moteur change, la reproductibilité (concordance)
-  # seule quand seul le .tex change ; le témoin openxlsx et l'archive zip
+  # reproductibilité quand le filtre « moteur » est vrai, la reproductibilité
+  # (concordance) seule quand seul le filtre « latex » l'est (depuis #707, tout
+  # chemin du filtre « latex » est aussi dans le filtre « moteur » : cas sans
+  # exemple, la condition reste) ; le témoin openxlsx et l'archive zip
   # (job parite-lecteurs, issue #565, décision du mainteneur du 13/11/2026,
-  # rebaptisé par #604) quand le moteur change, comme les lots. Sauté, comme l'ancien job, quand
-  # « changements » a réussi et que ni le moteur ni le .tex ne changent ; un
-  # échec ou une annulation de « changements » le fait exécuter et échouer
+  # rebaptisé par #604) avec le filtre « moteur », comme les lots. Sauté, comme
+  # l'ancien job, quand « changements » a réussi et qu'aucun des deux filtres
+  # n'est vrai ; un échec ou une annulation de « changements » le fait exécuter
+  # et échouer
   # (sinon il serait sauté, donc passant, revue finale de K1). « always() » et non
   # « !cancelled() » : un lot ou la reproductibilité annulé doit faire échouer
   # l'agrégat (« cancelled » n'est pas « success »), sinon la vérification

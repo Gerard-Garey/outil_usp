@@ -2749,7 +2749,7 @@ controle <- function(ok, libelle) {
 # "plus grand litteral + marge" du par. 7 par ce controle).
 # Bornes declarees (R21, #350) : une affectation de la forme EXACTE
 #   PLAGE_<nom> <- c(L1, L2)   [commentaire eventuel]
-# (ex. PLAGE_206 <- c(20840001, 20960000) de tests/mesure_calendaire_t8.R, l. 304)
+# (ex. PLAGE_206 <- c(20840001, 20960000) de tests/mesure_calendaire_t8.R)
 # declare les deux bornes d'une plage, non des graines tirees : seuls les deux
 # litteraux du c(L1, L2) sont ecartes de la recherche (litteraux_graines()).
 # Tout autre litteral de la meme ligne (";" suivi d'une instruction, commentaire,

@@ -328,8 +328,8 @@ verifier(".legende_haut() : horizontale, au-dessus de la zone de trace (y >= 1 a
              identical(l$xanchor, "left") && !"container" %in% unlist(l) &&
              is.numeric(.LEGENDE_HAUTE_PX) && .LEGENDE_HAUTE_PX > 0
          })
-# Emploi des assistants par les deux figures, lu dans le code (sans plotly, car
-# les blocs plotly ne tournent pas en CI) : plot_boot_sigma() appelle
+# Emploi des assistants par les deux figures, lu dans le code, donc controle
+# meme sans plotly (la CI l'installe, #391) : plot_boot_sigma() appelle
 # .legende_droite(), plot_ratio() appelle .legende_haut() et reserve la marge
 # .LEGENDE_HAUTE_PX ; ni l'une ni l'autre ne revient a un ancrage au conteneur
 # (legend.yref = "container") ni a un decalage sous l'axe (#582).
@@ -395,7 +395,7 @@ if (requireNamespace("plotly", quietly = TRUE)) {
              identical(t1, paste0("Distribution bootstrap de sigma_USP<br><sup>", MOTIF_VC, "</sup>")) &&
                identical(bp$layout$title$text, "Distribution bootstrap de sigma_USP")
            })
-} else cat("  [saute] plotly absent : branche plotly de plot_boot_sigma() non exercee (attendu en CI, issue #53).\n")
+} else cat("  [saute] plotly absent : branche plotly de plot_boot_sigma() non exercee.\n")
 
 NOTE_LN <- paste("Niveaux nominaux. À T = 8, sous les modèles ajustés à deux jeux de",
                  "référence, l'intervalle de percentile couvre nettement moins que son niveau",

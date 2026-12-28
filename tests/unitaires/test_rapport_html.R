@@ -20,7 +20,7 @@
 #  (texte_p_mc_regime(), issue #240, Q-A4-12 (B)) : V3b arret a la cible et a
 #  B_max, V1 au bord et a volumes constants, objet sans p_mc_regime, reserve2 ;
 #  graine du flux (metadata$seed_flux_regime) dans valeurs_generateur() et
-#  l'en-tete, absente en reserve2 ; rapport sur les six references nettoyees
+#  l'en-tete, absente en reserve2 ; rapport sur les sept references nettoyees
 #  (sans horodatage, duree_sec ni version_R), tiret dans ces lignes (#263) ;
 #  mention de la granularite effective en V3b arrete a B_max seulement
 #  (#254), qui renvoie a la colonne "granularite MC" du detail des tests ;
@@ -43,8 +43,7 @@
 #  References : RFC 4648, section 10 (vecteurs de test base64) ; regle de
 #  selection de l'onglet Tests (filtrer_selection).
 #  La branche PNG est exercee partout ou capabilities("png") est vrai ; la
-#  branche plotly seulement si le paquet est installe (pas en CI, decision du
-#  mainteneur, issue #53).
+#  branche plotly seulement si le paquet est installe (la CI l'installe, #391).
 ###############################################################################
 
 if (!exists("verifier", mode = "function")) {
@@ -544,7 +543,7 @@ if (requireNamespace("plotly", quietly = TRUE) && requireNamespace("htmltools", 
   verifier("Rapport interactif : memes sections et memes exclus qu'en PNG",
            identical(entre(hi, "<section id='section-annexe-exclus'>", "</section>"), annexe))
 } else {
-  cat("  [saute] plotly absent : branche interactive non exercee (attendu en CI, issue #53).\n")
+  cat("  [saute] plotly absent : branche interactive non exercee.\n")
 }
 
 ## --- Troncature des annees fournies (issue #104) ------------------------------
@@ -596,7 +595,7 @@ verifier("Rapport, T = 12 : aucun repere de profondeur, ni dans le moteur ni dan
 # et engine_plots_data() pose le motif ; le cas de l'issue est garde pour
 # l'absence d'erreur R et la coherence de son issue. Branche base R sur un
 # peripherique pdf(NULL) ; branche plotly seulement si le paquet est
-# installe (pas en CI, issue #53).
+# installe (la CI l'installe, #391).
 echelle_orig153 <- .usp_echelle_exacte
 avec_y_nul153 <- function(expr) {
   e <- environment(run_engine)
@@ -1022,7 +1021,7 @@ if (requireNamespace("plotly", quietly = TRUE)) {
            !inherits(tryCatch(plotly::plotly_build(plot_influence_sigma(pdp153)), error = function(e) e), "error") &&
              !inherits(tryCatch(plotly::plotly_build(plot_influence_sigma(pd328)), error = function(e) e), "error"))
 } else {
-  cat("  [saute] plotly absent : branche plotly des graphiques d'influence non exercee (attendu en CI, issue #53).\n")
+  cat("  [saute] plotly absent : branche plotly des graphiques d'influence non exercee.\n")
 }
 
 ## --- Rapport de vraisemblance sur delta et profil en echec (issue #161) --------
@@ -1146,7 +1145,7 @@ if (requireNamespace("plotly", quietly = TRUE)) {
                identical(releve_vide161(res161$plots_data, base = FALSE), MSG_PROFIL_NA)
            })
 } else {
-  cat("  [saute] plotly absent : branche plotly du profil en echec non exercee (attendu en CI, issue #53).\n")
+  cat("  [saute] plotly absent : branche plotly du profil en echec non exercee.\n")
 }
 
 # --- Issue #162 : niveau des bandes du QQ-plot lu dans le moteur ; repere
@@ -1949,15 +1948,16 @@ verifier(".fins_de_phrase() : initiale ou abreviation suivie d'une majuscule n'e
              # chiffre apres l'abreviation : deja ecarte (pas une majuscule) ; decimale "0,05." en fin de phrase sans majuscule.
              length(pos("vol. 2")) == 0L && length(.fins_de_phrase("seuil 0,05. au plus Bb")) == 0L
          }))
-# Six references (#517, criteres C1 a C3 de la revue finale de K1) : pour chaque
+# Sept references (#517, criteres C1 a C3 de la revue finale de K1) : pour chaque
 # detail (colonne commentaire), H0 et H1 de la vue Detail, replies ou non, la
 # premiere et la derniere phrase sont visibles hors de la partie masquee, la
 # coupe tombe en fin de phrase, le texte complet (visible + masque) est celui du
 # moteur. Phrase de #244 : sortie du repli, retiree du texte avant le decoupage.
-verifier("Six references : premiere et derniere phrase de chaque detail replie visibles hors du <details>, coupe en fin de phrase, texte complet identique au moteur (#517, C1 a C3)",
+verifier("Sept references : premiere et derniere phrase de chaque detail replie visibles hors du <details>, coupe en fin de phrase, texte complet identique au moteur (#517, C1 a C3)",
          local({
            n_repli <- 0L; ok <- TRUE; nom_repli <- character(0)
-           for (cas in c("premium", "premium_ii6", "premium_interieur", "premium_net", "reserve1", "reserve2")) {
+           for (cas in c("premium", "premium_ii6", "premium_interieur", "premium_net", "reserve1", "reserve2",
+                         "reserve2_trapeze")) {
              res <- readRDS(file.path(.racine, "tests", "reference", paste0(cas, ".rds")))
              tbr <- engine_table_tests(res)
              # Le commentaire de la table est le detail du moteur.
@@ -2008,7 +2008,7 @@ verifier("Six references : premiere et derniere phrase de chaque detail replie v
              }
            }
            # Non vacuite : la ligne des signes de premium_interieur (C1) et le H1 de M2 (reserve2).
-           cat(sprintf("  note : %d cellule(s) repliee(s) sur les six references : %s\n", n_repli,
+           cat(sprintf("  note : %d cellule(s) repliee(s) sur les sept references : %s\n", n_repli,
                        paste(nom_repli, collapse = ", ")))
            ok && n_repli >= 2L
          }))
@@ -2289,7 +2289,7 @@ verifier("rapport fige : reserve2, ligne de la graine de la loi nulle de Shapiro
          grepl(paste0("<td>", .echap_html("Graine de la loi nulle de Shapiro-Wilk"),
                       "</td><td>20260901</td>"), .sect_gel(res_mw), fixed = TRUE))
 
-# Objet relu et nettoye (#263) : les six references de tests/reference/, sans
+# Objet relu et nettoye (#263) : les sept references de tests/reference/, sans
 # horodatage, duree_sec ni version_R dans metadata, donnent un rapport sans
 # erreur, avec un tiret dans les lignes de ces champs ; titre sans "NULL".
 # Valeur de la ligne `cle` de la table cle-valeur de l'en-tete (motif fixe).
@@ -3616,14 +3616,15 @@ verifier("fmt_grandeur() : un nom de NOMS_ENTIERS a valeur entiere s'ecrit sans 
          identical(fmt_grandeur(c(4, 2), "S"), c("4", "2")) &&
          identical(fmt_stat(90, "S"), "90") && identical(fmt_stat(0.5, "M = min p_ij"), fmt_p(0.5)))
 tb500 <- c(list(engine_table_tests(res_ln), engine_table_tests(res_mw)),
-           lapply(c("premium", "premium_ii6", "premium_interieur", "premium_net", "reserve1", "reserve2"),
+           lapply(c("premium", "premium_ii6", "premium_interieur", "premium_net", "reserve1", "reserve2",
+                    "reserve2_trapeze"),
                   function(k) engine_table_tests(readRDS(file.path(.racine, "tests", "reference", paste0(k, ".rds"))))))
 noms_val <- function(tb) rbind(
   data.frame(nom = tb$nom_statistique, v = tb$statistique, stringsAsFactors = FALSE),
   data.frame(nom = tb$nom_estimation, v = tb$estimation, stringsAsFactors = FALSE))
 nv500 <- do.call(rbind, lapply(tb500, noms_val)); nv500 <- nv500[is.finite(nv500$v), ]
 ent500 <- abs(nv500$v - round(nv500$v)) <= 1e-9 * pmax(1, abs(nv500$v))
-verifier("NOMS_ENTIERS confrontee au moteur (premium, reserve2, six references) : chaque nom de la liste vaut un entier sur toutes ses lignes finies et figure dans au moins une ; seules grandeurs a valeur entiere hors liste : delta et LR(1) (continues, au bord), Z (nulle sur certaines donnees), moyenne(z) (bruit de 1e-16)",
+verifier("NOMS_ENTIERS confrontee au moteur (premium, reserve2, sept references) : chaque nom de la liste vaut un entier sur toutes ses lignes finies et figure dans au moins une ; seules grandeurs a valeur entiere hors liste : delta et LR(1) (continues, au bord), Z (nulle sur certaines donnees), moyenne(z) (bruit de 1e-16)",
          all(ent500[nv500$nom %in% NOMS_ENTIERS]) && all(NOMS_ENTIERS %in% nv500$nom) &&
          all(unique(nv500$nom[ent500 & !(nv500$nom %in% NOMS_ENTIERS)]) %in% c("delta", "LR(1)", "Z", "moyenne(z)")))
 sy500 <- table_synthese_groupe(tb500[[1]]); tbp500 <- tb500[[1]]
@@ -3670,7 +3671,7 @@ if (requireNamespace("plotly", quietly = TRUE)) {
                identical(b$text, .num_fr(cand500$valeur[j], "%.4f")) &&
                identical(b$col, ifelse(cand500$retenu[j], COUL$trait, COUL$env)) &&
                identical(b$col[b$x == cand500$variante[k_ret]], COUL$trait) &&
-               isTRUE(all.equal(b$y[b$x == cand500$variante[k_ret]], res_ln$parametre$sigma_usp)) &&
+               isTRUE(all.equal(b$y[b$x == cand500$variante[k_ret]], res_ln$parametre_final$sigma_usp)) &&
                identical(as.character(unlist(b$xaxis$categoryarray)), perm500$variante) &&
                identical(as.character(unlist(b$xaxis$tickvals)), perm500$variante) &&
                identical(gsub("<br>", " ", as.character(unlist(b$xaxis$ticktext))), perm500$variante)

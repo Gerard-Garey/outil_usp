@@ -7,7 +7,7 @@
 #   - triangle_defaut(T) sans valeur manquante dans la partie observee pour
 #     T = 1..40 (borne max du champ T) et accepte par mw_valider_triangle() ;
 #     triangle inchange pour T <= 11 (valeurs de controle ci-dessous) ;
-#   - avec shiny installe (pas en CI, comme plotly, issue #53) : la grille
+#   - avec shiny installe (la CI l'installe, comme plotly, #391) : la grille
 #     des methodes lognormales garde ses n annees quand T change ; au clic,
 #     run_engine() recoit les n annees, retient les T plus recentes et
 #     restitue la ligne "profondeur" (metadata$n_fournies = n) dans le
@@ -1160,28 +1160,30 @@ testServer(app, {
   # usp.graphiques_base, voir le compte rendu) passe par renderPlot(), qui
   # trace avec OutDec = "," et le restaure. Mesure avant correction
   # (14/10/2026, plotly absent) : OutDec "." pendant le trace, format(0.5)
-  # "0.5". Sous plotly, rendu_graphique() rend un graphique plotly : la
-  # verification ne porte alors que sur la restauration d'OutDec.
+  # "0.5". Le test pose l'option : la branche base R est controlee, plotly
+  # installe ou non (#736).
   .bloc_236_base <- r"---(
 ## Virgule decimale des traces base R de l'application (issue #236)
 vu236 <- NULL
+# Trace base R force par l'option usp.graphiques_base (#736) : sans elle,
+# rendu_graphique() rend un graphique plotly des que plotly est installe, et la
+# virgule n'est pas controlee.
+op236 <- options(usp.graphiques_base = TRUE)
 app236 <- shinyApp(fluidPage(), function(input, output, session) {
   output$p <- ea$rendu_graphique({
-    if (requireNamespace("plotly", quietly = TRUE)) plotly::plot_ly()
-    else { plot(c(0.5, 1.5))
-           vu236 <<- list(OutDec = getOption("OutDec"),
-                          graduations = format(graphics::axTicks(2)))
-           invisible() }
+    plot(c(0.5, 1.5))
+    vu236 <<- list(OutDec = getOption("OutDec"),
+                   graduations = format(graphics::axTicks(2)))
+    invisible()
   })
 })
 od236 <- getOption("OutDec")
 testServer(app236, { x236 <<- tryCatch(output$p, error = function(e) e) })
-plotly236 <- requireNamespace("plotly", quietly = TRUE)
+options(op236)
 a("rendu_graphique() (base R) : OutDec = \",\" pendant le trace, graduations en virgule, OutDec restaure (#236)",
-  identical(getOption("OutDec"), od236) &&
-    (plotly236 || (identical(vu236$OutDec, ",") && is.character(x236$src) &&
-                     all(grepl("^[0-9]+(,[0-9]+)?$", vu236$graduations)) &&
-                     any(grepl(",", vu236$graduations, fixed = TRUE)))))
+  identical(getOption("OutDec"), od236) && identical(vu236$OutDec, ",") && is.character(x236$src) &&
+    all(grepl("^[0-9]+(,[0-9]+)?$", vu236$graduations)) &&
+    any(grepl(",", vu236$graduations, fixed = TRUE)))
 # Option usp.graphiques_base (issue #295) : rendu_graphique() rend alors la
 # fonction de avec_virgule_decimale() (branche renderPlot) et
 # sortie_graphique() un plotOutput, que plotly soit installe ou non.

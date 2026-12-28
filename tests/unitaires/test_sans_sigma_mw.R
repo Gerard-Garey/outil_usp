@@ -23,8 +23,8 @@
 #  ligne 0 x 1e-17, B = 99, ou le plafond du retirage de #257 est atteint
 #  (replications sans statistiques) : B - length(sigma_boot) y differe de
 #  n_sans_sigma.
-#  Le controle de la reference reserve2 (n_sans_sigma = 0L) echoue tant que
-#  tests/reference/reserve2.rds n'est pas regenere par la CI (ADR 0011).
+#  Le controle de la reference reserve2 (n_sans_sigma = 0L) lit
+#  tests/reference/reserve2.rds, produit par la CI (ADR 0011).
 ###############################################################################
 
 if (!exists("verifier", mode = "function")) {

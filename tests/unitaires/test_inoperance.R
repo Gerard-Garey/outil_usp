@@ -1581,7 +1581,7 @@ verifier("run_engine : 49 lignes hors lecture conjointe sur les donnees de test 
 # bascule de la regle R1 a eu lieu (detail prefixe "TEST INOPERANT"), FALSE
 # sinon, jamais NA ; apres p_min et fonction, suivi des champs p_min_mc
 # depuis #125 (D1-10) et mc_nom depuis #330. Invariant verifie sur les lignes de run_engine() de
-# ce fichier et sur celles des cinq references versionnees (tests/reference/,
+# ce fichier et sur celles des sept references versionnees (tests/reference/,
 # qui portent p_min_mc apres la regeneration de #125).
 inv_inop <- function(tt) {
   ok_type <- vapply(tt, function(l) is.logical(l$inoperant) && length(l$inoperant) == 1L &&
@@ -1641,9 +1641,12 @@ verifier("run_engine() : inoperant <=> prefixe TEST INOPERANT sur toutes les lig
            else isTRUE(cs10$inoperant) && identical(cs12$inoperant, FALSE) &&
              any(vapply(res_ln$tests, function(l) l$inoperant, logical(1)))
          })
-verifier("References versionnees (6 cas, dont reserve2_trapeze, #567) : inoperant <=> prefixe TEST INOPERANT, jamais NA, derniers champs p_min, fonction, inoperant, p_min_mc",
+verifier("References versionnees (les 7 cas de tests/reference/, liste complete, #567) : inoperant <=> prefixe TEST INOPERANT, jamais NA, derniers champs p_min, fonction, inoperant, p_min_mc",
          {
-           cas <- c("premium", "reserve1", "reserve2", "premium_ii6", "premium_net", "reserve2_trapeze")
+           cas <- c("premium", "reserve1", "reserve2", "premium_ii6", "premium_net", "premium_interieur",
+                    "reserve2_trapeze")
+           presents <- sub("\\.rds$", "", list.files(file.path(RACINE, "tests", "reference"), "\\.rds$"))
+           if (!setequal(cas, presents)) return(paste("cas non couverts :", paste(setdiff(presents, cas), collapse = ", ")))
            v <- lapply(cas, function(k) {
              f <- file.path(RACINE, "tests", "reference", paste0(k, ".rds"))
              if (!file.exists(f)) "reference absente" else inv_inop(readRDS(f)$tests)

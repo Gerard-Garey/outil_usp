@@ -1,6 +1,6 @@
 ###############################################################################
 #  tests/mesure_b_dossier_t8.R  --  CALCUL DU DOSSIER A B = 4 999 : DUREE
-#  D'EXECUTION ET STABILITE DES VERDICTS SUR LES SIX CAS DE REFERENCE
+#  D'EXECUTION ET STABILITE DES VERDICTS SUR LES CAS DE REFERENCE
 #  (issue #325)
 #
 #  OUTIL DE MESURE HORS CI : ce script n'est ni une batterie de tests ni un
@@ -12,8 +12,7 @@
 #  --ecrire. Libelles non ASCII en echappements \u (fichier source ASCII).
 #
 #  Plan (issue #325 ; decision Q-Ff-5 du 17/10/2026 : B = 9 999 sur reserve2
-#  seul) : les six cas de CAS (tests/outils_tests.R : premium, reserve1,
-#  reserve2, premium_ii6, premium_net, premium_interieur), chacun a
+#  seul) : les cas de CAS (tests/outils_tests.R, qui en tient la liste), chacun a
 #  B = 999 puis B = 4 999, plus reserve2 a B = 9 999. Chaque execution est
 #  l'appel de run_engine() du cas, tel qu'ecrit dans CAS, dont seul
 #  l'argument B est pose (corps de la fonction du cas modifie par body(),
@@ -130,8 +129,8 @@
 #    vues, pas l'intervalle qu'elles delimitent), ni une graine calculee
 #    (base + pas x rang, par exemple) ne sont reconstituees. Une suite de
 #    chiffres precedee d'un chiffre et d'une virgule (virgule decimale d'un
-#    libelle, par exemple les decimales de tests/unitaires/
-#    test_merz_wuthrich.R, l. 1163) n'est pas un litteral : exclue. Plages
+#    libelle, par exemple les decimales du libelle "ChainLadder::CDR" de
+#    tests/unitaires/test_merz_wuthrich.R) n'est pas un litteral : exclue. Plages
 #    declarees les plus proches, relevees le 27/11/2026 : 32 000 001 -
 #    34 420 000 (tests/puissance_mw_t8.R, #309, sans flux V3b) en dessous ;
 #    305 000 000 (#305) au-dessus.
@@ -899,7 +898,7 @@ txt_ctrl <- if (ESSAI) "non ex\u00e9cut\u00e9 (--essai)" else
   }, ""), collapse = " ; ")
 
 md <- c(
-  "# Calcul du dossier \u00e0 B = 4\u00a0999 : dur\u00e9e d'ex\u00e9cution et stabilit\u00e9 des verdicts sur les six cas (issue #325)",
+  "# Calcul du dossier \u00e0 B = 4\u00a0999 : dur\u00e9e d'ex\u00e9cution et stabilit\u00e9 des verdicts sur les cas de r\u00e9f\u00e9rence (issue #325)",
   "",
   "### T0 \u2014 Ex\u00e9cution",
   "",
@@ -914,7 +913,7 @@ md <- c(
           utils::sessionInfo()$running, si[["sysname"]], si[["machine"]], COEURS),
   sprintf("| BLAS / LAPACK | %s / %s |", ech(utils::sessionInfo()$BLAS), ech(utils::sessionInfo()$LAPACK)),
   OT$ligne_remplacement(REMPLACES, CIBLE_MD),
-  sprintf("| Plan | six cas de `CAS` (`tests/outils_tests.R`) \u00e0 B = %s et %s, `reserve2` en plus \u00e0 B = %s ; appel du cas avec le seul argument B pos\u00e9 ; une ex\u00e9cution \u00e0 la fois, dans un seul processus |",
+  sprintf("| Plan | les cas de `CAS` (`tests/outils_tests.R`) \u00e0 B = %s et %s, `reserve2` en plus \u00e0 B = %s ; appel du cas avec le seul argument B pos\u00e9 ; une ex\u00e9cution \u00e0 la fois, dans un seul processus |",
           fb(B_COMMUNS[1L]), fb(B_COMMUNS[2L]), fb(B_R2)),
   sprintf("| Graines (`res$metadata`, au B minimal ; inchang\u00e9es entre les B) | %s |",
           paste(vapply(NOMS_CAS, function(nom) sprintf("%s : %s", nom, EXEC_DE(nom, min(B_DU_CAS(nom)))$graines), ""),

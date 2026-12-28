@@ -218,6 +218,8 @@
 #      Rscript tests/concordance_doc_moteur.R --strict     # code 1 si ecart
 #      Rscript tests/concordance_doc_moteur.R --B 999
 #      Rscript tests/concordance_doc_moteur.R --strict --tex autre.tex
+#  Toute autre option est refusee (message et code de sortie 1, moteur non
+#  execute).
 #
 #  Mode rapport (defaut) : code de sortie 0 meme en cas d'ecart. --strict
 #  (branche O, issue #65, --strict minimal de la decision Q-O3) : code de
@@ -230,7 +232,8 @@
 #  moteur, verification positive des declarations hors_jeux, presence,
 #  unicite, position, fiches concernees) ou du tableau de
 #  tracabilite (introuvable, rangee manquante, en double, non reconnue ou
-#  pour une fiche sans rubrique 7, chemin cite inexistant ; issue #114),
+#  pour une fiche sans rubrique 7, chemin cite inexistant, aucun chemin lu ;
+#  issue #114),
 #  constante ou champ cite introuvable non exempte, identifiant en
 #  majuscules non classe, exemption de constante ou de champ perimee
 #  (issue #160).
@@ -2368,6 +2371,12 @@ concordance_executer <- function(strict = FALSE, B = B_MIN, fichier_tex = NULL, 
     ch <- chemins_tracabilite(tex)
     manq <- verifier_chemins(ch, RACINE)
     ecrire(sprintf("  Chemins de fichier cites dans la sous-section : %d (%d distinct(s))\n", nrow(ch), length(unique(ch$chemin))))
+    # Aucun chemin lu : la verification d'existence ne compare rien (revue de
+    # version, 8 m-3).
+    if (!nrow(ch)) {
+      n_ecarts <- n_ecarts + 1L
+      ecrire("  ECART -- aucun chemin de fichier lu dans la sous-section (controle des chemins vide)\n")
+    }
     n_ecarts <- n_ecarts + nrow(manq)
     if (nrow(manq)) {
       ecrire(sprintf("  ECART -- %d chemin(s) cite(s) inexistant(s) dans le depot :\n", nrow(manq)))
@@ -2465,6 +2474,16 @@ concordance_executer <- function(strict = FALSE, B = B_MIN, fichier_tex = NULL, 
 
 if (sys.nframe() == 0L) {
   args <- commandArgs(trailingOnly = TRUE)
+  # Toute autre option que --strict, --B <v> et --tex <fichier> est refusee
+  # (code non nul) : ignoree, une faute de frappe (--strcit) laissait le mode
+  # rapport rendre 0 (revue de version, 8 m-2).
+  k <- 1L
+  while (k <= length(args)) {
+    if (args[k] == "--strict") k <- k + 1L
+    else if (args[k] %in% c("--B", "--tex")) k <- k + 2L
+    else stop(sprintf(paste0("argument inconnu : %s. Usage : Rscript tests/concordance_doc_moteur.R ",
+                             "[--strict] [--B <entier>] [--tex <fichier>]"), args[k]), call. = FALSE)
+  }
   strict <- "--strict" %in% args
   B <- B_MIN
   k <- match("--B", args)

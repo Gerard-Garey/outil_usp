@@ -106,8 +106,12 @@ verifier("Domaine numerique : seule la serie retenue est controlee (annee hors d
          })
 verifier("Domaine numerique : refus avec les autres refus, sans doublon pour une valeur nulle, negative, NA ou infinie (#145)",
          {
-           pas_domaine <- function(v) !contient(v$erreurs, MOTIF_DOMAINE)
-           pas_domaine(engine_valider_donnees(replace(x, 2, 0), y)) &&
+           pas_domaine <- function(v) isFALSE(v$ok) && length(v$erreurs) > 0L &&
+             !contient(v$erreurs, MOTIF_DOMAINE)
+           cumul <- engine_valider_donnees(replace(replace(x, 2, 0), 3, 1e60), y)
+           isFALSE(cumul$ok) && contient(cumul$erreurs, MOTIF_DOMAINE) &&
+             contient(cumul$erreurs, "x_t doivent etre strictement positives") &&
+             pas_domaine(engine_valider_donnees(replace(x, 2, 0), y)) &&
              pas_domaine(engine_valider_donnees(replace(x, 2, -1e60), y)) &&
              pas_domaine(engine_valider_donnees(replace(x, 2, NA), y)) &&
              pas_domaine(engine_valider_donnees(replace(x, 2, Inf), y)) &&
@@ -143,6 +147,8 @@ verifier("Ratio y/x : avertissement si r < 0,1 (xt x 1e3, ratio 7e-4) ou r >= 5 
            motif <- "Ratio y_t/x_t hors de la plage plausible [0.1 ; 5[ : verifier les unites."
            contient(avt(x * 1e3, y), motif) && isTRUE(engine_valider_donnees(x * 1e3, y)$ok) &&
              contient(avt(x * 1e-1, y * 50), motif) &&
+             contient(avt(c(10, x[-1]), c(50, y[-1])), motif) &&
+             !contient(avt(c(10, x[-1]), c(49.99, y[-1])), motif) &&
              !contient(avt(c(10, x[-1]), c(1, y[-1])), motif) &&
              contient(avt(c(10, x[-1]), c(0.99, y[-1])), motif) &&
              !contient(avt(x, y), motif)
@@ -276,7 +282,7 @@ ligne153 <- function(tt, nom) tt[[which(vapply(tt, function(l) l$test, "") == no
 cook_garde153 <- function(l) identical(l$type, "non applicable") && identical(l$verdict, "INFO") &&
   identical(l$estim, NA_real_) && contient(l$detail, "distance de Cook non finie")
 cook_calcule153 <- function(l) identical(l$type, "diagnostic") && is.finite(l$estim) &&
-  startsWith(l$detail, "repere conventionnel 4/T")
+  startsWith(l$detail, "Repere conventionnel 4/T")
 # plots_data : motif pose et residu_std, cook tous non finis ; ou motif
 # absent et tout fini.
 influence_garde153 <- function(pd) !any(is.finite(pd$influence$cook)) &&
@@ -627,6 +633,9 @@ verifier("usp_tests() : y exactement proportionnel a x -> sans erreur R ; ligne 
            b <- suppressWarnings(usp_bootstrap(f, B = B_MIN_USAGE))
            tt <- tryCatch(suppressWarnings(usp_tests(f, b, methode = "premium")), error = function(e) e)
            !inherits(tt, "error") &&
+             # Temoin (#736) : le predicat reconnait une ligne calculee saine,
+             # quelle que soit l'issue de lm() sur cette plateforme.
+             cook_calcule153(.usp_ligne_cook(c(0.1, 0.6, 0.2, 0.7, 0, 0, 0, 0), T = 8)) &&
              (cook_garde153(ligne153(tt, LIGNE_COOK153)) ||
                 (cook_calcule153(ligne153(tt, LIGNE_COOK153)) && !cook_x_ecarte153(f$x, f$y)))
          })
@@ -663,8 +672,9 @@ motif188 <- function(borne = c("basse", "haute"), methode = c("premium", "reserv
 # satisfaite), ok = FALSE au motif de usp_valider_ajustement(), sans defaut
 # intercepte. Donnees de test : ok = TRUE, motif des graphiques d'influence
 # absent, qq_enveloppe et spread_enveloppe (#306) restant en fin de liste,
-# suivis des trois champs de #305 (sigma_usp_boot, regime_boot, boot_reperes).
-verifier("run_engine : y exactement proportionnel a x -> ok = FALSE au motif borne basse, sans erreur_r (decision du mainteneur du 08/10/2026, #188) ; donnees de test : ok = TRUE, plots_data$influence_motif absent, qq_enveloppe et spread_enveloppe suivis des trois champs de #305 en fin de liste (#153, #306, #305)",
+# suivis des trois champs de #305 (sigma_usp_boot, regime_boot, boot_reperes)
+# puis de enveloppes_regime (#386).
+verifier("run_engine : y exactement proportionnel a x -> ok = FALSE au motif borne basse, sans erreur_r (decision du mainteneur du 08/10/2026, #188) ; donnees de test : ok = TRUE, plots_data$influence_motif absent, qq_enveloppe et spread_enveloppe suivis des trois champs de #305 puis de enveloppes_regime en fin de liste (#153, #306, #305, #386)",
          {
            rp <- calcul_extreme(xp153, xp153 / 2); r1 <- calcul_extreme(x, y)
            identical(rp$ok, FALSE) && identical(names(rp), c("ok", "validation", "metadata")) &&
@@ -830,30 +840,41 @@ verifier("run_engine, Merz-Wuthrich : erreur dans le calcul apres mw_valider_tri
              contient(r$validation$erreurs, "Defaut de calcul intercepte dans la fonction mw_bootstrap() du moteur :") &&
              identical(r$validation$erreur_r$origine, "mw_bootstrap")
          })
+# Chaque appel est reconnu par le message attendu (#736) : une erreur quelconque
+# ne suffit pas. Pour xt manquant, message de R, qui nomme l'argument.
+erreur_avec <- function(expr, motif)
+  isTRUE(grepl(motif, tryCatch({ expr; "" }, error = function(e) conditionMessage(e)),
+               fixed = TRUE))
 verifier("run_engine : erreurs d'usage -> erreur R explicite, non interceptee (annexe III, methode 'prime', segment 99, reserve2 sans triangle, xt manquant, B = -1, 0 ou 98, seed NA, bareme 'x')",
-         leve_erreur(run_engine(xt = x, yt = y, methode = "premium", annexe = "III", segment = 1,
+         erreur_avec(run_engine(xt = x, yt = y, methode = "premium", annexe = "III", segment = 1,
                                 B = B_MIN_USAGE, nature_donnees = "brutes",
-                                date_reference = DATE_REFERENCE_TESTS)) &&
-         leve_erreur(run_engine(xt = x, yt = y, methode = "prime", segment = 1, B = B_MIN_USAGE,
-                                date_reference = DATE_REFERENCE_TESTS)) &&
-         leve_erreur(run_engine(xt = x, yt = y, methode = "premium", segment = 99, B = B_MIN_USAGE,
-                                nature_donnees = "brutes", date_reference = DATE_REFERENCE_TESTS)) &&
-         leve_erreur(run_engine(methode = "reserve2", B = B_MIN_USAGE,
-                                date_reference = DATE_REFERENCE_TESTS)) &&
-         leve_erreur(run_engine(yt = y, methode = "premium", segment = 1, B = B_MIN_USAGE,
-                                nature_donnees = "brutes", date_reference = DATE_REFERENCE_TESTS)) &&
-         leve_erreur(run_engine(xt = x, yt = y, methode = "premium", segment = 1, B = -1,
-                                nature_donnees = "brutes", date_reference = DATE_REFERENCE_TESTS)) &&
-         leve_erreur(run_engine(xt = x, yt = y, methode = "premium", segment = 1, B = 0,
-                                nature_donnees = "brutes", date_reference = DATE_REFERENCE_TESTS)) &&
-         leve_erreur(run_engine(xt = x, yt = y, methode = "premium", segment = 1, B = 98,
-                                nature_donnees = "brutes", date_reference = DATE_REFERENCE_TESTS)) &&
-         leve_erreur(run_engine(xt = x, yt = y, methode = "premium", segment = 1, B = B_MIN_USAGE,
+                                date_reference = DATE_REFERENCE_TESTS), "annexe = \"III\"") &&
+         erreur_avec(run_engine(xt = x, yt = y, methode = "prime", segment = 1, B = B_MIN_USAGE,
+                                date_reference = DATE_REFERENCE_TESTS), "methode = \"prime\"") &&
+         erreur_avec(run_engine(xt = x, yt = y, methode = "premium", segment = 99, B = B_MIN_USAGE,
+                                nature_donnees = "brutes", date_reference = DATE_REFERENCE_TESTS),
+                     "Segment 99 inconnu dans l'annexe II.") &&
+         erreur_avec(run_engine(methode = "reserve2", segment = 1, B = B_MIN_USAGE,
+                                date_reference = DATE_REFERENCE_TESTS),
+                     "exige un triangle de paiements cumules") &&
+         erreur_avec(run_engine(yt = y, methode = "premium", segment = 1, B = B_MIN_USAGE,
+                                nature_donnees = "brutes", date_reference = DATE_REFERENCE_TESTS),
+                     "\"xt\"") &&
+         erreur_avec(run_engine(xt = x, yt = y, methode = "premium", segment = 1, B = -1,
+                                nature_donnees = "brutes", date_reference = DATE_REFERENCE_TESTS),
+                     "B = -1 :") &&
+         erreur_avec(run_engine(xt = x, yt = y, methode = "premium", segment = 1, B = 0,
+                                nature_donnees = "brutes", date_reference = DATE_REFERENCE_TESTS),
+                     "B = 0 :") &&
+         erreur_avec(run_engine(xt = x, yt = y, methode = "premium", segment = 1, B = 98,
+                                nature_donnees = "brutes", date_reference = DATE_REFERENCE_TESTS),
+                     "B = 98 :") &&
+         erreur_avec(run_engine(xt = x, yt = y, methode = "premium", segment = 1, B = B_MIN_USAGE,
                                 seed = NA, nature_donnees = "brutes",
-                                date_reference = DATE_REFERENCE_TESTS)) &&
-         leve_erreur(run_engine(xt = x, yt = y, methode = "premium", segment = 1, B = B_MIN_USAGE,
+                                date_reference = DATE_REFERENCE_TESTS), "seed = NA") &&
+         erreur_avec(run_engine(xt = x, yt = y, methode = "premium", segment = 1, B = B_MIN_USAGE,
                                 bareme = "x", nature_donnees = "brutes",
-                                date_reference = DATE_REFERENCE_TESTS)))
+                                date_reference = DATE_REFERENCE_TESTS), "bareme = \"x\""))
 
 # Suite de #88 (decision du mainteneur du 26/09/2026) : alpha, sigma_standard,
 # seed et bareme invalides levent une erreur d'usage de
@@ -1563,8 +1584,8 @@ verifier("Catalogue Monte-Carlo, y constant : statistique Intercept NA a l'obser
 # KKT ; classe quasi proportionnelle refusee ; le refus l'emporte a volumes
 # et pertes constants. Refus au format du refus des donnees : ok,
 # validation, metadata (horodatage seul), sans erreur_r ni resultat partiel.
-# Volumes et pertes de test usuels du fichier, recopies : x est reaffecte
-# plus haut dans le fichier (bloc de engine_lire_donnees_csv()).
+# Volumes et pertes de test usuels du fichier (x, y), recopies sous les noms
+# xs188 et ys188.
 xs188 <- c(104.20, 102.25, 109.34, 114.64, 118.41, 121.28, 132.40, 131.22)
 ys188 <- c(68.97, 76.76, 83.49, 95.38, 88.96, 70.22, 78.89, 117.37)
 w188 <- engine_sous_graine(15520, stats::rnorm(8))
@@ -1626,7 +1647,10 @@ verifier("usp_valider_ajustement(), ajustements fictifs : (-12, KKT non) refus ;
              isTRUE(v(-5, FALSE)$ok) &&
              identical(r4, list(ok = FALSE, erreurs = motif188("haute", "premium"))) &&
              identical(r6, list(ok = FALSE, erreurs = motif188("basse", "reserve1"))) &&
-             isTRUE(v(-12 + 2e-6, FALSE)$ok)
+             isTRUE(v(-12 + 2e-6, FALSE)$ok) &&
+             # kkt_au_moins_un absent ou NA : non satisfait (#736).
+             identical(v(-12, NA), r1) &&
+             identical(usp_valider_ajustement(list(gamma = -12), "premium"), r1)
          })
 verifier("Volumes constants, pertes variables (x = 100 x 8, y des donnees de test) : run_engine ok = TRUE ; usp_valider_ajustement() ok, premium et reserve1 (#188)",
          {
@@ -1642,11 +1666,12 @@ verifier("Pertes constantes et refus : x153, y = 70 x 8 accepte (ratios disperse
              refus188(rr[[1]], "basse", "premium") && refus188(rr[[2]], "basse", "reserve1") &&
              all(vapply(rr, function(r) avt_pc189(y189) %in% r$validation$avertissements, logical(1)))
          })
-# Cas de non-regression (tests/outils_tests.R, CAS) : les quatre cas
+# Cas de non-regression (tests/outils_tests.R, CAS) : quatre des cinq cas
 # lognormaux (premium, reserve1, premium_ii6, premium_net) partagent
-# tests/donnees/donnees_ln.csv ; reserve2 (Merz-Wuthrich) n'a pas
-# d'ajustement lognormal et n'est pas concerne.
-verifier("usp_valider_ajustement() : ok sur les donnees des cas de non-regression lognormaux (premium, reserve1, premium_ii6, premium_net) et sur les donnees de test (#188)",
+# tests/donnees/donnees_ln.csv ; les donnees de premium_interieur
+# (donnees_ln_interieur.csv) ne sont pas verifiees ici. reserve2 et
+# reserve2_trapeze (Merz-Wuthrich) n'ont pas d'ajustement lognormal.
+verifier("usp_valider_ajustement() : ok sur les donnees de quatre cas de non-regression lognormaux (premium, reserve1, premium_ii6, premium_net) et sur les donnees de test (#188)",
          {
            ln <- utils::read.csv(file.path(RACINE, "tests", "donnees", "donnees_ln.csv"))
            fl <- usp_ajuster(ln$xt, ln$yt); ft <- usp_ajuster(xs188, ys188)

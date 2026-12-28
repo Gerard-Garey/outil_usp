@@ -841,6 +841,12 @@ verifier("#670 objet de meme forme qu'un objet 4.0.0 (champ logique FALSE, NA ou
 texte670 <- function(lignes) {
   t <- paste(sub("^[[:space:]]*#+", "", lignes), collapse = " ")
   t <- gsub("\"[[:space:],]*\"", " ", gsub("\\\\\"", "", t))
+  # Echappements \uXXXX du code lu (#736) : decodes, espaces insecables
+  # ramenees a une espace.
+  m <- gregexpr("\\\\u[0-9a-fA-F]{4}", t)
+  regmatches(t, m) <- lapply(regmatches(t, m), function(v)
+    vapply(v, function(s) intToUtf8(strtoi(substring(s, 3L), 16L)), ""))
+  t <- gsub("\u00a0|\u202f", " ", t)
   t <- chartr("\u00e0\u00e2\u00e9\u00e8\u00ea\u00ee\u00f4\u00fb", "aaeeeiou", t)
   tolower(gsub("[[:space:]]+", " ", t))
 }
@@ -874,12 +880,17 @@ verifier("#670 aucune formulation proscrite (regulatory, 2.3) dans R/ et app.R ;
                         "l'art. 149(5) impose a l'entreprise des param\u00e8tres propres",
                         "l'\u00e9cart-type de l'article 149", "activite soumise en partie : hors du domaine",
                         "hors du domaine : perequation", "volumes de meme definition")
+           # Forme du code source (#736) : accents ecrits en echappements.
+           echappees <- c("l'\\u00e9cart-type de l'article 149", "frais m\\u00e9dicaux du segment")
            phrases <- as.list(phrases); phrases[[1L]] <- c(phrases[[1L]], "# de methode")
            n <- vapply(textes, function(t) length(trouver670(t)), integer(1))
            length(fichiers) >= 4L && all(nchar(textes) > 1000) &&
              any(grepl("frais medicaux et reassurance proportionnelle", textes, fixed = TRUE)) &&
              length(phrases) == length(PROSCRITES670) &&
              all(mapply(function(p, m) m %in% trouver670(texte670(p)), phrases, PROSCRITES670)) &&
+             all(grepl("\\u00e9", echappees, fixed = TRUE)) &&
+             identical(vapply(echappees, function(p) length(trouver670(texte670(p))), integer(1),
+                              USE.NAMES = FALSE), c(1L, 1L)) &&
              all(n == 0L)
          })
 # Lecture de la declaration ou du champ dans un contexte logique : condition

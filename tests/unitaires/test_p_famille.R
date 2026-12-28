@@ -15,11 +15,13 @@
 #  Reprise du 25/10/2026 (decisions du mainteneur, recommandations
 #  d'actuary-approfondi) : T-3a posee si et seulement si un membre a plus de
 #  replications finies que la famille (point 1) ; familles dans l'ordre des
-#  prefixes (point 2) ; membres "<test> [<mc_nom>]" dans T-1 (point 6) ;
+#  prefixes (point 2) ; cles mc_nom des membres dans T-1 (point 6, reecrit
+#  par #514) ;
 #  T-2 et T-3a a la lettre (points 5 et 9) ; stat_nom de la ligne globale
 #  (point 7) ; reference (point 8).
-#  Six references versionnees : numerateurs du par. 6 (oracles du prototype
-#  de la specification, annexe C), presents apres la regeneration de #297.
+#  Sept references versionnees : numerateurs du par. 6 (oracles du prototype
+#  de la specification, annexe C) pour six, presents apres la regeneration de
+#  #297 ; ceux de reserve2_trapeze (#567) sont figes depuis sa reference.
 ###############################################################################
 
 if (!exists("verifier", mode = "function")) {
@@ -427,36 +429,41 @@ verifier("#297 engine_table_tests() : lignes de famille en INFO, fonction engine
              identical(substr(FAMILLE_LECTURE_CONJOINTE, 1L, 2L), PREFIXE_LECTURE_CONJOINTE)
          })
 
-## --- Six references versionnees (apres la regeneration de #297) ---------------------
+## --- Sept references versionnees (apres la regeneration de #297) --------------------
 # Numerateurs du par. 6 de la specification (p = numerateur / 1000, B_eff de
 # famille 999), oracles du prototype d_proto.R (annexe C), dans l'ordre des
 # lignes ajoutees ; decomptes de lignes 54, 54 et 25 (ligne Student, #423 ;
 # ligne de Bartels, #48). De #48 a #659, Bartels etait membre de E. et de LC
 # (E. 350 et LC 136 a delta = 1, E. 460 et LC 653 pour premium_interieur) ;
 # diagnostic par decision depuis #659 (decision CV-17 du 23/12/2026), il en
-# est sorti et les numerateurs d'avant #48 reviennent.
+# est sorti et les numerateurs d'avant #48 reviennent. reserve2_trapeze (#567),
+# hors du prototype : numerateurs lus dans sa reference (#736), controles par le
+# recalcul independant inv297().
 ORACLES297 <- list(
   premium = c(B. = 950L, D. = 438L, E. = 316L, F. = 961L, LC = 131L),
   reserve1 = c(B. = 950L, D. = 438L, E. = 316L, F. = 961L, LC = 131L),
   premium_ii6 = c(B. = 950L, D. = 438L, E. = 316L, F. = 961L, LC = 131L),
   premium_net = c(B. = 950L, D. = 438L, E. = 316L, F. = 961L, LC = 131L),
   premium_interieur = c(B. = 955L, D. = 579L, E. = 423L, F. = 290L, LC = 650L),
-  reserve2 = c(M1 = 23L, M2 = 471L, M3 = 8L, LC = 24L))
-verifier("#297 references : lignes de famille aux numerateurs du par. 6 (sur 1000), recalcul independant, decomptes 54 / 25 (ligne Student, #423 ; Bartels, #48)",
+  reserve2 = c(M1 = 23L, M2 = 471L, M3 = 8L, LC = 24L),
+  reserve2_trapeze = c(M1 = 26L, M2 = 486L, M3 = 2L, LC = 8L))
+verifier("#297 references : lignes de famille aux numerateurs attendus (sur 1000 ; par. 6, sauf reserve2_trapeze, figes depuis sa reference), recalcul independant, decomptes 54 / 25 (ligne Student, #423 ; Bartels, #48)",
          {
+           presents <- sub("\\.rds$", "", list.files(file.path(RACINE, "tests", "reference"), "\\.rds$"))
+           if (!setequal(names(ORACLES297), presents)) return("cas de tests/reference/ non couverts")
            v <- vapply(names(ORACLES297), function(k) {
              f <- file.path(RACINE, "tests", "reference", paste0(k, ".rds"))
              if (!file.exists(f)) return("reference absente")
              r <- readRDS(f)
              if (is.null(r$bootstrap$stats_boot)) return("reference sans stats_boot (avant regeneration)")
-             cat_mc <- if (identical(k, "reserve2")) MW_CATALOGUE_MC else USP_CATALOGUE_MC
+             cat_mc <- if (startsWith(k, "reserve2")) MW_CATALOGUE_MC else USP_CATALOGUE_MC
              x <- inv297(r, cat_mc); if (!isTRUE(x)) return(x)
              l <- Filter(function(t) identical(t$fonction, "engine_p_famille"), r$tests)
              o <- ORACLES297[[k]]
              if (!identical(substr(vapply(l, function(t) t$famille, ""), 1L, 2L), names(o)))
                return("familles")
              if (!identical(vapply(l, function(t) t$p_mc, 0), unname(o) / 1000)) return("numerateurs")
-             if (length(r$tests) != if (identical(k, "reserve2")) 25L else 54L) return("decompte")
+             if (length(r$tests) != if (startsWith(k, "reserve2")) 25L else 54L) return("decompte")
              "ok"
            }, "")
            if (all(v == "ok")) TRUE else paste(names(v)[v != "ok"], v[v != "ok"], collapse = " ; ")

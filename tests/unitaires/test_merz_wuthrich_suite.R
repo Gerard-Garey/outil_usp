@@ -1464,7 +1464,7 @@ verifier("Identifiabilite intra-colonne (#308) : reserve2, ligne de diagnostic j
                "1/C(.,j) (Mack 1994, CAS Forum, chap. 5, p. 121-123), sous H0, sigma_j de Mack (1993)")) &&
              identical(x$detail, TXT308) && !grepl("[^ -~]", x$detail)
          })
-verifier("Identifiabilite intra-colonne (#308) : colonne C(i,j) constante (D_j = 0) -> e_a NA, CV = 0, R = 1, texte \"e_a non definie (C(i,j) constant)\"",
+verifier("Identifiabilite intra-colonne (#308) : colonne C(i,j) constante (D_j = 0) -> e_a NA, CV = 0, R = 1, detail fixe TXT308",
          {
            t <- matrix(NA_real_, 5, 5); t[, 1] <- c(100, 100, 100, 100, 140)
            t[1:4, 2] <- t[1:4, 1] * c(1.5, 1.6, 1.7, 1.55); t[1:3, 3] <- t[1:3, 2] * c(1.2, 1.25, 1.18)
@@ -1493,7 +1493,7 @@ verifier("Identifiabilite intra-colonne (#308) : colonne degeneree exclue (trian
              identical(as.list(d1[d1$j != 0L, ]), as.list(d0)) &&
              identical(x$detail, TXT308)
          })
-verifier("Identifiabilite intra-colonne (#308) : aucune colonne retenue (j = 0 et 1 degenerees) -> estim NA, texte \"Aucune colonne retenue (n_j >= 3).\"",
+verifier("Identifiabilite intra-colonne (#308) : aucune colonne retenue (j = 0 et 1 degenerees) -> estim NA, detail fixe \"aucune colonne retenue\"",
          {
            t <- matrix(NA_real_, 5, 5); t[, 1] <- c(100, 110, 120, 130, 140)
            t[1:4, 2] <- t[1:4, 1] * 1.5; t[1:3, 3] <- t[1:3, 2] * 1.2
@@ -1875,7 +1875,8 @@ verifier("Decomptes reserve2 (#300, #308, #307, #312, #297) : 25 lignes (12 test
            length(res300$tests) == 25L &&
              identical(as.integer(table(factor(ty, c("test", "diagnostic")))), c(12L, 13L)) &&
              identical(as.integer(table(factor(v, c("OK", "INFO", "ALERTE", "ECHEC")))), c(5L, 13L, 3L, 4L)) &&
-             isTRUE(all.equal(res300$parametre$sigma_usp, ref$parametre$sigma_usp, tolerance = 1e-6))
+             length(ref$parametre_final$sigma_usp) == 1L && is.finite(ref$parametre_final$sigma_usp) &&
+             isTRUE(all.equal(res300$parametre_final$sigma_usp, ref$parametre_final$sigma_usp, tolerance = 1e-6))
          })
 
 ## --- M1 : pente intra-colonne relative et famille alpha (#307) ---------------

@@ -5,27 +5,27 @@
 #  Teste garde_ecrasement(), ligne_remplacement() et inserer_t0() de
 #  tests/outils_tests.R sur un depot git temporaire (git init dans
 #  tempdir() : un fichier suivi, un non suivi, un absent), puis, sans calcul
-#  long, les vingt scripts de mesure hors CI qui ont --ecrire :
+#  long, les vingt-sept scripts de mesure hors CI qui ont --ecrire :
 #  (a) fichier suivi sans --remplacer : refus, rien d'ecrit (aucun des
 #      fichiers de l'execution), message qui nomme le fichier ;
 #  (b) fichier non suivi ou absent : aucun refus ;
 #  (c) --remplacer : fichier suivi rendu avec son md5 d'avant, cite par la
 #      ligne de T0 ;
-#  (d) --remplacer sans --ecrire : refus d'usage des vingt scripts (avant
+#  (d) --remplacer sans --ecrire : refus d'usage des vingt-sept scripts (avant
 #      tout chargement du moteur) ;
 #  git indisponible (commande introuvable) ou racine hors d'un depot, et
 #  fichier existant : refus, meme avec --remplacer ; test statique : chacun
-#  des vingt scripts appelle la garde avant toute ecriture ; puissance_t8.R
+#  des vingt-sept scripts appelle la garde avant toute ecriture ; puissance_t8.R
 #  --ecrire (hors --combiner) dans un depot git temporaire ou le tableau du
 #  jour est suivi : refus des l'analyse des options, avant tout calcul
 #  (constat m2 d'audit de #173).
 #  Issue #205 : commit_depot() et motifs_non_versionnable() (definition
 #  unique dans tests/outils_tests.R) sur un depot git temporaire ; test
-#  statique : aucun script de mesure ne les redefinit, et chacun des dix-neuf
+#  statique : aucun script de mesure ne les redefinit, et chacun des vingt-six
 #  scripts qui ont --ecrire (mesure_calendaire_t8.R excepte) evalue ses
 #  gardes (arbre propre, ecrasement, dossier cible) avant le premier appel
 #  couteux (calcul, ou lecture des tranches de --combiner) ; execution sur un depot git temporaire : refus
-#  avant tout calcul des dix-huit scripts de CAS_A (vingt et un cas : deux pour
+#  avant tout calcul des vingt-cinq scripts de CAS_A (vingt-huit cas : deux pour
 #  mesure_b_dossier_t8.R, avec et sans --grubbs-interieur, deux pour
 #  puissance_t8.R et pour puissance_mw_t8.R, avec et sans --familles ; tous sauf
 #  mesure_precision_residus_mw.R, qui exige Rmpfr avant ses gardes, #258, et
@@ -59,6 +59,18 @@
 #  listes ; sans option --remplacer (option inconnue) ; charge
 #  tests/outils_mesure_dw.R et tests/outils_mesure_enveloppes.R avant ses
 #  gardes, que le depot git temporaire porte donc.
+#  #711 (CV-46) : les sept scripts couverture_ic_sigma_mw_t8.R,
+#  couverture_ic_sigma_mw_imbrique_t8.R, double_bootstrap_mw.R,
+#  mesure_independance_tj_t8.R, msep_trapeze_mw.R, niveau_mw_trapeze_t8.R et
+#  simulation_jm1_trapeze_t8.R, dans les trois listes (vingt et unieme au
+#  vingt-septieme) ; double_bootstrap_mw.R et mesure_independance_tj_t8.R
+#  sans option --remplacer. Completude de SCRIPTS_ECRIRE : ecarts_ecrire()
+#  balaie tests/*.R (chaine "--ecrire" dans le code, commentaires exclus) et
+#  compare a la liste dans les deux sens, hors EXEMPTES_ECRIRE ; cas
+#  negatifs sur des scripts fictifs de tempdir(). GARDES_ANTICIPEES et CAS_A
+#  sont compares de meme a SCRIPTS_ECRIRE (ecarts_liste(), exemptions
+#  nommees). Ordre des gardes : quatre scripts preparent leur generateur
+#  avant elles (AFFECTATIONS_ECARTEES, affectations nommees).
 #  mesure_b_dossier_t8.R --grubbs-interieur --ecrire (#367) : second cas de
 #  CAS_A pour ce script (l'option remplace le plan par defaut et ecrit un
 #  autre tableau ; memes gardes, evaluees avant le bloc de l'option).
@@ -236,7 +248,7 @@ if (GIT_OK) {
   cat("  [saute] garde_ecrasement() sur depot git temporaire : git introuvable\n")
 }
 
-## --- Les vingt scripts ------------------------------------------------------
+## --- Les vingt-sept scripts --------------------------------------------------
 # grille_regime_t8.R (#229, etape 4) : --ecrire ecrit le tableau seul ; ses
 # valeurs brutes vont hors du depot (--brut, obligatoire avec --ecrire).
 # p_conditionnelle_regime_t8.R (#229, etapes 5 et 6) : --combiner --ecrire
@@ -280,13 +292,121 @@ SCRIPTS_ECRIRE <- c("puissance_t8.R", "constats_puissance_t8.R", "calibration_mc
                     "puissance_mw_t8.R", "mesure_calendaire_t8.R", "couverture_ic_sigma_t8.R",
                     "mesure_dw_rho_negatif_t8.R", "mesure_correlation_cvm_ad_t8.R",
                     "calibration_regime_p_exactes_t8.R", "calibration_regime_ordre_volumes_t8.R",
-                    "niveau_bandes_regime_t8.R")
+                    "niveau_bandes_regime_t8.R",
+                    # couverture_ic_sigma_mw_t8.R (#387), son pendant imbrique (#610),
+                    # double_bootstrap_mw.R (#246), mesure_independance_tj_t8.R (#448,
+                    # #470), msep_trapeze_mw.R et niveau_mw_trapeze_t8.R (#567),
+                    # simulation_jm1_trapeze_t8.R (#612) : inscrits par #711
+                    "couverture_ic_sigma_mw_t8.R", "couverture_ic_sigma_mw_imbrique_t8.R",
+                    "double_bootstrap_mw.R", "mesure_independance_tj_t8.R", "msep_trapeze_mw.R",
+                    "niveau_mw_trapeze_t8.R", "simulation_jm1_trapeze_t8.R")
 .tests <- file.path(.dossier, "..")
+
+## --- Completude de SCRIPTS_ECRIRE (#711) --------------------------------------
+# Deux fichiers de tests/ lisent --ecrire sans etre des scripts de mesure (ils
+# ecrivent les references, non un tableau de docs/tableaux/) : ni la garde
+# d'ecrasement ni les listes de ce fichier ne les concernent.
+EXEMPTES_ECRIRE <- c("patcher_reference.R", "regenerer_et_rendre_compte.R")
+
+# Vrai si un noeud de l'arbre d'analyse (appels et constantes) verifie test().
+# parse() ecarte les commentaires.
+un_noeud <- function(x, test) {
+  if (test(x)) return(TRUE)
+  if (is.call(x) || is.expression(x) || is.pairlist(x)) {
+    l <- as.list(x)
+    for (i in seq_along(l))
+      if (!identical(l[[i]], quote(expr = )) && un_noeud(l[[i]], test)) return(TRUE)
+  }
+  FALSE
+}
+# La chaine s, telle quelle, figure dans le code de f : une chaine qui la
+# contient seulement (message "--ecrire refuse ...") ne compte pas.
+lit_chaine <- function(f, s)
+  un_noeud(parse(f, keep.source = FALSE, encoding = "UTF-8"), function(x) is.character(x) && identical(x, s))
+# Balayage des *.R d'un dossier (sans sous-dossiers) compare a la liste des
+# inscrits, dans les deux sens. vide : aucun script ne lit --ecrire (balayage
+# fait au mauvais endroit, ou critere de lecture perime). Limite : une option
+# lue sans la chaine "--ecrire" (nom reconstruit, expression reguliere) n'est
+# pas vue.
+ecarts_ecrire <- function(dossier, inscrits, exemptes) {
+  f <- list.files(dossier, pattern = "\\.[Rr]$")
+  lus <- f[vapply(file.path(dossier, f), lit_chaine, logical(1), s = "--ecrire")]
+  list(vide = !length(lus),
+       non_inscrits = setdiff(lus, c(inscrits, exemptes)),
+       disparus = setdiff(inscrits, lus),
+       exemptes_perimes = setdiff(exemptes, lus))
+}
+.ec <- ecarts_ecrire(.tests, SCRIPTS_ECRIRE, EXEMPTES_ECRIRE)
+verifier("Completude : le balayage de tests/*.R trouve des scripts qui lisent --ecrire (non vide)", !.ec$vide)
+verifier(sprintf("Completude : tout script de tests/ qui lit --ecrire est dans SCRIPTS_ECRIRE ou exempte (non inscrits : %s)",
+                 paste(.ec$non_inscrits, collapse = ", ")), !length(.ec$non_inscrits))
+verifier(sprintf("Completude : tout script de SCRIPTS_ECRIRE existe dans tests/ et lit --ecrire (absents : %s)",
+                 paste(.ec$disparus, collapse = ", ")), !length(.ec$disparus))
+verifier(sprintf("Completude : tout fichier exempte existe dans tests/ et lit --ecrire (perimes : %s)",
+                 paste(.ec$exemptes_perimes, collapse = ", ")), !length(.ec$exemptes_perimes))
+verifier("Completude : aucun doublon dans SCRIPTS_ECRIRE, aucun script a la fois inscrit et exempte",
+         !anyDuplicated(SCRIPTS_ECRIRE) && !length(intersect(SCRIPTS_ECRIRE, EXEMPTES_ECRIRE)))
+# Cas negatifs sur des scripts fictifs : inscrit, non inscrit, exempte, mention
+# en commentaire et en message seulement, inscrit disparu, inscrit qui ne lit
+# plus l'option, dossier sans aucun script.
+local({
+  d <- tempfile("completude_"); dir.create(d)
+  s <- function(nom, lignes) writeLines(lignes, file.path(d, nom))
+  s("inscrit.R", 'OPT <- "--ecrire" %in% commandArgs(trailingOnly = TRUE)')
+  s("fictif.R", c("f <- function(args) {", '  if ("--ecrire" %in% args[, 1]) 1', "}"))
+  s("exempte.R", 'x <- switch(a, "--ecrire" = , "-e" = 1); y <- "--ecrire"')
+  s("commentaire.R", c('# "--ecrire" en commentaire seulement', 'message("--ecrire refuse")'))
+  s("sans_option.R", "x <- 1")
+  o <- ecarts_ecrire(d, c("inscrit.R", "disparu.R", "sans_option.R"), "exempte.R")
+  verifier("ecarts_ecrire() : script fictif non inscrit detecte, et lui seul (commentaire et message ignores)",
+           !o$vide && identical(o$non_inscrits, "fictif.R"))
+  verifier("ecarts_ecrire() : script inscrit disparu, ou qui ne lit plus --ecrire, detecte",
+           setequal(o$disparus, c("disparu.R", "sans_option.R")) && !length(o$exemptes_perimes))
+  verifier("ecarts_ecrire() : exemption dont le fichier manque detectee",
+           identical(ecarts_ecrire(d, "inscrit.R", "absent.R")$exemptes_perimes, "absent.R"))
+  vide <- tempfile("completude_vide_"); dir.create(vide)
+  verifier("ecarts_ecrire() : balayage vide signale (vide, et tous les inscrits absents)",
+           { o0 <- ecarts_ecrire(vide, "inscrit.R", character(0))
+             o0$vide && identical(o0$disparus, "inscrit.R") })
+})
+
+# GARDES_ANTICIPEES et CAS_A contre SCRIPTS_ECRIRE, dans les deux sens (#711) :
+# un script inscrit dans SCRIPTS_ECRIRE ne manque a aucune des deux listes sans
+# exemption nommee. exemptes_perimes : exemption d'un script non inscrit, ou
+# qui figure dans la liste.
+ecarts_liste <- function(inscrits, liste, exemptes)
+  list(manquants = setdiff(inscrits, c(liste, exemptes)), en_trop = setdiff(liste, inscrits),
+       exemptes_perimes = union(setdiff(exemptes, inscrits), intersect(exemptes, liste)),
+       doublons = liste[duplicated(liste)])
+verifier("ecarts_liste() : aucun ecart sur une liste complete a une exemption pres",
+         !length(unlist(ecarts_liste(c("a.R", "b.R"), "a.R", "b.R"))))
+verifier("ecarts_liste() : script manquant, script en trop, exemptions perimees et doublon detectes",
+         identical(ecarts_liste(c("a.R", "b.R", "c.R"), c("a.R", "a.R", "z.R"), c("a.R", "y.R")),
+                   list(manquants = c("b.R", "c.R"), en_trop = "z.R", exemptes_perimes = c("y.R", "a.R"), doublons = "a.R")))
+verifier_liste <- function(nom, liste, exemptes) {
+  e <- ecarts_liste(SCRIPTS_ECRIRE, liste, exemptes)
+  verifier(sprintf("Completude : tout script de SCRIPTS_ECRIRE est dans %s ou exempte (manquants : %s)",
+                   nom, paste(e$manquants, collapse = ", ")), !length(e$manquants))
+  verifier(sprintf("Completude : %s sans script hors de SCRIPTS_ECRIRE, sans doublon ni exemption perimee (%s)",
+                   nom, paste(unlist(e[-1]), collapse = ", ")), !length(unlist(e[-1])))
+}
+
+# Scripts sans option --remplacer (jamais de remplacement d'un tableau suivi) :
+# --remplacer y est une option inconnue. SANS_DOC_REMPLACER : parmi eux, ceux
+# dont l'en-tete n'en dit rien.
+SANS_REMPLACER <- c("mesure_lb1_dw_t8.R", "mesure_dw_rho_negatif_t8.R", "calibration_regime_p_exactes_t8.R",
+                    "calibration_regime_ordre_volumes_t8.R", "niveau_bandes_regime_t8.R",
+                    "double_bootstrap_mw.R", "mesure_independance_tj_t8.R")
+SANS_DOC_REMPLACER <- c("double_bootstrap_mw.R", "mesure_independance_tj_t8.R")
 for (sc in SCRIPTS_ECRIRE) {
   L <- readLines(file.path(.tests, sc), encoding = "UTF-8")
   code <- sub("#.*$", "", L)
   i_garde <- grep("garde_ecrasement(", code, fixed = TRUE)
-  i_ecrit <- grep("open = \"wb\"", code, fixed = TRUE)
+  # ouverture en ecriture : open = "wb", ou file(chemin, "wb")
+  # (mesure_independance_tj_t8.R). msep_trapeze_mw.R ouvre dans ecrire_fichier(),
+  # definie avant sa garde : ce sont les appels de cette fonction qui comptent
+  i_ecrit <- if (sc == "msep_trapeze_mw.R") grep("ecrire_fichier(", code, fixed = TRUE) else
+    grep("open = \"wb\"|\\bfile\\([^()]*, \"wb\"\\)", code)
   verifier(sprintf("%s : appelle garde_ecrasement(), avant toute ouverture de fichier en ecriture", sc),
            length(i_garde) >= 1L && length(i_ecrit) >= 1L && min(i_garde) < min(i_ecrit))
   # Boucle d'ecriture de plusieurs fichiers (constat m1 d'audit) : la garde
@@ -300,24 +420,40 @@ for (sc in SCRIPTS_ECRIRE) {
                  f <- max(c(0L, i_for[i_for < w]))
                  f > 0L && any(i_garde < f & i_garde > f - 15L) && !any(i_garde > f & i_garde < w)
                }, logical(1))) })
-  verifier(sprintf("%s : --remplacer documente dans l'usage de l'en-tete", sc),
-           any(grepl("^#.*--remplacer", L)))
-  # (d) refus d'usage, avant tout chargement du moteur (aucun calcul) ;
-  # mesure_lb1_dw_t8.R, mesure_dw_rho_negatif_t8.R, les deux scripts
-  # calibration_regime_*_t8.R de #661 et niveau_bandes_regime_t8.R n'ont pas
-  # d'option
-  # --remplacer (jamais de remplacement d'un tableau suivi) : --remplacer y
-  # est une option inconnue, refusee de meme avant tout chargement
+  if (sc %in% SANS_DOC_REMPLACER)
+    verifier(sprintf("%s : aucune option --remplacer dans le code (en-tete sans mention de --remplacer)", sc),
+             !lit_chaine(file.path(.tests, sc), "--remplacer"))
+  else
+    verifier(sprintf("%s : --remplacer documente dans l'usage de l'en-tete", sc),
+             any(grepl("^#.*--remplacer", L)))
+  # (d) refus d'usage, avant tout chargement du moteur (aucun calcul) ; les
+  # scripts de SANS_REMPLACER refusent --remplacer comme option inconnue, de
+  # meme avant tout chargement
   verifier(sprintf("(d) %s --remplacer sans --ecrire : refus d'usage (code 1, message)", sc),
            { o <- suppressWarnings(system2(file.path(R.home("bin"), "Rscript"),
                                            c(shQuote(file.path(.tests, sc)), "--remplacer"), stdout = TRUE, stderr = TRUE))
              identical(attr(o, "status"), 1L) &&
-               any(grepl(if (sc %in% c("mesure_lb1_dw_t8.R", "mesure_dw_rho_negatif_t8.R",
-                                                   "calibration_regime_p_exactes_t8.R",
-                                                   "calibration_regime_ordre_volumes_t8.R",
-                                                   "niveau_bandes_regime_t8.R")) "option inconnue : --remplacer" else "--remplacer : reserve a --ecrire",
+               any(grepl(if (sc %in% SANS_REMPLACER) "option inconnue : --remplacer" else "--remplacer : reserve a --ecrire",
                          o, fixed = TRUE)) })
 }
+# AFFECTATIONS_ECARTEES : quatre scripts preparent leur generateur avant la
+# section des gardes de --ecrire. Le controle d'ordre ci-dessous n'y ecarte que
+# ces affectations de premier niveau, nommees (GEN, AJ8 : ajustements du
+# generateur ; U_V : triangles de controle tires ; SEED_DEFAUT, ENV_MOTEUR :
+# formals(run_engine), environment(run_engine), qui n'appellent rien), et leur
+# bloc if (MODE == "prevol"), ou --prevol --ecrire est refuse a l'analyse des
+# options. COUTEUSES reste entiere.
+AFFECTATIONS_ECARTEES <- list(
+  couverture_ic_sigma_mw_t8.R = c("SEED_DEFAUT", "GEN"),
+  couverture_ic_sigma_mw_imbrique_t8.R = c("SEED_DEFAUT", "GEN"),
+  niveau_mw_trapeze_t8.R = c("SEED_DEFAUT", "AJ8"),
+  simulation_jm1_trapeze_t8.R = c("ENV_MOTEUR", "AJ8", "U_V"))
+for (sc in names(AFFECTATIONS_ECARTEES))
+  verifier(sprintf("(d) %s --prevol --ecrire : refus d'usage (code 1, message), le bloc --prevol n'ecrit donc jamais", sc),
+           { o <- suppressWarnings(system2(file.path(R.home("bin"), "Rscript"),
+                                           c(shQuote(file.path(.tests, sc)), "--prevol", "--ecrire"), stdout = TRUE, stderr = TRUE))
+             identical(attr(o, "status"), 1L) && any(grepl("REFUS : --prevol", o, fixed = TRUE)) &&
+               !any(grepl("^## ", o)) })
 # grille_regime_t8.R : --ecrire sans --brut, refus d'usage avant tout
 # chargement du moteur (le T0 citerait des valeurs brutes non conservees ;
 # constat M1 de l'audit de #229)
@@ -495,19 +631,26 @@ if (GIT_OK) {
 
 ## --- Gardes anticipees des scripts de mesure (issue #205) ---------------------
 SCRIPTS_MESURE <- c(SCRIPTS_ECRIRE, "balayage_echelles.R")
-# Definition unique : aucun script ne redefinit commit_depot() ni
-# motifs_non_versionnable() (lecture par parse(), commentaires exclus).
+# Definition unique : aucun script ne redefinit commit_depot(),
+# motifs_non_versionnable() ni garde_ecrasement() (lecture par parse(),
+# commentaires exclus ; #711 : une garde redefinie vide garderait ses appels).
 noms_definis <- function(f) {
   ex <- parse(f, keep.source = FALSE, encoding = "UTF-8")
   unlist(lapply(ex, function(e) if (is.call(e) && as.character(e[[1]])[1] %in% c("<-", "=") && is.name(e[[2]]))
     as.character(e[[2]])))
 }
+# A toute profondeur : <-, =, <<- (-> et ->> compris) et assign("nom", ...).
+affecte <- function(f, noms) un_noeud(parse(f, keep.source = FALSE, encoding = "UTF-8"), function(x)
+  is.call(x) && length(x) >= 3L && is.name(x[[1]]) && as.character(x[[1]]) %in% c("<-", "=", "<<-", "assign") &&
+    (is.character(x[[2]]) || (is.name(x[[2]]) && !identical(x[[1]], as.name("assign")))) &&
+    as.character(x[[2]]) %in% noms)
+GARDES_UNIQUES <- c("commit_depot", "motifs_non_versionnable", "garde_ecrasement")
 for (sc in SCRIPTS_MESURE)
-  verifier(sprintf("%s : ne redefinit ni commit_depot() ni motifs_non_versionnable() (tests/outils_tests.R, #205)", sc),
-           !any(c("commit_depot", "motifs_non_versionnable") %in% noms_definis(file.path(.tests, sc))))
-verifier("tests/outils_tests.R : commit_depot() et motifs_non_versionnable() definies une seule fois",
+  verifier(sprintf("%s : ne redefinit ni commit_depot(), ni motifs_non_versionnable(), ni garde_ecrasement() (tests/outils_tests.R, #205, #711)", sc),
+           !affecte(file.path(.tests, sc), GARDES_UNIQUES))
+verifier("tests/outils_tests.R : commit_depot(), motifs_non_versionnable() et garde_ecrasement() definies une seule fois",
          { d <- noms_definis(file.path(.tests, "outils_tests.R"))
-           sum(d == "commit_depot") == 1L && sum(d == "motifs_non_versionnable") == 1L })
+           all(vapply(GARDES_UNIQUES, function(n) sum(d == n) == 1L, logical(1))) })
 
 # Ordre d'execution (lecture par getParseData()) : pour chaque appel de
 # fonction (ou fonction passee en argument) hors des corps de function()
@@ -535,9 +678,19 @@ verifier("tests/outils_tests.R : commit_depot() et motifs_non_versionnable() def
 # gardes y sont ainsi controlees avant tout calcul, non seulement avant le
 # tirage. Mesure : premier appel couteux inchange pour mesure_lb1_dw_t8.R et
 # puissance_t8.R, les deux autres scripts qui l'appellent.
+# charger_cl (#711) : lecture de l'archive ChainLadder, premier calcul de
+# premier niveau de msep_trapeze_mw.R (mw_ajuster() n'y est appelee que dans
+# des fonctions anonymes).
+# AFFECTATIONS_ECARTEES (voir plus haut, #711) : expressions de premier niveau
+# ecartees pour quatre scripts.
+# Limites du controle d'ordre et du controle textuel, pour tous les scripts :
+# une garde placee sous if (FALSE) (ou appelee avec des cibles vides) passe
+# pour evaluee ; une ecriture faite par une fonction intermediaire avant la
+# garde n'est pas vue (seuls msep_trapeze_mw.R et ecrire_fichier() sont
+# nommes).
 COUTEUSES <- c("run_engine", "executer_cas", "usp_ajuster", "usp_bootstrap", "usp_simuler", "engine_sous_graine",
                "mw_ajuster", "mw_bootstrap", "sw_loi_nulle", "lois_discretes", "lire_comptes",
-               "lire_sortie", "mclapply", "enumerer_taille", "dw_puissance_ar1")
+               "lire_sortie", "mclapply", "enumerer_taille", "dw_puissance_ar1", "charger_cl")
 ordre_appels <- function(f) {
   # options(keep.parse.data = TRUE) : sys.source() (lanceur
   # tests/test_unitaires.R) la pose a FALSE ; parse() ne garde alors pas les
@@ -562,7 +715,9 @@ ordre_appels <- function(f) {
   haut_tout <- ifelse(dansf, NA_integer_, pd$id[cour])
   # appels, et fonctions passees en argument (lapply(FICHIERS_COMB, lire_comptes))
   # (cible d'une affectation exclue : nom <- function... n'est pas un appel)
-  enfants <- split(seq_len(nrow(pd)), pd$parent)
+  # environnement hache : la recherche par nom dans une liste de cette taille
+  # est lineaire
+  enfants <- list2env(split(seq_len(nrow(pd)), pd$parent), hash = TRUE)
   cible <- logical(nrow(pd))
   for (k in which(pd$token == "SYMBOL")) {
     e1 <- pd$parent[k]
@@ -590,9 +745,18 @@ ordre_appels <- function(f) {
       s <- union(s, n)
     }
   }
+  # premiere ligne des expressions de premier niveau ecartees : affectations
+  # nommees et bloc if (MODE == "prevol") des scripts d'AFFECTATIONS_ECARTEES
+  noms <- AFFECTATIONS_ECARTEES[[basename(f), exact = TRUE]]
+  ecartee <- vapply(ex, function(e) !is.null(noms) && is.call(e) &&
+                      ((identical(e[[1]], as.name("<-")) && is.name(e[[2]]) && as.character(e[[2]]) %in% noms) ||
+                         (identical(e[[1]], as.name("if")) && identical(e[[2]], quote(MODE == "prevol")))), logical(1))
+  lignes_ecartees <- vapply(attr(ex, "srcref")[ecartee], function(r) r[1L], 1L)
   premiere <- function(base) {
     k <- !is.na(haut) & ap$text %in% fermeture(base)
-    if (any(k)) min(ligne[as.character(haut[k])]) else NA_integer_
+    l <- ligne[as.character(haut[k])]
+    l <- l[!l %in% lignes_ecartees]
+    if (length(l)) min(l) else NA_integer_
   }
   list(premiere = premiere, haut = haut, ap = ap, ligne = ligne, ex = ex, pd = pd)
 }
@@ -623,7 +787,14 @@ GARDES_ANTICIPEES <- list(
   mesure_correlation_cvm_ad_t8.R = c("motifs_non_versionnable", "garde_ecrasement"),
   calibration_regime_p_exactes_t8.R = c("motifs_non_versionnable", "garde_ecrasement"),
   calibration_regime_ordre_volumes_t8.R = c("motifs_non_versionnable", "garde_ecrasement"),
-  niveau_bandes_regime_t8.R = c("motifs_non_versionnable", "garde_ecrasement"))
+  niveau_bandes_regime_t8.R = c("motifs_non_versionnable", "garde_ecrasement"),
+  couverture_ic_sigma_mw_t8.R = c("motifs_non_versionnable", "garde_ecrasement"),
+  couverture_ic_sigma_mw_imbrique_t8.R = c("motifs_non_versionnable", "garde_ecrasement"),
+  double_bootstrap_mw.R = c("motifs_non_versionnable", "garde_ecrasement"),
+  mesure_independance_tj_t8.R = c("motifs_non_versionnable", "garde_ecrasement"),
+  msep_trapeze_mw.R = c("motifs_non_versionnable", "garde_ecrasement"),
+  niveau_mw_trapeze_t8.R = c("motifs_non_versionnable", "garde_ecrasement"),
+  simulation_jm1_trapeze_t8.R = c("motifs_non_versionnable", "garde_ecrasement"))
 for (sc in names(GARDES_ANTICIPEES)) {
   o <- ordre_appels(file.path(.tests, sc))
   l_cout <- o$premiere(COUTEUSES)
@@ -664,9 +835,29 @@ for (sc in names(GARDES_ANTICIPEES)) {
              length(l_d) && min(l_d) < l_cout })
 }
 
+# mesure_calendaire_t8.R : ses gardes suivent mw_ajuster(.tri), premier calcul.
+verifier_liste("GARDES_ANTICIPEES", names(GARDES_ANTICIPEES), "mesure_calendaire_t8.R")
+# Chaque affectation ecartee existe, une seule fois (pas d'exemption perimee).
+for (sc in names(AFFECTATIONS_ECARTEES))
+  verifier(sprintf("%s : affectations ecartees du controle d'ordre presentes une fois chacune (%s)", sc,
+                   paste(AFFECTATIONS_ECARTEES[[sc]], collapse = ", ")),
+           { d <- noms_definis(file.path(.tests, sc))
+             all(vapply(AFFECTATIONS_ECARTEES[[sc]], function(n) sum(d == n) == 1L, logical(1))) })
+# couverture_ic_sigma_mw_imbrique_t8.R (#711) : sa garde precede aussi le bloc
+# des controles d'integrite, qui s'ouvre par INTEGRITE <- character(0), avant
+# le premier appel que le controle d'ordre compte couteux.
+local({
+  o <- ordre_appels(file.path(.tests, "couverture_ic_sigma_mw_imbrique_t8.R"))
+  i <- which(vapply(o$ex, function(e) identical(e, quote(INTEGRITE <- character(0))), logical(1)))
+  l_i <- if (length(i) == 1L) attr(o$ex, "srcref")[[i]][1L] else NA_integer_
+  l_g <- o$premiere("garde_ecrasement")
+  verifier(sprintf("couverture_ic_sigma_mw_imbrique_t8.R : garde_ecrasement() evaluee avant INTEGRITE <- character(0) (l. %s < l. %s)",
+                   format(l_g), format(l_i)), !is.na(l_g) && !is.na(l_i) && l_g < l_i)
+})
+
 ## --- Gardes anticipees : execution sur un depot git temporaire (#205) ---------
 # Depot temporaire (racine avec espace) qui porte le moteur, les outils, les
-# donnees et les vingt scripts, sans docs/tableaux/ ; les tableaux du jour
+# donnees et les vingt-sept scripts, sans docs/tableaux/ ; les tableaux du jour
 # (et du lendemain) de la partie tost de constats_puissance_t8.R sont suivis
 # dans docs/autres/. Preuve qu'aucun calcul n'a commence : aucun titre de
 # sortie ("## ") dans la sortie, et duree mesuree.
@@ -689,13 +880,15 @@ if (GIT_OK) {
   init_a <- identical(ga("init", "-q"), 0L) && identical(ga("add", "-A"), 0L) &&
     identical(ga("-c", "user.name=test", "-c", "user.email=test@example.invalid", "-c", "commit.gpgsign=false",
                  "commit", "-q", "-m", "init"), 0L)
-  verifier("Gardes anticipees : depot git temporaire (racine avec espace), vingt scripts commites", init_a)
+  verifier("Gardes anticipees : depot git temporaire (racine avec espace), vingt-sept scripts commites", init_a)
   lancer_a <- function(sc, args) {
     ancien <- setwd(da)
     on.exit(setwd(ancien))
     t0 <- Sys.time()
+    # delai : un script dont la garde ne refuse plus lancerait sa mesure ;
+    # au-dela de 120 s (marge pour une CI lente), code 124 : l'assertion echoue
     o <- suppressWarnings(system2(file.path(R.home("bin"), "Rscript"), c(shQuote(file.path("tests", sc)), args),
-                                  stdout = TRUE, stderr = TRUE))
+                                  stdout = TRUE, stderr = TRUE, timeout = 120))
     d <- as.numeric(difftime(Sys.time(), t0, units = "secs"))
     cat(sprintf("  %s %s : code %s en %.1f s\n", sc, paste(args, collapse = " "),
                 format(if (is.null(attr(o, "status"))) 0L else attr(o, "status")), d))
@@ -713,6 +906,10 @@ if (GIT_OK) {
   # et puissance_mw_t8.R : mode --familles de #379, gardes propres a ses
   # fichiers, dans sa section). CAS_A_LISTE en deroule les cas, un element
   # list(sc, args) par execution.
+  # --archive-cl de msep_trapeze_mw.R et de niveau_mw_trapeze_t8.R : seule son
+  # existence est lue avant les gardes ; fichier vide, hors du depot
+  archive_a <- tempfile("archive_factice_", fileext = ".tar.gz")
+  invisible(file.create(archive_a))
   CAS_A <- list(puissance_t8.R = list(c("--ecrire", "--volet", "A", "--R", "20"), c("--familles", "--ecrire")),
                 calibration_mc_t8.R = c("--combiner", "tranche-absente.txt", "--ecrire"),
                 taux_franchissement_reperes.R = c("--ecrire", "--issue", "999", "--R", "1"),
@@ -736,10 +933,21 @@ if (GIT_OK) {
                                                       shQuote(file.path(tempdir(), "regime661-brut-absent.tsv"))),
                 calibration_regime_ordre_volumes_t8.R = c("--ecrire", "--brut",
                                                           shQuote(file.path(tempdir(), "ordre661-brut-absent.tsv"))),
-                niveau_bandes_regime_t8.R = "--ecrire")
+                niveau_bandes_regime_t8.R = "--ecrire",
+                couverture_ic_sigma_mw_t8.R = c("--niveau", "L0", "--ecrire"),
+                couverture_ic_sigma_mw_imbrique_t8.R = c("--niveau", "M1", "--ecrire"),
+                double_bootstrap_mw.R = "--ecrire",
+                mesure_independance_tj_t8.R = "--ecrire",
+                msep_trapeze_mw.R = c("--archive-cl", shQuote(archive_a), "--ecrire"),
+                niveau_mw_trapeze_t8.R = c("--niveau", "L0", "--archive-cl", shQuote(archive_a), "--ecrire"),
+                simulation_jm1_trapeze_t8.R = c("--niveau", "L-A", "--ecrire"))
   CAS_A_LISTE <- unlist(lapply(names(CAS_A), function(sc)
     lapply(if (is.list(CAS_A[[sc]])) CAS_A[[sc]] else list(CAS_A[[sc]]), function(a) list(sc = sc, args = a))),
     recursive = FALSE)
+  # Exemptions de CAS_A (mesures executees, #711) :
+  #  mesure_calendaire_t8.R : --ecrire sans docs/tableaux/ ne refuse pas, le calcul demarre ;
+  #  mesure_precision_residus_mw.R : s'arrete sur Rmpfr (hors CI) avant ses gardes de --ecrire.
+  verifier_liste("CAS_A", names(CAS_A), c("mesure_calendaire_t8.R", "mesure_precision_residus_mw.R"))
   # (1) arbre propre, docs/tableaux/ absent : refus avant tout calcul
   # (constats_puissance_t8.R : --ecrire DOSSIER, refus d'usage du dossier
   # inexistant)
@@ -760,11 +968,15 @@ if (GIT_OK) {
   # calcul, qui cite le commit non propre ; rien d'ecrit
   dir.create(file.path(da, "docs", "tableaux"))
   writeLines("modifie", file.path(da, "suivi.txt"))
+  # message du refus pour arbre modifie : propre a deux scripts
+  motif_arbre <- function(sc) switch(sc, double_bootstrap_mw.R = "sortie refusee : commit de l",
+                                     mesure_independance_tj_t8.R = "--ecrire refuse avant tout calcul (tableau versionne",
+                                     "--ecrire refuse (tableau versionne")
   for (ca in CAS_A_LISTE)
     verifier(sprintf("%s %s, arbre de travail modifie : refus (code 1) avant tout calcul, rien d'ecrit (#205)", ca$sc,
                      paste(ca$args, collapse = " ")),
              { o <- lancer_a(ca$sc, ca$args)
-               refus_avant_calcul(o, "--ecrire refuse (tableau versionne") &&
+               refus_avant_calcul(o, motif_arbre(ca$sc)) &&
                  any(grepl("arbre de travail modifi", o, fixed = TRUE)) &&
                  !length(list.files(file.path(da, "docs", "tableaux"))) })
   # (4) constats_puissance_t8.R --ecrire vers un dossier HORS du depot, arbre

@@ -191,8 +191,8 @@ gabarit_plafond_279 <- paste(
   "biais de la selection par statistique non finie n'est pas demontree.")
 verifier("T257-4 / #279 : phrase du plafond sur les 13 lignes Monte-Carlo, nombres de boot$B_effectif et boot$B, aucune 'ecartee(s), statistique non finie'",
          {
-           # les lignes ne portent pas mc_nom : B effectif est le meme sur les
-           # 13 statistiques (assertion T257-4 ci-dessus), lu dans l'objet
+           # B effectif est le meme sur les 13 statistiques (assertion T257-4
+           # ci-dessus) : lu dans l'objet, sans appariement par ligne
            lm_ <- lignes_mc(tm4)
            be <- unique(as.integer(bt4$b$B_effectif)); B <- as.integer(bt4$b$B)
            ok <- vapply(lm_, function(l)

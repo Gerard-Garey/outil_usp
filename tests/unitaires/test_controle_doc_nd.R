@@ -24,7 +24,8 @@
 #        fichier .remp, et passe de mesure reelle sur un petit document (pdflatex,
 #        framed ; garde-fou du texte, dossier du document intact) ;
 #    options : code de sortie sans et avec --bloquant (dont le code 2 d'un .aux
-#    ou d'un .log absent, ou d'un .aux sans label -fin, #465), arguments refuses.
+#    ou d'un .log absent, ou d'un .aux sans label -fin, #465 ; d'un seul label de fiche
+#    absent ou illisible et d'un journal vide ou coupe, 8 m-4), arguments refuses.
 #  L'etat reel du .tex n'est pas juge ici : c'est l'etape de la CI qui le
 #  publie (avertissement jusqu'au lot L7).
 ###############################################################################
@@ -673,7 +674,10 @@ writeLines(c("\\partie{Partie III}{F}", fiche_tex("a", 500)), f_propre)
 writeLines(c("\\newlabel{fiche:1}{{4.1}{10}{A}{x}{}}", "\\newlabel{fiche:1-fin}{{4.1}{10}{}{x}{}}"), f_propre_aux)
 # Journal sans debordement a cote de chaque .tex lance sous --bloquant : sans journal, le
 # controle (c) ne lit rien et --bloquant rend le code 2 (#465).
-journal_propre <- function(tex) writeLines("This is pdfTeX", sub("[.]tex$", ".log", tex))
+# Derniere ligne qu'ecrit pdfTeX a la fin d'une composition : sans elle, le journal est
+# tenu pour coupe et --bloquant rend le code 2 (8 m-4).
+FIN_JOURNAL <- "Output written on doc.pdf (1 page, 1000 bytes)."
+journal_propre <- function(tex) writeLines(c("This is pdfTeX", FIN_JOURNAL), sub("[.]tex$", ".log", tex))
 journal_propre(f_sale); journal_propre(f_propre)
 
 r <- lancer(paste0("--tex=", f_sale), paste0("--aux=", f_sale_aux))
@@ -742,9 +746,9 @@ log_c <- c("This is pdfTeX", "Overfull \\hbox (0.68134pt too wide) in paragraph 
            "Overfull \\vbox (1.51pt too high) has occurred while \\output is active []",
            "Overfull \\vbox (22.09131pt too high) has occurred while \\output is active []",
            "Overfull \\hbox (3.0pt too wide) in alignment at lines 7--9")
-f_log <- file.path(dir_b, "complet.log"); writeLines(log_c, f_log)
+f_log <- file.path(dir_b, "complet.log"); writeLines(c(log_c, FIN_JOURNAL), f_log)
 j <- nd$nd_lire_journal(f_log)
-verifier("journal : 8 debordements lus, Underfull ignore", nrow(j) == 7L && sum(j$type == "hbox") == 3L && sum(j$type == "vbox") == 4L)
+verifier("journal : 7 debordements lus, Underfull ignore", nrow(j) == 7L && sum(j$type == "hbox") == 3L && sum(j$type == "vbox") == 4L)
 verifier("journal : tailles et lignes sources", identical(round(j$taille[1:2], 2), c(0.68, 23.45)) &&
          identical(j$ligne_tex[1:2], c(14605L, 23028L)) && is.na(j$ligne_tex[4L]) && j$ligne_tex[7L] == 7L)
 verifier("journal : tout Overfull \\hbox est une violation, meme de 0,68 pt",
@@ -758,7 +762,7 @@ verifier("journal absent = NULL, avis", is.null(nd$nd_lire_journal(file.path(dir
 f_log0 <- file.path(dir_b, "vide.log"); writeLines("This is pdfTeX", f_log0)
 verifier("journal sans debordement : table vide", nrow(nd$nd_lire_journal(f_log0)) == 0L)
 f_log_v <- file.path(dir_b, "vbox_tolere.log")
-writeLines("Overfull \\vbox (1.0pt too high) has occurred while \\output is active []", f_log_v)
+writeLines(c("Overfull \\vbox (1.0pt too high) has occurred while \\output is active []", FIN_JOURNAL), f_log_v)
 r <- lancer(paste0("--tex=", f_propre), "--debordements", paste0("--log=", f_log))
 verifier("--debordements : code 0 sans --bloquant malgre les violations", r$statut == 0L && any(grepl("TOTAL [(]c[)]", r$sortie)) &&
          any(grepl("5 violation", r$sortie)) && !any(grepl("Liste A", r$sortie)))
@@ -819,6 +823,47 @@ r <- lancer(paste0("--tex=", f_tolere), paste0("--aux=", file.path(dir_b, "absen
 verifier("sans --bloquant, .aux et .log absents : avertissements, code 0", r$statut == 0L)
 r <- lancer(paste0("--tex=", f_tolere), paste0("--aux=", file.path(dir_b, "absent.aux")), "--pages-seules", "--bloquant")
 verifier("--bloquant --pages-seules, .aux absent : code 2", r$statut == 2L)
+
+# Une SEULE fiche sans etendue, ou un journal vide ou coupe, sous --bloquant (revue de
+# version, 8 m-4). Mesure avant : code 0.
+f_deux <- file.path(dir_b, "deux.tex"); f_deux_aux <- file.path(dir_b, "deux.aux")
+writeLines(c("\\partie{Partie III}{F}", fiche_tex("a", 500), fiche_tex("b", 500)), f_deux)
+aux_deux <- c("\\newlabel{fiche:1}{{4.1}{10}{A}{x}{}}", "\\newlabel{fiche:1-fin}{{4.1}{10}{}{x}{}}",
+              "\\newlabel{fiche:2}{{4.2}{11}{B}{x}{}}", "\\newlabel{fiche:2-fin}{{4.2}{11}{}{x}{}}")
+journal_propre(f_deux)
+lancer_deux <- function(aux, ...) {
+  writeLines(aux, f_deux_aux)
+  lancer(paste0("--tex=", f_deux), paste0("--aux=", f_deux_aux), ...)
+}
+r <- lancer_deux(aux_deux, "--bloquant")
+verifier("8 m-4 : temoin, deux fiches et leurs quatre labels, journal entier : code 0", r$statut == 0L)
+.refus_fiche <- function(r) r$statut == 2L && any(grepl("pour 1 fiche(s) de la partie III (fiche:2)", r$sortie, fixed = TRUE))
+verifier("8 m-4 : un seul label fiche:N-fin absent : code 2, fiche nommee", .refus_fiche(lancer_deux(aux_deux[-4L], "--bloquant")))
+verifier("8 m-4 : un label fiche:N-fin en chiffres romains : code 2",
+         .refus_fiche(lancer_deux(sub("{4.2}{11}{}", "{4.2}{xi}{}", aux_deux, fixed = TRUE), "--bloquant")))
+verifier("8 m-4 : ligne d'un label fiche:N-fin coupee (illisible) : code 2",
+         .refus_fiche(lancer_deux(c(aux_deux[-4L], substr(aux_deux[4L], 1L, 30L)), "--bloquant")))
+verifier("8 m-4 : meme .aux sans --bloquant : avertissement seul, code 0",
+         lancer_deux(aux_deux[-4L])$statut == 0L)
+.refus_journal <- function(lignes, ...) {
+  f <- file.path(dir_b, "essai.log")
+  if (length(lignes)) writeLines(lignes, f) else file.create(f)
+  r <- lancer_deux(aux_deux, paste0("--log=", f), ...)
+  list(statut = r$statut, coupe = any(grepl("vide ou coupe", r$sortie, fixed = TRUE)))
+}
+verifier("8 m-4 : journal vide sous --bloquant : code 2",
+         identical(.refus_journal(character(0), "--bloquant"), list(statut = 2L, coupe = TRUE)))
+verifier("8 m-4 : journal coupe avant la fin de la composition : code 2",
+         identical(.refus_journal(c("This is pdfTeX", "[1] [2"), "--debordements", "--bloquant"),
+                   list(statut = 2L, coupe = TRUE)))
+verifier("8 m-4 : composition arretee sur une erreur (aucun PDF) : code 2",
+         identical(.refus_journal(c("This is pdfTeX", "! Undefined control sequence.",
+                                    "!  ==> Fatal error occurred, no output PDF file produced!"), "--bloquant"),
+                   list(statut = 2L, coupe = TRUE)))
+verifier("8 m-4 : journal coupe sans --bloquant : code 0",
+         identical(.refus_journal("This is pdfTeX"), list(statut = 0L, coupe = FALSE)))
+verifier("8 m-4 : journal coupe, controle (c) non lance (--pages-seules) : code 0",
+         identical(.refus_journal(character(0), "--pages-seules", "--bloquant"), list(statut = 0L, coupe = FALSE)))
 
 # Erreur PCRE sous nd_main (#544, point 5) : le motif catastrophique est pose dans le script charge
 # (nd$MOTIFS_A), qui n'est jamais celui du depot ; restaure ensuite. Code 2 avec et sans --bloquant,

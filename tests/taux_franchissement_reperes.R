@@ -20,7 +20,7 @@
 #  fonction de R ; elle ne dit rien de l'erreur d'approximation en T).
 #  Tableaux : T1, reperes des diagnostics (taux simules) ; T1 bis, regle
 #  de restitution R4 (convention, #44 : pente (test de Pitman, #169) restituee en
-#  diagnostic) et position de delta chapeau (au bord, dont bord 0, dont
+#  diagnostic ; retiree du moteur, #218, #230, et reproduite par le script) et position de delta chapeau (au bord, dont bord 0, dont
 #  bord 1), taux simules, qui ne sont pas des reperes de diagnostic ; repere
 #  des leviers 2k/T hors des taux simules : les hat values de lm(y ~ x - 1)
 #  ne dependent que de X, fixe dans les replications, et le franchissement
@@ -69,8 +69,8 @@
 #    l'ecart relatif max sur sigma_USP, l'IC bootstrap 90 % de sigma_USP et
 #    sa largeur relative, puis usp_tests() avec robustesse : les reperes sont
 #    lus sur les lignes de la table produite par le moteur ACTUEL (lignes
-#    Cook, leviers, R2, jackknife, IC ; pente (test de Pitman) restituee en
-#    diagnostic quand la pente n'est pas identifiable, regle R4 de #44 ;
+#    Cook, leviers, R2, jackknife, IC ; pente (test de Pitman) ; la regle R4
+#    de #44, retiree du moteur (#218, #230), est reproduite par le script ;
 #    lignes non applicables, #59 ; tests inoperants restitues INFO, regle R1
 #    de #44).
 #  Le calcul de l'ecart relatif max du jackknife et de robustesse (annee la

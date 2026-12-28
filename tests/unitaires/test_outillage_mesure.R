@@ -406,6 +406,22 @@ tryCatch({
       r <- sh("controler_md5.sh", c("-d", shQuote(DC), "-j", shQuote(jc(sprintf("Jc%d.md", k), x$l))))
       verifier(sprintf("(j) controler_md5.sh, %s : code %d", x$nom, x$code), r$code == x$code && any(grepl(x$motif, r$o, fixed = TRUE)))
     }
+    # Rien a comparer (#736) : dossier vide, ou sorties partielles seules.
+    DV <- file.path(TMP, "cmd5_vide"); dir.create(DV)
+    jv <- jc("Jv.md", "")
+    for (quoi in c("dossier et JOURNAL vides", "sortie partielle seule")) {
+      if (quoi == "sortie partielle seule") writeLines("COLS\tb", file.path(DV, "p.txt"))
+      r <- sh("controler_md5.sh", c("-d", shQuote(DV), "-j", shQuote(jv)))
+      verifier(sprintf("(j) controler_md5.sh, %s : code 1, bilan sans ecart annonce (#736)", quoi),
+               r$code == 1L && any(grepl("AUCUNE SORTIE TERMINEE CONTROLEE", r$o, fixed = TRUE)) &&
+                 any(grepl("BILAN : 0 sortie(s) terminee(s) conforme(s) au JOURNAL ; aucune sortie terminee a controler",
+                           r$o, fixed = TRUE)) && !any(grepl("ECARTS", r$o, fixed = TRUE)))
+    }
+    # Aucune sortie terminee, mais un ecart : le bilan annonce l'ecart.
+    r <- sh("controler_md5.sh", c("-d", shQuote(DV), "-j", shQuote(jc("Ja.md", sprintf("- Sortie a.txt : md5 %s\n", FAUX)))))
+    verifier("(j) controler_md5.sh, sortie citee absente et aucune terminee : code 1, ECARTS au bilan (#736)",
+             r$code == 1L && any(grepl("CITEE AU JOURNAL, ABSENTE a.txt", r$o, fixed = TRUE)) &&
+               any(grepl("ECARTS ci-dessus", r$o, fixed = TRUE)))
 
     ## (l) lanceur : relance en parallele, verrou perime
     FAUX_R <- file.path(TMP, "faux_mesure.R")
@@ -435,6 +451,13 @@ tryCatch({
              any(grepl("BILAN : toutes les sorties du plan sont terminees, INTEGRITE OK", c1, fixed = TRUE)) &&
                identical(utils::tail(readLines(sortie_l), 1L), "FIN\t1") && !dir.exists(paste0(sortie_l, ".verrou")) &&
                !length(grep("partiel", list.files(DL), value = TRUE)) && !dir.exists(file.path(DL, ".lanceur.mutex")))
+    # Plan sans aucune sortie (#736) : ni bilan favorable, ni code 0.
+    PV <- file.path(TMP, "plan_vide.txt"); writeLines("# aucune sortie", PV)
+    DPV <- file.path(TMP, "lanceur_vide"); dir.create(DPV)
+    r4 <- sh("lancer_tranches.sh", c("-p", shQuote(PV), "-d", shQuote(DPV), "-s", shQuote(FAUX_R)))
+    verifier("(l) plan sans aucune sortie : code 1, aucun bilan favorable (#736)",
+             r4$code == 1L && any(grepl("plan sans aucune sortie", r4$o, fixed = TRUE)) &&
+               !any(grepl("toutes les sorties du plan sont terminees", r4$o, fixed = TRUE)))
     # Verrou perime : pid d'un processus termine, sortie partielle en place.
     DP <- file.path(TMP, "lanceur_perime"); dir.create(file.path(DP, "tranche-N-0001-0001.txt.verrou"), recursive = TRUE)
     writeLines("", file.path(DP, "RAPIDE"))

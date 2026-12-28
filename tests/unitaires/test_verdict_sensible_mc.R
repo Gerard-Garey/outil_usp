@@ -13,14 +13,16 @@
 #      rejeter", {alpha, SEUIL_ECHEC_SENS_REJETER} en sens "rejeter".
 #  U244-9 : seuils atteignables seulement (g_mc NA ou < s). Renvoi de #215
 #  pose avant la phrase (constat C1 de l'audit).
-#  U244-7 : la regle, recalculee sur les champs des six references, designe
-#  exactement les lignes de la specification restees de type test et
-#  marquees (11 avant #299 ; 3 depuis : Breusch-Pagan 1979 et Brown-Forsythe
-#  des quatre cas a delta = 1 sont des diagnostics par decision ; 2 depuis
-#  #301, qui retire la ligne M2 de reserve2), qui seules portent la
-#  phrase ; l'egalite moteur = references (p, verdicts, detail) est portee par
-#  tests/test_reproductibilite.R, et l'absence de toute valeur numerique
-#  changee par l'invariant de tests/patcher_reference.R.
+#  U244-7 : la regle, recalculee sur les champs des sept references, designe
+#  exactement les lignes marquees, qui seules portent la phrase. Ce sont les
+#  lignes de la specification restees de type test (11 avant #299 ; 3 depuis :
+#  Breusch-Pagan 1979 et Brown-Forsythe des quatre cas a delta = 1 sont des
+#  diagnostics par decision ; 2 depuis #301, qui retire la ligne M2 de
+#  reserve2), la ligne M1 de pente de reserve2 (#307) et trois lignes de
+#  reserve2_trapeze (#736) : six au total. L'egalite moteur = references (p,
+#  verdicts, detail) est portee par tests/test_reproductibilite.R, et
+#  l'absence de toute valeur numerique changee par l'invariant de
+#  tests/patcher_reference.R.
 ###############################################################################
 
 if (!exists("verifier", mode = "function")) {
@@ -215,7 +217,7 @@ verifier("Renvoi #215 : base sans point final -> 'Texte ; ' + renvoi + ' ' + phr
            identical(R215[[2]]$detail, USP_TXT_RENVOI_SV) &&
            identical(.usp_poser_renvois(R215), R215))
 
-## --- U244-7 : six references ----------------------------------------------------------
+## --- U244-7 : sept references ---------------------------------------------------------
 # Les 11 lignes de la specification (section 5, mesure M1), par cas et par
 # nom de test, dans l'ordre de res$tests (lues par leur nom, non par leur
 # indice : #302 a decale Grubbs de premium_interieur de 37 a 34).
@@ -237,14 +239,19 @@ verifier("Renvoi #215 : base sans point final -> 'Texte ; ' + renvoi + ' ' + phr
 # par. 7 : p Monte-Carlo 0,778 -> 0,090, |0,090 - 0,10| < 2 err_mc), la
 # ligne M1 "Absence de tendance des facteurs avec le cumul, a colonne
 # donnee" de reserve2, hors de la mesure de #244, porte la phrase et entre
-# dans la liste : 3 lignes marquees au total.
+# dans la liste : 3 lignes marquees, puis 6 avec les trois lignes de
+# reserve2_trapeze (#736).
 ATTENDU244 <- list(
   premium = c("Heteroscedasticite vs volume - Breusch-Pagan original (non robuste)",
               "Homogeneite des dispersions (mediane)"),
   premium_ii6 = NULL, premium_net = NULL, reserve1 = NULL,
   premium_interieur = "Valeur aberrante isolee (Grubbs)",
   reserve2 = c("Absence de tendance des facteurs avec le cumul, a colonne donnee",
-               "Nullite de l'ordonnee a l'origine, colonne par colonne"))
+               "Nullite de l'ordonnee a l'origine, colonne par colonne"),
+  # Trapeze 8 x 6 (#567), ajoute par #736 : lignes lues dans sa reference.
+  reserve2_trapeze = c("Absence de tendance des facteurs avec le cumul, a colonne donnee",
+                       "Nullite de l'ordonnee a l'origine, colonne par colonne",
+                       "Homogeneite de f_j entre annees de survenance"))
 for (cas in c("premium_ii6", "premium_net", "reserve1")) ATTENDU244[cas] <- list(ATTENDU244$premium)
 DIAG299_244 <- c("Heteroscedasticite vs volume - Breusch-Pagan original (non robuste)",
                  "Homogeneite des dispersions (mediane)")
@@ -317,8 +324,9 @@ for (cas in names(ATTENDU244)) local({
 # par #301) : marquees, ou diagnostics de #299 (8 : deux lignes dans chacun
 # des quatre cas a delta = 1) ; plus la ligne M1 de pente de reserve2,
 # marquee depuis #307.
-verifier("U244-7 six cas : 10 lignes de la specification (11 moins la ligne M2 de reserve2, #301), marquees ou diagnostics de #299 (2 + 8), plus la ligne de pente de reserve2 (#307) : 3 + 8",
-         n244 == 3L && n_diag299 == 8L)
+verifier("U244-7 sept cas (liste complete de tests/reference/) : 10 lignes de la specification (11 moins la ligne M2 de reserve2, #301), marquees ou diagnostics de #299 (2 + 8), plus la ligne de pente de reserve2 (#307) et les trois lignes de reserve2_trapeze : 6 + 8",
+         setequal(names(ATTENDU244), sub("\\.rds$", "", list.files(file.path(.racine244, "tests", "reference"), "\\.rds$"))) &&
+           n244 == 6L && n_diag299 == 8L)
 
 # #514 (A3) : texte propre en deux phrases au plus et 400 caracteres au
 # plus (phrase de #244 hors compte).

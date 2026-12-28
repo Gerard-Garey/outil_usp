@@ -148,7 +148,8 @@
 #         du cote oppose ou de taux au-dela de l'IC de V1 de ce cote. C2b par
 #         cellule (jeu, regime) evaluable. Pour V3a, statistiques a loi
 #         discrete (LOI_STAT) descriptives, exclues et listees (L13).
-#    C1b : au point, McNemar au point significatif apres Holm (22 de F_R),
+#    C1b : au point, McNemar au point significatif apres Holm (F_R ; 22 a la
+#         specification, 20 depuis #302 et #303),
 #         n01 > n10 et borne basse de l'IC de tau_v > alpha (alpha a la
 #         lettre, L9) ; franc : de plus tau_v - alpha > e*, tau_v - tau_V1 > e*
 #         et McNemar significatif sous les deux lectures (L10).
@@ -165,7 +166,7 @@
 #         est predite absente pour au moins une statistique de F_R alors que
 #         celle de V1 existe ; en defaut si > 1 % ; franc si > 1 % + e*, e*
 #         etant le plus grand des deux seuils du jeu (L1).
-#    C4a : par scenario et seuil, McNemar au point (22 de F_R, Holm)
+#    C4a : par scenario et seuil, McNemar au point (F_R, Holm)
 #         significatif avec n10 > n01 ; franc : de plus significatif sous la
 #         lecture d'independance (L10) et perte pi_V1 - pi_v > e*.
 #    C4b : a delta* interieur, alpha = 0,10, Holm sur la cible du scenario :
@@ -1251,7 +1252,7 @@ for (j in JEUX_CRIT) for (ia in IA) {
     k_pt <- sig_sens(mc, "01", "point") & is.finite(bas) & bas > a
     k_fr <- k_pt & sig_sens(mc, "01", "indep") & tv[mc$stat] - a > e & tv[mc$stat] - t1[mc$stat] > e
     ajouter_cond("C1b", lib_pop(j), ia, v, if (any(k_pt)) "en d\u00e9faut" else "remplie", if (any(k_fr)) "\u00e9chec franc" else "pas d'\u00e9chec franc",
-                 sprintf("McNemar n01 > n10 significatif apr\u00e8s Holm (22) : au point %d, sous ind\u00e9pendance %d ; en d\u00e9faut au point : %s ; \u00e9chec franc : %s",
+                 sprintf("McNemar n01 > n10 significatif apr\u00e8s Holm sur F_R : au point %d, sous ind\u00e9pendance %d ; en d\u00e9faut au point : %s ; \u00e9chec franc : %s",
                          sum(sig_sens(mc, "01", "point")), sum(sig_sens(mc, "01", "indep")), txt_mcn(mc, k_pt), liste_cel(mc$stat[k_fr])))
     k_c <- sig_sens(mc, "10", "point") & is.finite(haut) & haut < a
     ajouter_cond("C1c (descriptif)", lib_pop(j), ia, v, if (any(k_c)) "aggravation conservatrice" else "aucune", "\u2014",

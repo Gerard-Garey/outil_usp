@@ -483,4 +483,233 @@ verifier("Issue #390 : lancer_batterie() sous un RACINE contenant une espace : s
            identical(.r390$synthese, "TOTAL : 1 ok") && identical(as.integer(.r390$statut), 0L))
 unlink(dirname(.racine390), recursive = TRUE)
 
+## --- Un cas negatif par garde de refus (revue de version, N8-4 ; #709) ------
+# Les gardes se recouvrent : chaque cas est juge sur le MESSAGE de la garde
+# visee, pour que son retrait fasse echouer le test meme si une autre garde
+# refuse encore.
+refus_dit <- function(texte, expr) {
+  r <- NULL
+  utils::capture.output(r <- suppressWarnings(tryCatch({ expr; "(aucun refus)" }, error = conditionMessage)))
+  if (grepl(texte, r, fixed = TRUE)) TRUE else r
+}
+# Remplace, le temps d'une expression, des liaisons de l'environnement du script.
+avec_rg <- function(liaisons, expr) {
+  vraies <- mget(names(liaisons), envir = rg, ifnotfound = list(NULL))
+  on.exit(for (n in names(vraies))
+    if (is.null(vraies[[n]])) rm(list = n, envir = rg) else assign(n, vraies[[n]], envir = rg))
+  for (n in names(liaisons)) assign(n, liaisons[[n]], envir = rg)
+  expr
+}
+
+verifier("N8-4 regen : --attendu en fin de ligne -> --attendu sans valeur",
+         refus_dit("--attendu sans valeur", la(c("premium", "--attendu"))))
+verifier("N8-4 regen : valeur commencant par -- -> refus",
+         refus_dit("valeur commencant par", la(c("premium", "--attendu", "--x"))))
+verifier("N8-4 regen : cas donne deux fois -> refus",
+         refus_dit("Cas donne deux fois : premium", la(c("premium", "premium"))))
+verifier("N8-4 regen : --issue repete -> refus",
+         refus_dit("--issue donne plusieurs fois", la(c("premium", "--issue", "1", "--issue", "2"))))
+verifier("N8-4 regen : --issue non numerique -> refus",
+         refus_dit("--issue : numero attendu", la(c("premium", "--issue", "x"))))
+verifier("N8-4 regen : aucun cas -> refus",
+         refus_dit("Indiquer au moins un cas", la(c("--issue", "1"))))
+verifier("N8-4 regen : motif avant le premier de plusieurs cas -> refus",
+         refus_dit("motif ambigu", la(c("--attendu", "a", "premium", "reserve1"))))
+verifier("N8-4 regen : --creer a plusieurs cas -> refus",
+         refus_dit("--creer : un seul cas a la fois", la(c("premium", "reserve1", "--creer"))))
+verifier("N8-4 regen : nom de cas invalide -> refus par la garde du nom, pas celle du cas inconnu",
+         refus_dit("Nom de cas hors de", la(c("premium", "../x"))))
+verifier("N8-4 regen : cas inconnu -> refus",
+         refus_dit("Cas inconnu : inconnu_x", la(c("inconnu_x"))))
+verifier("N8-4 regen : --ecrire sans --issue -> refus",
+         refus_dit("--ecrire exige --issue", la(c("premium", "--ecrire"))))
+
+verifier("N8-4 regen : structure seule changee hors motifs -> decider() refuse d'ecrire (code 1)", {
+  d <- rg$decider(analyser(list(d = data.frame(x = 1:2)), list(d = list(x = 1:2))), ecrire = TRUE)
+  d$action == "refus" && d$code == 1L && any(grepl("structure (type ou attributs) changee", d$refus, fixed = TRUE))
+})
+verifier("N8-4 regen : noms changes sur un noeud non designe et non ancetre d'une feuille designee -> refus",
+         { a <- analyser(list(t = "a", v = c(x = "q")), list(t = "b", v = c(y = "q")), "^t$")
+           !a$acceptable && identical(a$structure_hors_motifs, "v") })
+verifier("N8-4 regen : difference non localisee par le comparateur -> motif de refus", {
+  vraie <- rg$comparer_objets
+  a <- avec_rg(list(comparer_objets = function(...) {
+    r <- vraie(...); r$ecarts <- r$ecarts[0L, ]; r$structure <- character(0); r }),
+    analyser(base, apres1))
+  isTRUE(a$non_localise) && !a$acceptable &&
+    any(grepl("sans difference localisee", rg$motifs_de_refus(a), fixed = TRUE))
+})
+verifier("N8-4 regen : reference relue differente du recalcule sur une feuille DESIGNEE seulement -> refus", {
+  b <- apres1; b$tests[[2]]$detail <- "autre"
+  refus_dit("n'est pas identical() au resultat recalcule",
+            rg$verifier_regeneration(base, b, apres1, "tests[[2]]$detail"))
+})
+
+.dg <- tempfile("gardes-"); dir.create(.dg)
+.fa <- file.path(.dg, "a.rds"); .fn <- file.path(.dg, "n.rds")
+saveRDS(base, .fa, version = 3)
+.md5_a <- unname(tools::md5sum(.fa))
+# TRUE si le dossier ne contient que a.rds, intact (ni temporaire ni sauvegarde).
+.intact <- function() identical(list.files(.dg, all.files = TRUE, no.. = TRUE), "a.rds") &&
+  identical(unname(tools::md5sum(.fa)), .md5_a)
+.remplacer <- function() rg$remplacer_reference(apres1, base, "tests[[2]]$detail", .fa)
+.creer <- function() rg$creer_reference(apres1, .fn)
+# file.rename() qui reussit, puis fichier substitue altere.
+.renomme_puis_altere <- function(from, to) { ok <- base::file.rename(from, to); saveRDS(list(autre = 1), to); ok }
+.non <- function(...) FALSE
+
+verifier("N8-4 regen : remplacer_reference, file.rename() en echec -> refus nomme, reference intacte",
+         isTRUE(avec_rg(list(file.rename = .non), refus_dit("file.rename() a echoue : reference en place",
+                                                            .remplacer()))) && .intact())
+verifier("N8-4 regen : remplacer_reference, relecture apres substitution differente -> refus", {
+  r <- avec_rg(list(file.rename = .renomme_puis_altere),
+               refus_dit("Reference relue apres substitution differente", .remplacer()))
+  saveRDS(base, .fa, version = 3)
+  r
+})
+verifier("N8-4 regen : remplacer_references, sauvegarde impossible (reference absente) -> rien n'est ecrit", {
+  lots <- list(list(apres = apres1, avant = base, designees = "tests[[2]]$detail", chemin = .fa),
+               list(apres = apres1, avant = base, designees = "tests[[2]]$detail", chemin = .fn))
+  r <- refus_dit("Sauvegarde des references impossible", rg$remplacer_references(lots))
+  ok <- isTRUE(r) && .intact()
+  saveRDS(base, .fa, version = 3); unlink(.fn)
+  ok
+})
+verifier("N8-4 regen : remplacer_references, restauration elle-meme en echec -> dite, avec le fichier",
+         avec_rg(list(file.rename = .non),
+                 refus_dit("RESTAURATION IMPOSSIBLE pour : a.rds",
+                           rg$remplacer_references(list(list(apres = apres1, avant = base,
+                                                             designees = "tests[[2]]$detail", chemin = .fa))))))
+unlink(list.files(.dg, full.names = TRUE, all.files = TRUE, no.. = TRUE)); saveRDS(base, .fa, version = 3)
+.md5_a <- unname(tools::md5sum(.fa))
+verifier("N8-4 regen : creer_reference sur un fichier existant -> refus avant toute ecriture",
+         isTRUE(refus_dit("Reference deja presente", rg$creer_reference(apres1, .fa))) && .intact())
+.ecrire <- rg$ecrire_reference
+verifier("N8-4 regen : creer_reference, temporaire relu different -> refus, aucun fichier",
+         isTRUE(avec_rg(list(ecrire_reference = function(nom, res, chemin) .ecrire(nom, list(autre = 1), chemin)),
+                        refus_dit("n'est pas identical() au resultat calcule", .creer()))) && .intact())
+verifier("N8-4 regen : creer_reference, fichier apparu pendant l'ecriture -> refus, fichier apparu conserve", {
+  r <- avec_rg(list(ecrire_reference = function(nom, res, chemin) {
+    saveRDS(list(apparu = 1), .fn); .ecrire(nom, res, chemin) }),
+    refus_dit("Reference apparue pendant l'ecriture", .creer()))
+  ok <- isTRUE(r) && identical(readRDS(.fn), list(apparu = 1))
+  unlink(.fn)
+  ok && .intact()
+})
+verifier("N8-4 regen : creer_reference, file.rename() en echec -> refus nomme, aucun fichier",
+         isTRUE(avec_rg(list(file.rename = .non), refus_dit("file.rename() a echoue : aucune reference creee",
+                                                            .creer()))) && .intact())
+verifier("N8-4 regen : creer_reference, relecture apres renommage differente -> refus",
+         avec_rg(list(file.rename = .renomme_puis_altere),
+                 refus_dit("Reference relue apres renommage differente", .creer())))
+unlink(.dg, recursive = TRUE)
+
+# Programme principal : le script copie dans un depot temporaire, avec un
+# outils_tests.R factice (le vrai, puis racine, cas et dossier de references
+# detournes) et des batteries factices. Ni tests/reference/ ni docs/ du depot
+# ne sont lus ou ecrits.
+local({
+  racine <- normalizePath(file.path(rg$DOSSIER_TESTS, ".."), winslash = "/")
+  d <- tempfile("regen_"); dir.create(file.path(d, "tests", "reference"), recursive = TRUE)
+  d <- normalizePath(d, winslash = "/")
+  on.exit(unlink(d, recursive = TRUE))
+  refs <- file.path(d, "tests", "reference")
+  file.copy(file.path(racine, "tests", "regenerer_et_rendre_compte.R"), file.path(d, "tests"))
+  # executer_cas() lit calcul_<cas>.rds ; effet.R, s'il existe, simule une
+  # ecriture parasite pendant le calcul.
+  writeLines(c(sprintf(".ici <- setwd(%s); source(\"tests/outils_tests.R\"); setwd(.ici)", deparse(racine)),
+               sprintf("RACINE <- %s", deparse(d)),
+               "DOSSIER_REF <- file.path(RACINE, \"tests\", \"reference\")",
+               "CAS <- list(juste = NULL, autre = NULL, neuf = NULL)",
+               "executer_cas <- function(nom) {",
+               "  r <- readRDS(file.path(RACINE, paste0(\"calcul_\", nom, \".rds\")))",
+               "  if (file.exists(file.path(RACINE, \"effet.R\"))) source(file.path(RACINE, \"effet.R\"), local = TRUE)",
+               "  r }"),
+             file.path(d, "tests", "outils_tests.R"))
+  writeLines("cat(\"TOTAL : 1 ok\\n\")", file.path(d, "tests", "test_reproductibilite.R"))
+  writeLines("if (file.exists(\"echec\")) quit(status = 3)", file.path(d, "tests", "test_unitaires.R"))
+  ref <- list(ok = TRUE, parametre_final = list(sigma_usp = 0.1), t = "a")
+  neuf <- ref; neuf$t <- "b"
+  remettre <- function() {
+    unlink(c(list.files(refs, full.names = TRUE, all.files = TRUE, no.. = TRUE), file.path(d, c("docs", "effet.R"))),
+           recursive = TRUE)
+    saveRDS(ref, file.path(refs, "juste.rds"), version = 3)
+    saveRDS(neuf, file.path(d, "calcul_juste.rds")); saveRDS(neuf, file.path(d, "calcul_neuf.rds"))
+  }
+  # TRUE si la reference est intacte et qu'aucune autre n'existe.
+  intacte <- function() identical(list.files(refs), "juste.rds") &&
+    identical(readRDS(file.path(refs, "juste.rds")), ref)
+  lancer <- function(...) {
+    owd <- setwd(d); on.exit(setwd(owd))
+    o <- suppressWarnings(system2(file.path(R.home("bin"), "Rscript"),
+                                  c("tests/regenerer_et_rendre_compte.R", shQuote(c(...))),
+                                  stdout = TRUE, stderr = TRUE))
+    s <- attr(o, "status")
+    list(code = if (is.null(s)) 0L else s, sortie = o)
+  }
+  # Refus : code 1, message, references intactes.
+  attendu <- function(r, texte, code = 1L, refs_intactes = TRUE) {
+    if (r$code == code && any(grepl(texte, r$sortie, fixed = TRUE)) && (!refs_intactes || intacte())) TRUE
+    else paste(c(r$code, utils::tail(r$sortie, 4L)), collapse = " | ")
+  }
+  ecrire <- c("--attendu", "^t$", "--issue", "1", "--ecrire", "--sans-batteries")
+  # Refus d'une creation : le script s'arrete SUR ce refus. Le message seul ne
+  # suffit pas, il est imprime avant la sortie et une garde suivante peut rendre
+  # le meme code 1.
+  arret_creation <- function(r, texte) {
+    a <- attendu(r, texte)
+    fin <- utils::tail(r$sortie[nzchar(r$sortie)], 1L)
+    if (isTRUE(a) && identical(fin, "Creation refusee : rien n'a ete ecrit.")) TRUE
+    else paste(c(r$code, utils::tail(r$sortie, 4L)), collapse = " | ")
+  }
+
+  remettre()
+  verifier("N8-4 regen (Rscript) : --creer avec --attendu -> refus",
+           arret_creation(lancer("neuf", "--creer", ecrire), "--creer et --attendu sont incompatibles"))
+  verifier("N8-4 regen (Rscript) : --creer d'une reference existante -> refus avant tout calcul",
+           arret_creation(lancer("juste", "--creer", "--issue", "1", "--ecrire", "--sans-batteries"),
+                          "une reference existante se regenere"))
+  verifier("N8-4 regen (Rscript) : --creer sans --ecrire -> essai a blanc, aucun fichier cree",
+           attendu(lancer("neuf", "--creer"), "Essai a blanc", code = 0L))
+  verifier("N8-4 regen (Rscript) : cas sans reference -> refus avant tout calcul",
+           attendu(lancer("autre", ecrire), "un cas nouveau se cree : --creer"))
+  saveRDS(list(ok = FALSE, validation = list(erreurs = "x")), file.path(d, "calcul_neuf.rds"))
+  verifier("N8-4 regen (Rscript) : --creer d'un resultat ok = FALSE -> refus, rien n'est ecrit",
+           arret_creation(lancer("neuf", "--creer", "--issue", "1", "--ecrire", "--sans-batteries"),
+                          "renvoie ok = FALSE pour le cas neuf"))
+  saveRDS(list(ok = FALSE, t = "b", validation = list(erreurs = "x")), file.path(d, "calcul_juste.rds"))
+  verifier("N8-4 regen (Rscript) : resultat ok = FALSE -> regeneration refusee avant toute comparaison",
+           # Motif "." : toutes les feuilles sont designees, seule la garde
+           # ok = FALSE peut refuser ; la reference factice reste intacte.
+           attendu(lancer("juste", "--attendu", ".", "--issue", "1", "--ecrire", "--sans-batteries"),
+                   "renvoie ok = FALSE pour le cas juste"))
+  remettre()
+  verifier("N8-4 regen (Rscript) : feuille hors motifs avec --ecrire -> code 1, rien n'est ecrit",
+           attendu(lancer("juste", "--attendu", "^ok$", "--issue", "1", "--ecrire", "--sans-batteries"),
+                   "Regeneration refusee : rien n'a ete ecrit."))
+  verifier("N8-4 regen (Rscript) : sans --ecrire, ecriture qui serait refusee -> rapport en code 0, reference intacte",
+           attendu(lancer("juste", "--attendu", "^ok$"), "serait REFUSEE", code = 0L))
+  verifier("N8-4 regen (Rscript) : sans --ecrire -> essai a blanc, reference intacte",
+           attendu(lancer("juste", "--attendu", "^t$"), "Essai a blanc", code = 0L))
+  verifier("N8-4 regen (Rscript) : regeneration acceptee (temoin) -> code 0, reference remplacee", {
+    r <- lancer("juste", ecrire)
+    r$code == 0L && identical(readRDS(file.path(refs, "juste.rds")), neuf)
+  })
+  remettre()
+  writeLines("saveRDS(1, file.path(DOSSIER_REF, \"parasite.rds\"))", file.path(d, "effet.R"))
+  verifier("N8-4 regen (Rscript) : fichier apparu hors des cas ecrits -> ECHEC, code 1",
+           attendu(lancer("juste", ecrire), "ECHEC -- references hors liste modifiees", refs_intactes = FALSE))
+  remettre()
+  writeLines("saveRDS(1, file.path(DOSSIER_REF, \"parasite.rds\"))", file.path(d, "effet.R"))
+  verifier("N8-4 regen (Rscript) : --creer, fichier apparu en plus de la reference creee -> ECHEC, code 1",
+           attendu(lancer("neuf", "--creer", "--issue", "1", "--ecrire", "--sans-batteries"),
+                   "ECHEC -- references existantes modifiees", refs_intactes = FALSE))
+  remettre()
+  file.create(file.path(d, "echec"))
+  verifier("N8-4 regen (Rscript) : une batterie en echec -> code 1 apres l'ecriture",
+           attendu(lancer("juste", "--attendu", "^t$", "--issue", "1", "--ecrire"), "UNE BATTERIE ECHOUE",
+                   refs_intactes = FALSE))
+  unlink(file.path(d, "echec"))
+})
+
 fin_fichier()

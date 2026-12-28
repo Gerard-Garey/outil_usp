@@ -92,7 +92,10 @@
 #  un fichier introuvable. Sous --bloquant, le code 2 vaut aussi pour un .aux
 #  absent ou sans label fiche:N-fin quand le controle (b) est lance (le .tex ayant
 #  des fiches), pour un nombre de fiches du .tex different du nombre de labels
-#  fiche:N du .aux, et pour un journal .log absent quand le controle (c) l'est :
+#  fiche:N du .aux, pour une fiche de la partie III dont le label fiche:N ou
+#  fiche:N-fin est absent ou sans page lisible (chiffres romains, ligne coupee),
+#  et, quand le controle (c) est lance, pour un journal .log absent, vide ou coupe
+#  (sans la ligne "Output written on" qu'ecrit pdfTeX a la fin d'une composition) :
 #  un controle bloquant qui n'a rien lu ne doit pas passer pour un controle vert
 #  (#465). Hors --bloquant, ces cas restent des avertissements. Le controle (a),
 #  qui ne lit ni le .aux ni le .log, est lance et imprime AVANT ce refus : le code
@@ -706,6 +709,12 @@ nd_verdict_debordement <- function(type, taille, tolere = OVERFULL_VBOX_TOLERE) 
   if (identical(type, "vbox") && !is.na(taille) && taille <= tolere) "avertissement" else "violation"
 }
 
+# Journal d'une composition menee a son terme : pdfTeX l'acheve par la ligne
+# "Output written on <fichier> (N pages, ...)". Sans elle (journal vide, coupe,
+# ou composition arretee sur une erreur), les debordements ne sont pas tous lus.
+nd_journal_complet <- function(chemin)
+  any(grepl("^Output written on ", readLines(chemin, warn = FALSE), useBytes = TRUE))
+
 # Debordements d'un journal : data.frame (type, taille, ligne_journal, lieu,
 # ligne_tex, verdict), ou NULL si le fichier n'existe pas. `lieu` est la fin de
 # la ligne du journal ; ligne_tex, la premiere ligne source citee ("lines A--B"),
@@ -1157,7 +1166,8 @@ nd_main <- function(args) {
   # code 2 si le .aux (controle b) ou le journal (controle c) manque, si le .aux n'a aucun
   # label fiche:N-fin alors que le .tex a des fiches (retouche du preambule qui desarmerait
   # le plafond de pages), ou si le nombre de fiches du .tex differe du nombre de labels
-  # fiche:N du .aux (appariement decale, decision du 07/11/2026).
+  # fiche:N du .aux (appariement decale, decision du 07/11/2026). De meme pour une seule
+  # fiche de la partie III sans etendue lisible et pour un journal vide ou coupe (8 m-4).
   entete <- sprintf("Controle ND de %s (%d lignes). Mode : %s.\n\n", tex, length(lignes),
                     if (bloquant) "BLOQUANT" else "avertissement (code de sortie 0)")
   manque <- character(0)
@@ -1169,8 +1179,21 @@ nd_main <- function(args) {
       if (n_tex > 0L && !any(grepl("^fiche:[0-9]+-fin$", aux_lu$label)))
         manque <- c(manque, sprintf("aucun label fiche:N-fin dans %s", aux))
       else if (n_aux != n_tex) manque <- c(manque, sub(" : appariement douteux.*$", "", nd_msg_decompte(n_tex, n_aux)))
+      else {
+        # Une seule fiche sans etendue echappe au plafond de pages (8 m-4).
+        p3 <- nd_controle_pages(lignes, aux_lu)$fiches
+        sans <- p3$id[is.na(p3$etendue)]
+        if (length(sans))
+          manque <- c(manque, sprintf(paste0("label fiche:N ou fiche:N-fin absent ou sans page lisible dans %s ",
+                                             "pour %d fiche(s) de la partie III (fiche:%s)"),
+                                      aux, length(sans), paste(utils::head(sans, 5L), collapse = ", fiche:")))
+      }
     }
-    if (sel("debordements") && !file.exists(journal)) manque <- c(manque, sprintf("journal LaTeX .log introuvable (%s)", journal))
+    if (sel("debordements")) {
+      if (!file.exists(journal)) manque <- c(manque, sprintf("journal LaTeX .log introuvable (%s)", journal))
+      else if (!nd_journal_complet(journal))
+        manque <- c(manque, sprintf("journal LaTeX .log vide ou coupe, sans ligne \"Output written on\" (%s)", journal))
+    }
   }
   # Le controle (a) n'a besoin ni du .aux ni du .log : il est lance et imprime une seule fois,
   # avant le test du refus, pour que son rapport ne soit pas masque par le code 2 (#475).
