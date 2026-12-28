@@ -12,7 +12,9 @@
 | `audit-3-issue-712.md`, `audit-4-reprise-712.md` | #712 : audit léger (un majeur, `fk_recalcul()`), puis relecture de la reprise, conforme |
 | `audit-5-issues-713-714.md`, `audit-6-reprise-713.md` | #713 (un majeur, tableau incomplet) et #714 ; relecture de la reprise de #713, une phrase corrigée ensuite (m-3) |
 | `actuary-7-avis-612.md` | hors C2-2, à la demande du mainteneur : avis rétrospectif sur les p-values changées par #612, validé ; quatre p et non trois |
-| `scripts-actuary/` | scripts des mesures citées par les avis sur #712 (`ana.R`, `scan2.R`, `m3b.R`), sur #713 et #714 (préfixe `713-`) et sur #612 (préfixe `612-`), tels qu'exécutés |
+| `actuary-8-validation-document.md` | validation du diff du document et second regard sur les textes dictés : validé sous huit réserves, posées dans `8fd54697` |
+| `actuary-9-relecture-reserves.md` | relecture en place des huit réserves : acceptées, une réserve mineure ouverte (fiche des suites sur ratios bruts, renvoi de preuve) |
+| `scripts-actuary/` | scripts des mesures citées par les avis sur #712 (`ana.R`, `scan2.R`, `m3b.R`), sur #713 et #714 (préfixe `713-`), sur #612 (préfixe `612-`) et sur le document (préfixes `doc-` et `doc9-`), tels qu'exécutés |
 
 Les rapports sont versés tels que rendus. Leurs chemins `/tmp/…` sont ceux du conteneur de la session, disparu depuis ; les scripts versés en lisent aussi et ne se relancent pas sans adaptation.
 
