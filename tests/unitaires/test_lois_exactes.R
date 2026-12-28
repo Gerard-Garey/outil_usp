@@ -67,7 +67,7 @@ for (k in 1:4) {
 # Equivalence avec stats::cor.test(method = "kendall", exact = TRUE) : la loi
 # de S etant symetrique, 2 min(P(S <= s), P(S >= s)) = P(|S| >= |s|).
 set.seed(102)
-for (n in c(5, 8, 10, 12)) {
+for (n in c(5, 8, 10, 12, 13, 15, 20, 30, 49)) {
   v <- stats::rnorm(n)
   verifier(sprintf("MK n=%d : p exacte = cor.test(kendall, exact = TRUE)", n),
            proche(mk_p_exacte(v),
@@ -79,8 +79,50 @@ verifier("MK : p exacte invariante par transformation croissante et par symetrie
          isTRUE(proche(mk_p_exacte(3 + 2 * z1), mk_p_exacte(z1))) &&
          isTRUE(proche(mk_p_exacte(-z1), mk_p_exacte(z1))) &&
          isTRUE(proche(mk_p_exacte(rev(z1)), mk_p_exacte(z1))))
-verifier("MK : p exacte NA avec ex aequo et au-dela de n = 12",
-         is.na(mk_p_exacte(c(1, 2, 2, 3, 4))) && is.na(mk_p_exacte(1:13 + 0.5)))
+# Domaine porte de 12 a 49 (#714). Valeurs ecrites en dur : P(|S| >= s) en
+# arithmetique entiere exacte (Fraction de Python 3, produit des memes
+# polynomes, verifie contre n!), aux deux valeurs de S qui encadrent 0,05 et
+# a S maximal (2/n!). serie714() : permutation de 1..n au S voulu.
+serie714 <- function(n, S) {
+  inv <- (n * (n - 1) / 2 - S) / 2; L <- integer(n)
+  for (i in n:1) { L[i] <- min(inv, i - 1); inv <- inv - L[i] }
+  v <- integer(0)
+  for (i in seq_len(n)) v <- append(v, i, after = length(v) - L[i])
+  as.numeric(v)
+}
+P714 <- list(                       # n = c(S, p, S - 2, p)
+  "8"  = c(18, 0.03115079365079365, 16, 0.06101190476190476),
+  "12" = c(30, 0.04473689858238469, 28, 0.06286914699241088),
+  "13" = c(34, 0.04218179261582039, 32, 0.05725682817696707),
+  "15" = c(41, 0.04629247541540862, 39, 0.058995845051235264),
+  "20" = c(62, 0.04676893674989459, 60, 0.05475354574726313),
+  "30" = c(111, 0.04907734410780932, 109, 0.053446654046814514),
+  "49" = c(230, 0.04800512194141143, 228, 0.05001883305753047))
+for (k in names(P714))
+  verifier(sprintf("#714 MK n = %s : p exacte egale aux valeurs en dur, a 2/n! a S maximal, et a cor.test(kendall, exact = TRUE), S des deux signes", k),
+           {
+             n <- as.integer(k); a <- P714[[k]]
+             all(vapply(c(1, 3), function(i) {
+               v <- serie714(n, a[i])
+               ct <- stats::cor.test(seq_len(n), v, method = "kendall", exact = TRUE)$p.value
+               test_mann_kendall(v)$S == a[i] && test_mann_kendall(rev(v))$S == -a[i] &&
+                 isTRUE(proche(mk_p_exacte(v), a[i + 1], rel = 1e-12)) &&
+                 identical(mk_p_exacte(rev(v)), mk_p_exacte(v)) &&
+                 isTRUE(proche(mk_p_exacte(v), ct, rel = 1e-8))
+             }, NA)) && isTRUE(proche(mk_p_exacte(seq_len(n) + 0), 2 / factorial(n), rel = 1e-12))
+           })
+# A n = 49, les effectifs atteignent 4,2e60 (au-dela de 2^53) : masse,
+# symetrie et positivite tiennent a l'arrondi pres.
+verifier("#714 MK n = 49 : loi de masse 1, symetrique, strictement positive, support -1176 a 1176 par pas de 2",
+         {
+           d <- .mk_loi_exacte(49)
+           identical(d$S, seq(1176, -1176, by = -2)) && all(d$prob > 0) &&
+             isTRUE(proche(sum(d$prob), 1, rel = 1e-14)) && isTRUE(proche(d$prob, rev(d$prob), rel = 1e-13))
+         })
+verifier("MK : p exacte NA avec ex aequo et au-dela de T_MAX_LOI_MK = 49 (#714) ; loi non calculee a 50 ni a 200",
+         identical(T_MAX_LOI_MK, 49L) && is.na(mk_p_exacte(c(1, 2, 2, 3, 4))) &&
+           is.finite(mk_p_exacte(1:49 + 0.5)) && is.na(mk_p_exacte(1:50 + 0.5)) &&
+           is.null(.mk_loi_exacte(50)) && is.null(.mk_loi_exacte(200)))
 verifier("MK : statistique asymptotique = cor.test(kendall, exact = FALSE, continuity = TRUE)",
          proche(test_mann_kendall(z1)$stat,
                 stats::cor.test(seq_along(z1), z1, method = "kendall",

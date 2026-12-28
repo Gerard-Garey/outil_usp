@@ -1,7 +1,7 @@
 ###############################################################################
 #  tests/tableau_p_values_et_lois.R  --  TABLEAUX AVANT / APRES DE LA BRANCHE
-#  C2-2 (p-values et lois) : une section par issue (#715, #712 et #713 ;
-#  #714 a venir)
+#  C2-2 (p-values et lois) : une section par issue (#715, #712, #713 et
+#  #714)
 #
 #  OUTIL HORS CI : ce script n'est ni une batterie de tests ni un generateur
 #  de references. Il n'est lance ni par la CI, ni par test_unitaires.R (nom
@@ -1042,6 +1042,192 @@ section_713 <- function(AVANT, APRES) {
        jugements = list(motifs_rendus, juger_inchange, juger_lignes, juger_change, juger_loin))
 }
 
+# --- Section #714 : Mann-Kendall, loi exacte jusqu'a T = 49 ------------------------
+# Ratios : permutation de 1..T au S de Kendall voulu, ramenee a ]0,6 ; 1].
+# p exacte attribuee (volumes constants, sans ex aequo, B = 999) : T = 13, 15,
+# 17, 20 et 49. Textes seuls (B = 99) : ex aequo a T = 8 et 13, volumes
+# constants ou variables, et T = 50. Temoins : T = 8 et 12 a volumes
+# constants, T = 13 a volumes variables, sept references. Controles :
+# juger_lignes() ; p exacte d'apres egale a celle de cor.test(method =
+# "kendall", exact = TRUE), a 1e-12 pres ; temoins et references identical().
+section_714 <- function(AVANT, APRES) {
+  B714 <- 999L
+  ratios <- function(n, S) {
+    inv <- (n * (n - 1) / 2 - S) / 2; L <- integer(n); v <- integer(0)
+    for (i in n:1) { L[i] <- min(inv, i - 1); inv <- inv - L[i] }
+    for (i in seq_len(n)) v <- append(v, i, after = length(v) - L[i])
+    0.6 + 0.4 * v / n
+  }
+  ex_aequo <- function(r) { r[2L] <- r[1L]; r }
+  cst <- function(r) rep(100, length(r))
+  XV <- 100 * c(1, 1.3, 0.9, 1.6, 1.2, 2.1, 1.5, 2.4, 1.9, 2.8, 2.2, 3.1, 2.6)
+  jeu <- function(r, x = cst(r), B = B_MESURE) function(m) appel_ln(m, x, x * r, B = B)
+  LIGNE <- "Tendance monotone du ratio S/P"
+  EXACTE <- "loi exacte de S (distribution mahonienne)"; LOI <- "loi de S (distribution mahonienne)"
+  MC <- "Monte-Carlo (bootstrap parametrique)"; N <- NA_real_
+  LECTURE <- paste("Un ECHEC ou une ALERTE signale une derive monotone du ratio S/P dans le temps, contraire a la",
+                   "constance de beta. A lire avec \"Tendance par signes du ratio S/P\" et \"Correlation ratio S/P vs",
+                   "temps\", qui visent la meme alternative.")
+  SENSIBLE <- "Verdict sensible a l'alea de simulation (p a moins de 2 erreurs de Monte-Carlo du seuil)."
+  exacte <- function(n, S, p_ex, p_mc, verdict) list(calc = jeu(ratios(n, S), B = B714), libres = "p_min_mc", conj = list(),
+    lignes = list(MK = list(estim = c(S, S), p_exacte = c(N, p_ex), p_mc = c(p_mc, p_mc), p_retenue = c(p_mc, p_ex),
+                            nature_p = c(MC, "exacte"), loi = c(EXACTE, EXACTE), type = c("test", "test"), verdict = verdict,
+                            inoperant = c(FALSE, FALSE), detail = c(paste(LECTURE, SENSIBLE), paste(
+                              "volumes constants : pi_t est constant quel que soit delta, ce qui rend les residus echangeables",
+                              "et la loi exacte applicable.", LECTURE)))))
+  # p exactes : arithmetique entiere exacte (tests/unitaires/test_lois_exactes.R).
+  CHANGES <- list(
+    "T = 13" = exacte(13, -34, 0.04218179261582039, 0.052, c("ALERTE", "ECHEC")),
+    "T = 15" = exacte(15, -37, 0.07433498084899375, 0.104, c("OK", "ALERTE")),
+    "T = 17" = exacte(17, 40, 0.10886459480774507, 0.098, c("ALERTE", "OK")),
+    "T = 20" = exacte(20, 54, 0.08550171523715203, 0.116, c("OK", "ALERTE")),
+    "T = 49" = exacte(49, 230, 0.04800512194141143, 0.048, c("ECHEC", "ECHEC")))
+  texte <- function(calc, loi, p_mc, detail = NULL) list(calc = calc, conj = list(), lignes = list(MK = c(
+    list(loi = loi, p_exacte = c(N, N), p_mc = c(p_mc, p_mc), p_retenue = c(p_mc, p_mc), verdict = c("OK", "OK")),
+    if (!is.null(detail)) list(detail = detail))))
+  TEXTES <- list(
+    "T = 8, volumes constants, ex \u00e6quo" = texte(jeu(ex_aequo(ratios(8, 10))),
+      c(EXACTE, paste0(LOI, ", exacte sans ex aequo seulement")), 1),
+    "T = 13, volumes constants, ex \u00e6quo" = texte(jeu(ex_aequo(ratios(13, 20))),
+      c(EXACTE, paste0(LOI, ", exacte sans ex aequo seulement")), 0.18),
+    "T = 13, volumes variables, ex \u00e6quo" = texte(jeu(ex_aequo(ratios(13, 20)), XV),
+      paste0(LOI, c(", exacte a pi_t constant seulement (regle R7)",
+                    ", exacte a pi_t constant et sans ex aequo seulement (regle R7)")), 0.24),
+    "T = 50, volumes constants" = texte(jeu(ratios(50, 229)),
+      c(EXACTE, paste0(LOI, ", calculee jusqu'a T = 49 seulement")), 0.14,
+      c(paste(LECTURE, SENSIBLE),
+        paste("T > 49 : la loi exacte de S n'est calculee par l'outil que jusqu'a T = 49, aucune p exacte n'est donc",
+              "attribuee.", LECTURE, SENSIBLE))))
+  TEMOINS <- list(
+    "T = 8, volumes constants" = list(calc = jeu(ratios(8, 18))),
+    "T = 12, volumes constants" = list(calc = jeu(ratios(12, 30))),
+    "T = 13, volumes variables" = list(calc = jeu(ratios(13, 20), XV)))
+  REFS <- names(OT$CAS)
+  mk <- function(r) { i <- rang_cle(r, "MK"); if (length(i) == 1L) r$tests[[i]] }
+  p_temoin <- function(r) {
+    v <- r$donnees$yt / r$donnees$xt
+    stats::cor.test(seq_along(v), v, method = "kendall", exact = TRUE)$p.value
+  }
+  juger_exacte <- function(a, b, k) {
+    e <- juger_lignes(a, b, k)
+    c(e, if (rendu(a) && rendu(b)) motifs(
+      "p exacte differente de cor.test()" = !isTRUE(abs(mk(b)$p_exacte - p_temoin(b)) < 1e-12)))
+  }
+
+  taches <- c(lapply(c(CHANGES, TEXTES, TEMOINS), `[[`, "calc"),
+              lapply(stats::setNames(REFS, REFS), function(n) function(m) appel_cas(m, n)))
+  plan <- c(stats::setNames(taches, paste("avant", names(taches))), stats::setNames(taches, paste("apres", names(taches))))
+  noms <- stats::setNames(names(plan), names(plan))
+  r <- executer_tout(noms, function(n) plan[[n]](if (startsWith(n, "avant ")) AVANT else APRES))
+  A <- function(n) r[[paste("avant", n)]]; P <- function(n) r[[paste("apres", n)]]
+  releve <- function(noms, juge) unlist(lapply(noms, function(n) relever(n, juge(n))))
+  juger_ident <- function(n) juger_inchange(A(n), P(n))
+  blocs <- list(
+    "p exacte attribu\u00e9e" = list(n = length(CHANGES), attendu = 5L,
+      echecs = releve(names(CHANGES), function(n) juger_exacte(A(n), P(n), CHANGES[[n]]))),
+    "textes seuls" = list(n = length(TEXTES), attendu = 4L,
+      echecs = releve(names(TEXTES), function(n) juger_lignes(A(n), P(n), TEXTES[[n]]))),
+    "t\u00e9moins, objets identiques au bit" = list(n = length(TEMOINS), attendu = 3L, echecs = releve(names(TEMOINS), juger_ident)),
+    "r\u00e9f\u00e9rences, objets identiques au bit" = list(n = length(REFS), attendu = 7L, echecs = releve(REFS, juger_ident)))
+
+  # Cas negatifs : resultats reels alteres d'une seule chose.
+  n0 <- names(CHANGES)[1L]; k0 <- CHANGES[[n0]]; a0 <- A(n0); b0 <- P(n0); i0 <- rang_cle(b0, "MK")
+  n1 <- names(TEXTES)[1L]
+  ch <- function(a = a0, b = b0, k = k0) juger_exacte(a, b, k)
+  LISTE <- "changement hors de la liste fermee"
+  AV <- "valeur d'avant inattendue"; AP <- "valeur d'apres inattendue"; TEM <- "p exacte differente de cor.test()"
+  ligne <- function(champ) list("tests", i0, champ)
+  ig <- rev(which(vapply(b0$tests, function(l) identical(l$fonction, "engine_p_famille"), NA)))[1L]
+  sans_conj <- function(o) modifier(o, "tests", Filter(function(l) !identical(l$fonction, "engine_p_famille"), o$tests))
+  autre <- which(vapply(b0$tests, function(l) identical(l$verdict, "INFO"), NA))[1L]
+  court <- function(o) o[c("ok", "parametre_final")]
+  negatifs <- list(
+    "r\u00e9sultat d'avant pris pour celui d'apr\u00e8s" = neg(c(AP, TEM), ch(b = a0)),
+    "r\u00e9sultat d'apr\u00e8s pris pour celui d'avant" = neg(AV, ch(a = b0)),
+    "p exacte d\u00e9cal\u00e9e de 1e-6" = neg(c(AP, TEM), ch(b = modifier(b0, ligne("p_exacte"), b0$tests[[i0]]$p_exacte + 1e-6))),
+    "s\u00e9rie d'un autre S" = neg(c(LISTE, TEM), ch(b = modifier(b0, list("donnees", "yt"), 100 * ratios(13, -36)))),
+    "verdict d'avant gard\u00e9" = neg(AP, ch(b = modifier(b0, ligne("verdict"), "ALERTE"))),
+    "loi dite exacte avec ex \u00e6quo" = neg(AP, juger_lignes(A(n1), A(n1), TEXTES[[n1]])),
+    "\u03c3_USP d\u00e9cal\u00e9 de deux \u00e9carts machine" =
+      neg(c("parametre final different", LISTE),
+          ch(b = modifier(b0, list("parametre_final", "sigma_usp"),
+                          b0$parametre_final$sigma_usp * (1 + 2 * .Machine$double.eps)))),
+    "p globale d\u00e9cal\u00e9e d'un pas" =
+      neg(c("p de famille ou p globale inattendue", LISTE),
+          ch(b = modifier(b0, list("tests", ig, "p_mc"), b0$tests[[ig]]$p_mc + 0.001))),
+    "verdict d'une autre ligne chang\u00e9" = neg(LISTE, ch(b = modifier(b0, list("tests", autre, "verdict"), "ALERTE"))),
+    "une simulation chang\u00e9e" =
+      neg(c("simulations differentes", LISTE),
+          ch(b = modifier(b0, list("bootstrap", "stats_boot", 1L), b0$bootstrap$stats_boot[[1L]] + 1e-6))),
+    "ligne attendue absente du calcul" = neg("ligne attendue absente", {
+      k <- k0; names(k$lignes) <- "CorrDev"; ch(k = k) }),
+    "lignes de lecture conjointe retir\u00e9es" =
+      neg("p de famille ou p globale absente", ch(a = sans_conj(a0), b = sans_conj(b0))),
+    "deux r\u00e9sultats NULL" = neg(c("avant sans sigma_USP", "apres sans sigma_USP"), ch(NULL, NULL)),
+    "objets r\u00e9duits \u00e0 leur param\u00e8tre final" =
+      neg("resultat presque vide", juger_inchange(court(A("reserve2")), court(P("reserve2")))),
+    "t\u00e9moin remplac\u00e9 par un cas \u00e0 p exacte" = neg("objets differents", juger_inchange(a0, b0)))
+  temoins <- list(ch(), juger_lignes(A(n1), P(n1), TEXTES[[n1]]), juger_ident("reserve2"))
+
+  # Mise en forme.
+  lignes_p <- vapply(names(CHANGES), function(n) {
+    la <- mk(A(n)); lb <- mk(P(n))
+    ligne_md(n, cel(lb$estim), fig(la$p_exacte, lb$p_exacte, function(x) cel(x, 4)), cel(p_temoin(P(n)), 4), fig(la$p_mc, lb$p_mc),
+             fig(la$p_retenue, lb$p_retenue, function(x) cel(x, 4)), fleche(la$nature_p, lb$nature_p), fleche(la$verdict, lb$verdict))
+  }, "")
+  lignes_loi <- vapply(names(TEXTES), function(n) {
+    la <- mk(A(n)); lb <- mk(P(n))
+    ligne_md(n, la$loi, lb$loi, fig(la$p_retenue, lb$p_retenue), fleche(la$verdict, lb$verdict))
+  }, "")
+  commentaire <- function(n) c(sprintf("**%s**", n), "", paste("- avant :", mk(A(n))$detail), paste("- apr\u00e8s :", mk(P(n))$detail), "")
+  lignes <- c(
+    "## Ce qui change",
+    "",
+    "La loi exacte du S de Mann-Kendall \u00e9tait calcul\u00e9e jusqu'\u00e0 12 ann\u00e9es ; elle l'est jusqu'\u00e0 49. \u00c0 \u03c0\u0302 constant et sans ex \u00e6quo, la p exacte est donc retenue de 13 \u00e0 49 ann\u00e9es, \u00e0 la place de la p Monte-Carlo, qui l'estimait avec l'erreur de B simulations. Un verdict peut changer dans les deux sens.",
+    "",
+    "Le champ `loi` ne dit plus \u00ab loi exacte \u00bb quand la p exacte manque : ex \u00e6quo, ou plus de 49 ann\u00e9es.",
+    "",
+    "\u03c3_USP, p de famille et p globale sont inchang\u00e9s sur tous les cas ; les trois t\u00e9moins et les sept r\u00e9f\u00e9rences sont identiques au bit.",
+    "",
+    sprintf("## 1. P exacte attribu\u00e9e : ligne \u00ab %s \u00bb, volumes constants (B = %d)", LIGNE, B714),
+    "",
+    entete("Cas", "S", "p exacte", "p de `cor.test()`, exacte", "p Monte-Carlo", "p retenue", "Nature de la p retenue", "Verdict"),
+    lignes_p,
+    "",
+    "- **T = 13, 15 et 20** : la p exacte est sous le seuil (0,05 ou 0,10), la p Monte-Carlo juste au-dessus ; le verdict devient plus s\u00e9v\u00e8re.",
+    "- **T = 17** : la p exacte est au-dessus de 0,10, la p Monte-Carlo juste au-dessous ; ALERTE devient OK.",
+    "- **T = 49** : les deux p donnent le m\u00eame verdict.",
+    "",
+    "Ces s\u00e9ries sont choisies pr\u00e8s d'un seuil.",
+    "",
+    sprintf("## 2. Textes seuls (B = %d)", B_MESURE),
+    "",
+    entete("Cas", "`loi` avant", "`loi` apr\u00e8s", "p Monte-Carlo retenue", "Verdict"),
+    lignes_loi,
+    "",
+    "Avec ex \u00e6quo, le commentaire, inchang\u00e9, donne d\u00e9j\u00e0 la raison (\u00ab ex aequo dans r : loi conditionnelle non tabulee, p_min et p exacte non attribuees \u00bb). Au-del\u00e0 de 49 ann\u00e9es, il la donne maintenant en t\u00eate (paragraphe 5).",
+    "",
+    "## 3. \u03c3_USP et \u00e9tendue du changement",
+    "",
+    table_sigma(c(names(CHANGES), names(TEXTES), names(TEMOINS), REFS), A, P, nom_reference),
+    "",
+    "## 4. P de famille et p globale",
+    "",
+    "Elles n'utilisent que des p Monte-Carlo, inchang\u00e9es.",
+    "",
+    table_conj(names(CHANGES), A, P, nom_reference),
+    "",
+    "## 5. Commentaires chang\u00e9s",
+    "",
+    "Le premier vaut pour les cinq cas du paragraphe 1 : la p retenue n'est plus simul\u00e9e, la phrase sur l'al\u00e9a de simulation dispara\u00eet.",
+    "",
+    commentaire(n0), commentaire("T = 50, volumes constants"))
+  list(lignes = lignes, blocs = blocs, temoins = temoins, negatifs = negatifs,
+       parametres = sprintf("primes, segment II-1, donn\u00e9es brutes ; B = %d (paragraphe 1) ou %d (paragraphe 2 et t\u00e9moins) ; r\u00e9f\u00e9rences : appels de `CAS`, B = 999 ; graine %d ; alpha = 0,10 ; date de r\u00e9f\u00e9rence %s",
+                            B714, B_MESURE, GRAINE, OT$DATE_REFERENCE_TESTS),
+       jugements = list(motifs_rendus, juger_inchange, juger_lignes, juger_exacte))
+}
+
 # --- Sections ----------------------------------------------------------------------
 SECTIONS <- list(
   "715" = list(titre = "rapport de vraisemblance nul \u00e0 volumes constants (issue #715 ; mineur 3 m-4 de #736)",
@@ -1055,7 +1241,9 @@ SECTIONS <- list(
   # avant : a figer au SHA du commit qui precede celui de #713 ; d'ici la,
   # donner --avant et --md5-avant.
   "713" = list(titre = "test des suites, pas de p Monte-Carlo avec des ex \u00e6quo \u00e0 la m\u00e9diane (issue #713)",
-               avant = "5ecc3cb4b93ff8331a7139111becfee33fb3a508", md5 = "02e2ce09e28691a7ab8b0787c1ce5695", executer = section_713))
+               avant = "5ecc3cb4b93ff8331a7139111becfee33fb3a508", md5 = "02e2ce09e28691a7ab8b0787c1ce5695", executer = section_713),
+  "714" = list(titre = "Mann-Kendall, loi exacte jusqu'\u00e0 49 ann\u00e9es (issue #714)",
+               avant = "516bdd8f22e6b3f3e10dde08e6f204348c1ac103", md5 = "15794301c584db13f8d3a7d2b81ef8df", executer = section_714))
 if (is.null(ISSUE) || !ISSUE %in% names(SECTIONS))
   pv_refuser("--issue obligatoire, parmi : ", paste(names(SECTIONS), collapse = ", "))
 SECTION <- SECTIONS[[ISSUE]]

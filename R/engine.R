@@ -3412,8 +3412,15 @@ test_cox_stuart <- function(v, plancher = 1) {
 # permutation de n elements est prod_{k=1}^{n} (1 + q + ... + q^{k-1})
 # (Kendall & Gibbons, 1990, Rank Correlation Methods, 5e ed., ch. 4-5).
 # Avec S = n(n-1)/2 - 2*inv, on en deduit la loi exacte de S sous H0.
+# Domaine : 2 <= n <= T_MAX_LOI_MK = 49 (#714, decision du mainteneur), celui
+# ou stats::cor.test(method = "kendall") rend par defaut une p exacte (moins
+# de 50 paires, sans ex aequo), temoin de tests/unitaires/test_lois_exactes.R.
+# Le produit n'additionne que des entiers positifs, sans soustraction : au-dela
+# de 2^53 (n >= 20) les effectifs sont arrondis, sans perte de precision
+# relative ; le plus grand est inferieur a 49! = 6,1e62. NULL hors du domaine.
+T_MAX_LOI_MK <- 49L
 .mk_loi_exacte <- function(n) {
-  if (n < 2 || n > 12) return(NULL)          # au-dela : cout combinatoire inutile
+  if (n < 2 || n > T_MAX_LOI_MK) return(NULL)
   poly <- 1
   for (k in 2:n) poly <- .poly_mult(poly, rep(1, k))
   inv <- 0:(length(poly) - 1)
@@ -3425,7 +3432,8 @@ test_cox_stuart <- function(v, plancher = 1) {
   r
 }
 
-# p-value bilaterale exacte du test de Mann-Kendall (sans ex aequo).
+# p-value bilaterale exacte du test de Mann-Kendall (sans ex aequo, n <=
+# T_MAX_LOI_MK ; NA sinon).
 # Ex aequo a la tolerance TOL_EX_AEQUO (#112) : v aplati en tete.
 mk_p_exacte <- function(v, plancher = 1) {
   v <- engine_aplatir_ex_aequo(v, plancher = plancher)
@@ -5433,6 +5441,10 @@ MENTION_PERMUTATIONS_ALEATOIRES <- sprintf(paste(
 MENTION_BARTELS_HORS_ENUMERATION <- sprintf(paste(
   "T > %d : la loi de permutation de RVN n'est plus calculee, la p exacte n'est",
   "donc pas attribuee."), T_MAX_ENUM_PERMUTATION)
+# M21c : test de Mann-Kendall a T > T_MAX_LOI_MK (#714).
+MENTION_MK_HORS_LOI_EXACTE <- sprintf(paste(
+  "T > %d : la loi exacte de S n'est calculee par l'outil que jusqu'a T = %d, aucune p",
+  "exacte n'est donc attribuee."), T_MAX_LOI_MK, T_MAX_LOI_MK)
 
 # Jonction de deux textes de detail (#264) : fonction unique, appelee par
 # add() (regle R1, restitution d'effectifs, plancher Monte-Carlo, phrase de
@@ -6859,7 +6871,8 @@ usp_tests <- function(fit, boot, alpha = 0.10,
   # dans la bande de tolerance, p exacte finie : M18, quel que soit le type. A
   # pi_t exactement constant, p exacte finie, hors diagnostic : M20b si les
   # volumes sont constants, M20a sinon (delta = 1). Sinon "" (p exacte non
-  # attribuee a pi_t constant : ex aequo, T > 9). mc : cle de la statistique
+  # attribuee a pi_t constant : ex aequo, T > 9, T > T_MAX_LOI_MK pour
+  # Mann-Kendall). mc : cle de la statistique
   # Monte-Carlo de la ligne ; si sa p Monte-Carlo n'est pas finie, M17a est
   # remplacee par sa variante sans la proposition sur la p Monte-Carlo.
   mention_bande <- if (isTRUE(pi_constant) && !isTRUE(regime$pi_constant_exact))
@@ -7465,21 +7478,30 @@ usp_tests <- function(fit, boot, alpha = 0.10,
         if (ex_aequo(r_ea)) paste0(eff_rangs(r_ea), ".") else ""))
   mk <- test_mann_kendall(r, plancher = 0)
   p_mk <- p_ex_si_pi_constant(mk_p_exacte(r, plancher = 0))
+  # Champ loi (#714) : "loi exacte" seulement quand la p exacte est attribuee
+  # (pi_t constant, sans ex aequo, T <= T_MAX_LOI_MK) ; sinon, chaque condition
+  # qui manque est nommee.
+  loi_mk <- if (is.finite(p_mk)) "loi exacte de S (distribution mahonienne)" else {
+    cond <- c(if (!isTRUE(pi_constant)) "a pi_t constant", if (ex_aequo(r_ea)) "sans ex aequo")
+    paste0("loi de S (distribution mahonienne)",
+           if (length(cond)) paste0(", exacte ", paste(cond, collapse = " et "), " seulement"),
+           if (T > T_MAX_LOI_MK) sprintf(", calculee jusqu'a T = %d seulement", T_MAX_LOI_MK),
+           if (!isTRUE(pi_constant)) " (regle R7)")
+  }
   add(fam, "Tendance monotone du ratio S/P",
       fonction = "test_mann_kendall",
       "Mann (1945) ; loi exacte : Kendall & Gibbons (1990), ch. 4-5",
       H0 = "absence de tendance monotone (r_t i.i.d.)", H1 = "tendance monotone",
       stat_nom = "Z", stat = mk$stat,
-      loi = loi_r7("loi exacte de S (distribution mahonienne)",
-                   "loi de S (distribution mahonienne)"),
+      loi = loi_mk,
       estim_nom = "S de Kendall", estim = mk$S,
       p_ex = p_mk, p_as = mk$p, mc_nom = "MK",
       p_min = pmin_rangs(r_ea), effectifs = eff_rangs(r_ea),
       # Texte de #514 (specification finale d'actuary, U10).
-      detail = detail_r7(paste(
+      detail = detail_r7(joindre(if (T > T_MAX_LOI_MK) MENTION_MK_HORS_LOI_EXACTE else "", paste(
         "Un ECHEC ou une ALERTE signale une derive monotone du ratio S/P dans le temps,",
         "contraire a la constance de beta. A lire avec \"Tendance par signes du ratio",
-        "S/P\" et \"Correlation ratio S/P vs temps\", qui visent la meme alternative."),
+        "S/P\" et \"Correlation ratio S/P vs temps\", qui visent la meme alternative.")),
         p_mk, mc = "MK"))
   cx <- test_cox_stuart(r, plancher = 0)
   p_cx <- p_ex_si_pi_constant(cx$p)
