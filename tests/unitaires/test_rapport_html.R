@@ -2226,6 +2226,39 @@ verifier("#254 : mention absente en V3b arret a la cible, en V1 (bord 1, volumes
            !grepl(MENTION_254, texte_p_mc_regime(res_vc_motif), fixed = TRUE) &&
            !grepl(MENTION_254, texte_p_mc_regime(res_v1_bmax), fixed = TRUE) &&
            is.null(texte_p_mc_regime(res_mw)) && is.null(texte_p_mc_regime(res_sans)))
+# Surface de l'objectif a volumes constants (#715, mineur 3 m-4) : ni titre "au
+# bord", ni note "au bord" ou "interieur" ; le champ lu est surface$au_bord (NA,
+# pose par le moteur). res_vc : volumes constants ; res_ln : delta estime au
+# bord ; res_cible : delta interieur.
+.titres_surface <- function(res) {
+  pd <- res$plots_data; ns <- asNamespace("graphics"); r <- new.env(); r$main <- character(0)
+  suppressMessages(trace("image.default", tracer = bquote(
+    assign("main", c(get("main", envir = .(r)), list(...)$main), envir = .(r))), where = ns, print = FALSE))
+  option <- options(usp.graphiques_base = TRUE)
+  grDevices::pdf(NULL)
+  on.exit({ grDevices::dev.off(); options(option); suppressMessages(untrace("image.default", where = ns)) })
+  suppressWarnings(plot_surface_objectif(pd))
+  options(option)
+  c(base = r$main, if (.plotly_dispo())
+    c(plotly = plotly::plotly_build(plot_surface_objectif(pd))$x$layout$title$text))
+}
+verifier("surface de l'objectif : titre sans mention de bord a volumes constants, \"delta est AU BORD\" a delta = 1, aucune mention a delta interieur (#715)",
+         {
+           t_vc <- .titres_surface(res_vc); t_ln <- .titres_surface(res_ln); t_i <- .titres_surface(res_cible)
+           n <- 1L + .plotly_dispo()
+           length(t_vc) == n && length(t_ln) == n && length(t_i) == n &&
+             all(t_vc == "Fonction objectif -2 log L") && all(t_i == "Fonction objectif -2 log L") &&
+             all(grepl("delta est AU BORD", t_ln, fixed = TRUE))
+         })
+verifier("note_surface() a volumes constants : delta non identifie, ni \"au bord\" ni \"int&eacute;rieur\", alerte et aide conservees ; notes au bord et interieure inchangees (#715)",
+         {
+           n_vc <- note_surface(res_vc$plots_data)
+           grepl("Volumes constants : delta n'est <b>pas identifi&eacute;</b>", n_vc$html, fixed = TRUE) &&
+             !grepl("au bord|int&eacute;rieur", n_vc$html) && isTRUE(n_vc$alerte) &&
+             identical(n_vc$aide, .note_profil_delta(res_vc$plots_data)) && !is.null(n_vc$aide) &&
+             grepl("<b>au bord</b>", note_surface(res_ln$plots_data)$html, fixed = TRUE) &&
+             grepl("est int&eacute;rieur au domaine", note_surface(res_cible$plots_data)$html, fixed = TRUE)
+         })
 # Section 1 du rapport fige (en-tete de gel).
 .sect_gel <- function(res) {
   f <- tempfile(fileext = ".html")

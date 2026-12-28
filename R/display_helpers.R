@@ -1738,6 +1738,7 @@ plot_profil_delta <- function(pd) {
 # Toutes les valeurs viennent de engine_surface_objectif(). L'interet principal
 # est de voir, lorsque delta est au bord, si la surface presente un plateau :
 # dans ce cas la structure de variance n'est pas identifiee par les donnees.
+# S$au_bord vaut NA a volumes constants (#715) : titre sans mention de bord.
 plot_surface_objectif <- function(pd) {
   if (is.null(pd$surface)) return(.vide())
   S <- pd$surface
@@ -3126,7 +3127,14 @@ note_surface <- function(pd) {
   S <- pd$surface
   if (is.null(S)) return(NULL)
   aide <- .note_profil_delta(pd)
-  if (isTRUE(S$au_bord))
+  # NA pose par le moteur a volumes constants (#715) : ni au bord ni interieur.
+  if (length(S$au_bord) == 1L && is.na(S$au_bord))
+    list(alerte = TRUE, html = sprintf(paste(
+      "Volumes constants : delta n'est <b>pas identifi&eacute;</b>, la valeur affich&eacute;e",
+      "(%s) &eacute;tant celle o&ugrave; l'optimiseur s'est arr&ecirc;t&eacute;. Amplitude de",
+      "l'objectif le long de delta &agrave; gamma optimal : <b>%s</b>."),
+      .num_fr(S$delta_opt, "%.4f"), .num_fr(S$amplitude_delta, "%.4f")), aide = aide)
+  else if (isTRUE(S$au_bord))
     list(alerte = TRUE, html = sprintf(paste(
       "delta est estim&eacute; <b>au bord</b> (%s). Amplitude de",
       "l'objectif le long de delta &agrave; gamma optimal : <b>%s</b>.",
