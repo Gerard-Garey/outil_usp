@@ -628,13 +628,15 @@ tryCatch({
   verifier("(t) atome_cheval : valeur exacte (non representable en 15 chiffres), queue basse : valeur identique a l'atome, decision = celle d'engine_p_mc (p = 0,0701 : non rejete)",
            nrow(ae) == 1L && identical(ae$valeur, u378[4]) && proche(ae$masse, 0.04, rel = 1e-12) && proche(ae$avant, 0.03, rel = 1e-12) &&
              proche(ae$avec, 0.07, rel = 1e-12) && proche(engine_p_mc(S_exact, u378[4], "bas")$p_mc, 0.0701, rel = 1e-3) && grepl("^non rejet", ae$decision))
-  # Deux doubles distincts de meme ecriture a 15 chiffres ne sont pas fusionnes : deux valeurs isolees
-  # (effectif 1 chacune, donc aucune n'est un atome) ; fusionnees (effectif 2), elles seraient un atome
-  # a cheval (499 valeurs avant, seuil (N + 1) a = 500,05).
+  # Deux doubles distincts a moins de 1e-12 sont une seule valeur, comme dans engine_p_mc() (#712) :
+  # atome de 2 a cheval (499 valeurs avant, 501 avec, seuil (N + 1) a = 500,05), de valeur la plus
+  # petite des deux. A 1e-9 l'une de l'autre, deux valeurs isolees : aucun atome.
   x1 <- 1 / 3; x2 <- x1 + 5.55e-17
-  verifier("(t) atome_cheval : deux doubles distincts de meme ecriture a 15 chiffres restent deux valeurs isolees (pas de fusion en un atome a cheval)",
-           x1 != x2 && as.character(x1) == as.character(x2) &&
-             nrow(E378$atome_cheval(c(rep(-1, 499), x1, x2, seq(5, 6, length.out = 9499)), "bas", 0.05)) == 0L)
+  S_vois <- function(x) c(rep(-1, 499), x1, x, seq(5, 6, length.out = 9499))
+  av <- E378$atome_cheval(S_vois(x2), "bas", 0.05)
+  verifier("(t) atome_cheval : deux doubles distincts a moins de 1e-12 forment un atome a cheval (comme engine_p_mc()) ; a 1e-9, deux valeurs isolees",
+           x1 != x2 && nrow(av) == 1L && identical(av$valeur, x1) && proche(av$avant, 0.0499, rel = 1e-12) &&
+             proche(av$avec, 0.0501, rel = 1e-12) && nrow(E378$atome_cheval(S_vois(x1 + 1e-9), "bas", 0.05)) == 0L)
   # Detection alignee sur engine_p_mc() : p de la valeur juste avant l'atome (1 + avant) / (N + 1) < a_t
   # <= (1 + avec) / (N + 1) = p de l'atome. N = 20 000, a = 0,05 (unilateral) : (N + 1) a = 1 000,05.
   # avant = 998, atome de 2 : avec = 1 000, p = 1 001 / 20 001 >= 0,05 (non rejete), 999 / 20 001 < 0,05 : a cheval
@@ -670,6 +672,17 @@ tryCatch({
   verifier("(t) m_rejet_oracle : identique a engine_p_mc appele valeur par valeur sur un petit oracle a ex aequo (3 sens, 3 seuils)",
            all(vapply(c("bas", "haut", "deux"), function(q) all(vapply(c(0.05, 0.10, 0.20), function(a)
              E378$m_rejet_oracle(S_ex, q, a) == sum(vapply(S_ex, function(v) isTRUE(engine_p_mc(S_ex, v, q)$p_mc < a), TRUE)), TRUE)), TRUE)))
+  # Memes ex aequo perturbes de -1e-13, 0 ou 1e-13 (#712) : nombres ecrits en dur, calcules a la main
+  # sur les effectifs 6, 30, 200, 40, 24 (N = 300, seuils 0,05, 0,10, 0,20 sur 301).
+  S_exp <- S_ex + rep(c(-1, 0, 1), 100) * 1e-13
+  verifier("(t) m_rejet_oracle : ex aequo perturbes au dernier bit : 6, 6, 36 (bas), 0, 24, 24 (haut), 6, 6, 30 (deux), et identique a engine_p_mc valeur par valeur",
+           {
+             m <- function(q) vapply(c(0.05, 0.10, 0.20), function(a) E378$m_rejet_oracle(S_exp, q, a), 1)
+             p <- function(q) vapply(c(0.05, 0.10, 0.20), function(a)
+               sum(vapply(S_exp, function(v) engine_p_mc(S_exp, v, q)$p_mc < a, TRUE)) + 0, 1)
+             all(m("bas") == c(6, 6, 36)) && all(m("haut") == c(0, 24, 24)) && all(m("deux") == c(6, 6, 30)) &&
+               all(vapply(c("bas", "haut", "deux"), function(q) all(m(q) == p(q)), TRUE))
+           })
   verifier("(t) m_rejet_oracle : oracle Runs construit : S_runs (queue haute continue) m_r = 154 + 499 = 653 ; S_runs2 (queue haute a atome, 432 valeurs isolees au-dessus) m_r = 154 + 432 = 586 ; valeurs non finies ecartees",
            E378$m_rejet_oracle(S_runs, "deux", 0.05) == 154 + 499 && E378$m_rejet_oracle(S_runs2, "deux", 0.05) == 154 + 432 &&
              E378$m_rejet_oracle(c(S_runs2, NA_real_, Inf), "deux", 0.05) == 586 && is.na(E378$m_rejet_oracle(rep(1, 100), "haut", 0.05)))

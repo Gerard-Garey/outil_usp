@@ -90,6 +90,18 @@ verifier("#297 p de l'observe : a / N identique (au bit pres) a la p_mc d'engine
              all(vapply(seq_len(ncol(Sj)), function(j)
                identical(r$num_obs[j] / r$N, engine_p_mc(Sj[, j], obsj[[j]], qj[[j]])$p_mc), NA))
          })
+# Memes valeurs, decalees de -1e-13, 0 ou 1e-13 (#712) : les egalites ne sont
+# plus exactes au bit. Numerateurs attendus : ceux de Sj ; au comptage exact,
+# a donnait 10, e 34 et la p de famille 35/61.
+Sp712 <- Sj + rep(c(-1, 0, 1), 20) * 1e-13
+verifier("#712 egalites perturbees au dernier bit : a / N = p_mc d'engine_p_mc() au bit pres, numerateurs 11, 22, 50, 8, 37, 24 et p de famille 34/61",
+         {
+           r <- .engine_minp_rangs(Sp712, obsj, qj)
+           identical(r$num_obs, c(11L, 22L, 50L, 8L, 37L, 24L)) && identical(r$num_p, 34L) &&
+             identical(r$num_m_obs, 8L) &&
+             all(vapply(seq_len(ncol(Sp712)), function(j)
+               identical(r$num_obs[j] / r$N, engine_p_mc(Sp712[, j], obsj[[j]], qj[[j]])$p_mc), NA))
+         })
 verifier("#297 famille d'un seul test : p de famille = p Monte-Carlo du test (identique)",
          all(vapply(seq_len(ncol(Sj)), function(j) {
            r <- .engine_minp_rangs(Sj[, j, drop = FALSE], obsj[j], qj[j])
@@ -473,5 +485,24 @@ verifier("#297 references : lignes de famille aux numerateurs attendus (sur 1000
 # plus (lignes de famille comprises).
 verifier_detail(res297_p, "premium a B = 99 (lignes de famille)")
 verifier_detail(res297_r2, "reserve2 a B = 99 (lignes de famille)")
+
+## --- Recalcul de controle des scripts de mesure (K-F3), egalites perturbees (#712) ----
+# fk_recalcul() et ses aides, evaluees depuis tests/calibration_mc_mw_t8.R dans
+# un environnement propre (aucune copie de plus ; test_copies_fk.R tient les
+# quatre copies identiques). Coin 6 x 6 du triangle de controle, graine 3,
+# B = 199 : la p globale vaut 31/200 ; au comptage exact au bit, 33/200.
+fk712 <- new.env(parent = globalenv())
+for (e712 in as.list(parse(file.path(RACINE, "tests", "calibration_mc_mw_t8.R"), keep.source = FALSE)))
+  if (is.call(e712) && identical(e712[[1L]], as.name("<-")) && is.name(e712[[2L]]) &&
+      startsWith(as.character(e712[[2L]]), "fk_")) eval(e712, fk712)
+verifier("#712 fk_recalcul() des scripts de mesure : identique au moteur sur un calcul a egalites perturbees (coin 6 x 6, graine 3 ; p globale 0,155)",
+         {
+           t <- .tri297[1:6, 1:6]; t[row(t) + col(t) > 7] <- NA
+           r <- run_engine(methode = "reserve2", triangle = t, segment = 1, annexe = "II",
+                           B = 199, seed = 3, date_reference = DATE_REFERENCE_TESTS)
+           lc <- Filter(function(l) identical(l$famille, FAMILLE_LECTURE_CONJOINTE), r$tests)
+           k <- fk712$fk_recalcul(r$tests, r$bootstrap, MW_CATALOGUE_MC, c("M1", "M2", "M3", "M4", "LC"))
+           length(lc) == 1L && identical(lc[[1L]]$p_mc, 0.155) && k$n >= 2L && isTRUE(k$ok)
+         })
 
 fin_fichier()

@@ -380,9 +380,11 @@ TOLERANCE_CONFORME_SIGMA <- 1e-12
 # SEULE definition de l'ex aequo du moteur. Deux valeurs a et b sont ex aequo si
 #     |a - b| <= TOL_EX_AEQUO * max(plancher, |a|, |b|),
 # en trois regimes :
-#   - plancher = 1 (defaut, celui de engine_p_mc()) pour z_t et les residus
-#     de Mack : absolu a 1e-12 pour ces grandeurs d'ordre 1 (a z_t voisin de
-#     0, une tolerance purement relative serait denuee de sens) ;
+#   - plancher = 1 (defaut) pour z_t et les residus de Mack, et pour la
+#     statistique observee avec ses simulations (engine_p_mc() et
+#     .engine_minp_rangs(), #712) : absolu a 1e-12 pour ces grandeurs d'ordre
+#     1 (a z_t voisin de 0, une tolerance purement relative serait denuee de
+#     sens) ;
 #   - plancher = 0 pour les volumes x_t (.usp_aplatir_volumes(), #110) et les
 #     ratios r_t (.usp_aplatir_ratios(), #187) : tolerance purement relative,
 #     invariante d'unite ;
@@ -442,10 +444,12 @@ TOLERANCE_CONFORME_SIGMA <- 1e-12
 # Aplatissement INTERNE aux tests de rang et de signe : chaque point d'entree
 # aplatit ses propres arguments ; ni les donnees, ni usp_noyau(), ni les
 # autres statistiques (AD, SW, DW, Grubbs, regressions auxiliaires...) ne
-# sont aplaties. Apres aplatissement, deux valeurs sont ex aequo si et
-# seulement si elles sont egales au bit pres : anyDuplicated(), table(),
-# d != 0, sign(z - median(z)), cor.test() et ks.test() suivent alors tous la
-# meme definition.
+# sont aplaties dans leur calcul ; seul le comptage de la p Monte-Carlo
+# aplatit les valeurs de toute statistique du catalogue (#712). Apres
+# aplatissement, deux valeurs sont ex aequo si et seulement si elles sont
+# egales au bit pres : anyDuplicated(), table(), d != 0,
+# sign(z - median(z)), cor.test() et ks.test() suivent alors tous la meme
+# definition.
 TOL_EX_AEQUO <- 1e-12
 # Aplatit les ex aequo a la tolerance : la relation est fermee par chainage des
 # valeurs triees adjacentes (groupes = plages maximales dont chaque ecart
@@ -5008,6 +5012,12 @@ USP_CATALOGUE_MC <- list(
 # p_mc = (1 + #{sim >= obs}) / (B_eff + 1) en queue haute, symetrique en queue
 # basse, 2 * min des deux en bilateral. NA si aucune simulation finie ou si la
 # valeur observee n'est pas finie.
+# Egalites (#712) : l'observee et les simulations finies sont aplaties
+# ensemble par engine_aplatir_ex_aequo() (TOL_EX_AEQUO, plancher 1) avant le
+# comptage. Deux valeurs theoriquement egales d'une statistique discrete
+# peuvent differer au dernier bit selon le chemin de calcul ; une comparaison
+# exacte perdrait ces egalites et rendrait p_mc trop petite.
+# .engine_minp_rangs() fait le meme geste.
 # err_mc : ecart-type de Monte-Carlo de p_mc, en 1/sqrt(B), a distinguer
 # strictement de l'erreur d'approximation liee a T (issue #40) :
 #   - queue haute ou basse : sqrt(p (1 - p) / B_eff), ecart-type binomial
@@ -5191,12 +5201,15 @@ engine_p_mc <- function(sim, obs, queue, extremes = NULL) {
            else if (ponctuelle && abs(obs - s[1]) <= tol) MOTIF_MC_DISPERSION_NULLE
            else if (ponctuelle) MOTIF_MC_ATOME_HORS_OBS
            else NA_character_
-  p <- if (!is.na(motif)) NA_real_ else
+  p <- if (!is.na(motif)) NA_real_ else {
+    v <- engine_aplatir_ex_aequo(c(obs, s))   # egalites a la tolerance (#712)
+    o <- v[[1L]]; sa <- v[-1L]
     switch(queue,
-           haut = (1 + sum(s >= obs)) / (length(s) + 1),
-           bas  = (1 + sum(s <= obs)) / (length(s) + 1),
-           deux = 2 * min((1 + sum(s >= obs)) / (length(s) + 1),
-                          (1 + sum(s <= obs)) / (length(s) + 1)))
+           haut = (1 + sum(sa >= o)) / (length(s) + 1),
+           bas  = (1 + sum(sa <= o)) / (length(s) + 1),
+           deux = 2 * min((1 + sum(sa >= o)) / (length(s) + 1),
+                          (1 + sum(sa <= o)) / (length(s) + 1)))
+  }
   p <- pmin(p, 1)
   k <- if (queue == "deux") 2 else 1
   p_min_mc <- NA_real_
@@ -5209,9 +5222,9 @@ engine_p_mc <- function(sim, obs, queue, extremes = NULL) {
                        bas  = (1 + n_b) / (length(s) + 1),
                        deux = min(1, 2 * (1 + min(n_h, n_b)) / (length(s) + 1)))
     # La statistique observee appartient au support : sa p est atteinte et
-    # borne le plancher. Garde contre l'ecart entre le comptage tolerant aux
-    # extremites (arrondi de l'extremite calculee) et le comptage exact de
-    # p_mc (constat C2 d'audit, #125) : p_mc >= p_min_mc par construction.
+    # borne le plancher : p_mc >= p_min_mc par construction (constat C2
+    # d'audit, #125). Les deux comptages sont tolerants (#712), l'un centre
+    # sur l'extremite calculee, l'autre sur l'observee : la garde reste.
     p_min_mc <- if (is.finite(p_min_mc)) min(p_min_mc, p) else NA_real_
   }
   list(p_mc = p, err_mc = sqrt(p * (k - p) / pmax(B_eff, 1)), B_effectif = B_eff,
@@ -6021,7 +6034,9 @@ PHRASE_FAMILLE_B_EFF_INSUFFISANT <- sprintf(paste(
 # au catalogue. Items 0 (observe) a n (replications), N = n + 1. Pour chaque
 # colonne j et item i, numerateur entier
 #   c+ = #{i' : S_j(i') >= S_j(i)}, c- = #{i' : S_j(i') <= S_j(i)} (l'item
-#   compris) ; a = c+ (haut), c- (bas), min(2 min(c+, c-), N) (deux),
+#   compris), sur la colonne aplatie, observe compris, par
+#   engine_aplatir_ex_aequo() comme dans engine_p_mc() (#712) ;
+#   a = c+ (haut), c- (bas), min(2 min(c+, c-), N) (deux),
 # p_j(i) = a / N. Pour l'observe, a / N est la p_mc d'engine_p_mc() au bit
 # pres (meme formule ; le facteur 2 est exact en virgule flottante) quand
 # les n lignes sont les B_eff replications finies de la colonne. m(i) =
@@ -6041,7 +6056,7 @@ PHRASE_FAMILLE_B_EFF_INSUFFISANT <- sprintf(paste(
   if (!all(is.finite(A)))
     stop(".engine_minp_rangs() : statistiques non finies (observe ou replications)")
   num <- matrix(vapply(seq_len(k), function(j) {
-    v <- A[, j]
+    v <- engine_aplatir_ex_aequo(A[, j])   # comme engine_p_mc() (#712)
     up <- as.integer(rank(-v, ties.method = "max"))
     dn <- as.integer(rank(v, ties.method = "max"))
     switch(queues[[j]], haut = up, bas = dn, deux = pmin(2L * pmin(up, dn), N))

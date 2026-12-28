@@ -1,7 +1,7 @@
 ###############################################################################
 #  tests/tableau_p_values_et_lois.R  --  TABLEAUX AVANT / APRES DE LA BRANCHE
-#  C2-2 (p-values et lois) : une section par issue (#715 ; #712, #713 et #714
-#  a venir)
+#  C2-2 (p-values et lois) : une section par issue (#715 et #712 ; #713 et
+#  #714 a venir)
 #
 #  OUTIL HORS CI : ce script n'est ni une batterie de tests ni un generateur
 #  de references. Il n'est lance ni par la CI, ni par test_unitaires.R (nom
@@ -446,11 +446,329 @@ section_715 <- function(AVANT, APRES) {
        jugements = list(motifs_rendus, juger_inchange, juger_bande, juger_constants, juger_direct))
 }
 
+# --- Section #712 : egalites comptees a la tolerance dans la p Monte-Carlo --------
+# Section #712 (egalites comptees a 1e-12 pres), B = 999 : coins 7 x 7
+# (graine 12 et graine par defaut) et 6 x 6 du triangle de controle, Smirnov a
+# T = 11, et les sept references (reserve2 est le triangle 8 x 8). Controles :
+#   lignes changees : p et verdict d'avant et d'apres egaux aux valeurs ecrites
+#     en dur ; p d'avant = comptage exact au bit, p d'apres = comptage
+#     independant (egalites a 1e-9), sur des simulations identiques ; seuls
+#     changent p_mc, err_mc, p_retenue et verdict de la ligne nommee, et ses
+#     deux valeurs de bootstrap (liste fermee) ; parametre final, p de famille
+#     et p globale identical() ;
+#   ligne de lecture conjointe changee (coin 6 x 6, graine 8, B = 199) : p
+#     d'avant et d'apres ecrites en dur, et recalculees sans fonction du moteur
+#     (egalites au bit, puis a 1e-9) ; seuls changent p_mc et err_mc de cette
+#     ligne ;
+#   coin 7 x 7, 21 graines (1 a 20 et graine par defaut), moteur d'apres seul :
+#     p d'avant = comptage exact au bit sur ses simulations (egalite aux p du
+#     moteur d'avant controlee aux graines 12 et par defaut, ci-dessus) ;
+#     graines qui passent de moins de alpha/2 a alpha/2 ou plus en dur ;
+#   coin 6 x 6 (graine par defaut) et references : objets identical().
+section_712 <- function(AVANT, APRES) {
+  B712 <- 999L
+  coin <- function(n) { t <- OT$.tri[seq_len(n), seq_len(n)]; t[row(t) + col(t) > n + 1L] <- NA; t }
+  mw <- function(n, graine, B = B712) function(m) OT$nettoyer(suppressWarnings(m$run_engine(
+    methode = "reserve2", triangle = coin(n), segment = 1, annexe = "II",
+    B = B, seed = graine, date_reference = OT$DATE_REFERENCE_TESTS)))
+  # T = 11, 5 volumes au-dessus de la mediane contre 6 : D de Smirnov = 13/30,
+  # qui a deux ecritures flottantes selon la partition ; delta estime a 1.
+  x11 <- c(100, 140, 90, 180, 120, 220, 160, 250, 200, 280, 240)
+  y11 <- c(69.15, 116.91, 57.92, 134.37, 85.29, 126.85, 107.54, 191.02, 131.96, 164.97, 178.26)
+  # Cas a p changee : cle mc_nom de la ligne, p Monte-Carlo et verdict attendus.
+  CHANGES <- list(
+    "coin 7 \u00d7 7, graine 12" = list(calc = mw(7L, 12), cle = "CorrDev", p = c(0.042, 0.050),
+                                     verdict = c("ECHEC", "ALERTE")),
+    "coin 7 \u00d7 7, graine par d\u00e9faut" = list(calc = mw(7L, GRAINE), cle = "CorrDev", p = c(0.046, 0.048),
+                                               verdict = c("ECHEC", "ECHEC")),
+    "Smirnov, T = 11" = list(calc = function(m) appel_ln(m, x11, y11, B = B712), cle = "Smirnov",
+                             p = c(0.530, 0.592), verdict = c("INFO", "INFO")))
+  INCHANGES <- list("coin 6 \u00d7 6, graine par d\u00e9faut" = mw(6L, GRAINE))
+  # Ligne de lecture conjointe changee : prefixe de famille, p attendues, B.
+  CONJOINTS <- list("coin 6 \u00d7 6, graine 8, B = 199" = list(calc = mw(6L, 8, B = 199L), fam = "LC", p = c(0.100, 0.095)))
+  # Graines du coin 7 x 7, et p d'avant et d'apres des franchissements attendus.
+  GRAINES <- c(1:20, GRAINE)
+  FRANCHIS <- list("12" = c(0.042, 0.050), "18" = c(0.044, 0.052), "20" = c(0.046, 0.052))
+  REFS <- names(OT$CAS)
+
+  rang <- function(r, cle) which(vapply(r$tests, function(l) identical(l$mc_nom, cle), NA))
+  conjointes <- function(r) Filter(function(l) identical(l$fonction, "engine_p_famille"), r$tests)
+  # Nombre de simulations au moins aussi extremes que l'observee et p, egalites
+  # jugees a tol pres (0 : comptage exact au bit), sans fonction du moteur.
+  compter <- function(r, cle, tol) {
+    d <- r$bootstrap$stats_boot[, cle] - r$bootstrap$stats_obs[[cle]]
+    d <- d[is.finite(d)]; n <- length(d) + 1
+    haut <- (1 + sum(d >= -tol)) / n; bas <- (1 + sum(d <= tol)) / n
+    c(egales = sum(abs(d) <= tol),
+      p = switch(QUEUES[[cle]], haut = haut, bas = bas, deux = min(1, 2 * min(haut, bas))))
+  }
+  QUEUES <- c(CorrDev = "deux", Smirnov = "haut")
+  EPS <- 1e-9          # loin au-dessus de l'arrondi, loin sous l'ecart de deux valeurs distinctes
+  simules <- function(r) r$bootstrap[c("stats_boot", "stats_obs")]
+  # k : element de CHANGES.
+  juger_change <- function(a, b, k) {
+    e <- motifs_rendus(a, b)
+    if (length(e)) return(e)
+    i <- rang(b, k$cle)
+    e <- motifs("ligne attendue absente" = length(i) != 1L || !identical(i, rang(a, k$cle)),
+                "p de famille ou p globale absente" = !length(conjointes(a)) || !length(conjointes(b)))
+    if (length(e)) return(e)
+    la <- a$tests[[i]]; lb <- b$tests[[i]]
+    liste <- c(sprintf("tests[[%d]]$%s", i, c("p_mc", "err_mc", "p_retenue", "verdict")),
+               sprintf("bootstrap$%s[\"%s\"]", c("p_mc", "err_mc"), k$cle))
+    motifs(
+      "simulations differentes" = !identical(simules(a), simules(b)),
+      "p d'avant inattendue" = !identical(la$p_mc, k$p[1L]),
+      "p d'apres inattendue" = !identical(lb$p_mc, k$p[2L]),
+      "p d'avant differente du comptage exact au bit" = !identical(la$p_mc, compter(a, k$cle, 0)[["p"]]),
+      "p d'apres differente du comptage independant" = !identical(lb$p_mc, compter(b, k$cle, EPS)[["p"]]),
+      "verdict inattendu" = !identical(c(la$verdict, lb$verdict), k$verdict),
+      "parametre final different" = !identical(a$parametre_final, b$parametre_final),
+      "p de famille ou p globale differente" = !identical(conjointes(a), conjointes(b)),
+      "changement hors de la liste fermee" = !all(chemins_changes(a, b) %in% liste))
+  }
+
+  # p d'une ligne de lecture conjointe (minP), egalites jugees a tol pres, par
+  # comparaison de chaque valeur a toutes les autres ; membres : regle ecrite
+  # en tete d'engine_p_famille(), relue sur les lignes.
+  recompter <- function(r, fam, tol) {
+    m <- Filter(function(l) identical(l$type, "test") && identical(l$variante, "principale") &&
+                  identical(l$sens, "ne pas rejeter") && !is.na(l$mc_nom) && is.finite(l$p_mc) &&
+                  (fam == "LC" || startsWith(l$famille, fam)), r$tests)
+    cles <- unique(vapply(m, `[[`, "", "mc_nom"))
+    X <- r$bootstrap$stats_boot[, cles, drop = FALSE]
+    X <- rbind(unlist(r$bootstrap$stats_obs[cles]), X[rowSums(!is.finite(X)) == 0L, , drop = FALSE])
+    N <- nrow(X)
+    k <- vapply(cles, function(cle) {
+      d <- outer(X[, cle], X[, cle], "-")                      # item en colonne
+      haut <- colSums(d >= -tol); bas <- colSums(d <= tol)
+      switch(APRES$MW_CATALOGUE_MC[[cle]]$queue, haut = haut, bas = bas, deux = pmin(2 * pmin(haut, bas), N))
+    }, numeric(N))
+    m_i <- apply(k, 1L, min)
+    sum(m_i <= m_i[1L]) / N
+  }
+  juger_conjoint <- function(a, b, k) {
+    e <- motifs_rendus(a, b)
+    if (length(e)) return(e)
+    qui <- function(r) which(vapply(r$tests, function(l) identical(l$fonction, "engine_p_famille") &&
+                                      startsWith(l$famille, k$fam), NA))
+    i <- qui(b)
+    e <- motifs("ligne conjointe attendue absente" = length(i) != 1L || !identical(i, qui(a)))
+    if (length(e)) return(e)
+    la <- a$tests[[i]]; lb <- b$tests[[i]]
+    motifs(
+      "conjointe : simulations differentes" = !identical(simules(a), simules(b)),
+      "conjointe : p d'avant inattendue" = !identical(la$p_mc, k$p[1L]),
+      "conjointe : p d'apres inattendue" = !identical(lb$p_mc, k$p[2L]),
+      "conjointe : p d'avant differente du recalcul exact au bit" = !identical(la$p_mc, recompter(a, k$fam, 0)),
+      "conjointe : p d'apres differente du recalcul independant" = !identical(lb$p_mc, recompter(b, k$fam, EPS)),
+      "conjointe : parametre final different" = !identical(a$parametre_final, b$parametre_final),
+      "conjointe : changement hors de la liste fermee" =
+        !all(chemins_changes(a, b) %in% sprintf("tests[[%d]]$%s", i, c("p_mc", "err_mc"))))
+  }
+  # g : data.frame graine, avant, apres (p du moteur), recompte, verdict.
+  relever_graine <- function(g) {
+    r <- if (g == 12) P(names(CHANGES)[1L]) else if (g == GRAINE) P(names(CHANGES)[2L]) else mw(7L, g)(APRES)
+    l <- r$tests[[rang(r, "CorrDev")]]
+    data.frame(graine = g, avant = compter(r, "CorrDev", 0)[["p"]], apres = l$p_mc,
+               recompte = compter(r, "CorrDev", EPS)[["p"]], verdict = l$verdict)
+  }
+  franchis <- function(g) { h <- g[g$avant < 0.05 & g$apres >= 0.05, ]
+    stats::setNames(Map(c, h$avant, h$apres), h$graine) }
+  juger_graines <- function(g) {
+    e <- motifs("graines manquantes" = !identical(as.numeric(g$graine), as.numeric(GRAINES)) ||
+                  !all(is.finite(c(g$avant, g$apres, g$recompte))))
+    if (length(e)) return(e)
+    motifs("graines : p d'apres differente du comptage independant" = !identical(g$apres, g$recompte),
+           "graines : p en baisse" = any(g$apres < g$avant),
+           "graines : franchissements inattendus" = !identical(franchis(g), FRANCHIS),
+           "graines : verdict incoherent avec alpha/2" = !identical(g$verdict == "ECHEC", g$apres < 0.05))
+  }
+
+  taches <- c(lapply(CHANGES, `[[`, "calc"), lapply(CONJOINTS, `[[`, "calc"), INCHANGES,
+              lapply(stats::setNames(REFS, REFS), function(n) function(m) appel_cas(m, n)))
+  plan <- c(stats::setNames(taches, paste("avant", names(taches))),
+            stats::setNames(taches, paste("apres", names(taches))))
+  noms <- stats::setNames(names(plan), names(plan))
+  r <- executer_tout(noms, function(n) plan[[n]](if (startsWith(n, "avant ")) AVANT else APRES))
+  A <- function(n) r[[paste("avant", n)]]; P <- function(n) r[[paste("apres", n)]]
+  G <- do.call(rbind, unname(executer_tout(stats::setNames(GRAINES, GRAINES), relever_graine)))
+  releve <- function(noms, juge) unlist(lapply(noms, function(n) relever(n, juge(n))))
+  juger_ident <- function(n) juger_inchange(A(n), P(n))
+  blocs <- list(
+    "cas \u00e0 p chang\u00e9e" = list(n = length(CHANGES), attendu = 3L,
+      echecs = releve(names(CHANGES), function(n) juger_change(A(n), P(n), CHANGES[[n]]))),
+    "cas \u00e0 p globale chang\u00e9e" = list(n = length(CONJOINTS), attendu = 1L,
+      echecs = releve(names(CONJOINTS), function(n) juger_conjoint(A(n), P(n), CONJOINTS[[n]]))),
+    "coin 7 \u00d7 7, graines" = list(n = nrow(G), attendu = 21L, echecs = juger_graines(G)),
+    "coin 6 \u00d7 6, graine par d\u00e9faut, objets identiques au bit" = list(n = length(INCHANGES), attendu = 1L,
+      echecs = releve(names(INCHANGES), juger_ident)),
+    "r\u00e9f\u00e9rences, objets identiques au bit" = list(n = length(REFS), attendu = 7L,
+      echecs = releve(REFS, juger_ident)))
+
+  # Cas negatifs : resultats reels alteres d'une seule chose.
+  n0 <- names(CHANGES)[1L]; k0 <- CHANGES[[n0]]; a0 <- A(n0); b0 <- P(n0); i0 <- rang(b0, k0$cle)
+  ch <- function(a = a0, b = b0, k = k0) juger_change(a, b, k)
+  LISTE <- "changement hors de la liste fermee"
+  k_modifie <- function(champ, v) { z <- k0; z[[champ]] <- v; z }
+  sans_conj <- function(o) modifier(o, "tests", Filter(function(l) !identical(l$fonction, "engine_p_famille"), o$tests))
+  ig <- rev(which(vapply(b0$tests, function(l) identical(l$fonction, "engine_p_famille"), NA)))[1L]
+  autre <- which(vapply(b0$tests, function(l) identical(l$verdict, "OK"), NA))[1L]
+  simu <- list("bootstrap", "stats_boot", which(abs(b0$bootstrap$stats_boot[, k0$cle] -
+                                                     b0$bootstrap$stats_obs[[k0$cle]]) > 0.1)[1L] +
+                 nrow(b0$bootstrap$stats_boot) * (match(k0$cle, colnames(b0$bootstrap$stats_boot)) - 1L))
+  court <- function(o) o[c("ok", "parametre_final")]
+  nj <- names(CONJOINTS)[1L]; kj <- CONJOINTS[[nj]]; aj <- A(nj); bj <- P(nj)
+  cj <- function(a = aj, b = bj, k = kj) juger_conjoint(a, b, k)
+  LISTE_J <- "conjointe : changement hors de la liste fermee"
+  AVANT_J <- c("conjointe : p d'avant inattendue", "conjointe : p d'avant differente du recalcul exact au bit")
+  APRES_J <- c("conjointe : p d'apres inattendue", "conjointe : p d'apres differente du recalcul independant")
+  # Simulation d'une statistique hors de la batterie des tests : le recalcul n'en depend pas.
+  hors <- setdiff(colnames(bj$bootstrap$stats_boot),
+                  vapply(Filter(function(l) identical(l$type, "test"), bj$tests), function(l) l$mc_nom, ""))[1L]
+  simu_j <- list("bootstrap", "stats_boot", 1L + nrow(bj$bootstrap$stats_boot) * (match(hors, colnames(bj$bootstrap$stats_boot)) - 1L))
+  G_modifie <- function(i, champ, v) { z <- G; z[[champ]][i] <- v; z }
+  g12 <- match(12, G$graine)
+  negatifs <- list(
+    "p globale : r\u00e9sultat d'avant pris pour celui d'apr\u00e8s" = neg(APRES_J, cj(b = aj)),
+    "p globale : r\u00e9sultat d'apr\u00e8s pris pour celui d'avant" = neg(AVANT_J, cj(a = bj)),
+    "p globale : \u03c3_USP d\u00e9cal\u00e9 de deux \u00e9carts machine" =
+      neg(c("conjointe : parametre final different", LISTE_J),
+          cj(b = modifier(bj, list("parametre_final", "sigma_usp"),
+                          bj$parametre_final$sigma_usp * (1 + 2 * .Machine$double.eps)))),
+    "p globale : une simulation d'une autre statistique d\u00e9cal\u00e9e" =
+      neg(c("conjointe : simulations differentes", LISTE_J),
+          cj(b = modifier(bj, simu_j, bj$bootstrap$stats_boot[[simu_j[[3L]]]] + 1e-6))),
+    "p globale : famille absente du calcul" = neg("ligne conjointe attendue absente", cj(k = modifier(kj, "fam", "ZZ"))),
+    "graines : une graine retir\u00e9e" = neg("graines manquantes", juger_graines(G[-1L, ])),
+    "graines : relev\u00e9 vide" = neg("graines manquantes", juger_graines(G[0L, ])),
+    "graines : p d'avant prise pour celle d'apr\u00e8s \u00e0 la graine 12" =
+      neg(c("graines : p d'apres differente du comptage independant", "graines : franchissements inattendus",
+            "graines : verdict incoherent avec alpha/2"), juger_graines(G_modifie(g12, "apres", G$avant[g12]))),
+    "graines : p d'avant au-dessus de celle d'apr\u00e8s" =
+      neg("graines : p en baisse", juger_graines(G_modifie(1L, "avant", G$apres[1L] + 0.002))),
+    "r\u00e9sultat d'avant pris pour celui d'apr\u00e8s" =
+      neg(c("p d'apres inattendue", "p d'apres differente du comptage independant", "verdict inattendu"), ch(b = a0)),
+    "r\u00e9sultat d'apr\u00e8s pris pour celui d'avant" =
+      neg(c("p d'avant inattendue", "p d'avant differente du comptage exact au bit", "verdict inattendu"), ch(a = b0)),
+    "verdict attendu inchang\u00e9" = neg("verdict inattendu", ch(k = k_modifie("verdict", c("ECHEC", "ECHEC")))),
+    "\u03c3_USP d\u00e9cal\u00e9 de deux \u00e9carts machine" =
+      neg(c("parametre final different", LISTE),
+          ch(b = modifier(b0, list("parametre_final", "sigma_usp"),
+                          b0$parametre_final$sigma_usp * (1 + 2 * .Machine$double.eps)))),
+    "p globale d\u00e9cal\u00e9e d'un pas" =
+      neg(c("p de famille ou p globale differente", LISTE),
+          ch(b = modifier(b0, list("tests", ig, "p_mc"), b0$tests[[ig]]$p_mc + 0.001))),
+    "verdict d'une autre ligne chang\u00e9" =
+      neg(LISTE, ch(b = modifier(b0, list("tests", autre, "verdict"), "ALERTE"))),
+    "une simulation de la statistique d\u00e9cal\u00e9e de 1e-6" =
+      neg(c("simulations differentes", LISTE),
+          ch(b = modifier(b0, simu, b0$bootstrap$stats_boot[[simu[[3L]]]] + 1e-6))),
+    "ligne attendue absente du calcul" = neg("ligne attendue absente", ch(k = k_modifie("cle", "Smirnov"))),
+    "lignes de lecture conjointe retir\u00e9es" =
+      neg("p de famille ou p globale absente", ch(a = sans_conj(a0), b = sans_conj(b0))),
+    "deux r\u00e9sultats NULL" = neg(c("avant sans sigma_USP", "apres sans sigma_USP"), ch(NULL, NULL)),
+    "objets r\u00e9duits \u00e0 leur param\u00e8tre final" =
+      neg("resultat presque vide", juger_inchange(court(A("reserve2")), court(P("reserve2")))),
+    "cas inchang\u00e9 remplac\u00e9 par un cas \u00e0 p chang\u00e9e" = neg("objets differents", juger_inchange(a0, b0)))
+  temoins <- list(ch(), cj(), juger_graines(G), juger_ident("reserve2"))
+
+  # Mise en forme.
+  tous <- c(names(CHANGES), names(CONJOINTS), names(INCHANGES), REFS)
+  nom_cas <- function(n) if (n == "reserve2") "r\u00e9f\u00e9rence `reserve2` (triangle 8 \u00d7 8)" else
+    if (n %in% REFS) sprintf("r\u00e9f\u00e9rence `%s`", n) else n
+  mil <- function(x) if (length(x) != 1L || is.na(x)) "\u2014" else sprintf("%s", sub(".", ",", sprintf("%.3f", x), fixed = TRUE))
+  lignes_p <- vapply(names(CHANGES), function(n) {
+    k <- CHANGES[[n]]; i <- rang(P(n), k$cle); la <- A(n)$tests[[i]]; lb <- P(n)$tests[[i]]
+    ligne_md(n, sprintf("%s (%s)", lb$test, lb$type), cel(lb$stat, 6),
+             compter(P(n), k$cle, EPS)[["egales"]], compter(P(n), k$cle, 0)[["egales"]],
+             mil(la$p_mc), mil(lb$p_mc), fleche(mil(la$p_exacte), mil(lb$p_exacte)),
+             fleche(mil(la$p_retenue), mil(lb$p_retenue)), fleche(la$verdict, lb$verdict))
+  }, "")
+  n_lignes <- function(n) sum(!mapply(identical, A(n)$tests, P(n)$tests))
+  n_verdicts <- function(n) { v <- function(r) vapply(r$tests, `[[`, "", "verdict"); sum(v(A(n)) != v(P(n))) }
+  lignes_sigma <- vapply(tous, function(n) ligne_md(
+    nom_cas(n), cel(A(n)$parametre_final$sigma_usp, 10), cel(P(n)$parametre_final$sigma_usp, 10),
+    oui(identical(A(n)$parametre_final, P(n)$parametre_final)),
+    sprintf("%d sur %d", n_lignes(n), length(P(n)$tests)), n_verdicts(n)), "")
+  lignes_lc <- unlist(lapply(tous, function(n) mapply(function(la, lb)
+    ligne_md(nom_cas(n), lb$famille, mil(la$p_mc), mil(lb$p_mc), oui(identical(la, lb))),
+    conjointes(A(n)), conjointes(P(n)))), use.names = FALSE)
+  lignes <- c(
+    "## Ce qui change",
+    "",
+    "La p-value Monte-Carlo compte les simulations au moins aussi extr\u00eames que l'observ\u00e9e, \u00e9galit\u00e9 comprise. Pour une statistique discr\u00e8te, deux valeurs th\u00e9oriquement \u00e9gales peuvent diff\u00e9rer au dernier bit : le comptage exact perdait une partie de ces \u00e9galit\u00e9s. L'observ\u00e9e et les simulations sont maintenant aplaties ensemble \u00e0 1e-12 pr\u00e8s avant le comptage, dans la p de chaque ligne comme dans les p de famille.",
+    "",
+    "- **p d'une ligne** : elle \u00e9tait trop petite quand une \u00e9galit\u00e9 \u00e9tait perdue ; elle ne peut que monter ou rester la m\u00eame.",
+    "- **p de famille et p globale** : elles peuvent varier dans les deux sens, parce que les simulations changent de rang elles aussi. Un cas de baisse est au \u00a7 2 ; elles sont inchang\u00e9es sur les autres cas du \u00a7 5.",
+    "- **\u03c3_USP** : identique avant et apr\u00e8s sur chacun des cas du \u00a7 4. Les sept r\u00e9f\u00e9rences sont identiques au bit.",
+    "",
+    sprintf("## 1. Lignes chang\u00e9es (B = %d)", B712),
+    "",
+    "\u00ab \u00c9gales \u00bb : simulations \u00e0 moins de 1e-9 de l'observ\u00e9e ; \u00ab vues avant \u00bb : celles que l'ancien comptage reconnaissait, \u00e9gales au bit.",
+    "",
+    entete("Cas", "Ligne (type)", "Statistique", "\u00c9gales", "Vues avant", "p Monte-Carlo avant", "p Monte-Carlo apr\u00e8s",
+           "p exacte", "p retenue", "Verdict"),
+    lignes_p,
+    "",
+    vapply(names(CHANGES), function(n) {
+      k <- CHANGES[[n]]; eg <- compter(P(n), k$cle, EPS)[["egales"]]; vu <- compter(P(n), k$cle, 0)[["egales"]]
+      pas <- if (QUEUES[[k$cle]] == "deux") 2 else 1
+      sprintf("- **%s** : \u00e9galit\u00e9s retrouv\u00e9es, %d ; hausse de p, %d \u00d7 %d/%d%s.", n, as.integer(eg - vu), as.integer(pas),
+              as.integer(eg - vu), B712 + 1L,
+              if (k$verdict[1L] != k$verdict[2L]) sprintf(" ; la p n'est plus sous alpha/2 = 0,05, d'o\u00f9 %s au lieu d'%s",
+                                                          k$verdict[2L], k$verdict[1L]) else "")
+    }, ""),
+    "",
+    "Dans ces trois cas, aucune autre ligne ne change (liste ferm\u00e9e du script : `p_mc`, `err_mc`, `p_retenue` et `verdict` de la ligne nomm\u00e9e, et ses deux valeurs dans `bootstrap`).",
+    "",
+    "## 2. P globale chang\u00e9e, en baisse (B = 199)",
+    "",
+    entete("Cas", "B", "Ligne", "Plus petite p observ\u00e9e", "p globale avant", "p globale apr\u00e8s", "Verdict"),
+    vapply(names(CONJOINTS), function(n) {
+      k <- CONJOINTS[[n]]; f <- function(r) Filter(function(l) startsWith(l$famille, k$fam), conjointes(r))[[1L]]
+      la <- f(A(n)); lb <- f(P(n))
+      ligne_md(sub(", B = 199", "", n, fixed = TRUE), 199, lb$famille, fleche(mil(la$stat), mil(lb$stat)), mil(la$p_mc), mil(lb$p_mc),
+               fleche(la$verdict, lb$verdict))
+    }, ""),
+    "",
+    "La plus petite p observ\u00e9e ne change pas, mais celle d'une simulation monte : une simulation de moins l'\u00e9gale ou passe dessous. Diagnostic sans p retenue ni verdict. Aucune autre ligne ne change (liste ferm\u00e9e : `p_mc` et `err_mc` de cette ligne).",
+    "",
+    sprintf("## 3. Coin 7 \u00d7 7 : la graine 12 n'est pas isol\u00e9e (B = %d)", B712),
+    "",
+    sprintf("Corr\u00e9lation entre ann\u00e9es de d\u00e9veloppement, %d graines (1 \u00e0 20 et %d) : %d p changent, toutes en hausse ; %d passent de moins de alpha/2 = 0,05 \u00e0 0,050 ou plus, donc d'ECHEC \u00e0 ALERTE (graines %s). \u00ab Avant \u00bb est ici le comptage exact au bit refait sur les simulations du moteur d'apr\u00e8s ; son \u00e9galit\u00e9 avec le moteur d'avant est contr\u00f4l\u00e9e au \u00a7 1 pour les graines 12 et %d.",
+            nrow(G), GRAINE, sum(G$apres != G$avant), length(franchis(G)), paste(names(franchis(G)), collapse = ", "), GRAINE),
+    "",
+    entete("Graine", "p avant", "p apr\u00e8s", "Verdict apr\u00e8s", "Franchit 0,05"),
+    vapply(seq_len(nrow(G)), function(i) ligne_md(G$graine[i], mil(G$avant[i]), mil(G$apres[i]), G$verdict[i],
+      if (as.character(G$graine[i]) %in% names(franchis(G))) "**oui**" else "non"), ""),
+    "",
+    "## 4. \u03c3_USP et \u00e9tendue du changement",
+    "",
+    entete("Cas (B = 999 sauf mention)", "\u03c3_USP avant", "\u03c3_USP apr\u00e8s", "Param\u00e8tre final identique", "Lignes de test chang\u00e9es", "Verdicts chang\u00e9s"),
+    lignes_sigma,
+    "",
+    "## 5. P de famille et p globale",
+    "",
+    entete("Cas (B = 999 sauf mention)", "Famille", "p avant", "p apr\u00e8s", "Ligne identique"),
+    lignes_lc,
+    "")
+  list(lignes = lignes, blocs = blocs, temoins = temoins, negatifs = negatifs,
+       parametres = sprintf("coins du triangle de contr\u00f4le : r\u00e9serve n\u00b0 2, segment II-1 ; Smirnov : primes, segment II-1, donn\u00e9es brutes ; r\u00e9f\u00e9rences : appels de `CAS` ; B = %d sauf mention ; graine %d sauf mention ; alpha = 0,10 ; date de r\u00e9f\u00e9rence %s",
+                            B712, GRAINE, OT$DATE_REFERENCE_TESTS),
+       jugements = list(motifs_rendus, juger_inchange, juger_change, juger_conjoint, juger_graines))
+}
+
 # --- Sections ----------------------------------------------------------------------
 SECTIONS <- list(
   "715" = list(titre = "rapport de vraisemblance nul \u00e0 volumes constants (issue #715 ; mineur 3 m-4 de #736)",
                avant = "2218ceeeae0fa5eb993011023396d4781ccfeaa2", md5 = "e276d6edad3021fb1e2069d0255aadbb",
-               executer = section_715))
+               executer = section_715),
+  # avant : a figer au SHA du commit qui precede celui de #712 ; d'ici la,
+  # donner --avant et --md5-avant.
+  "712" = list(titre = "\u00e9galit\u00e9s compt\u00e9es \u00e0 1e-12 pr\u00e8s dans la p Monte-Carlo (issue #712)",
+               avant = "a7acd52541a750dd1db9a51f0ab23c0601d7f9c8", md5 = "ab20fe85d9982fb5796e28f347091631",
+               executer = section_712))
 if (is.null(ISSUE) || !ISSUE %in% names(SECTIONS))
   pv_refuser("--issue obligatoire, parmi : ", paste(names(SECTIONS), collapse = ", "))
 SECTION <- SECTIONS[[ISSUE]]
@@ -531,7 +849,9 @@ out <- c(
     function(f) sprintf("`%s` md5 `%s`", f, md5(file.path(RACINE, f))), ""), collapse = " ; ")),
   ligne_md("HEAD \u00e0 l'ex\u00e9cution", sprintf("`%s`", OT$commit_depot("tests/tableau_p_values_et_lois.R", RACINE))),
   ligne_md("R, plateforme", sprintf("%s ; %s ; BLAS : %s", R.version.string, utils::sessionInfo()$running, blas)),
-  ligne_md("Param\u00e8tres", sprintf("primes, segment II-1, donn\u00e9es brutes, B = %d (r\u00e9f\u00e9rences : appels de `CAS`, B = 999) ; graine %d ; alpha = 0,10 ; date de r\u00e9f\u00e9rence %s",
+  # parametres : element facultatif du rendu d'executer(), a defaut ceux de #715.
+  ligne_md("Param\u00e8tres", if (!is.null(RES$parametres)) RES$parametres else
+    sprintf("primes, segment II-1, donn\u00e9es brutes, B = %d (r\u00e9f\u00e9rences : appels de `CAS`, B = 999) ; graine %d ; alpha = 0,10 ; date de r\u00e9f\u00e9rence %s",
                                  B_MESURE, GRAINE, OT$DATE_REFERENCE_TESTS)),
   ligne_md("Processus, dur\u00e9e", sprintf("%d ; %.0f s", COEURS, as.numeric(difftime(Sys.time(), t_debut, units = "secs")))),
   "",

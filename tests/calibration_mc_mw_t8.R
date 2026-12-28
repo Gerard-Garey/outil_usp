@@ -838,7 +838,10 @@ fk_etats_ok <- function(x) all(vapply(x$f, function(z) z$etat %in% c("L", "N", "
 # par fk_membres()), par une ecriture INDEPENDANTE d'engine_p_famille() et de
 # .engine_minp_rangs() : pour chaque membre, items 0 (observe) a n
 # (replications completes), N = n + 1, comptes entiers par findInterval() sur
-# la colonne triee (c- = #{<= v}, c+ = N - #{< v}, sans rank()) ; numerateur
+# la colonne triee (c- = #{<= v + tol}, c+ = N - #{< v - tol}, sans rank()),
+# tol = 1e-12 max(1, |v|) : tolerance de l'ex aequo du moteur (#712), ecrite
+# en dur, sans TOL_EX_AEQUO ni engine_aplatir_ex_aequo(), pour que le
+# controle ne partage pas le code qu'il controle ; numerateur
 # c+ (haut), c- (bas) ou min(2 min(c+, c-), N) (deux) ; m = minimum par item
 # (pmin) ; p = #{m <= m(0)} / N, m_obs = m(0) / N, err_mc = sqrt(p (1 - p) /
 # n). Comparaison identical() aux champs p_mc, stat, err_mc et estim de la
@@ -866,8 +869,9 @@ fk_recalcul <- function(lignes, boot, catalogue, fam) {
       A <- rbind(vapply(m, function(c) as.numeric(boot$stats_obs[[c]]), 1), unname(X))
       cpt <- lapply(seq_along(m), function(j) {
         v <- A[, j]; tri <- sort(v)
-        bas <- findInterval(v, tri)
-        haut <- N - findInterval(v, tri, left.open = TRUE)
+        tol <- 1e-12 * pmax(1, abs(v))
+        bas <- findInterval(v + tol, tri)
+        haut <- N - findInterval(v - tol, tri, left.open = TRUE)
         switch(catalogue[[m[j]]]$queue, haut = haut, bas = bas, deux = pmin(2L * pmin(haut, bas), N))
       })
       mm <- do.call(pmin, cpt)
@@ -1367,7 +1371,8 @@ tableau_t2 <- function(MC) {
 # met Pi0 et Phi0 en defaut. Colonne K3 : "(ii)" pour un signal explique dans
 # une cellule qui porte un atome a cheval, "(i)" pour un autre signal explique.
 # Atomes a cheval (descriptifs seulement, aucun seuil de masse) : valeur
-# atteinte au moins deux fois par les statistiques oracle finies ; avec avant
+# atteinte au moins deux fois par les statistiques oracle finies, ex aequo a la
+# tolerance du moteur (#712) ; avec avant
 # (effectif strictement en deca) et avec (jusqu'a l'atome compris), chevauchement
 # si (1 + avant) / (N + 1) < a_t <= (1 + avec) / (N + 1), a_t = a (a / 2 par
 # queue en bilateral), comme engine_p_mc() : une valeur juste avant l'atome
@@ -1379,9 +1384,11 @@ tableau_t2 <- function(MC) {
 CLASSES_K3 <- c(i = "(i)", ii = "(ii)", non = "non expliqu\u00e9", aucun = "\u2014")
 # Nombre m_r de statistiques oracle finies dont la p de Monte-Carlo (engine_p_mc,
 # regle ">=") est < a : vectorise, la p de v s'obtient des effectifs #{S <= v}
-# et #{S >= v} sur S trie, avec les memes operations flottantes qu'engine_p_mc().
+# et #{S >= v} sur S aplati par engine_aplatir_ex_aequo(), comme dans
+# engine_p_mc() (#712), puis trie. L'oracle applique la regle de decision du
+# moteur, il ne la controle pas : il en appelle donc la fonction.
 m_rejet_oracle <- function(S0, queue, a) {
-  S <- sort(S0[is.finite(S0)]); N <- length(S)
+  S <- sort(engine_aplatir_ex_aequo(S0[is.finite(S0)])); N <- length(S)   # ex aequo comme engine_p_mc() (#712)
   if (!N || N < B_MIN_DEGENERESCENCE || diff(range(S)) <= TOL_DISPERSION_MC * max(1, abs(S[1]))) return(NA_real_)
   v <- unique(S)
   n_le <- findInterval(v, S)
@@ -1392,13 +1399,13 @@ m_rejet_oracle <- function(S0, queue, a) {
   sum(cnt[p < a])
 }
 atome_cheval <- function(S0, queue, a, n_tot = sum(is.finite(S0))) {
-  S <- S0[is.finite(S0)]; N <- length(S)
+  S <- engine_aplatir_ex_aequo(S0[is.finite(S0)]); N <- length(S)   # ex aequo comme engine_p_mc() (#712)
   vide <- data.frame(cote = character(0), valeur = numeric(0), masse = numeric(0), avant = numeric(0), avec = numeric(0),
                      decision = character(0), credit = numeric(0), stringsAsFactors = FALSE)
   if (!N) return(vide)
-  # Valeurs distinctes EXACTES (jamais table() : ses niveaux passent par du texte
-  # a 15 chiffres, qui fausserait la valeur de l'atome et la decision de
-  # l'oracle, ou fusionnerait deux doubles voisins).
+  # Valeurs distinctes apres aplatissement (jamais table() : ses niveaux passent
+  # par du texte a 15 chiffres, qui fausserait la valeur de l'atome et la
+  # decision de l'oracle).
   v <- sort(unique(S)); cnt <- tabulate(match(S, v), length(v))
   seuil <- round((if (queue == "deux") a / 2 else a) * (N + 1), 9)
   c_t <- ceiling(round((if (queue == "deux") a / 2 else a) * (N + 1), 9)) - 2
