@@ -1585,7 +1585,8 @@ qui nomme la statistique si une entrée ne rend pas une valeur de longueur~1 \\
 \code{engine\_p\_mc()} & valeurs simulées, valeur observée, sens du rejet, \code{extremes}
 (\code{NULL}) & \code{p\_mc},
 \code{err\_mc} (formule selon le sens, §\ref{sec:deuxerreurs}), \code{B\_effectif},
-\code{granularite} d'une statistique (fiche~\ref{fiche:procedure-mc}), et \code{motif}
+\code{granularite} d'une statistique (fiche~\ref{fiche:procedure-mc}~; égalités comptées à la
+tolérance de la section~\ref{sec:ex-aequo}), et \code{motif}
 d'absence de \code{p\_mc} (constantes \code{MOTIF\_MC\_*}~; loi dégénérée jugée à
 \code{TOL\_DISPERSION\_MC} $= 10^{-12}$ près dès \code{B\_MIN\_DEGENERESCENCE} $= 50$
 réplications finies, §\ref{sec:nature}~; en deçà, \code{p\_mc} n'est pas calculée,
@@ -1670,7 +1671,8 @@ sans repli, si l'objet bootstrap n'a pas de \code{stats\_boot}~; erreur si un me
 colonne dans \code{stats\_boot} ou d'entrée au catalogue~; aucun tirage~; appelée en fin
 d'\code{usp\_tests()} et de \code{mw\_tests()}, fonction commune aux deux méthodes \\
 \code{.engine\_minp\_rangs()} & matrice des réplications complètes des membres, statistiques
-observées, sens de rejet & numérateurs entiers des rangs symétriques, l'observé compris~: p de
+observées, sens de rejet & numérateurs entiers des rangs symétriques, l'observé compris, égalités
+à la même tolérance que dans \code{engine\_p\_mc()}~: p de
 chaque membre sur l'observé, plus petite p observée et p de famille, sur le dénominateur commun
 $n + 1$~; erreur sur un sens inconnu ou une statistique non finie~; aucun tirage \\
 \code{usp\_simuler()} & \code{fit} & $T$ pertes $y_t$ simulées sous le modèle
@@ -4465,7 +4467,7 @@ pour les lignes de rang de la méthode lognormale~: cette divergence entre les d
 une convention de l'outil. Les mêmes fonctions servant à l'observé et dans les réplications, le
 catalogue \code{MW\_CATALOGUE\_MC} n'est pas modifié. Ni les données, ni l'ajustement
 (\code{usp\_noyau()}, \code{mw\_ajuster()}), ni les autres statistiques (Anderson--Darling, Shapiro--Wilk,
-Durbin--Watson, Grubbs, régressions auxiliaires) ne sont aplatis. Restent à égalité \emph{exacte},
+Durbin--Watson, Grubbs, régressions auxiliaires) ne sont aplatis dans leur calcul. Restent à égalité \emph{exacte},
 sur $x_t$ brut, un volume étant saisi et non calculé~: la partition
 $x_t > \operatorname{med}(x)$ de Smirnov, de Brown--Forsythe et du QQ-plot à deux échantillons,
 ainsi que le tri par volume de Goldfeld--Quandt. \emph{Motif de l'aplatissement des facteurs}~:
@@ -4477,6 +4479,14 @@ leurs rangs flottants distincts deviennent le rang moyen $(3{,}5\,;3{,}5)$, et l
 (méthode de réserve n\textsuperscript{o}~2, segment II-1, $B = 99$), la statistique du test
 calendaire vaut $-2{,}0311$ et la corrélation entre années adjacentes $-0{,}5404$~;
 $\sigma_{\mathrm{USP}}$ ne dépend pas de l'aplatissement.
+
+\emph{Comptage des p-values de Monte-Carlo.} La même fonction,
+\code{engine\_aplatir\_ex\_aequo()}, au plancher~1, est appliquée
+ensemble à la statistique observée et à ses valeurs simulées avant le comptage, pour toutes les
+statistiques des deux catalogues (\code{engine\_p\_mc()}, \code{.engine\_minp\_rangs()})~; le
+calcul des statistiques n'en est pas modifié. Limite~: la tolérance étant absolue sous~1, les
+valeurs d'une statistique dont la loi simulée serait resserrée à l'échelle de $10^{-12}$ (famille
+$\alpha$ sur un triangle presque sans aléa) seraient confondues, et sa p-value augmentée.
 
 \emph{Valeur de la tolérance.} Elle est une convention de l'outil, fixée au-dessus du bruit d'arrondi, qui est de l'ordre de la
 précision machine ($2{,}2\cdot 10^{-16}$ en relatif pour $y_t/x_t$), et en dessous de l'écart
@@ -6735,6 +6745,9 @@ Pour un test unilatéral à droite,
 \]
 avec l'adaptation évidente à gauche, et
 $\hat p = 2\min(\hat p_{\text{gauche}}, \hat p_{\text{droite}})$ au bilatéral, borné à~1.
+Deux valeurs égales à $10^{-12}$ près (écart relatif au-dessus de~1, absolu en dessous~; règle
+de la section~\ref{sec:ex-aequo}, plancher~1) comptent comme égales~: sans cette tolérance,
+l'arrondi ferait perdre une partie des égalités d'une statistique discrète.
 Dans le moteur, le sens du rejet de chaque statistique (\code{haut}, \code{bas} ou
 \code{deux}) est déclaré une seule fois, dans le catalogue de la méthode
 (\code{USP\_CATALOGUE\_MC}, \code{MW\_CATALOGUE\_MC}), et la p-value est calculée
@@ -19336,7 +19349,12 @@ inchangé.
 
 \textbf{Table.} Tableau~\ref{tab:pmin}, partie Merz--Wüthrich.
 
-\textbf{Pertinence à $T = 8$.} Ligne de type test sur le triangle $8\times 8$ ($p_{\min}^{\mathrm{MC}} = 0{,}002$ sur \code{reserve2}). Test inopérant au seuil $\alpha = 0{,}10$ sur le sous-triangle $5 \times 5$ du triangle de contrôle (une paire de trois facteurs, $p_{\min} = 1/3$, $p_{\min}^{\mathrm{MC}} = 0{,}33$ par \code{run\_engine()}, $B = 999$)~: ligne restituée en diagnostic, sans verdict (règle~R1 sur le plancher Monte-Carlo, même section). \emph{Puissance contre une persistance dans l'année de survenance} (erreurs standardisées des transitions successives d'une même année en AR(1) de variance marginale~1, 500 triangles par cellule, $B = 999$~; \code{tests/puissance\_mw\_t8.R}, mode \code{-{}-familles}, \code{docs/tableaux/}\allowbreak\code{20261127-}\allowbreak\code{issue379-issue494-}\allowbreak\code{puissance-mw.md})~: à $\alpha = 0{,}10$, $0{,}238$ $[0{,}201~;~0{,}278]$ à $\rho = 0{,}3$ et $0{,}474$ $[0{,}429~;~0{,}519]$ à $\rho = 0{,}5$ sous P1, $0{,}432$ $[0{,}388~;~0{,}477]$ à $\rho = 0{,}5$ sous P2, pour $0{,}088$ et $0{,}114$ sur les mêmes triangles sous $H_0$~: puissance faible, intermédiaire sous P1 à $\rho = 0{,}5$ (seuil conventionnel $0{,}5$ des classes, section~\ref{sec:lecture-conjointe}). Durbin--Watson sur résidus de Mack, sur les mêmes triangles, n'est distingué du niveau que dans une cellule sur six~: il ne corrobore pas la ligne contre cette alternative (mécanisme non établi). Taux sous des alternatives d'une autre famille~: \code{docs/tableaux/}\allowbreak\code{20261021-}\allowbreak\code{issue309-puissance-mw.md}, non repris. Niveau réel de la p-value de Monte-Carlo, mesuré sous le plan du triangle de contrôle ($B = 999$, \code{docs/tableaux/}\allowbreak\code{20261011-}\allowbreak\code{issue206-calibration-mw.md}, section~\ref{sec:calib-mc-mw})~: à $0{,}10$, $0{,}0965$ (N), $0{,}0995$ (E), $0{,}088$ (A), pour $\rho = 0{,}098$~; à $0{,}05$, $0{,}0515$, $0{,}052$, $0{,}044$ ($\rho = 0{,}048$)~; compatible sous les trois lois et aux deux seuils.
+\textbf{Pertinence à $T = 8$.} Ligne de type test sur le triangle $8\times 8$ ($p_{\min}^{\mathrm{MC}} = 0{,}002$ sur \code{reserve2}). Test inopérant au seuil $\alpha = 0{,}10$ sur le sous-triangle $5 \times 5$ du triangle de contrôle (une paire de trois facteurs, $p_{\min} = 1/3$, $p_{\min}^{\mathrm{MC}} = 0{,}33$ par \code{run\_engine()}, $B = 999$)~: ligne restituée en diagnostic, sans verdict (règle~R1 sur le plancher Monte-Carlo, même section). \emph{Puissance contre une persistance dans l'année de survenance} (erreurs standardisées des transitions successives d'une même année en AR(1) de variance marginale~1, 500 triangles par cellule, $B = 999$~; \code{tests/puissance\_mw\_t8.R}, mode \code{-{}-familles}, \code{docs/tableaux/}\allowbreak\code{20261127-}\allowbreak\code{issue379-issue494-}\allowbreak\code{puissance-mw.md})~: à $\alpha = 0{,}10$, $0{,}238$ $[0{,}201~;~0{,}278]$ à $\rho = 0{,}3$ et $0{,}474$ $[0{,}429~;~0{,}519]$ à $\rho = 0{,}5$ sous P1, $0{,}432$ $[0{,}388~;~0{,}477]$ à $\rho = 0{,}5$ sous P2, pour $0{,}088$ et $0{,}114$ sur les mêmes triangles sous $H_0$~: puissance faible, intermédiaire sous P1 à $\rho = 0{,}5$ (seuil conventionnel $0{,}5$ des classes, section~\ref{sec:lecture-conjointe}). Durbin--Watson sur résidus de Mack, sur les mêmes triangles, n'est distingué du niveau que dans une cellule sur six~: il ne corrobore pas la ligne contre cette alternative (mécanisme non établi). Taux sous des alternatives d'une autre famille~: \code{docs/tableaux/}\allowbreak\code{20261021-}\allowbreak\code{issue309-puissance-mw.md}, non repris. Niveau réel de la p-value de Monte-Carlo, mesuré sous le plan du triangle de contrôle ($B = 999$, \code{docs/tableaux/}\allowbreak\code{20261011-}\allowbreak\code{issue206-calibration-mw.md}, section~\ref{sec:calib-mc-mw})~: à $0{,}10$, $0{,}0965$ (N), $0{,}0995$ (E), $0{,}088$ (A), pour $\rho = 0{,}098$~; à $0{,}05$, $0{,}0515$, $0{,}052$, $0{,}044$ ($\rho = 0{,}048$)~; compatible sous les trois lois et aux deux seuils. Ces niveaux et ces puissances
+ont été mesurés avec un comptage des égalités exact au bit, et non
+à la tolérance de la section~\ref{sec:ex-aequo}. La tolérance ne pouvant qu'augmenter la p-value
+d'une ligne, elle ne peut qu'abaisser ces taux~; sous $H_0$, sur un triangle $8 \times 8$, la
+baisse attendue est inférieure à $0{,}002$, sous l'erreur type de simulation ($0{,}0067$ pour un
+taux de $0{,}10$ et 2\,000 triangles). Taux non remesurés~; baisse non évaluée pour les puissances.
 
 \textbf{Statut des valeurs.} $p_{\min}$~: exacte sous la loi de référence échangeable, non sous le modèle de Mack~; plancher~: exact, fonction de $B$. Taux de rejet sous $H_0$~: constat de simulation sous un plan (section~\ref{sec:calib-mc-mw}), intervalles de Clopper--Pearson fonction du nombre de triangles simulés, distincts de l'erreur de Monte-Carlo en $B$. Puissance contre l'AR(1)~: constat de simulation sous un seul modèle simulé (Mack gaussien, triangle de contrôle, première colonne fixée) et une seule forme de dépendance, P3 non mesuré.
 \end{fiche}
@@ -20290,6 +20308,12 @@ $0{,}0365$ (ligne globale sous N) à $0{,}0585$ (B. sous J1), avec quatre écart
 ligne globale sous N, $0{,}0395$, $0{,}0375$ et $0{,}0365$~; ligne globale sous E, $0{,}0370$)~;
 les lignes globales sous J1 et J2 sont compatibles aux deux seuils ($0{,}1075$ et $0{,}0990$ à
 $0{,}10$)~: aucune distorsion libérale n'est observée, à la précision de la mesure.
+En méthode Merz--Wüthrich, ces taux ont été mesurés avec un comptage des égalités exact au bit.
+La tolérance de la section~\ref{sec:ex-aequo} peut faire varier une p de famille ou la p globale
+dans les deux sens, les simulations changeant de rang elles aussi. Constat de simulation, sur le
+triangle de contrôle $8 \times 8$ ($B = 999$, dix graines, chaque réplication prise à son tour
+comme observée)~: la p de famille de M3 change dans environ un cas sur cinq, d'au plus $0{,}04$, sans
+que le taux de rejet change aux seuils $0{,}10$ et $0{,}05$. Taux non remesurés.
 \emph{Composition} (tableau T-F2)~: les lignes C., G. et M4 sont absentes de tous les jeux et
 triangles (au plus un membre)~; les autres lignes sont présentes dans tous, sans texte T-3b, avec
 un $B$ effectif de famille de 999 dans tous les triangles~; $k$ varie avec le régime du jeu simulé
@@ -20393,8 +20417,7 @@ de contrôle avec $x_t = 110$, $B = 99$~; section~\ref{sec:volumes-constants})~;
 aucune information.
 \Hzero
 $H_0^{(f)}$~: toutes les hypothèses nulles des tests membres de la famille sont vraies, sous le
-modèle ajusté («~\code{toutes les hypotheses nulles des tests de la famille sont vraies (modele
-ajuste)}~»)~; $H_1$~: au moins une est fausse («~\code{au moins une est fausse}~»). C'est
+modèle ajusté~; $H_1$~: au moins une est fausse. C'est
 l'intersection des hypothèses nulles des membres, chacune sur sa base de résidus~: pour H1, la
 forme $\mathbb{E}[Y_t] = \beta x_t$ sans constante, telle que la vérifient les quatre membres.
 La ligne teste cette intersection et elle seule~: aucune p-value ajustée n'est produite pour un
@@ -20421,7 +20444,8 @@ catalogue de la méthode, et chaque item $i$~:
   c^{+}_j(i) = \#\{i' \in \{0, \dots, n\} : S_j(i') \ge S_j(i)\}, \qquad
   c^{-}_j(i) = \#\{i' \in \{0, \dots, n\} : S_j(i') \le S_j(i)\},
 \]
-comptes qui incluent l'item lui-même~; le numérateur $a_j(i)$ vaut $c^{+}_j(i)$ en queue haute,
+comptes qui incluent l'item lui-même, les égalités étant jugées à la même tolérance que dans
+\code{engine\_p\_mc()} (section~\ref{sec:ex-aequo})~; le numérateur $a_j(i)$ vaut $c^{+}_j(i)$ en queue haute,
 $c^{-}_j(i)$ en queue basse et $\min\big(2\min(c^{+}_j(i), c^{-}_j(i)),\, n+1\big)$ en
 bilatéral~; $p_j(i) = a_j(i)/(n+1)$ et $m(i) = \min_j p_j(i)$. La loi de référence de
 $m_{\mathrm{obs}} = m(0)$ est la loi empirique des $m(i)$, $i = 0, \dots, n$~: rang
@@ -21626,7 +21650,13 @@ Sur les 26 cellules de chaque loi (13 statistiques de la mesure, deux seuils)~: 
 A, 18 compatibles, 3 écarts mineurs, 3 écarts non tranchés et 2 distorsions matérielles. Aucune
 distorsion matérielle n'est du côté libéral. Sur 26 intervalles, environ $1{,}3$ exclusions de la
 référence sont attendues par le seul hasard (intervalles corrélés~: ordre de grandeur, non un
-test). Lecture, ligne par ligne, dans la rubrique~7 de chaque fiche~; trois statistiques se
+test). Les taux de \code{CorrDev}
+ont été mesurés avec un comptage des égalités exact au bit, et non
+à la tolérance de la section~\ref{sec:ex-aequo}. La tolérance ne pouvant qu'augmenter la p-value
+d'une ligne, elle ne peut qu'abaisser ces taux~; sous $H_0$, sur un triangle $8 \times 8$, la
+baisse attendue est inférieure à $0{,}002$, sous l'erreur type de simulation ($0{,}0067$ pour un
+taux de $0{,}10$ et 2\,000 triangles). Taux non remesurés~; baisse non évaluée pour les puissances.
+Lecture, ligne par ligne, dans la rubrique~7 de chaque fiche~; trois statistiques se
 distinguent.
 \begin{itemize}[itemsep=2pt]
   \item \emph{Breusch--Pagan} (\code{BP}, fiche~\ref{mw:m2bp}, statistique de la mesure,
@@ -21901,7 +21931,7 @@ seuil conventionnel $0{,}5$). Résultats~: rubrique~7 de la fiche~\ref{mw:m3cor}
 section~\ref{sec:lecture-conjointe}. Sous $H_0$, la statistique et la p-value de Monte-Carlo de la
 ligne sont identiques, triangle par triangle, à celles de la mesure de puissance ci-dessus (mêmes
 graines, 500 premiers triangles de P1 et de P2)~: cette identité mécanique atteste que la chaîne de calcul de la
-ligne (statistique, simulation, règle de comptage d'\code{engine\_p\_mc()}) est inchangée~; elle
+ligne (statistique, simulation, règle de comptage d'\code{engine\_p\_mc()}) est la même dans les deux mesures~; elle
 n'est pas une mesure nouvelle de son niveau. \emph{Statut}~: constat de simulation sous un seul
 modèle simulé et une seule forme de dépendance, sans transposition.
 
