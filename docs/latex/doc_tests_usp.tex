@@ -1425,6 +1425,10 @@ observés, convention bilatérale du doublement (règle~R1~; §\ref{sec:nature})
 $\min(1, 4/T!)$, sans ex \ae quo \\
 \code{.runs\_effectifs()} & $z_t$ ou $u_t$, \code{plancher} (1) & effectifs $(n_1, n_2)$ de part et d'autre de la
 médiane, après aplatissement des ex \ae quo au plancher donné \\
+\code{.runs\_stat\_mc()},\newline \code{.runs\_motif\_mc()} & $z_t$, $u_t$ ou résidus de Mack,
+\code{plancher} (1) & statistique Monte-Carlo des suites~: $Z$ de \code{test\_runs()}, \code{NA} avec
+des ex \ae quo à la médiane (champ \code{ex\_aequo\_mediane} de \code{test\_runs()})~; motif
+correspondant, \code{MOTIF\_MC\_RUNS\_EX\_AEQUO} (section~\ref{sec:h4}, règle commune) \\
 \code{.runs\_z()},\newline \code{.mk\_z()} & $R$, $n_1$, $n_2$~; $S$, $T$, correction d'ex \ae quo &
 statistique centrée réduite des suites et de Mann--Kendall, assistants partagés par
 \code{test\_runs()} et \code{test\_mann\_kendall()} et par le calcul des extrémités, de sorte que
@@ -1549,7 +1553,8 @@ Monte-Carlo (32 et 13 entrées)~: fonction de calcul, sens du rejet (\code{haut}
 \code{deux}), condition de dégénérescence \code{degenere} (\code{NULL} pour toutes les entrées~;
 évaluée sur le contexte observé par \code{.mc\_p\_values()}) et motif
 \code{non\_definie} d'une statistique non définie sur ces données (entrées qui le renseignent~:
-\code{CoxStuart}, ex \ae quo, et \code{MinP4}, cellule à influence non bornée), et champ \code{extremes},
+\code{CoxStuart}, ex \ae quo, \code{Runs} (deux méthodes) et \code{Runsr}, ex \ae quo à la
+médiane, et \code{MinP4}, cellule à influence non bornée), et champ \code{extremes},
 fonction du contexte observé rendant les extrémités \code{c(bas, haut)} du support de la
 statistique à la configuration observée, renseigné pour les quatorze statistiques discrètes à
 $p_{\min}$ (\code{NULL} ailleurs~; refus par une erreur d'une valeur qui n'est pas une fonction, ou
@@ -1632,7 +1637,9 @@ lu dans \code{boot\$motif\_mc} (\code{NA} si la p-value est calculée, si le cha
 ne nomme pas la statistique)~; booléen «~statistique observée définie~», vrai si elle est finie et
 si son motif n'est pas \code{MOTIF\_MC\_OBS\_NON\_FINIE} (priorité des motifs non applicables~: une
 ligne dont la statistique n'est pas définie garde son type \code{test}, et \code{add()} la rend
-non applicable)~; lecteur unique du motif, lu par \code{usp\_tests()}, par \code{mw\_tests()}
+non applicable)~; lecteur unique du motif, lu par \code{usp\_tests()}
+(qui passe la statistique de la ligne~: celle du bootstrap, sauf, pour les suites sur ratios bruts avec
+ex \ae quo à la médiane, le $Z$ de la ligne), par \code{mw\_tests()}
 (ligne des suites, qui passe la statistique qu'elle a calculée) et par
 \code{.mw\_phrase\_b\_effectif()} \\
 \code{engine\_registre\_}\newline\code{tests()} & \code{boot}, catalogue, \code{alpha},
@@ -3849,7 +3856,7 @@ direct, retard 2) & \code{stats::Box.test()} (p asymptotique, $\chi^2$) &
 Suites (Wald--Wolfowitz) & \ref{fiche:suites-wald-wolfowitz} & \code{test\_runs()} &
 \code{runs\_p\_exacte()} (p exacte combinatoire, via \code{.runs\_dens()})~;
 \code{runs\_p\_min()} ($p_{\min}$, effectifs par \code{.runs\_effectifs()}) &
-\code{Runs} \\
+\code{Runs} (sans ex \ae quo à la médiane seulement) \\
 Bartels (rangs de von Neumann) & \ref{fiche:bartels} & \code{stat\_bartels()} (rangs par
 \code{.bartels\_rangs()}) &
 \code{bartels\_p\_exacte()} (p exacte par programmation dynamique, loi de
@@ -3860,7 +3867,7 @@ Durbin--Watson sur ratios bruts & \ref{fiche:durbin-watson-ratios-bruts} & \code
 $u_t$ & aucune hors Monte-Carlo & \code{DWr} \\
 Suites sur ratios bruts & \ref{fiche:suites-ratios-bruts} & \code{test\_runs()} sur $u_t$ &
 \code{usp\_runsr\_p\_exacte()} (p exacte de \code{runs\_p\_exacte()} sous double condition)~;
-\code{runs\_p\_min()} ($p_{\min}$) & \code{Runsr} \\
+\code{runs\_p\_min()} ($p_{\min}$) & \code{Runsr} (même condition) \\
 Condition du premier ordre (contrôle numérique, hors table des tests) & \ref{fiche:foc} &
 \code{usp\_condition\_premier\_ordre()}, \code{usp\_kkt\_satisfaite()}, \code{usp\_gamma\_bord()},
 \code{usp\_delta\_bord()}, \code{usp\_ajuster()} (champ \code{\$kkt\_au\_moins\_un}), \code{usp\_controles\_numeriques()} &
@@ -3971,7 +3978,7 @@ Test des suites (diagnostic par décision, variante secondaire) & \ref{mw:m3runs
 \code{test\_runs()} &
 \code{test\_runs()} (approximation normale) et p-value de Monte-Carlo, restituées sans être
 retenues~; \code{runs\_p\_min()} ($p_{\min}$, effectifs par
-\code{.runs\_effectifs()}) & \code{Runs} \\
+\code{.runs\_effectifs()}) & \code{Runs} (sans ex \ae quo à la médiane seulement) \\
 
 \multicolumn{5}{@{}l@{}}{\textbf{\textcolor{financeblue}{Méthode Merz--Wüthrich --- M4 : points aberrants}}} \\
 \midrule
@@ -4506,7 +4513,10 @@ chiffres significatifs à tout ordre de grandeur, et n'a
 d'autre effet que celui d'un ex \ae quo ordinaire, propre à chaque test (fiche
 correspondante)~: pour Spearman, Mann--Kendall et Smirnov, non-attribution de la p-value exacte,
 la p-value de Monte-Carlo étant retenue~; pour Cox--Stuart, statistique de Monte-Carlo non
-définie et p-value exacte binomiale sur les $m$ différences non nulles. Pour les volumes
+définie et p-value exacte binomiale sur les $m$ différences non nulles~; pour les suites, statistique
+de Monte-Carlo non définie si l'égalité est à la médiane, la p-value exacte conditionnelle à
+$(n_1, n_2)$ restant attribuée à $\hat\pi_t$ constant, et aucun effet si elle est ailleurs
+(section~\ref{sec:h4}, règle commune). Pour les volumes
 $x_t$ (plancher~0), la propriété est établie à six chiffres (écart relatif $\ge 10^{-6}$). Pour
 les ratios centrés $u_t$ (plancher $\max_t|r_t|$), deux ratios distincts $r_i$ et $r_j$ ne sont
 fusionnés dans $u$ que si $|r_i - r_j| \le 10^{-12}\max_t|r_t|$, à l'arrondi du centrage près~; à
@@ -8085,10 +8095,13 @@ Cox--Stuart, qu'une $p_{\min} = 0{,}125 < \alpha$ laissait en test, est inopéra
 ($p_{\min}^{\mathrm{MC}} = 0{,}143$)~; l'exemple inverse ($p_{\min} < \alpha$ et
 $p_{\min}^{\mathrm{MC}} \ge \alpha$) n'est pas observé sur les références.
 Les fréquences de ces changements sous le modèle ajusté ne sont pas mesurées. \emph{Hors de cette
-branche} --- p-value exacte retenue, ou objet bootstrap antérieur au champ \code{p\_min\_mc}, qui
-le laisse \code{NA} ---, la règle garde sa lecture de $p_{\min}$~: sans p-value exacte, la bascule
-en test inopérant parle alors de \code{p-value minimale atteignable sous la loi de reference
-echangeable}, et, pour $\alpha/2 \le p_{\min} < \alpha$, le commentaire écrit que l'\code{ECHEC} est
+branche} --- p-value exacte retenue, p-value de Monte-Carlo absente, ou objet bootstrap antérieur au
+champ \code{p\_min\_mc}, qui le laisse \code{NA} ---, la règle garde sa lecture de $p_{\min}$~: sans
+p-value exacte, si une p-value de Monte-Carlo ou non simulée existe, la bascule en test inopérant parle
+alors de \code{p-value minimale atteignable sous la loi de reference echangeable}~; si aucune des trois
+n'existe (Cox--Stuart avec ex \ae quo, suites sur ratios bruts avec ex \ae quo à la médiane, à
+$\hat\pi_t$ variable), elle dit seulement \code{p-value minimale atteignable}, celle de la même loi
+échangeable~; et, pour $\alpha/2 \le p_{\min} < \alpha$, le commentaire écrit que l'\code{ECHEC} est
 possible au lieu d'inatteignable (ordre de grandeur à la
 fiche~\ref{fiche:suites-wald-wolfowitz}, rubrique~6), sauf si le plancher de la p-value de
 Monte-Carlo atteint déjà $\alpha/2$~: la suite «~\code{ECHEC possible}~» est alors omise et le
@@ -8368,7 +8381,8 @@ assumée, le diagnostic étant, au sens de l'outil (vocabulaire ci-dessus), la l
 existent mais ne fondent aucun verdict. Une ligne de type
 test qui n'a alors aucune des trois p-values --- p-value de Monte-Carlo seule, absente faute de
 réplications finies en nombre suffisant, sans p-value exacte ni asymptotique, ou cas de
-Cox--Stuart de la fiche~\ref{fiche:cox-stuart}, ou ligne de la cellule
+Cox--Stuart de la fiche~\ref{fiche:cox-stuart}, ou suites sur ratios bruts avec ex \ae quo à la
+médiane (fiche~\ref{fiche:suites-ratios-bruts}), ou ligne de la cellule
 aberrante de la méthode Merz--Wüthrich dont une cellule retenue a une influence non bornée
 (fiche~\ref{mw:m4gr}) --- reste de type test, sans p-value retenue ni
 verdict (\code{INFO}, sens conservé) (convention de l'outil)~; son
@@ -9018,8 +9032,9 @@ Ljung--Box (retard~2) & LN & $Q$ & Non & Oui & Oui & Monte-Carlo &
 \textbf{Déconseillée} : approx. $\chi^2$ non chiffrée à $T = 8$ par une source vérifiée &
 Bootstrap recommandé \\
 
-Suites (W.--W.) & LN & $Z$ / $R$ & Oui (combinatoire) & Oui & Oui & \textbf{Exacte}
-(doublement) si $\hat\pi_t$ constant, Monte-Carlo sinon &
+Suites (W.--W.) & LN & $Z$ / $R$ & Oui (combinatoire) & Oui & Oui sans ex \ae quo à la médiane,
+\code{NA} sinon & \textbf{Exacte}
+(doublement) si $\hat\pi_t$ constant, Monte-Carlo sinon~; \textbf{diagnostic} si celle-ci manque &
 \textbf{Déconseillée} : approx. normale réservée à $n_1,n_2\ge 10$ (recommandation d'usage) &
 Loi exacte sous $\pi_t$ constant~; niveau sachant $\hat\pi_t$ constant mesuré en section~\ref{sec:base-residus}~; $p_{\min} = 0{,}057$ à $T = 8$ : \code{ECHEC}
 inatteignable à $\alpha = 0{,}10$ à $\hat\pi_t$ constant \\
@@ -9038,7 +9053,8 @@ Durbin--Watson sur ratios bruts & LN & DW & Non : $u_t$ non gaussiens, Imhof ina
 Quasi-doublon de la ligne sur $z_t$ à $\hat\pi_t$ constant, d'où le diagnostic \\
 
 Suites sur ratios bruts & LN & $Z$ / $R$ & Oui si $\hat\pi_t$ constant (combinatoire) & --- &
-Oui & Monte-Carlo à $\hat\pi_t$ variable~; \textbf{diagnostic} à $\hat\pi_t$ constant
+Oui sans ex \ae quo à la médiane, \code{NA} sinon & Monte-Carlo à $\hat\pi_t$ variable (aucune si
+elle manque)~; \textbf{diagnostic} à $\hat\pi_t$ constant
 (règle~R15), p-value exacte (doublement) calculée, non retenue, si les signes de $u_t$ et $z_t$
 sont identiques & Sans objet (approx. normale non calculée) &
 Doublon exact de la ligne sur $z_t$ à $\hat\pi_t$ constant, d'où le diagnostic \\
@@ -9231,7 +9247,7 @@ Non : loi d'Imhof inapplicable & Oui & Monte-Carlo &
 Sans objet : aucune loi analytique & Bootstrap indispensable \\
 
 Test des suites sur résidus de Mack & \textbf{MW} & $Z$ & Non (échangeabilité en
-défaut) & Oui & Oui & \textbf{Diagnostic} par décision, variante secondaire~:
+défaut) & Oui & Oui sans ex \ae quo à la médiane, \code{NA} sinon & \textbf{Diagnostic} par décision, variante secondaire~:
 Monte-Carlo calculée, non retenue &
 \textbf{Déconseillée} : dépendance intra-colonne & À lire avec Durbin--Watson, qui porte
 l'hypothèse sur les mêmes résidus dans le même ordre (fiche~\ref{mw:m3runs}) \\
@@ -9422,7 +9438,7 @@ Exacte à $\hat\pi_t$ constant, mais $p_{\min} \ge 0{,}125$ à $T = 8$~: test in
 Wald--Wolfowitz & $R$ & $\mathcal{N}(0,1)$ & Convergence en loi &
 Vitesse non documentée dans la littérature consultée~; loi exacte employée, la
 question est sans objet~; recommandation d'usage $n_1,n_2\ge 10$ &
-Continuité, indépendance & Loi exacte employée à $\hat\pi_t$ constant~; Monte-Carlo sinon \\
+Continuité, indépendance~; sans ex \ae quo à la médiane pour la p-value de Monte-Carlo & Loi exacte employée à $\hat\pi_t$ constant~; Monte-Carlo sinon \\
 
 Bartels (diagnostic) & RVN & \emph{Aucune} employée~: loi de permutation exacte à $T$ fini ($T \le 9$,
 programmation dynamique), aucune loi limite calculée & --- & Sans objet & $z$ échangeable ($\hat\pi_t$
@@ -9870,7 +9886,9 @@ de $N$.
 ni $p_{\min}$ ni p-value exacte (\code{p\_min} vaut \code{NA}, loi de permutation conditionnelle
 non tabulée), non plus que Smirnov avec ex \ae quo dans $z$ (loi conditionnelle non
 attribuée)~; pour Cox--Stuart, $m$ diminue et $p_{\min}$ augmente ($0{,}25$ à
-$m = 3$)~; pour les suites, $p_{\min}$ se lit aux effectifs observés. (iv)~\emph{Smirnov
+$m = 3$)~; pour les suites, $p_{\min}$ se lit aux effectifs observés~: deux années à égalité à la
+médiane donnent $0{,}2$ à $T = 8$ ($n_1 = n_2 = 3$), $0{,}0571$ à $T = 9$ ($4/3$) et $T = 10$ ($4/4$),
+$0{,}0159$ à $T = 11$ ($5/4$) et $T = 12$ ($5/5$). (iv)~\emph{Smirnov
 à $T < 8$}~: les valeurs entre parenthèses sont celles de la seule loi, hors moteur, qui ne calcule
 la ligne qu'à $T \ge 8$. (v)~\emph{Nature}~: ces valeurs sont exactes, par énumération de la loi
 de référence discrète. Elles sont la $p_{\min}$ de la p-value retenue lorsque celle-ci est exacte,
@@ -13539,6 +13557,26 @@ réglementaire, la frontière du refus et la continuité de $\sigma_{\mathrm{USP
 frontière).
 \end{encadre}
 
+\emph{Suites, ex \ae quo à la médiane} (règle commune aux fiches~\ref{fiche:suites-wald-wolfowitz}
+et~\ref{fiche:suites-ratios-bruts}, et à la fiche~\ref{mw:m3runs} de la méthode Merz--Wüthrich~;
+$n_1$ et $n_2$, effectifs de part et d'autre de la médiane). Quand
+$n_1 + n_2 < 2\lfloor T/2 \rfloor$, des années à égalité à la médiane ont été écartées~:
+l'observé compte moins de signes que les réplications, tirées d'une loi continue, et une p-value de
+Monte-Carlo ne serait celle d'aucun test. À $T = 8$, avec deux années à égalité à la médiane et des
+arrangements équiprobables, comparer $Z$ à $n_1 = n_2 = 3$ à des $Z$ simulés à $n_1 = n_2 = 4$
+rejetterait au seuil $0{,}10$ avec la probabilité $4/20 = 0{,}20$ (énumération exacte). La statistique
+Monte-Carlo n'est donc pas définie (motif \code{MOTIF\_MC\_RUNS\_EX\_AEQUO}, «~\code{statistique
+observee non definie~: ex aequo a la mediane}~»), sur $z_t$ comme sur $u_t$. À $\hat\pi_t$ constant, la
+p-value exacte, conditionnelle à $(n_1, n_2)$, reste retenue sur $z_t$, sauf test inopérant
+($p_{\min} \ge \alpha$, ainsi à $T = 8$ et $\alpha = 0{,}10$, où $p_{\min} = 0{,}2$), sans que le
+commentaire porte le motif~; la ligne sur $u_t$ reste un diagnostic (règle~R15). À $\hat\pi_t$
+variable, aucune p-value n'est retenue et la ligne, sur $z_t$ comme sur $u_t$, n'a pas de verdict
+(section~\ref{sec:nature}, point~(ii)), même quand $Z$ est extrême~: c'est une perte d'information, non
+un signe d'adéquation. La ligne sur $z_t$, dont l'approximation normale existe sans être retenue, y
+devient un diagnostic~; la ligne sur $u_t$, qui n'a aucune p-value, y est un test inopérant si
+$p_{\min} \ge \alpha$, un test sans p-value retenue sinon. Une égalité hors de la médiane ne change
+rien.
+
 \begin{fiche}{Test de Durbin--Watson}
 \label{fiche:durbin-watson}%
 \refl{J.~Durbin, G.\,S. Watson, \emph{Testing for serial correlation in least squares regression,
@@ -13728,7 +13766,9 @@ l'approximation normale $2\big(1 - \Phi(|Z|)\big)$ est restituée sans être ret
 L'équiprobabilité des arrangements suppose les $z_t$ échangeables, ce qu'ils ne sont qu'à
 $\hat\pi_t$ constant ($z \sim \mathcal{N}(0, P)$, section~\ref{sec:base-residus})~: la p-value
 n'est exacte au sens de l'outil que dans ce régime, seul où le moteur l'attribue sur $z_t$
-(règle~R7)~; à $\hat\pi_t$ variable, la p-value de Monte-Carlo est retenue.
+(règle~R7)~; à $\hat\pi_t$ variable, la p-value de Monte-Carlo est retenue, sauf avec des ex \ae quo à
+la médiane, où elle n'est pas calculée et où la ligne devient un diagnostic
+(section~\ref{sec:h4}).
 
 \emph{Convention bilatérale.} Doublement, $p = \min\{1,\; 2\min(P(R \le R_{\text{obs}}), P(R \ge
 R_{\text{obs}}))\}$~: $H_1$ couvre le regroupement comme l'alternance, comme pour
@@ -13743,7 +13783,7 @@ modale de $R$.
 $70\,P(R = 2, \dots, 8) = (2, 6, 18, 18, 18, 6, 2)$, et $p \in \{1~(R = 5)~;~52/70 = 0{,}743~(R \in
 \{4, 6\})~;~16/70 = 0{,}229~(R \in \{3, 7\})~;~4/70 = 0{,}057~(R \in \{2, 8\})\}$. Le test est donc
 \emph{inopérant} à tout $\alpha \le 4/70$ (règle~R1). Si $n_1 n_2 = 0$ ou $n_1 = n_2 = 1$ ($R \equiv 2$),
-$\operatorname{Var}(R) = 0$ et $Z$ n'est pas définie~: ligne non applicable, motif selon le cas, \code{stat}, \code{loi} et les p-values, \code{p\_exacte} comprise, à \code{NA}~; à $n_1 = n_2 = 1$, la loi exacte, ponctuelle en~2, donnerait $p = p_{\min} = 1$~: test sans objet à tout $\alpha$. \textbf{Réserve}~: $n_1 \ne n_2$ ne se produit
+$\operatorname{Var}(R) = 0$ et $Z$ n'est pas définie~: ligne non applicable, sans p-value~; à $n_1 = n_2 = 1$, la loi exacte, ponctuelle en~2, donnerait $p = p_{\min} = 1$~: test sans objet à tout $\alpha$. \textbf{Réserve}~: $n_1 \ne n_2$ ne se produit
 qu'avec des ex \ae quo sur la médiane~; la loi de $R$ est alors asymétrique (à $n_1 = 3$, $n_2 = 4$,
 $35\,P(R = 2, \dots, 7) = (2, 5, 12, 9, 6, 1)$) et le doublement n'y est qu'une convention parmi
 d'autres.
@@ -13759,7 +13799,7 @@ de tolérance, la variation résiduelle de $\hat\pi_t$ peut inverser un signe. L
 comparés après aplatissement à la tolérance d'ex \ae quo (\code{.signes\_mediane\_egaux()}),
 $u_t$ au plancher $\max_t|r_t|$ et $z_t$ au plancher~1~: même à
 $\hat\pi_t$ exactement constant, ces deux traitements peuvent séparer un signe de $u$ de celui de
-$z$ (cas construit de \code{tests/unitaires/test\_ex\_aequo.R}). Hors des deux conditions, seule
+$z$. Hors des deux conditions, seule
 la p-value de Monte-Carlo est calculée~; la ligne est à $\hat\pi_t$ constant un diagnostic de la
 règle~R15 (fiche~\ref{fiche:suites-ratios-bruts}). Sur le jeu de contrôle ($\hat\delta = 1$)~:
 p-value exacte $52/70 = 0{,}743$ retenue sur $z_t$, \code{OK} (\code{p\_mc} $= 0{,}762$). Deux
@@ -13793,7 +13833,7 @@ lecture de la règle~R1 sur la loi bootstrap. Remède~: près du seuil, relancer
 qui ne réduit que la première cause. Membre, quand elle est de type test, de la p de
 famille de H4 et de la p globale (fiches~\ref{fiche:p-famille}
 et~\ref{fiche:p-globale}), par sa p-value de Monte-Carlo, même si la p-value exacte est
-retenue.
+retenue (sans objet avec des ex \ae quo à la médiane, section~\ref{sec:lecture-conjointe}).
 \Pertinence
 \textbf{p-value minimale à $T = 8$.} $4/70 = 0{,}0571$ ($n_1 = n_2 = 4$, \code{runs\_p\_min()}), exacte à $\hat\pi_t$ constant, où la p exacte est retenue~; à $\hat\pi_t$ variable, la p-value retenue est de Monte-Carlo (clé \code{Runs}, bilatérale, plancher $2/(B+1)$), que $0{,}0571$ ne borne pas (plancher $p_{\min}^{\mathrm{MC}}$, rubrique~6).
 
@@ -14459,10 +14499,11 @@ $z_t - \operatorname{med}(z)$ identiques terme à terme ---, p-value exacte de
 (clé \code{Runsr}), bilatérale. \textbf{À $\hat\pi_t$ constant, aucune de ces p-values n'est
 retenue}~: la ligne y est un diagnostic de la règle~R15 (section~\ref{sec:nature}), les deux
 p-values restant dans \code{p\_exacte} et \code{p\_mc}~; à $\hat\pi_t$ variable, la ligne est un
-test et retient sa p-value de Monte-Carlo. Le commentaire suit ces régimes~: sous la double
-condition, il dit la statistique et la p-value exacte identiques à celles de la ligne sur $z_t$
-(«~\code{statistique et p exacte identiques a celles de la ligne homologue sur residus
-standardises (doublon exact)}~»), sauf motif de dégénérescence de \code{Runsr}, qui écarte la
+test et retient sa p-value de Monte-Carlo, sauf avec des ex \ae quo à la médiane, où cette
+p-value n'est pas calculée (section~\ref{sec:h4}, règle commune) et où la ligne n'a aucun verdict~: test
+inopérant si $p_{\min} \ge \alpha$ (à $T = 8$ et $\alpha = 0{,}10$, où deux années à égalité à la médiane
+donnent $p_{\min} = 0{,}2$), test sans p-value retenue sinon. Le commentaire suit ces régimes~: sous la double
+condition, il dit la statistique et la p-value exacte identiques à celles de la ligne sur $z_t$, sauf motif de dégénérescence de \code{Runsr}, qui écarte la
 p-value exacte et que le commentaire nomme (section~\ref{sec:nature}, point~(ii))~; à $\hat\pi_t$
 constant hors de la double condition, il dit pourquoi la p-value exacte manque, sans nommer la
 p-value de Monte-Carlo (ci-dessous)~; à $\hat\pi_t$ variable, la mention de régime
@@ -14485,13 +14526,9 @@ constant qu'à \code{TOL\_DELTA\_BORD} près~; quand un seul côté de la média
 dit «~\code{un seul cote de la mediane represente : loi de R non definie, test non applicable}~»
 (quand $Z$ est définie, la p-value exacte existe sous la double condition). Il ne cite pas la p-value de
 Monte-Carlo~; quand elle manque, le motif Monte-Carlo en tête du commentaire et la phrase de la
-règle~R15 disent seuls l'absence de p-value retenue (cas construit, $\delta$ fixé à
-$1 - 5\cdot 10^{-7}$ et un ratio rapproché de son voisin à $10^{-10}$ près~: commentaire ouvert
-par «~\code{Monte-Carlo indisponible : aucune replication finie (B\_effectif = 0).}~» et fermé par
-la phrase de la règle~R15, diagnostic \code{INFO}, vérifié par
-\code{tests/unitaires/test\_regimes\_p\_exactes.R}). Sous la double condition, la p-value de
+règle~R15 disent seuls l'absence de p-value retenue (même fichier de tests). Sous la double condition, la p-value de
 Monte-Carlo, quand elle existe, estime la même quantité que la p-value exacte, à l'erreur de
-Monte-Carlo près ($B = 999$, \code{p\_mc} $= 0{,}768$ sur le jeu de contrôle). La
+Monte-Carlo près. La
 condition, ses deux motifs et les deux limites (bande de tolérance, régime estimé) sont détaillés à
 la fiche~\ref{fiche:suites-wald-wolfowitz}, rubrique~5. Sur le jeu de contrôle ($\hat\delta = 1$)~:
 $Z = -0{,}764$ sur $u_t$ comme sur $z_t$, p-value exacte $52/70 = 0{,}743$ sur les deux lignes, \code{p\_mc}
@@ -19463,7 +19500,11 @@ référence~: bootstrap de résidus.
 Aucune p-value retenue~: la ligne est un diagnostic par décision (rubrique~6). Les deux p-values
 calculées restent dans leurs colonnes, pour information~: la p-value de Monte-Carlo (clé
 \code{Runs}, bilatérale~; $0{,}374$ sur le triangle de contrôle, référence \code{reserve2}), et
-l'approximation normale, complément non simulé ($0{,}689$). \textbf{Celle-ci sur-rejette nettement}~: $13{,}5~\%$ de
+l'approximation normale, complément non simulé ($0{,}689$). La première n'est pas calculée quand des
+résidus observés sont à égalité à la médiane (même règle que pour la méthode lognormale,
+section~\ref{sec:h4}, $T$ étant remplacé par le nombre de résidus retenus)~; la ligne reste un
+diagnostic et son commentaire commence par le motif. La condition porte sur l'observé seul~: une
+réplication à ex \ae quo à la médiane garde son $Z$. \textbf{L'approximation normale sur-rejette nettement}~: $13{,}5~\%$ de
 rejets au seuil nominal de $10~\%$ sur les triangles $8\times 8$ simulés sous $H_0$ avec des
 erreurs gaussiennes ($12{,}85~\%$ et $12{,}2~\%$ sous les lois E et A), et les mêmes taux au seuil
 de $5~\%$ (section~\ref{sec:calib-asympt-mw}).
@@ -20238,7 +20279,10 @@ $\delta$). Les lignes dont la p-value exacte est retenue (à $\hat\pi_t$ constan
 contre volume, Mann--Kendall, Durbin--Watson, suites) entrent par leur p-value de Monte-Carlo, la
 seule qui soit définie sur chaque réplication~; une p-value exacte recalculée par réplication ne
 rendrait pas exacte la loi de leur minimum, et les données des réplications ne sont pas toutes
-conservées. \emph{Composition figée à l'observé}~: dans chaque réplication, on lit les colonnes
+conservées. Cox--Stuart avec ex \ae quo et les suites sur $z_t$ avec ex \ae quo à la médiane peuvent
+retenir une p-value exacte sans avoir de p-value de Monte-Carlo, leur statistique simulée n'étant pas
+définie~: elles ne sont alors membres d'aucune famille, même en \code{ALERTE} ou en \code{ECHEC}, et
+leur verdict, qui fait foi, n'est pas compté dans les p de famille et globale. \emph{Composition figée à l'observé}~: dans chaque réplication, on lit les colonnes
 des membres, même si la ligne aurait un autre type sur les données de la réplication~; la famille
 est un ensemble fixé d'hypothèses. \emph{Position}~: les lignes de famille sont posées par
 \code{add()} après toutes les lignes existantes, dans l'ordre des préfixes, puis la ligne
@@ -20574,7 +20618,9 @@ environ 13~\% des jeux simulés sous le modèle ajusté, compte tenu des dix-sep
 dépendance. Elle ne dit pas que cet \code{ECHEC} est une fausse alerte~: le verdict reste celui de
 la ligne (famille C. d'un seul test, sans ligne de famille), et une p globale élevée n'atteste pas
 l'adéquation (puissance le plus souvent faible sous les plans mesurés), pas plus qu'une valeur
-faible ne désigne l'hypothèse en défaut.
+faible ne désigne l'hypothèse en défaut. Une p globale élevée peut aussi coexister avec un \code{ECHEC}
+qu'elle ne compte pas, quand la p-value exacte de la ligne est retenue sans p-value de Monte-Carlo
+(section~\ref{sec:lecture-conjointe}).
 Mêmes limites que la fiche précédente~: contrôle au sens faible, sous le modèle
 ajusté~; aucune p-value ajustée par ligne~; aucun verdict de ligne modifié~; affichage «~p globale
 (Monte-Carlo) = \dots{} --- diagnostic, aucune p retenue~» dans la vue Synthèse~; mêmes raisons
