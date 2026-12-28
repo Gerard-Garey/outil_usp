@@ -32,7 +32,7 @@ Arrêtée par le mainteneur le 27 décembre 2026, en session : « passer au fich
 6. **Lecture** : sur demande, à la tête de la branche de travail, ou de sa PR sortie du brouillon et pas encore fusionnée ; sinon dans `main`. La session signale les commits faits depuis.
 7. **Sans branche de travail ouverte**, la session demande où déposer le handoff et n'écrit rien. `/handoff` (plugin `mattpocock-skills`) vaut « rédige le handoff ».
 
-**Écarts propres à ce dépôt**, fixés à la rédaction :
+**Écarts propres à ce dépôt**, fixés à la rédaction et confirmés par le mainteneur le 28 décembre 2026 :
 
 8. **Ordre de fin de branche** : revue finale et ses corrections ; rapports versés dans `docs/revues/` ; commit du PDF seul si le `.tex` a changé (ADR 0008) ; en revue de version, `docs/revue-de-version.md` versé puis retiré ; **handoff en dernier**.
 9. **Batteries** : elles ne sont pas relancées pour le handoff si `R/`, `app.R`, `tests/` et `DESCRIPTION` n'ont pas changé depuis l'état mesuré, dont le handoff cite le SHA. La liste des chemins à comparer est tenue dans `docs/agents/handoff.md`, qui fait foi.

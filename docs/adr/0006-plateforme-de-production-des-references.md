@@ -252,7 +252,7 @@ Le poste doit donc avoir `shiny`, `plotly`, `boot`, le paquet `zip`, la commande
 
 **4. Au gel d'une version (#678)**, la dernière case ne suffit pas : le relevé se juge dans un clone complet, sans `--references`, et le verdict ne vaut que sans AVERTISSEMENT sur l'accord des références ni sur la liste des fichiers de test.
 
-**5. Relevés antérieurs.** Ceux de JS3 et de 3.1.1, tels que versés, ne sont plus acceptés par le script : ils n'ont pas la batterie unitaire. Leur acceptation passée, prononcée selon le critère alors en vigueur, n'est pas rejugée. Aucune exemption par SHA n'est ajoutée ; la liste fermée du 24/12/2026 ne dispense que de la ligne « FIN ».
+**5. Relevés antérieurs.** Ceux de JS3 et de 3.1.1, tels que versés, ne sont plus acceptés par le script : ils n'ont pas la batterie unitaire. Leur acceptation passée, prononcée selon le critère alors en vigueur, n'est pas rejugée (confirmé par le mainteneur le 28/12/2026). Aucune exemption par SHA n'est ajoutée ; la liste fermée du 24/12/2026 ne dispense que de la ligne « FIN ».
 
 **6. Ce qui reste attesté par celui qui verse le relevé** : que le SHA est celui de la batterie voulue, la plateforme, et que les fichiers sont les sorties brutes de ces commandes, la sortie d'erreur étant gardée à part.
 
