@@ -13,14 +13,16 @@
 #      rejeter", {alpha, SEUIL_ECHEC_SENS_REJETER} en sens "rejeter".
 #  U244-9 : seuils atteignables seulement (g_mc NA ou < s). Renvoi de #215
 #  pose avant la phrase (constat C1 de l'audit).
-#  U244-7 : la regle, recalculee sur les champs des six references, designe
-#  exactement les lignes de la specification restees de type test et
-#  marquees (11 avant #299 ; 3 depuis : Breusch-Pagan 1979 et Brown-Forsythe
-#  des quatre cas a delta = 1 sont des diagnostics par decision ; 2 depuis
-#  #301, qui retire la ligne M2 de reserve2), qui seules portent la
-#  phrase ; l'egalite moteur = references (p, verdicts, detail) est portee par
-#  tests/test_reproductibilite.R, et l'absence de toute valeur numerique
-#  changee par l'invariant de tests/patcher_reference.R.
+#  U244-7 : la regle, recalculee sur les champs des sept references, designe
+#  exactement les lignes marquees, qui seules portent la phrase. Ce sont les
+#  lignes de la specification restees de type test (11 avant #299 ; 3 depuis :
+#  Breusch-Pagan 1979 et Brown-Forsythe des quatre cas a delta = 1 sont des
+#  diagnostics par decision ; 2 depuis #301, qui retire la ligne M2 de
+#  reserve2), la ligne M1 de pente de reserve2 (#307) et trois lignes de
+#  reserve2_trapeze (#736) : six au total. L'egalite moteur = references (p,
+#  verdicts, detail) est portee par tests/test_reproductibilite.R, et
+#  l'absence de toute valeur numerique changee par l'invariant de
+#  tests/patcher_reference.R.
 ###############################################################################
 
 if (!exists("verifier", mode = "function")) {
@@ -215,7 +217,7 @@ verifier("Renvoi #215 : base sans point final -> 'Texte ; ' + renvoi + ' ' + phr
            identical(R215[[2]]$detail, USP_TXT_RENVOI_SV) &&
            identical(.usp_poser_renvois(R215), R215))
 
-## --- U244-7 : six references ----------------------------------------------------------
+## --- U244-7 : sept references ---------------------------------------------------------
 # Les 11 lignes de la specification (section 5, mesure M1), par cas et par
 # nom de test, dans l'ordre de res$tests (lues par leur nom, non par leur
 # indice : #302 a decale Grubbs de premium_interieur de 37 a 34).
@@ -237,7 +239,8 @@ verifier("Renvoi #215 : base sans point final -> 'Texte ; ' + renvoi + ' ' + phr
 # par. 7 : p Monte-Carlo 0,778 -> 0,090, |0,090 - 0,10| < 2 err_mc), la
 # ligne M1 "Absence de tendance des facteurs avec le cumul, a colonne
 # donnee" de reserve2, hors de la mesure de #244, porte la phrase et entre
-# dans la liste : 3 lignes marquees au total.
+# dans la liste : 3 lignes marquees, puis 6 avec les trois lignes de
+# reserve2_trapeze (#736).
 ATTENDU244 <- list(
   premium = c("Heteroscedasticite vs volume - Breusch-Pagan original (non robuste)",
               "Homogeneite des dispersions (mediane)"),

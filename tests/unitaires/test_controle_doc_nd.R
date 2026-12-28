@@ -748,7 +748,7 @@ log_c <- c("This is pdfTeX", "Overfull \\hbox (0.68134pt too wide) in paragraph 
            "Overfull \\hbox (3.0pt too wide) in alignment at lines 7--9")
 f_log <- file.path(dir_b, "complet.log"); writeLines(c(log_c, FIN_JOURNAL), f_log)
 j <- nd$nd_lire_journal(f_log)
-verifier("journal : 8 debordements lus, Underfull ignore", nrow(j) == 7L && sum(j$type == "hbox") == 3L && sum(j$type == "vbox") == 4L)
+verifier("journal : 7 debordements lus, Underfull ignore", nrow(j) == 7L && sum(j$type == "hbox") == 3L && sum(j$type == "vbox") == 4L)
 verifier("journal : tailles et lignes sources", identical(round(j$taille[1:2], 2), c(0.68, 23.45)) &&
          identical(j$ligne_tex[1:2], c(14605L, 23028L)) && is.na(j$ligne_tex[4L]) && j$ligne_tex[7L] == 7L)
 verifier("journal : tout Overfull \\hbox est une violation, meme de 0,68 pt",

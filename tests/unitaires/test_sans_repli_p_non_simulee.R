@@ -10,7 +10,7 @@
 #      degenere, sans p exacte finie, avec une p non simulee finie, devient un
 #      diagnostic (INFO, p non simulee conservee dans sa colonne, p_retenue et
 #      nature_p NA, inoperant FALSE), detail prefixe "Monte-Carlo indisponible :
-#      <motif> ; <libelle_p_as> non retenue." ;
+#      <motif>, <libelle_p_as> non retenue." ;
 #    - plus aucun repli nomme "asymptotique (Monte-Carlo indisponible : ...)".
 #  U181-9 (six references identiques) est porte par tests/test_reproductibilite.R.
 ###############################################################################

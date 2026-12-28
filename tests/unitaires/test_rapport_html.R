@@ -43,8 +43,7 @@
 #  References : RFC 4648, section 10 (vecteurs de test base64) ; regle de
 #  selection de l'onglet Tests (filtrer_selection).
 #  La branche PNG est exercee partout ou capabilities("png") est vrai ; la
-#  branche plotly seulement si le paquet est installe (pas en CI, decision du
-#  mainteneur, issue #53).
+#  branche plotly seulement si le paquet est installe (la CI l'installe, #391).
 ###############################################################################
 
 if (!exists("verifier", mode = "function")) {
@@ -544,7 +543,7 @@ if (requireNamespace("plotly", quietly = TRUE) && requireNamespace("htmltools", 
   verifier("Rapport interactif : memes sections et memes exclus qu'en PNG",
            identical(entre(hi, "<section id='section-annexe-exclus'>", "</section>"), annexe))
 } else {
-  cat("  [saute] plotly absent : branche interactive non exercee (attendu en CI, issue #53).\n")
+  cat("  [saute] plotly absent : branche interactive non exercee.\n")
 }
 
 ## --- Troncature des annees fournies (issue #104) ------------------------------
@@ -596,7 +595,7 @@ verifier("Rapport, T = 12 : aucun repere de profondeur, ni dans le moteur ni dan
 # et engine_plots_data() pose le motif ; le cas de l'issue est garde pour
 # l'absence d'erreur R et la coherence de son issue. Branche base R sur un
 # peripherique pdf(NULL) ; branche plotly seulement si le paquet est
-# installe (pas en CI, issue #53).
+# installe (la CI l'installe, #391).
 echelle_orig153 <- .usp_echelle_exacte
 avec_y_nul153 <- function(expr) {
   e <- environment(run_engine)
@@ -1022,7 +1021,7 @@ if (requireNamespace("plotly", quietly = TRUE)) {
            !inherits(tryCatch(plotly::plotly_build(plot_influence_sigma(pdp153)), error = function(e) e), "error") &&
              !inherits(tryCatch(plotly::plotly_build(plot_influence_sigma(pd328)), error = function(e) e), "error"))
 } else {
-  cat("  [saute] plotly absent : branche plotly des graphiques d'influence non exercee (attendu en CI, issue #53).\n")
+  cat("  [saute] plotly absent : branche plotly des graphiques d'influence non exercee.\n")
 }
 
 ## --- Rapport de vraisemblance sur delta et profil en echec (issue #161) --------
@@ -1146,7 +1145,7 @@ if (requireNamespace("plotly", quietly = TRUE)) {
                identical(releve_vide161(res161$plots_data, base = FALSE), MSG_PROFIL_NA)
            })
 } else {
-  cat("  [saute] plotly absent : branche plotly du profil en echec non exercee (attendu en CI, issue #53).\n")
+  cat("  [saute] plotly absent : branche plotly du profil en echec non exercee.\n")
 }
 
 # --- Issue #162 : niveau des bandes du QQ-plot lu dans le moteur ; repere

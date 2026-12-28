@@ -672,8 +672,9 @@ motif188 <- function(borne = c("basse", "haute"), methode = c("premium", "reserv
 # satisfaite), ok = FALSE au motif de usp_valider_ajustement(), sans defaut
 # intercepte. Donnees de test : ok = TRUE, motif des graphiques d'influence
 # absent, qq_enveloppe et spread_enveloppe (#306) restant en fin de liste,
-# suivis des trois champs de #305 (sigma_usp_boot, regime_boot, boot_reperes).
-verifier("run_engine : y exactement proportionnel a x -> ok = FALSE au motif borne basse, sans erreur_r (decision du mainteneur du 08/10/2026, #188) ; donnees de test : ok = TRUE, plots_data$influence_motif absent, qq_enveloppe et spread_enveloppe suivis des trois champs de #305 en fin de liste (#153, #306, #305)",
+# suivis des trois champs de #305 (sigma_usp_boot, regime_boot, boot_reperes)
+# puis de enveloppes_regime (#386).
+verifier("run_engine : y exactement proportionnel a x -> ok = FALSE au motif borne basse, sans erreur_r (decision du mainteneur du 08/10/2026, #188) ; donnees de test : ok = TRUE, plots_data$influence_motif absent, qq_enveloppe et spread_enveloppe suivis des trois champs de #305 puis de enveloppes_regime en fin de liste (#153, #306, #305, #386)",
          {
            rp <- calcul_extreme(xp153, xp153 / 2); r1 <- calcul_extreme(x, y)
            identical(rp$ok, FALSE) && identical(names(rp), c("ok", "validation", "metadata")) &&
@@ -1583,8 +1584,8 @@ verifier("Catalogue Monte-Carlo, y constant : statistique Intercept NA a l'obser
 # KKT ; classe quasi proportionnelle refusee ; le refus l'emporte a volumes
 # et pertes constants. Refus au format du refus des donnees : ok,
 # validation, metadata (horodatage seul), sans erreur_r ni resultat partiel.
-# Volumes et pertes de test usuels du fichier, recopies : x est reaffecte
-# plus haut dans le fichier (bloc de engine_lire_donnees_csv()).
+# Volumes et pertes de test usuels du fichier (x, y), recopies sous les noms
+# xs188 et ys188.
 xs188 <- c(104.20, 102.25, 109.34, 114.64, 118.41, 121.28, 132.40, 131.22)
 ys188 <- c(68.97, 76.76, 83.49, 95.38, 88.96, 70.22, 78.89, 117.37)
 w188 <- engine_sous_graine(15520, stats::rnorm(8))
@@ -1665,11 +1666,12 @@ verifier("Pertes constantes et refus : x153, y = 70 x 8 accepte (ratios disperse
              refus188(rr[[1]], "basse", "premium") && refus188(rr[[2]], "basse", "reserve1") &&
              all(vapply(rr, function(r) avt_pc189(y189) %in% r$validation$avertissements, logical(1)))
          })
-# Cas de non-regression (tests/outils_tests.R, CAS) : les quatre cas
+# Cas de non-regression (tests/outils_tests.R, CAS) : quatre des cinq cas
 # lognormaux (premium, reserve1, premium_ii6, premium_net) partagent
-# tests/donnees/donnees_ln.csv ; reserve2 (Merz-Wuthrich) n'a pas
-# d'ajustement lognormal et n'est pas concerne.
-verifier("usp_valider_ajustement() : ok sur les donnees des cas de non-regression lognormaux (premium, reserve1, premium_ii6, premium_net) et sur les donnees de test (#188)",
+# tests/donnees/donnees_ln.csv ; les donnees de premium_interieur
+# (donnees_ln_interieur.csv) ne sont pas verifiees ici. reserve2 et
+# reserve2_trapeze (Merz-Wuthrich) n'ont pas d'ajustement lognormal.
+verifier("usp_valider_ajustement() : ok sur les donnees de quatre cas de non-regression lognormaux (premium, reserve1, premium_ii6, premium_net) et sur les donnees de test (#188)",
          {
            ln <- utils::read.csv(file.path(RACINE, "tests", "donnees", "donnees_ln.csv"))
            fl <- usp_ajuster(ln$xt, ln$yt); ft <- usp_ajuster(xs188, ys188)

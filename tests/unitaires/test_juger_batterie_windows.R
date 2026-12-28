@@ -1084,7 +1084,7 @@ local({
            all(vapply(jb$SAUTS_ADMIS, function(a)
              nzchar(a$raison) && any(vapply(admis, function(x) grepl(a$motif, paste0("[saute] ", x[1L])), NA)), NA)))
   refuses <- c("shiny absent : scenarios de la partie 2 (dimension du triangle, imports, grilles) non exerces",
-               "plotly absent : branche interactive non exercee (attendu en CI, issue #53).",
+               "plotly absent : branche interactive non exercee.",
                "paquet boot absent : comparaison a boot::envelope() non exercee.",
                "capabilities(\"png\") vaut FALSE : rapport fige PNG de #386 non exerce.",
                "export xlsx (#488), voie du paquet zip : paquet non installe",

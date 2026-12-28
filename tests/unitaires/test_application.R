@@ -7,7 +7,7 @@
 #   - triangle_defaut(T) sans valeur manquante dans la partie observee pour
 #     T = 1..40 (borne max du champ T) et accepte par mw_valider_triangle() ;
 #     triangle inchange pour T <= 11 (valeurs de controle ci-dessous) ;
-#   - avec shiny installe (pas en CI, comme plotly, issue #53) : la grille
+#   - avec shiny installe (la CI l'installe, comme plotly, #391) : la grille
 #     des methodes lognormales garde ses n annees quand T change ; au clic,
 #     run_engine() recoit les n annees, retient les T plus recentes et
 #     restitue la ligne "profondeur" (metadata$n_fournies = n) dans le

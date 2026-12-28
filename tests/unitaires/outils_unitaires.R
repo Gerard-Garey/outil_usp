@@ -1,7 +1,8 @@
 ###############################################################################
 #  tests/unitaires/outils_unitaires.R  --  MINI-CADRE DE TESTS UNITAIRES
 #
-#  R base uniquement (le moteur et la CI n'ont aucune dependance). Fournit :
+#  R base uniquement (le moteur n'a aucune dependance ; la CI installe shiny et
+#  plotly pour les tests de l'application et de l'affichage). Fournit :
 #    verifier(nom, expr)                  : assertion ; expr doit valoir TRUE
 #    echec_attendu(nom, constat, expr)    : defaut CONNU du moteur. expr decrit
 #                                           le comportement CORRECT ; elle doit

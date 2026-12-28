@@ -1581,7 +1581,7 @@ verifier("run_engine : 49 lignes hors lecture conjointe sur les donnees de test 
 # bascule de la regle R1 a eu lieu (detail prefixe "TEST INOPERANT"), FALSE
 # sinon, jamais NA ; apres p_min et fonction, suivi des champs p_min_mc
 # depuis #125 (D1-10) et mc_nom depuis #330. Invariant verifie sur les lignes de run_engine() de
-# ce fichier et sur celles des cinq references versionnees (tests/reference/,
+# ce fichier et sur celles des sept references versionnees (tests/reference/,
 # qui portent p_min_mc apres la regeneration de #125).
 inv_inop <- function(tt) {
   ok_type <- vapply(tt, function(l) is.logical(l$inoperant) && length(l$inoperant) == 1L &&

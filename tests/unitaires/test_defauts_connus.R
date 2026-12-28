@@ -1,13 +1,12 @@
 ###############################################################################
 #  tests/unitaires/test_defauts_connus.R  --  DEFAUTS OUVERTS (ISSUE #4)
 #
-#  Chaque defaut connu est documente par un test "echec attendu" : le test
+#  Un defaut ouvert est documente par un test "echec attendu" : le test
 #  decrit le comportement CORRECT et echoue tant que le defaut subsiste. Quand
 #  une issue est resolue, le test passe, est signale "succes inattendu" et fait
-#  echouer la batterie : il faut alors le transformer en test ordinaire.
-#  Les tests ordinaires de ce fichier verifient la coherence actuelle des noms
-#  Monte-Carlo, dont depend l'absence d'erreur silencieuse, et la gestion de
-#  l'etat du generateur aleatoire (issue #42, ADR 0004).
+#  echouer la batterie : il faut alors le transformer en test ordinaire. Ce
+#  fichier en porte un : le profil en gamma (#735, CV-33), a la fin. Les
+#  autres tests sont ordinaires ; chaque section nomme son issue.
 ###############################################################################
 
 if (!exists("verifier", mode = "function")) {

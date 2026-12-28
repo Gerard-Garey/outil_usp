@@ -49,9 +49,10 @@
 #  apres un redemarrage du conteneur reprend la ou elle s'etait arretee.
 #  Code de sortie : 0 si toutes les sorties du plan sont terminees avec
 #  INTEGRITE OK, 1 sinon (dont une sortie encore en cours dans un autre
-#  lanceur, et un plan sans aucune sortie, #736). Un pid recycle par le systeme peut faire tenir pour actif un
-#  verrou perime : la sortie est alors sautee (jamais renommee) ; retirer le
-#  verrou a la main (rm -r DOSSIER/nom.verrou) apres verification.
+#  lanceur, et un plan sans aucune sortie, #736). Un pid recycle par le systeme
+#  peut faire tenir pour actif un verrou perime : la sortie est alors sautee
+#  (jamais renommee) ; retirer le verrou a la main (rm -r DOSSIER/nom.verrou)
+#  apres verification.
 ###############################################################################
 set -u
 

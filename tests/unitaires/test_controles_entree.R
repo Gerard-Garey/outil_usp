@@ -1655,7 +1655,7 @@ if (nzchar(Sys.which("zip"))) {
   verifier("xlsx (#487) : attribut r sous la forme r='B2' ou r = \"B2\" (XML legal) refuse comme cellule sans reference, texte fixe",
            tous487(rapo, function(d) identical(d, CELLULE_SANS_R)) && tous487(rbl, function(d) identical(d, CELLULE_SANS_R)))
   # Revue finale de K2 (#487) : classeurs ecrits a la main, fichier par
-  # fichier (workbook.xml et relations libres), lus par les deux chemins.
+  # fichier (workbook.xml et relations libres), lus par le lecteur.
   brut487 <- function(wbx, relsx, feuilles = list("xl/worksheets/sheet1.xml" = NULL)) {
     d <- tempfile("b487_"); dir.create(d)
     on.exit(unlink(d, recursive = TRUE), add = TRUE)
@@ -1791,7 +1791,7 @@ if (nzchar(Sys.which("zip"))) {
   # Chaine enrichie en ligne (<is><r>...) : refusee par la
   # regle R3 du contrat ferme (#574, lot B : <is> ne porte qu'un <t>) ; avant
   # R3, segments concatenes par le lecteur interne et NA par openxlsx. En
-  # chaine partagee, les deux chemins concatenent.
+  # chaine partagee, le lecteur concatene.
   enr <- '<r><t>x</t></r><r><rPr><b/></rPr><t>t</t></r>'
   renr <- chemins483(classeur487(list(list(nom = "D", fichier = "sheet1.xml", xml = paste0(
     ligne487(1, c(en487("A1", enr), en487("B1", "<r><t>y</t></r><r><t xml:space=\"preserve\"> t</t></r>"))),
@@ -2194,7 +2194,7 @@ if (nzchar(Sys.which("zip"))) {
   # Depuis la regle generale de R9 (#574, lot D ; decision D-S1-1), ces
   # temoins, non refuses par X1 et lus 11.5 auparavant, et la limite
   # consignee (<x:t> dans des <x:r>, lu par aucun des deux chemins, refus en
-  # aval) sont refuses par R9 (balise prefixee), avant les deux chemins.
+  # aval) sont refuses par R9 (balise prefixee), a l'admission.
   verifier("xlsx (#572, #574 R9) : <t> dans des <x:r> conformes (avec <x:rPr>), <t> suivi de <x:tab/>, <x:t> dans des <x:r> : non refuses par X1, refus R9 \"balise <x:r>\" ou \"balise <x:tab/>\" (auparavant lus 11.5, ou refus en aval)",
            all(mapply(function(sh, pos) tous487(ser557(ps487("B3", 0), sh), function(d) identical(d, texte574r9(pos))),
                       c(xr572("<t>1</t>", "<t>1.5</t>"), sprintf("<si><t>11.5</t><x:tab %s/></si>", nsx572),
@@ -2348,7 +2348,7 @@ if (nzchar(Sys.which("zip"))) {
   # et X1 sautes) ; feuille portant 0xFF, lue avec "stack imbalance" (ok par
   # openxlsx) ; octet nul, partie tronquee par readChar() sans refus ;
   # xl/workbook.xml ou ses relations, "aucune feuille trouvee". En
-  # sous-processus sur les deux chemins (erreur R brute possible). Position
+  # sous-processus (erreur R brute possible). Position
   # attendue : relevee dans la partie de l'archive (premier octet fautif),
   # independamment du moteur.
   texte574r1 <- function(partie, k) sprintf("Classeur illisible : la partie %s du classeur n'est pas du texte UTF-8 valide (premier octet fautif : octet %d) ; l'outil ne lit pas cette forme de facon sure (une valeur pourrait etre mal lue). Enregistrer de nouveau le classeur depuis un tableur.", partie, k)
@@ -2400,7 +2400,7 @@ if (nzchar(Sys.which("zip"))) {
   # --- #574, lot B (regles R3, R4, R5, R6 et R11 du contrat ferme, et
   # lecteur interne dimensionne sur les seules cellules a valeur) : formes
   # qui menaient a une erreur R brute ou a l'arret du processus, en
-  # sous-processus sur les deux chemins. Avant (1818b4d, R 4.3.3, openxlsx
+  # sous-processus. Avant (1818b4d, R 4.3.3, openxlsx
   # 4.2.5.2 ; sonde docs/revues/20261115-s1-rejeu/sondes/sonde_574_lot_b.R) :
   # valeur en XFD1048576, erreur R d'allocation de 128 Go sur les deux
   # chemins ; A99999999999, erreur R brute sur les deux chemins ; B2 puis b2,
@@ -3377,7 +3377,7 @@ if (nzchar(Sys.which("zip"))) {
   # toute reference &#NNN; ou &#xHH; designant un caractere ASCII imprimable
   # (U+0020 a U+007E) autre que " & ' < > est refusee dans le texte d'une
   # chaine partagee (regle R9) et d'une chaine en ligne (complement de R8),
-  # avant les deux chemins (.xlsx_controler_references()). Mesures avant
+  # a l'admission (.xlsx_controler_references()). Mesures avant
   # (5a28380, openxlsx 4.2.5.2 ; sonde
   # docs/revues/20261115-s1-rejeu/sondes/sonde_574_lot_e.R) : B2 en chaine
   # partagee 1&#48;4.2, 1&#x30;4.2 ou 104&#46;2 lu 104.2 en interne
@@ -3419,8 +3419,8 @@ if (nzchar(Sys.which("zip"))) {
              rb574(feuille575(sub(en487("A1", "<t>t</t>"), ps487("A1", 0), ent574e(en487("B1", "<t>xt</t>")), fixed = TRUE), "<si><t>&#65279;t</t></si>"),
                    texte574e(ss574e, "chaine no 0 : &#65279;")))
   # Temoins restant admis (D-S1-22) : U+00A0 n'est pas un blanc de
-  # .xlsx_blancs_entete() ; en-tete B1 distinct de xt sur les deux chemins,
-  # seule colonne xt, la colonne D (2 xt).
+  # .xlsx_blancs_entete() ; en-tete B1 distinct de xt, seule colonne xt, la
+  # colonne D (2 xt).
   verifier("xlsx (#574 lot E, D-S1-22, temoins) : en-tete B1 xt&#160; ou xt&#233; ou xt&#1; (partagee et en ligne) et D1 xt : lu, colonne xt = D (2 xt)",
            all(vapply(c("xt&#160;", "xt&#233;", "xt&#1;"), function(h)
              tous487(chemins483(feuille575(ent574e(ps487("B1", 0), TRUE), sprintf("<si><t>%s</t></si>", h)), lire487),
@@ -3535,7 +3535,7 @@ if (nzchar(Sys.which("zip"))) {
                    tous487(r, function(d) is.data.frame(d) && identical(names(d), c("t", "xt", "yt", "note")) && identical(as.numeric(d$xt), x)) &&
                      identical(r$interne$note, c(dec574e, dec574e[1:3])) &&
                      identical(.xlsx_controler_partagees(paste0("<sst>", paste0("<si><t>", tem574e, "</t></si>", collapse = ""), "</sst>")), dec574e) }))
-  # Phonetique (<rPh>) non lue par les deux chemins : non examinee.
+  # Phonetique (<rPh>) non lue par le lecteur : non examinee.
   verifier("xlsx (#574 lot E, temoin) : &#48; dans le texte phonetique <rPh> d'une chaine : lu 11.5",
            tous487(chemins483(b2_574d('<si><t>x</t></si><si><t>11.5</t><rPh sb="0" eb="1"><t>&#48;</t></rPh></si>'), lire487),
                    function(d) is.data.frame(d) && identical(as.numeric(d$xt), 11.5)))
@@ -5400,32 +5400,35 @@ verifier("engine_ecrire_csv() : +-Inf ecrits \"Inf\" / \"-Inf\" et relus +-Inf ;
          identical(readLines(fi488)[2:4], c("1,Inf,1", "2,-Inf,2", "3,,3")) &&
            identical(li488$xt, c(Inf, -Inf, NA)))
 # Format de utils::write.csv(row.names = FALSE, na = "") garde : texte
-# identique sur les donnees des six cas (tests/donnees/) et sur un tableau a
-# chaines (guillemet interne, NA, facteur, logique, entier).
-donnees488 <- lapply(c("donnees_ln.csv", "donnees_ln_interieur.csv", "triangle_mw.csv"),
+# identique sur les donnees des sept cas (quatre fichiers de tests/donnees/)
+# et sur un tableau a chaines (guillemet interne, NA, facteur, logique, entier).
+donnees488 <- lapply(c("donnees_ln.csv", "donnees_ln_interieur.csv", "triangle_mw.csv",
+                       "triangle_mw_trapeze.csv"),
                      function(n) utils::read.csv(file.path(RACINE, "tests", "donnees", n)))
 chaines488 <- data.frame(a = c("x", 'di"t', NA), f = factor(c("u", NA, "v")), l = c(TRUE, NA, FALSE),
                          n = c(1L, NA, 3L), check.names = FALSE, stringsAsFactors = FALSE)
-verifier("engine_ecrire_csv() : texte identique a celui de write.csv(row.names = FALSE, na = \"\") sur les donnees des six cas et un tableau a chaines (#488)",
+verifier("engine_ecrire_csv() : texte identique a celui de write.csv(row.names = FALSE, na = \"\") sur les donnees des sept cas et un tableau a chaines (#488)",
          all(vapply(c(donnees488, list(chaines488)), function(d) {
            g <- tempfile(fileext = ".csv"); utils::write.csv(d, g, row.names = FALSE, na = "")
            identical(readLines(ecrire_csv488(d)), readLines(g))
          }, logical(1))))
-# Jeux relus : donnees des six cas, en double ; serie et triangle perturbes
+# Jeux relus : donnees des sept cas, en double ; serie et triangle perturbes
 # (decimales a 17 chiffres, que write.csv ne restituait pas).
 tri488 <- unname(as.matrix(donnees488[[3]][, -1])); storage.mode(tri488) <- "double"
+trap488 <- unname(as.matrix(donnees488[[4]][, -1])); storage.mode(trap488) <- "double"
 export_tri488 <- function(m) { d <- data.frame(i = 0:(nrow(m) - 1L), m)
                                names(d) <- c("i", paste0("j", 0:(ncol(m) - 1L))); d }
 serie488 <- function(d) data.frame(t = seq_len(nrow(d)), xt = as.double(d$xt), yt = as.double(d$yt))
 jeux488 <- list(ln = serie488(donnees488[[1]]), ln_interieur = serie488(donnees488[[2]]),
                 ln_pert = data.frame(t = 1:8, xt = as.double(donnees488[[1]]$xt) * pi / 3,
                                      yt = as.double(donnees488[[1]]$yt) / 7),
-                tri = export_tri488(tri488), tri_pert = export_tri488(tri488 * pi / 3))
+                tri = export_tri488(tri488), tri_pert = export_tri488(tri488 * pi / 3),
+                trapeze = export_tri488(trap488))
 relu488 <- function(df, d) if ("i" %in% names(d)) {
   r <- engine_lire_triangle(df); m <- as.matrix(d[, -1]); dimnames(m) <- NULL
   isTRUE(r$ok) && identical(r$triangle, m)
 } else { r <- engine_lire_donnees_csv(df); isTRUE(r$ok) && identical(r$xt, d$xt) && identical(r$yt, d$yt) }
-verifier("engine_ecrire_csv() : donnees des six cas et jeux perturbes relus identical() par engine_lire_donnees_csv() / engine_lire_triangle() (#488)",
+verifier("engine_ecrire_csv() : donnees des sept cas et jeux perturbes relus identical() par engine_lire_donnees_csv() / engine_lire_triangle() (#488)",
          all(vapply(jeux488, function(d) relu488(lire_csv488(ecrire_csv488(d)), d), logical(1))))
 # Voies d'ecriture xlsx : paquet zip (s'il est installe), utils::zip() (paquet
 # zip declare absent, commande zip requise) ; lectures : engine_lire_xlsx()
@@ -5448,7 +5451,7 @@ for (v488 in names(voies488)) {
     verifier(sprintf("engine_ecrire_xlsx(), voie %s, lecture %s : grille relue identical(), +-Inf relus +-Inf, NaN relu NA (#488)", v488, l488),
              { r <- engine_lire_donnees_csv(lire_x488(fg488)); ri <- engine_lire_donnees_csv(lire_x488(fi488x))
                identical(r$xt, g488$xt) && identical(r$yt, g488$yt) && identical(ri$xt, c(Inf, -Inf, NA)) })
-    verifier(sprintf("engine_ecrire_xlsx(), voie %s, lecture %s : donnees des six cas et jeux perturbes relus identical() (#488)", v488, l488),
+    verifier(sprintf("engine_ecrire_xlsx(), voie %s, lecture %s : donnees des sept cas et jeux perturbes relus identical() (#488)", v488, l488),
              all(vapply(jeux488, function(d) relu488(lire_x488(ecrire_x488(d)), d), logical(1))))
   }
 }

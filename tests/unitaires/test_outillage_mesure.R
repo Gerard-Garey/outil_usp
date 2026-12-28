@@ -412,9 +412,16 @@ tryCatch({
     for (quoi in c("dossier et JOURNAL vides", "sortie partielle seule")) {
       if (quoi == "sortie partielle seule") writeLines("COLS\tb", file.path(DV, "p.txt"))
       r <- sh("controler_md5.sh", c("-d", shQuote(DV), "-j", shQuote(jv)))
-      verifier(sprintf("(j) controler_md5.sh, %s : code 1, rien n'est compare (#736)", quoi),
-               r$code == 1L && any(grepl("AUCUNE SORTIE TERMINEE CONTROLEE", r$o, fixed = TRUE)))
+      verifier(sprintf("(j) controler_md5.sh, %s : code 1, bilan sans ecart annonce (#736)", quoi),
+               r$code == 1L && any(grepl("AUCUNE SORTIE TERMINEE CONTROLEE", r$o, fixed = TRUE)) &&
+                 any(grepl("BILAN : 0 sortie(s) terminee(s) conforme(s) au JOURNAL ; aucune sortie terminee a controler",
+                           r$o, fixed = TRUE)) && !any(grepl("ECARTS", r$o, fixed = TRUE)))
     }
+    # Aucune sortie terminee, mais un ecart : le bilan annonce l'ecart.
+    r <- sh("controler_md5.sh", c("-d", shQuote(DV), "-j", shQuote(jc("Ja.md", sprintf("- Sortie a.txt : md5 %s\n", FAUX)))))
+    verifier("(j) controler_md5.sh, sortie citee absente et aucune terminee : code 1, ECARTS au bilan (#736)",
+             r$code == 1L && any(grepl("CITEE AU JOURNAL, ABSENTE a.txt", r$o, fixed = TRUE)) &&
+               any(grepl("ECARTS ci-dessus", r$o, fixed = TRUE)))
 
     ## (l) lanceur : relance en parallele, verrou perime
     FAUX_R <- file.path(TMP, "faux_mesure.R")

@@ -15,11 +15,13 @@
 #  Reprise du 25/10/2026 (decisions du mainteneur, recommandations
 #  d'actuary-approfondi) : T-3a posee si et seulement si un membre a plus de
 #  replications finies que la famille (point 1) ; familles dans l'ordre des
-#  prefixes (point 2) ; membres "<test> [<mc_nom>]" dans T-1 (point 6) ;
+#  prefixes (point 2) ; cles mc_nom des membres dans T-1 (point 6, reecrit
+#  par #514) ;
 #  T-2 et T-3a a la lettre (points 5 et 9) ; stat_nom de la ligne globale
 #  (point 7) ; reference (point 8).
-#  Six references versionnees : numerateurs du par. 6 (oracles du prototype
-#  de la specification, annexe C), presents apres la regeneration de #297.
+#  Sept references versionnees : numerateurs du par. 6 (oracles du prototype
+#  de la specification, annexe C) pour six, presents apres la regeneration de
+#  #297 ; ceux de reserve2_trapeze (#567) sont figes depuis sa reference.
 ###############################################################################
 
 if (!exists("verifier", mode = "function")) {
@@ -445,7 +447,7 @@ ORACLES297 <- list(
   premium_interieur = c(B. = 955L, D. = 579L, E. = 423L, F. = 290L, LC = 650L),
   reserve2 = c(M1 = 23L, M2 = 471L, M3 = 8L, LC = 24L),
   reserve2_trapeze = c(M1 = 26L, M2 = 486L, M3 = 2L, LC = 8L))
-verifier("#297 references : lignes de famille aux numerateurs du par. 6 (sur 1000), recalcul independant, decomptes 54 / 25 (ligne Student, #423 ; Bartels, #48)",
+verifier("#297 references : lignes de famille aux numerateurs attendus (sur 1000 ; par. 6, sauf reserve2_trapeze, figes depuis sa reference), recalcul independant, decomptes 54 / 25 (ligne Student, #423 ; Bartels, #48)",
          {
            presents <- sub("\\.rds$", "", list.files(file.path(RACINE, "tests", "reference"), "\\.rds$"))
            if (!setequal(names(ORACLES297), presents)) return("cas de tests/reference/ non couverts")
