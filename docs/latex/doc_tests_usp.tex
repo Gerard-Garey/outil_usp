@@ -8388,7 +8388,8 @@ réplications finies en nombre suffisant, sans p-value exacte ni asymptotique, o
 Cox--Stuart de la fiche~\ref{fiche:cox-stuart}, ou suites sur ratios bruts avec ex \ae quo à la
 médiane (fiche~\ref{fiche:suites-ratios-bruts}), ou ligne de la cellule
 aberrante de la méthode Merz--Wüthrich dont une cellule retenue a une influence non bornée
-(fiche~\ref{mw:m4gr}) --- reste de type test, sans p-value retenue ni
+(fiche~\ref{mw:m4gr}) --- reste de type test, hors le cas $p_{\min} \ge \alpha$, que la règle~R1
+bascule en test inopérant (point~(i)), sans p-value retenue ni
 verdict (\code{INFO}, sens conservé) (convention de l'outil)~; son
 commentaire commence par «~\code{aucune p-value disponible sur ces donnees~: aucun verdict.}~»,
 précédé de «~\code{Monte-Carlo indisponible~:} \emph{motif}\code{,}~» quand le motif
@@ -12098,8 +12099,8 @@ obtenue par la distribution mahonienne du nombre d'inversions (M.\,G. Kendall, J
 probabilités des issues telles que $|S| \ge |S_{\text{obs}}|$, pour $T \le 49$ sans ex \ae quo
 (\code{T\_MAX\_LOI\_MK}). Cette borne est un domaine de calcul de l'outil, non une limite statistique~:
 c'est celui où \code{stats::cor.test(method = "kendall")}, témoin du calcul, rend par défaut une
-p-value exacte. Au-delà, la p-value de Monte-Carlo est retenue, et le commentaire le dit en tête, après
-la mention de régime s'il y en a une (\code{MENTION\_MK\_HORS\_LOI\_EXACTE}). À $\hat\pi_t$ constant, la
+p-value exacte. Au-delà, la p-value de Monte-Carlo est retenue, et le commentaire dit en tête que la
+p-value exacte n'est pas attribuée, après la mention de régime s'il y en a une (\code{MENTION\_MK\_HORS\_LOI\_EXACTE}). À $\hat\pi_t$ constant, la
 p-value de Monte-Carlo estime la même quantité que la p-value exacte, à l'erreur de Monte-Carlo près,
 fonction de $B$.
 L'approximation normale $p = 2\big(1 - \Phi(|Z|)\big)$ est restituée comme p-value
@@ -12130,7 +12131,8 @@ retenue~; verdict inchangé.
 
 \textbf{Table.} Tableau~\ref{tab:pmin}, dernière colonne~: aucune bascule de $T = 5$ à $T = 12$.
 
-\textbf{Pertinence à $T = 8$.} Ligne de type test dans tous les régimes ($p_{\min} \ll \alpha$). \emph{Puissance de la p-value exacte, jeu de contrôle} (volet~A, J1, $\hat\pi_t$ constant, 20\,000 séries par point, $\alpha = 0{,}10$~; protocole et fichier au tableau~\ref{tab:tracabilite-puissance})~: niveau $0{,}060$ pour une taille exacte de $0{,}0610$, loi discrète conservatrice~; AR(1) stationnaire, $0{,}014$ à $\rho = -0{,}5$ (sous le niveau, l'alternance réduisant $|S|$), $0{,}187$ à $0{,}5$ et $0{,}389$ à $0{,}9$~; tendance de 1~; 2~; 3 écarts-types, $0{,}136$~; $0{,}352$~; $0{,}622$, la plus puissante des lignes du volet~A contre la tendance de 2 et 3 écarts-types~; rupture de 2 écarts-types après l'année~4, $0{,}410$~; écart-type multiplié par 2 sur les gros volumes, $0{,}067$, à peine plus que le niveau. \emph{P-value retenue après réajustement} (volet~B, J1~/ J2, 500 réplications par point, $B = 999$, \code{docs/tableaux/}\allowbreak\code{20261018-}\allowbreak\code{issue116-chaine-J1.md} et \code{-J2.md}, à l'état du moteur consigné en tête du fichier~; taux des verdicts \code{ALERTE} ou \code{ECHEC}, aucun test inopérant, 0 sur 500 par point, $[0~;~0{,}007]$)~: niveau $0{,}074$~/ $0{,}064$~; AR(1) à $\rho = 0{,}5$, $0{,}208$~/ $0{,}192$~; à $0{,}9$, $0{,}406$~/ $0{,}378$~; tendance de 2 écarts-types, $0{,}342$~/ $0{,}292$~; rupture de 2 écarts-types après l'année~4, $0{,}422$~/ $0{,}436$. Mesures hors modèle réglementaire. Niveau de la p-value retenue sous le modèle ajusté ($R = 2\,000$, $B = 999$, section~\ref{sec:calibration-mc}), exacte où $\hat\pi^{*}_t$ est constant et de Monte-Carlo ailleurs~: J1, $0{,}0695$ à $0{,}10$ et $0{,}0375$ à $0{,}05$~; J2, $0{,}062$ et $0{,}029$~; compatible avec les références mélangées ($0{,}0661$ et $0{,}0324$ sur J1, $0{,}0674$ et $0{,}0327$ sur J2), de même que la p-value de Monte-Carlo seule contre sa taille lissée ($0{,}0711$ et $0{,}0336$)~; sur J2, au bord~1, la p-value de Monte-Carlo rejette à $0{,}10$ dans $0{,}0305$ des réplications (taux conditionnel, sans référence exacte), d'où son conservatisme. Niveau de la p-value conditionnelle au régime de $\hat\delta$ (V3h, tableau~T1 de \code{docs/tableaux/}\allowbreak\code{20261010-}\allowbreak\code{issue229-p-conditionnelle-regime.md}~; conditions du tableau et cas de J1 à la section~\ref{sec:calibration-mc})~: J2, $0{,}0635$ $[0{,}0532~;~0{,}0751]$ et $0{,}0295$ $[0{,}0225~;~0{,}0379]$, compatible aux deux seuils contre la taille lissée~; niveau du mélange exacte~/ Monte-Carlo non tabulé. Niveau de la p-value exacte \emph{sachant $\hat\pi_t$ constant} (section~\ref{sec:base-residus}, quatre plans)~: compatible sur les volumes de J1~; sur ceux de J2, $0{,}0173$ à $0{,}0197$ pour une taille de $0{,}0610$, et $0{,}0046$ à $0{,}0051$ pour $0{,}0312$, distorsion matérielle conservatrice. Le sens de l'écart dépend de l'ordre chronologique des volumes~: dans un ordre défavorable, petits volumes en milieu de période, le taux à $0{,}10$ est de $0{,}0978$ à $0{,}1061$ selon le plan, volumes de J1 compris (même section). Un \code{OK} n'établit pas l'absence de tendance~; sur des volumes disposés comme ceux de J2, il en est, dans ce régime, une preuve plus faible encore. Puissance et niveau n'ont été mesurés qu'à $T = 8$~; à $T > 8$, seule la loi sous $H_0$ est établie, à $\hat\pi_t$ constant.
+\textbf{Pertinence à $T = 8$.} Ligne de type test dans tous les régimes ($p_{\min} \ll \alpha$). \emph{Puissance de la p-value exacte, jeu de contrôle} (volet~A, J1, $\hat\pi_t$ constant, 20\,000 séries par point, $\alpha = 0{,}10$~; protocole et fichier au tableau~\ref{tab:tracabilite-puissance})~: niveau $0{,}060$ pour une taille exacte de $0{,}0610$, loi discrète conservatrice~; AR(1) stationnaire, $0{,}014$ à $\rho = -0{,}5$ (sous le niveau, l'alternance réduisant $|S|$), $0{,}187$ à $0{,}5$ et $0{,}389$ à $0{,}9$~; tendance de 1~; 2~; 3 écarts-types, $0{,}136$~; $0{,}352$~; $0{,}622$, la plus puissante des lignes du volet~A contre la tendance de 2 et 3 écarts-types~; rupture de 2 écarts-types après l'année~4, $0{,}410$~; écart-type multiplié par 2 sur les gros volumes, $0{,}067$, à peine plus que le niveau. \emph{P-value retenue après réajustement} (volet~B, J1~/ J2, 500 réplications par point, $B = 999$, \code{docs/tableaux/}\allowbreak\code{20261018-}\allowbreak\code{issue116-chaine-J1.md} et \code{-J2.md}, à l'état du moteur consigné en tête du fichier~; taux des verdicts \code{ALERTE} ou \code{ECHEC}, aucun test inopérant, 0 sur 500 par point, $[0~;~0{,}007]$)~: niveau $0{,}074$~/ $0{,}064$~; AR(1) à $\rho = 0{,}5$, $0{,}208$~/ $0{,}192$~; à $0{,}9$, $0{,}406$~/ $0{,}378$~; tendance de 2 écarts-types, $0{,}342$~/ $0{,}292$~; rupture de 2 écarts-types après l'année~4, $0{,}422$~/ $0{,}436$. Mesures hors modèle réglementaire. Niveau de la p-value retenue sous le modèle ajusté ($R = 2\,000$, $B = 999$, section~\ref{sec:calibration-mc}), exacte où $\hat\pi^{*}_t$ est constant et de Monte-Carlo ailleurs~: J1, $0{,}0695$ à $0{,}10$ et $0{,}0375$ à $0{,}05$~; J2, $0{,}062$ et $0{,}029$~; compatible avec les références mélangées ($0{,}0661$ et $0{,}0324$ sur J1, $0{,}0674$ et $0{,}0327$ sur J2), de même que la p-value de Monte-Carlo seule contre sa taille lissée ($0{,}0711$ et $0{,}0336$)~; sur J2, au bord~1, la p-value de Monte-Carlo rejette à $0{,}10$ dans $0{,}0305$ des réplications (taux conditionnel, sans référence exacte), d'où son conservatisme. Niveau de la p-value conditionnelle au régime de $\hat\delta$ (V3h, tableau~T1 de \code{docs/tableaux/}\allowbreak\code{20261010-}\allowbreak\code{issue229-p-conditionnelle-regime.md}~; conditions du tableau et cas de J1 à la section~\ref{sec:calibration-mc})~: J2, $0{,}0635$ $[0{,}0532~;~0{,}0751]$ et $0{,}0295$ $[0{,}0225~;~0{,}0379]$, compatible aux deux seuils contre la taille lissée~; niveau du mélange exacte~/ Monte-Carlo non tabulé. Niveau de la p-value exacte \emph{sachant $\hat\pi_t$ constant} (section~\ref{sec:base-residus}, quatre plans)~: compatible sur les volumes de J1~; sur ceux de J2, $0{,}0173$ à $0{,}0197$ pour une taille de $0{,}0610$, et $0{,}0046$ à $0{,}0051$ pour $0{,}0312$, distorsion matérielle conservatrice. Le sens de l'écart dépend de l'ordre chronologique des volumes~: dans un ordre défavorable, petits volumes en milieu de période, le taux à $0{,}10$ est de $0{,}0978$ à $0{,}1061$ selon le plan, volumes de J1 compris (même section). Un \code{OK} n'établit pas l'absence de tendance~; sur des volumes disposés comme ceux de J2, il en est, dans ce régime, une preuve plus faible encore. Puissance et niveau n'ont été mesurés qu'à $T = 8$~; à $T > 8$, seule est établie la loi de $S$ pour des
+$r_t$ échangeables~: l'écart du niveau à cette loi, sachant $\hat\pi_t$ constant, n'y est pas mesuré.
 
 \textbf{Statut des valeurs.} $p_{\min}$, tailles exactes~: exactes (énumération)~; planchers de Monte-Carlo~: exacts pour les réplications tirées, fonction de $B$. Puissances~: constats de simulation hors modèle réglementaire. Niveau~: constat de simulation sous le modèle ajusté à J1 et à J2, intervalles de Clopper--Pearson dans les fichiers.
 \end{fiche}
@@ -13576,12 +13578,15 @@ frontière).
 et~\ref{fiche:suites-ratios-bruts}, et à la fiche~\ref{mw:m3runs} de la méthode Merz--Wüthrich~;
 $n_1$ et $n_2$, effectifs de part et d'autre de la médiane). Quand
 $n_1 + n_2 < 2\lfloor T/2 \rfloor$, des années à égalité à la médiane ont été écartées~:
-l'observé compte moins de signes que les réplications, tirées d'une loi continue, et une p-value de
+l'observé compte moins de signes que les réplications, tirées d'une loi continue en méthode lognormale
+(résidus rééchantillonnés en méthode Merz--Wüthrich~: fiche~\ref{mw:m3runs}, rubrique~5), et une p-value de
 Monte-Carlo ne serait celle d'aucun test. À $T = 8$, avec deux années à égalité à la médiane et des
 arrangements équiprobables, comparer $Z$ à $n_1 = n_2 = 3$ à des $Z$ simulés à $n_1 = n_2 = 4$
 rejetterait au seuil $0{,}10$ avec la probabilité $4/20 = 0{,}20$ (énumération exacte). La statistique
 Monte-Carlo n'est donc pas définie (motif \code{MOTIF\_MC\_RUNS\_EX\_AEQUO}, «~\code{statistique
-observee non definie~: ex aequo a la mediane}~»), sur $z_t$ comme sur $u_t$. À $\hat\pi_t$ constant, la
+observee non definie~: ex aequo a la mediane}~»), sur $z_t$ comme sur $u_t$, chaque série étant jugée sur ses propres égalités~: à $\hat\pi_t$ variable, deux
+ratios égaux à volumes différents ne donnent pas en général deux $z_t$ égaux, et la ligne sur $z_t$ garde alors
+sa p-value. À $\hat\pi_t$ constant, la
 p-value exacte, conditionnelle à $(n_1, n_2)$, reste retenue sur $z_t$, sauf test inopérant
 ($p_{\min} \ge \alpha$, ainsi à $T = 8$ et $\alpha = 0{,}10$, où $p_{\min} = 0{,}2$), sans que le
 commentaire porte le motif~; la ligne sur $u_t$ reste un diagnostic (règle~R15). À $\hat\pi_t$
@@ -14525,7 +14530,7 @@ p-value de Monte-Carlo (ci-dessous)~; à $\hat\pi_t$ variable, la mention de ré
 \code{MENTION\_PI\_VARIABLE\_TEST} dit que la p-value de Monte-Carlo tient lieu de loi exacte, et,
 quand cette p-value manque, sa variante \code{MENTION\_PI\_VARIABLE\_TEST\_SANS\_MC} s'en tient à
 l'absence de loi exacte, le motif Monte-Carlo en tête disant l'indisponibilité, la ligne étant
-alors un test sans p-value retenue (vérifié par
+alors un test sans p-value retenue, ou inopérant (ci-dessus~; vérifié par
 \code{tests/unitaires/test\_regimes\_p\_exactes.R}). \emph{Aucune phrase d'\code{usp\_tests()} ne déclare la p-value
 retenue}~: la règle~R1 peut basculer la ligne en test inopérant, où \code{add()} ne retient aucune
 p-value~; la p-value retenue, s'il en est une, se lit dans \code{nature\_p} et \code{p\_retenue}.
@@ -19404,9 +19409,11 @@ inchangé.
 \textbf{Pertinence à $T = 8$.} Ligne de type test sur le triangle $8\times 8$ ($p_{\min}^{\mathrm{MC}} = 0{,}002$ sur \code{reserve2}). Test inopérant au seuil $\alpha = 0{,}10$ sur le sous-triangle $5 \times 5$ du triangle de contrôle (une paire de trois facteurs, $p_{\min} = 1/3$, $p_{\min}^{\mathrm{MC}} = 0{,}33$ par \code{run\_engine()}, $B = 999$)~: ligne restituée en diagnostic, sans verdict (règle~R1 sur le plancher Monte-Carlo, même section). \emph{Puissance contre une persistance dans l'année de survenance} (erreurs standardisées des transitions successives d'une même année en AR(1) de variance marginale~1, 500 triangles par cellule, $B = 999$~; \code{tests/puissance\_mw\_t8.R}, mode \code{-{}-familles}, \code{docs/tableaux/}\allowbreak\code{20261127-}\allowbreak\code{issue379-issue494-}\allowbreak\code{puissance-mw.md})~: à $\alpha = 0{,}10$, $0{,}238$ $[0{,}201~;~0{,}278]$ à $\rho = 0{,}3$ et $0{,}474$ $[0{,}429~;~0{,}519]$ à $\rho = 0{,}5$ sous P1, $0{,}432$ $[0{,}388~;~0{,}477]$ à $\rho = 0{,}5$ sous P2, pour $0{,}088$ et $0{,}114$ sur les mêmes triangles sous $H_0$~: puissance faible, intermédiaire sous P1 à $\rho = 0{,}5$ (seuil conventionnel $0{,}5$ des classes, section~\ref{sec:lecture-conjointe}). Durbin--Watson sur résidus de Mack, sur les mêmes triangles, n'est distingué du niveau que dans une cellule sur six~: il ne corrobore pas la ligne contre cette alternative (mécanisme non établi). Taux sous des alternatives d'une autre famille~: \code{docs/tableaux/}\allowbreak\code{20261021-}\allowbreak\code{issue309-puissance-mw.md}, non repris. Niveau réel de la p-value de Monte-Carlo, mesuré sous le plan du triangle de contrôle ($B = 999$, \code{docs/tableaux/}\allowbreak\code{20261011-}\allowbreak\code{issue206-calibration-mw.md}, section~\ref{sec:calib-mc-mw})~: à $0{,}10$, $0{,}0965$ (N), $0{,}0995$ (E), $0{,}088$ (A), pour $\rho = 0{,}098$~; à $0{,}05$, $0{,}0515$, $0{,}052$, $0{,}044$ ($\rho = 0{,}048$)~; compatible sous les trois lois et aux deux seuils. Ces niveaux et ces puissances
 ont été mesurés avec un comptage des égalités exact au bit, et non
 à la tolérance de la section~\ref{sec:ex-aequo}. La tolérance ne pouvant qu'augmenter la p-value
-d'une ligne, elle ne peut qu'abaisser ces taux~; sous $H_0$, sur un triangle $8 \times 8$, la
-baisse attendue est inférieure à $0{,}002$, sous l'erreur type de simulation ($0{,}0067$ pour un
-taux de $0{,}10$ et 2\,000 triangles). Taux non remesurés~; baisse non évaluée pour les puissances.
+d'une ligne, elle ne peut qu'abaisser ces taux~; chaque réplication du triangle de contrôle $8 \times 8$ étant prise à son tour comme observée
+($B = 999$, 24~graines, constat de simulation sans script versionné), la baisse à $0{,}10$ est de $0{,}0005$
+en moyenne et d'au plus $0{,}002$ selon la graine, sous l'erreur type de simulation ($0{,}0067$ pour un taux
+de $0{,}10$ et 2\,000 triangles). Elle n'est mesurée ni sous les lois N, E et A, ni pour les puissances~;
+taux non remesurés.
 
 \textbf{Statut des valeurs.} $p_{\min}$~: exacte sous la loi de référence échangeable, non sous le modèle de Mack~; plancher~: exact, fonction de $B$. Taux de rejet sous $H_0$~: constat de simulation sous un plan (section~\ref{sec:calib-mc-mw}), intervalles de Clopper--Pearson fonction du nombre de triangles simulés, distincts de l'erreur de Monte-Carlo en $B$. Puissance contre l'AR(1)~: constat de simulation sous un seul modèle simulé (Mack gaussien, triangle de contrôle, première colonne fixée) et une seule forme de dépendance, P3 non mesuré.
 \end{fiche}
@@ -20367,12 +20374,14 @@ $0{,}0365$ (ligne globale sous N) à $0{,}0585$ (B. sous J1), avec quatre écart
 ligne globale sous N, $0{,}0395$, $0{,}0375$ et $0{,}0365$~; ligne globale sous E, $0{,}0370$)~;
 les lignes globales sous J1 et J2 sont compatibles aux deux seuils ($0{,}1075$ et $0{,}0990$ à
 $0{,}10$)~: aucune distorsion libérale n'est observée, à la précision de la mesure.
-En méthode Merz--Wüthrich, ces taux ont été mesurés avec un comptage des égalités exact au bit.
-La tolérance de la section~\ref{sec:ex-aequo} peut faire varier une p de famille ou la p globale
-dans les deux sens, les simulations changeant de rang elles aussi. Constat de simulation, sur le
-triangle de contrôle $8 \times 8$ ($B = 999$, dix graines, chaque réplication prise à son tour
-comme observée)~: la p de famille de M3 change dans environ un cas sur cinq, d'au plus $0{,}04$, sans
-que le taux de rejet change aux seuils $0{,}10$ et $0{,}05$. Taux non remesurés.
+En méthode Merz--Wüthrich, ces taux et les puissances données plus bas ont été mesurés avec un comptage des
+égalités exact au bit. La tolérance de la section~\ref{sec:ex-aequo} peut faire varier une p de famille ou la
+p globale dans les deux sens, les simulations changeant de rang elles aussi. Constat de simulation, sur le
+triangle de contrôle $8 \times 8$ ($B = 999$, graines 1 à 10, chaque réplication prise à son tour comme
+observée, sans script versionné)~: la p de famille de M3 change dans environ un cas sur cinq, d'au plus
+$0{,}04$, sans que le taux de rejet change aux seuils $0{,}10$ et $0{,}05$. Taux et puissances non remesurés. En
+méthode lognormale, la même épreuve sur les réplications des références \code{premium} et
+\code{premium\_interieur} ne change la p-value d'aucune statistique.
 \emph{Composition} (tableau T-F2)~: les lignes C., G. et M4 sont absentes de tous les jeux et
 triangles (au plus un membre)~; les autres lignes sont présentes dans tous, sans texte T-3b, avec
 un $B$ effectif de famille de 999 dans tous les triangles~; $k$ varie avec le régime du jeu simulé
@@ -21714,12 +21723,12 @@ Sur les 26 cellules de chaque loi (13 statistiques de la mesure, deux seuils)~: 
 A, 18 compatibles, 3 écarts mineurs, 3 écarts non tranchés et 2 distorsions matérielles. Aucune
 distorsion matérielle n'est du côté libéral. Sur 26 intervalles, environ $1{,}3$ exclusions de la
 référence sont attendues par le seul hasard (intervalles corrélés~: ordre de grandeur, non un
-test). Les taux de \code{CorrDev}
-ont été mesurés avec un comptage des égalités exact au bit, et non
-à la tolérance de la section~\ref{sec:ex-aequo}. La tolérance ne pouvant qu'augmenter la p-value
-d'une ligne, elle ne peut qu'abaisser ces taux~; sous $H_0$, sur un triangle $8 \times 8$, la
-baisse attendue est inférieure à $0{,}002$, sous l'erreur type de simulation ($0{,}0067$ pour un
-taux de $0{,}10$ et 2\,000 triangles). Taux non remesurés~; baisse non évaluée pour les puissances.
+test). Tous ces taux ont été mesurés avec un comptage des égalités exact au bit, et non à la tolérance de la
+section~\ref{sec:ex-aequo}. La tolérance ne pouvant qu'augmenter la p-value d'une ligne, elle ne peut que les
+abaisser. Parmi les statistiques courantes, seule \code{CorrDev} y est sensible~: sur les réplications du
+triangle de contrôle prises comme observées, sa p-value change dans environ quatre cas sur dix, celle de toute
+autre statistique dans moins d'un cas sur cent (ampleur et conditions~: fiche~\ref{mw:m3cor}, rubrique~7).
+Taux non remesurés.
 Lecture, ligne par ligne, dans la rubrique~7 de chaque fiche~; trois statistiques se
 distinguent.
 \begin{itemize}[itemsep=2pt]
