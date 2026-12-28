@@ -41,9 +41,10 @@
 #  Sans cas negatif sur leur ajout au decompte : formulations non classees ou
 #  exemption de decompte perimee, tableau Cle MC introuvable, sans cle lue ou
 #  a rangee non terminee, ecart de la rubrique 7 des fiches, tableau de
-#  tracabilite introuvable. L'etat reel du depot n'est pas juge ici : c'est
-#  l'etape --strict de la CI qui le fait (decision (a) du mainteneur sur
-#  l'audit de #65).
+#  tracabilite introuvable, exemption perimee de nom, de constante ou de
+#  champ, identifiant en majuscules non classe, entree perimee d'une liste
+#  fermee. L'etat reel du depot n'est pas juge ici : c'est l'etape --strict
+#  de la CI qui le fait (decision (a) du mainteneur sur l'audit de #65).
 ###############################################################################
 
 if (!exists("verifier", mode = "function")) {
