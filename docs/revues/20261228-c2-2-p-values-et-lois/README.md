@@ -14,4 +14,4 @@
 
 Les rapports sont versés tels que rendus. Leurs chemins `/tmp/…` sont ceux du conteneur de la session, disparu depuis ; les scripts versés en lisent aussi et ne se relancent pas sans adaptation.
 
-**Un seul visa manque** : celui du mainteneur, exprès, sur #712, #713 et #714. Les visas d'`actuary` ne portent que sur les p-values.
+**Restent à donner** : les visas exprès du mainteneur sur #712, #713 et #714, un par issue. Les visas d'`actuary` ne portent que sur les p-values.
