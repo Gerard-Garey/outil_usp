@@ -9,7 +9,8 @@
 #    - Linux sans R (session cloud) : installation de r-base-core par apt ;
 #    - Linux, que R ait ete present ou installe : shiny et plotly, installes
 #      par apt s'ils manquent (issue #706 : sans eux des blocs de la batterie
-#      sautent). Tout present : un seul appel de Rscript, rien n'est installe.
+#      sautent). Tout present : deux appels de Rscript (version, puis etat des
+#      paquets), rien n'est installe.
 #  Le message affiche sur la sortie standard est ajoute au contexte de la
 #  session. Le hook n'echoue jamais : au pire, il signale que R ou un paquet
 #  manque.
