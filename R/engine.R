@@ -6485,6 +6485,12 @@ usp_ajuster_contraint <- function(x, y, delta0, gamma_depart) {
 # ou de l'autre -> replication ecartee (n_echec). n_refit_pire compte les
 # replications ou le reajustement libre est plus mauvais que le contraint
 # de plus de TOL_OPTIMUM (attendu 0). p_mc par engine_p_mc(), queue haute.
+# Volumes constants (usp_regime()$volumes_constants, #715, avis d'actuary) :
+# delta n'y est pas identifie, LR et LR* finis sont rendus exactement nuls,
+# comme a volumes rigoureusement egaux (LR* tous nuls, motif
+# MOTIF_MC_DISPERSION_NULLE, aucune p Monte-Carlo). Sans cette regle, un LR
+# d'environ 1e-6, effet d'un ecart de volumes inferieur a la tolerance,
+# passait TOL_OPTIMUM dans la bande.
 # p_asymptotique : melange 1/2 chi2(0) + 1/2 chi2(1) (Chernoff, 1954 ; Self
 # et Liang, 1987), POUR MEMOIRE (.p_melange_chernoff()).
 # Aucune p-value retenue ni verdict (lignes de diagnostic de usp_tests()).
@@ -6503,6 +6509,7 @@ MOTIF_LR_DELTA_ECHEC <- paste(
   "aucun bootstrap restreint.")
 usp_lr_delta <- function(fit, B = 999, seed = 20260831) {
   x <- fit$x; y <- fit$y
+  vol_cst <- isTRUE(usp_regime(fit$delta, x)$volumes_constants)
   borne_en_echec <- function(d0) {
     mc <- engine_p_mc(numeric(0), NA_real_, "haut")
     list(delta0 = d0, gamma_contraint = NA_real_, beta_contraint = NA_real_,
@@ -6521,7 +6528,7 @@ usp_lr_delta <- function(fit, B = 999, seed = 20260831) {
     obj_c <- fit_c$obj
     lr <- max(0, obj_c - fit$obj_min)
     if (!is.finite(lr)) return(borne_en_echec(d0))
-    if (lr < TOL_OPTIMUM) lr <- 0
+    if (vol_cst || lr < TOL_OPTIMUM) lr <- 0
     p_as <- .p_melange_chernoff(lr)
     lr_b <- rep(NA_real_, B); n_pire <- 0L; n_echec <- 0L
     engine_sous_graine(seed, {
@@ -6539,7 +6546,7 @@ usp_lr_delta <- function(fit, B = 999, seed = 20260831) {
         if (!is.finite(dif)) { n_echec <- n_echec + 1L; next }
         if (-dif > TOL_OPTIMUM) n_pire <- n_pire + 1L
         l <- max(0, dif)
-        lr_b[b] <- if (l < TOL_OPTIMUM) 0 else l
+        lr_b[b] <- if (vol_cst || l < TOL_OPTIMUM) 0 else l
       }
     })
     lr_boot <- lr_b[is.finite(lr_b)]
@@ -8586,14 +8593,17 @@ usp_tests <- function(fit, boot, alpha = 0.10,
     # #514 (specification finale d'actuary, G4 et G5) : phrase 1, lecture,
     # avec la mention du bord ou des volumes constants (ici) entre
     # parentheses ; phrase 2, lignes liees. Chernoff est dans la fiche.
-    txt_lr <- function(mc, ici)
+    # #715 : "LR = 0" n'est ecrit que si le LR rendu vaut 0 ; LR > 0 sans p
+    # Monte-Carlo : texte neutre.
+    txt_lr <- function(mc, lr, ici)
       sprintf(paste("Aucun verdict : le LR dit si les donnees distinguent la borne de",
                     "l'optimum (%s%s), non si le modele est adequat. A lire avec",
                     "\"Position de delta dans [0,1]\" et \"Heteroscedasticite vs volume -",
                     "Breusch-Pagan studentise (Koenker)\"."),
               if (mc) paste("p_mc elevee : borne aussi defendable que delta estime, p_mc",
                             "faible : moins compatible")
-              else "LR = 0 : borne atteinte par l'estimation",
+              else if (lr == 0) "LR = 0 : borne aussi vraisemblable que delta estime"
+              else "LR > 0 sans p Monte-Carlo : ecart a la borne non juge",
               ici)
     loi_lr <- paste("sous H0 : loi simulee par bootstrap parametrique restreint (modele",
                     "contraint delta = delta0, B replications) ; asymptotique : melange",
@@ -8642,7 +8652,7 @@ usp_tests <- function(fit, boot, alpha = 0.10,
           stat_nom = li$stat_nom, stat = b$lr, loi = loi_lr,
           estim_nom = "sigma(delta0, gamma~)", estim = b$sigma_contraint,
           p_as = b$p_asymptotique, p_mc_ext = b$p_mc, err_mc_ext = b$err_mc,
-          detail = paste(c(pref, txt_lr(is.finite(b$p_mc), ici)), collapse = " "))
+          detail = paste(c(pref, txt_lr(is.finite(b$p_mc), b$lr, ici)), collapse = " "))
     }
   }
   # Lecture conjointe (#297, specification D1-Fk, par. 4.3) : lignes de
@@ -12957,7 +12967,11 @@ engine_surface_objectif <- function(fit, n_delta = 45, n_gamma = 45,
                                                fit$xbar), numeric(1))
   list(delta = gd, gamma = gg, objectif = M,
        delta_opt = fit$delta, gamma_opt = fit$gamma, objectif_opt = fit$obj_min,
-       au_bord = isTRUE(fit$delta_au_bord),
+       # NA a volumes constants (usp_regime(), #715) : delta n'y est pas
+       # identifie, "au bord" est sans objet, comme sur la ligne "Position de
+       # delta dans [0,1]". L'affichage lit ce champ.
+       au_bord = if (isTRUE(usp_regime(fit$delta, fit$x)$volumes_constants)) NA
+                 else isTRUE(fit$delta_au_bord),
        # Amplitude relative de l'objectif le long de delta, a gamma optimal :
        # mesure quantitative de la platitude (identifiabilite de delta).
        amplitude_delta = diff(range(coupe)),

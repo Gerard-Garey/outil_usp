@@ -90,16 +90,19 @@ verifier("U182-2 LR a p_mc finie (B = 199) : lecture de p_mc conservee",
              grepl(paste0(TXT_LR_DEBUT, TXT_LR_MC), d, fixed = TRUE) && endsWith(d, TXT_LR_FIN)
            }, logical(1)))
          })
-verifier("U182-2 LR a p_mc absente (B = 40, replications insuffisantes) : aucune lecture de p_mc",
+# #715 : "LR = 0" n'est ecrit que si le LR vaut 0 (borne delta = 1 de J1) ; a
+# la borne delta = 0 (LR > 0, 0,55 environ), texte neutre.
+verifier("U182-2 LR a p_mc absente (B = 40, replications insuffisantes) : aucune lecture de p_mc ; \"LR = 0\" a la borne ou LR vaut 0 seulement, texte neutre a celle ou LR > 0 (#715)",
          {
            lr <- usp_lr_delta(J1$f, B = 40)
            t <- usp_tests(J1$f, J1$b, methode = "premium", lr_delta = lr)
+           d <- vapply(N_LR, function(n) lig182(t, n)$detail, "", USE.NAMES = FALSE)
            all(c(is.na(lr$borne0$p_mc), is.na(lr$borne1$p_mc))) &&
-             all(vapply(N_LR, function(n) {
-               d <- lig182(t, n)$detail
-               grepl(paste0(TXT_LR_DEBUT, "LR = 0 : borne atteinte par l'estimation"), d, fixed = TRUE) &&
-                 endsWith(d, TXT_LR_FIN) && !grepl("p_mc", d, fixed = TRUE)
-             }, logical(1)))
+             lr$borne0$lr > 0.5 && identical(lr$borne1$lr, 0) &&
+             grepl(paste0(TXT_LR_DEBUT, "LR > 0 sans p Monte-Carlo : ecart a la borne non juge)"),
+                   d[1], fixed = TRUE) && !grepl("LR = 0", d[1], fixed = TRUE) &&
+             grepl(paste0(TXT_LR_DEBUT, "LR = 0 : borne aussi vraisemblable que delta estime"), d[2], fixed = TRUE) &&
+             all(endsWith(d, TXT_LR_FIN)) && !any(grepl("p_mc", d, fixed = TRUE))
          })
 
 ## --- U182-3 : loi de Cox-Stuart, quatre regimes ---------------------------------

@@ -2,7 +2,8 @@
 #  tests/unitaires/test_lr_delta.R  --  RAPPORT DE VRAISEMBLANCE SUR DELTA ET
 #  BOOTSTRAP RESTREINT (issue #45, specification d'actuary du 28/09/2026,
 #  par. 5, tests U1 a U10 ; decisions du mainteneur du 28/09/2026) ; U11 :
-#  echec isole sur l'observe et chemins d'echec du bootstrap restreint (#161)
+#  echec isole sur l'observe et chemins d'echec du bootstrap restreint (#161) ;
+#  U12 : LR nul dans la bande des volumes constants (#715)
 #
 #  usp_ajuster_contraint(), .p_melange_chernoff(), usp_lr_delta(),
 #  champ sigma_boot_restreint de usp_bootstrap(), ic_bootstrap_restreint et
@@ -507,6 +508,47 @@ verifier("U11 (m3) usp_bootstrap, reajustement contraint en echec : n_echec_rest
              length(bt$sigma_boot_restreint) == length(bt$sigma_boot) - bt$n_echec_restreint &&
              identical(bt$sigma_boot, bt0$sigma_boot) && identical(bt$p_mc, bt0$p_mc) &&
              identical(r_m3$parametre_final$sigma_usp, r2_ref$parametre_final$sigma_usp)
+         })
+
+# --- U12 : LR nul dans la bande des volumes constants (#715) ---------------------
+# Volumes egaux a la tolerance TOL_DELTA_BORD pres, sans l'etre exactement, une
+# annee a perte faible. Avant #715, valeurs mesurees au moteur de 11efca11 :
+#   e = 3,4e-7 : LR(0) = 1,18e-6 et LR* tous nuls, d'ou MOTIF_MC_ATOME_HORS_OBS
+#     et la phrase d'incompatibilite sur la ligne delta = 0 (constat N3-1) ;
+#   e = 9e-7 : LR(0) = 3,12e-6 et 12 LR* > 0 sur 99, d'ou p_mc = 0,01.
+# La ligne est celle de volumes exactement constants, egale champ a champ, sauf
+# estim (sigma contraint, relu sur les volumes eux-memes, a 1e-5 relatif).
+yb <- c(68.97, 76.76, 83.49, 95.38, 88.96, 70.22, 78.89, 10)
+xb <- function(e) 100 * (1 + e * (0:7) / 7)
+calcul_u12 <- function(xx) run_engine(xt = xx, yt = yb, methode = "premium", segment = 1,
+                                      annexe = "II", nature_donnees = "brutes",
+                                      B = B_MIN_USAGE, seed = GRAINE, date_reference = DATE_REFERENCE_TESTS)
+r_ex <- calcul_u12(rep(100, 8))
+for (e in c(3.4e-7, 9e-7)) {
+  r_b <- calcul_u12(xb(e))
+  verifier(sprintf("U12 volumes dans la bande (etendue relative %g) : LR et LR* exactement nuls aux deux bornes, p du melange 1, p_mc NA au motif de dispersion nulle (#715)", e),
+           isTRUE(r_b$ok) && usp_regime(r_b$ajustement$delta, xb(e))$volumes_dans_bande &&
+             all(vapply(list(r_b$lr_delta$borne0, r_b$lr_delta$borne1), function(b)
+               identical(b$lr, 0) && length(b$lr_boot) == B_MIN_USAGE && all(b$lr_boot == 0) &&
+                 identical(b$part_lr_nul, 1) && identical(b$p_asymptotique, 1) && is.na(b$p_mc) &&
+                 identical(b$motif_mc, MOTIF_MC_DISPERSION_NULLE) &&
+                 identical(b$n_refit_pire, 0L) && identical(b$n_echec, 0L), logical(1))))
+  verifier(sprintf("U12 volumes dans la bande (etendue relative %g) : lignes LR egales a celles de volumes exactement constants, estim a 1e-5 pres, sans phrase d'incompatibilite (#715)", e),
+           {
+             a <- lignes_lr(r_b); z <- lignes_lr(r_ex); sans <- function(l) l[names(l) != "estim"]
+             isTRUE(r_ex$ok) && length(a) == 2L && length(z) == 2L &&
+               identical(lapply(a, sans), lapply(z, sans)) &&
+               all(vapply(1:2, function(k) isTRUE(proche(a[[k]]$estim, z[[k]]$estim, rel = 1e-5)), logical(1))) &&
+               !any(vapply(a, function(l) grepl(DETAIL_MC_ATOME_HORS_OBS, l$detail, fixed = TRUE), logical(1)))
+           })
+}
+# Temoin : hors de la bande (etendue relative 3e-6 > TOL_DELTA_BORD), la regle
+# ne s'applique pas.
+verifier("U12 volumes hors de la bande (etendue relative 3e-6) : LR(0) > 0 et p_mc finie, regle non appliquee (#715)",
+         {
+           f_h <- usp_ajuster(xb(3e-6), yb); l_h <- usp_lr_delta(f_h, B = B_MIN_USAGE, seed = GRAINE)
+           !usp_regime(f_h$delta, xb(3e-6))$volumes_constants &&
+             l_h$borne0$lr > TOL_OPTIMUM && is.finite(l_h$borne0$p_mc)
          })
 
 # #514 (A3, S14) : texte propre en deux phrases au plus et 400 caracteres au
