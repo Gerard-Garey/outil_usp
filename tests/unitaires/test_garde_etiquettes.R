@@ -38,6 +38,8 @@
 #      rejoues sur une copie du script privee de « set -e » : les arrets
 #      explicites suffisent seuls. Les arrets sur l'echec d'une commande de
 #      lecture sont eprouves par des commandes enveloppes qui tombent en panne.
+#      Un « git replace » local, qui prete a la cible le DESCRIPTION d'un
+#      autre commit, ne trompe pas le controle de version.
 #  bash et git sont requis : absents hors CI, les cas sont sautes avec message ;
 #  absents en CI (GITHUB_ACTIONS == "true"), la verification echoue.
 ###############################################################################
@@ -208,7 +210,7 @@ verifier("poser_etiquettes.sh, cas negatifs executes : push --tags, --force, sec
 
 ## --- Depots temporaires -------------------------------------------------------
 if (!OUTILS_OK) {
-  cat("  [saute] garde_etiquette.sh et poser_etiquettes.sh sur depots git temporaires : bash ou git introuvable\n")
+  cat("  [saute] garde_etiquette.sh, poser_etiquettes.sh et poser_etiquette_repli.sh sur depots git temporaires : bash ou git introuvable\n")
 } else {
   ancien_nosystem <- Sys.getenv("GIT_CONFIG_NOSYSTEM", unset = NA)
   ancien_plafond <- Sys.getenv("GIT_CEILING_DIRECTORIES", unset = NA)
@@ -597,7 +599,8 @@ verifier("poser_etiquette_repli.sh present dans le depot", file.exists(SCRIPT_RE
 
 if (OUTILS_OK && file.exists(SCRIPT_REPLI)) local({
   variables <- c("GIT_CONFIG_NOSYSTEM", "GIT_CONFIG_GLOBAL", "GIT_CEILING_DIRECTORIES", "GIT_COMMITTER_NAME",
-                 "GIT_COMMITTER_EMAIL", "TMPDIR", "MUTATION", "AUTRE_CIBLE", "TEMOIN", "PANNE")
+                 "GIT_COMMITTER_EMAIL", "GIT_NO_REPLACE_OBJECTS", "TMPDIR", "MUTATION", "AUTRE_CIBLE",
+                 "TEMOIN", "PANNE")
   anciennes <- Sys.getenv(variables, unset = NA)
   restaurer <- function(v)
     if (is.na(anciennes[[v]])) Sys.unsetenv(v) else do.call(Sys.setenv, as.list(anciennes[v]))
@@ -612,7 +615,7 @@ if (OUTILS_OK && file.exists(SCRIPT_REPLI)) local({
   ecrire_octets(file.path(base, "gitconfig"), "")
   Sys.setenv(GIT_CONFIG_NOSYSTEM = "1", GIT_CONFIG_GLOBAL = file.path(base, "gitconfig"),
              GIT_CEILING_DIRECTORIES = base)
-  Sys.unsetenv(c("GIT_COMMITTER_NAME", "GIT_COMMITTER_EMAIL"))
+  Sys.unsetenv(c("GIT_COMMITTER_NAME", "GIT_COMMITTER_EMAIL", "GIT_NO_REPLACE_OBJECTS"))
 
   origine <- file.path(base, "origine.git")
   auteur <- file.path(base, "auteur")
@@ -788,6 +791,16 @@ if (OUTILS_OK && file.exists(SCRIPT_REPLI)) local({
   dir.create(dirname(crochet), showWarnings = FALSE)
   ordinaire <- c("v1.2.3", C1)
 
+  # Remplacant de C1 (Version 1.2.3) : l'arbre de C2 (Version 1.3.0), parent C0.
+  R1 <- as.character(gp("commit-tree", shQuote(paste0(C2, "^{tree}")), "-p", C0, "-m", "remplacant",
+                        sortie = TRUE))
+  piege <- c(gp("replace", C1, R1) == 0L,
+             identical(as.character(gp("show", paste0(C1, ":DESCRIPTION"), sortie = TRUE)),
+                       c("Title: essai", "Version: 1.3.0")))
+  verifier("repli : « git replace » prete a C1, dans le clone qui pose, le DESCRIPTION de version 1.3.0",
+           all(piege))
+  gp("replace", "-d", C1)
+
   for (s in c(SCRIPT_REPLI, sans_e)) {
     refus("aucun argument", character(0), 2L, "usage", s)
     refus("un seul argument", "v1.2.3", 2L, "usage", s)
@@ -848,6 +861,12 @@ if (OUTILS_OK && file.exists(SCRIPT_REPLI)) local({
     refus("meme controle, a gauche de « && »", c("v1.2.4", C1), 2L, "ne porte pas la ligne", s, forme = "et")
     refus("meme controle, dans un « if »", c("v1.2.4", C1), 2L, "ne porte pas la ligne", s, forme = "si")
     refus("meme controle, avec « || »", c("v1.2.4", C1), 2L, "ne porte pas la ligne", s, forme = "ou")
+    publier("v1.3.0", paste0(entete(C1), message))
+    gp("replace", C1, R1)
+    refus("« git replace » local prete a la cible la version du nom", c("v1.3.0", C1), 2L,
+          "ne porte pas la ligne", s)
+    gp("replace", "-d", C1)
+    publier("v1.3.0", NULL)
 
     publier("v1.2.3", NULL)
     refus("fichier d'etiquette absent d'origin/main", ordinaire, 2L, "absent d'origin/main", s)

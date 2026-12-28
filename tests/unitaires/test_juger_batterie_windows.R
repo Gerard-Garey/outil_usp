@@ -1036,7 +1036,7 @@ local({
       "test_controles_entree.R", "(#580) : HOME non redirigeable sur ce systeme"),
     c("scripts de tests/outillage/ : bash >= 4.3 introuvable",
       "test_outillage_mesure.R", "scripts de tests/outillage/ : bash >= 4.3 introuvable"),
-    c("garde_etiquette.sh et poser_etiquettes.sh sur depots git temporaires : bash ou git introuvable",
+    c("garde_etiquette.sh, poser_etiquettes.sh et poser_etiquette_repli.sh sur depots git temporaires : bash ou git introuvable",
       "test_garde_etiquettes.R", "sur depots git temporaires : bash ou git introuvable"),
     c(paste("passe de mesure reelle du remplissage (controle de la documentation) : pdflatex, pdftotext",
             "poppler, pdfinfo, framed ou bloc encadre du document absents"),

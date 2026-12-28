@@ -36,6 +36,10 @@ fi
 # Filet seulement : chaque controle porte son propre arret.
 set -euo pipefail
 
+# Les references de remplacement (git replace) sont ignorees : elles peuvent
+# faire lire, pour la cible, le DESCRIPTION ou la parente d'un autre commit.
+export GIT_NO_REPLACE_OBJECTS=1
+
 MOTIF_NOM='^v[0-9]+\.[0-9]+\.[0-9]+$'
 MOTIF_SHA='^[0-9a-f]{40}$'
 # main d'origin, par son nom complet : une etiquette ou une branche locale
