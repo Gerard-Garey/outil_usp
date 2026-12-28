@@ -1550,8 +1550,14 @@ liaison_auto <- TRUE
   if (length(.lignes) != 157L) cat(utils::tail(.sortie, 10), sep = "\n")
   for (.l in strsplit(.lignes, "\t", fixed = TRUE))
     verifier(paste("Application :", .l[2]), identical(.l[3], "TRUE"))
+  # Scenarios du processus fils que leur libelle seul dit sautes : sa sortie
+  # est capturee, le saut est ecrit ici (#706).
+  if (!requireNamespace("zip", quietly = TRUE) && !nzchar(Sys.which("zip")))
+    cat("  [saute] imports xlsx de l'application (#483, #522) : ni paquet zip ni commande zip\n")
+  if (!requireNamespace("plotly", quietly = TRUE))
+    cat("  [saute] plotly absent : legende plotly du graphique des facteurs (#567) non exercee\n")
 } else {
-  cat("  note : shiny absent ; grille, journal, apercu, vue Detail, dimension du triangle et table des controles (#199) non exerces (attendu en CI, comme plotly, issue #53).\n")
+  cat("  [saute] shiny absent : scenarios de la partie 2 (dimension du triangle, imports, grilles) non exerces\n")
 }
 
 fin_fichier()

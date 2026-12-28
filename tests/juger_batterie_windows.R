@@ -3,8 +3,10 @@
 #
 #  Applique, sans jugement humain, les cinq points du "critere de la batterie
 #  sous Windows" de l'ADR 0006 (annotation du 14/11/2026, note du 25/11/2026 ;
-#  issue #656, decision CV-24) a un releve deja produit sur le poste. Le script
-#  JUGE un releve : il ne lance aucune batterie et n'ecrit aucun fichier.
+#  issue #656, decision CV-24) et la condition de la batterie unitaire complete
+#  (annotation du 24/12/2026, point 4 ; issue #701) a un releve deja produit
+#  sur le poste, et rend un seul verdict. Le script JUGE un releve : il ne
+#  lance aucune batterie et n'ecrit aucun fichier.
 #
 #  Se lance depuis la racine du depot (outils_tests.R y cherche R/engine.R ;
 #  le dossier du releve et --references sont relatifs au repertoire courant) :
@@ -16,13 +18,20 @@
 #                                                        commandes et codes)
 #      sortie_comparer_references_deux_parts.txt
 #      sortie_test_reproductibilite.txt
+#      sortie_test_unitaires.txt                        (batterie unitaire
+#                                                        complete ; le releve
+#                                                        de JS3 ne l'a pas)
 #  --references : dossier des <cas>.rds contre lesquels le releve a ete
 #  produit (defaut : tests/reference/). Un releve se juge avec les references
 #  de son SHA : apres une regeneration, designer celles de ce SHA. Sans
 #  --references, git verifie que tests/reference/ est celui du SHA releve et
-#  n'est pas modifie (refus sinon) ; SHA inconnu du depot (clone superficiel)
-#  ou git absent : avertissement et md5 des .rds, sans refus. Avec
-#  --references, les md5 sont imprimes.
+#  n'est pas modifie. Le releve est refuse si ce n'est pas le cas, ou si cet
+#  accord n'est pas verifiable (SHA inconnu du depot, clone superficiel compris,
+#  git absent ou `git status` en echec ; issue #706) : le motif donne le remede
+#  (git fetch --unshallow, ou --references) et les md5 des .rds sont imprimes.
+#  Avec --references, les md5 sont imprimes ; quand git connait le SHA releve,
+#  les .rds designes doivent etre ceux de <SHA>:tests/reference (refus sinon) ;
+#  SHA inconnu ou git absent : AVERTISSEMENT "accord non verifie".
 #
 #  Code de sortie : 0 si le releve est accepte, 1 s'il est refuse, y compris
 #  releve absent, vide, tronque ou illisible, argument inconnu et erreur du
@@ -47,23 +56,37 @@
 #  Gardes (R7 a R10) : valeurs de reference imprimees egales a celles des .rds,
 #  ecart et mesure de chaque ligne recalcules, decomptes de lignes egaux aux
 #  syntheses, exactement les cas de CAS une fois chacun, codes de sortie et
-#  sorties coherents entre eux. Toute ligne non reconnue des trois fichiers
-#  refuse le releve. test_reproductibilite.R doit finir par "FIN : n echec(s)",
+#  sorties coherents entre eux. Toute ligne non reconnue de
+#  codes_de_sortie.txt ou des deux sorties des cinq points refuse le releve. test_reproductibilite.R doit finir par "FIN : n echec(s)",
 #  sauf pour les batteries anterieures a cette ligne (liste fermee
 #  SHA_SANS_FIN, avec avertissement).
 #
 #  Controle ici : les deux sorties et, dans codes_de_sortie.txt, le SHA releve,
-#  `git status --porcelain` vide avant et apres, les deux commandes dans
-#  l'ordre et leurs codes. Reste au releve : que ce SHA soit celui de la
-#  batterie voulue, la plateforme (Windows, version de R, locale), que les
-#  fichiers soient les sorties brutes de ces commandes, et tout ce que le
-#  critere ne contient pas (batterie unitaire, releves informatifs).
+#  `git status --porcelain` vide avant et apres les commandes (le SHA et l'etat
+#  "avant" precedent toutes les commandes, l'etat "apres" les suit toutes), les
+#  deux commandes dans l'ordre et leurs codes,
+#  une fin de commande qui ne precede pas son debut, et la batterie unitaire
+#  complete (seconde condition de l'ADR 0006). Reste au releve : que ce SHA
+#  soit celui de la batterie voulue, la plateforme (Windows, version de R,
+#  locale), que les fichiers soient les sorties brutes de ces commandes, et
+#  tout ce que le critere ne contient pas (releves informatifs).
 #
-#  La batterie unitaire complete sous Windows (tests/test_unitaires.R, seconde
-#  condition de l'ADR 0006, annotation du 24/12/2026, point 4) n'est pas jugee
-#  ici : un rappel est imprime juste apres le verdict. Toute autre commande de
-#  codes_de_sortie.txt en code non nul est signalee par un avertissement, sans
-#  effet sur le verdict ni sur le code de sortie.
+#  Batterie unitaire : codes_de_sortie.txt porte une fois, et une seule, la
+#  ligne "Rscript tests/test_unitaires.R | debut ... | fin ... | code de sortie
+#  0", sans option (--lot et --fichiers ne lancent qu'une partie des
+#  fichiers) ; absente, en double ou de code non nul, le releve est refuse.
+#  Toute autre commande de codes_de_sortie.txt en code non nul est signalee par
+#  un avertissement, sans effet sur le verdict ni sur le code de sortie.
+#
+#  Bilan de la batterie unitaire (issue #706), lu dans
+#  sortie_test_unitaires.txt : aucune ligne d'un lancement partiel
+#  ("Selection : ", "Bilan du lot ") ; un en-tete "== test_x.R" par fichier
+#  tests/unitaires/test_*.R du SHA releve, une fois chacun, liste lue par git
+#  (SHA inconnu ou git absent : AVERTISSEMENT avec le nombre d'en-tetes) ; une
+#  seule ligne "TOTAL : ..." et, en derniere ligne, "OK" (sortie coupee
+#  sinon) ; un nombre d'assertions non nul, sans echec ni succes inattendu ; chaque ligne "[saute]" (bloc non execute) dans
+#  la liste admise SAUTS_ADMIS, courte et motivee ligne a ligne, imprimee avec
+#  le verdict.
 #
 #  Source (plutot que lance par Rscript), le fichier ne juge rien : il definit
 #  ses fonctions (testees par
@@ -90,17 +113,54 @@ MARGE_STRICTE <- 1e-9
 
 FICHIERS_RELEVE <- c(codes = "codes_de_sortie.txt",
                      comparer = "sortie_comparer_references_deux_parts.txt",
-                     repro = "sortie_test_reproductibilite.txt")
+                     repro = "sortie_test_reproductibilite.txt",
+                     unitaires = "sortie_test_unitaires.txt")
+
+# Sauts admis dans la batterie unitaire du poste Windows (issue #706) : la
+# ligne "[saute]" entiere (sans ses blancs de tete) doit verifier l'une de ces
+# expressions. Liste close : un saut n'est admis que s'il ne peut pas etre
+# evite sur ce poste (plateforme) ou porte sur un outil sans role dans le
+# produit (temoin openxlsx, outils du depot et de la documentation). Ne sont
+# donc pas admis, entre autres : shiny, plotly, boot, le paquet zip, la
+# commande zip, git, capabilities("png").
+# Libelles des sauts "paquet non installe" du temoin openxlsx, tels que les
+# ecrit tests/unitaires/test_controles_entree.R.
+SAUTS_OPENXLSX <- c(
+  "temoin openxlsx, corpus naturel (ADR 0020)",
+  "temoin openxlsx, absence de chargement (ADR 0020)",
+  "xlsx (#574, D-S1-37), temoins lus (11.5) : classeur d'openxlsx::write.xlsx() a deux feuilles",
+  "classeur ecrit par openxlsx::write.xlsx() (#574 R9)",
+  "export xlsx (#488), relecture par le temoin openxlsx",
+  "divergence &, <, > et logique (#488), temoin openxlsx",
+  "nom de feuille a guillemet relu par le temoin openxlsx (#580)")
+
+SAUTS_ADMIS <- list(
+  list(motif = paste0("^\\[saute\\] temoin openxlsx, corpus naturel \\(ADR 0020\\) : ",
+                      "liste des ecarts non datee pour la version [0-9.-]+$"),
+       raison = paste("temoin de test seul ; sa liste d'ecarts est datee pour la version epinglee,",
+                      "que joue le job \"Temoin openxlsx\" de la CI")),
+  list(motif = paste0("^\\[saute\\] (",
+                      paste(gsub("([][{}()+*^$|.?\\\\])", "\\\\\\1", SAUTS_OPENXLSX), collapse = "|"),
+                      ") : paquet non installe$"),
+       raison = "openxlsx facultatif (Suggests), temoin de test sans effet sur l'outil (ADR 0020)"),
+  list(motif = "^\\[saute\\] \\.echapper_texte\\(\\) sous LC_ALL = C\\.UTF-8 \\(#588\\) : locale indisponible$",
+       raison = "Windows n'a pas de locale C.UTF-8"),
+  list(motif = "^\\[saute\\] chemin \"~\" \\(#580\\) : HOME non redirigeable sur ce systeme$",
+       raison = "Windows : \"~\" ne suit pas la variable HOME"),
+  list(motif = "^\\[saute\\] scripts de tests/outillage/ : bash >= 4\\.3 introuvable$",
+       raison = "scripts de mesure du depot, hors de l'outil ; executes par la CI"),
+  list(motif = "^\\[saute\\] garde_etiquette\\.sh.* : bash ou git introuvable$",
+       raison = "scripts de pose des etiquettes, hors de l'outil ; executes par la CI (git exige par ailleurs)"),
+  list(motif = paste0("^\\[saute\\] (passe de mesure reelle du remplissage|garde kpsewhich) ",
+                      "\\(controle de la documentation\\) : .+$"),
+       raison = "outils LaTeX et poppler du controle de la documentation, hors du calcul (#549)"),
+  list(motif = "^\\[saute\\] faux pdftotext xpdf \\(#549\\) : systeme non Unix$",
+       raison = "test par faux executables, systemes Unix seulement"))
 
 # Batteries relevees avant la ligne "FIN : n echec(s)" de
 # test_reproductibilite.R (JS3 et 3.1.1) : liste fermee.
 SHA_SANS_FIN <- c("fc023a370359d93015730515c0d94b5045fb62ce",
                   "7ad4e2f7b9875c0692d5b7d3f32dae26173da8e4")
-
-# Ligne imprimee juste apres le verdict, quel qu'il soit.
-RAPPEL_UNITAIRE <- paste0(
-  "RAPPEL : la batterie unitaire complete sous Windows (tests/test_unitaires.R, seconde ",
-  "condition de l'ADR 0006) n'est pas jugee ici et se verifie a part.")
 
 LIBELLES_POINTS <- c("1" = "structure et part non numerique vides",
                      "2" = "parametre_final et sigma_USP",
@@ -109,7 +169,7 @@ LIBELLES_POINTS <- c("1" = "structure et part non numerique vides",
                      "5" = "feuilles au-dela du seuil expliquees")
 
 # ---------------------------------------------------------------------------
-#  Lecture des trois fichiers
+#  Lecture des fichiers du releve
 # ---------------------------------------------------------------------------
 
 # Lignes d'un fichier du releve : UTF-8, BOM et fins de ligne CRLF retires.
@@ -142,8 +202,9 @@ groupes_uniques <- function(lignes, rx) {
 }
 
 # codes_de_sortie.txt : SHA, arbre propre avant et apres, les deux commandes
-# dans l'ordre. Renvoie list(sha, code_comparer, code_repro, motifs,
-# avertissements (autres commandes en code de sortie non nul, non jugees)).
+# dans l'ordre, la batterie unitaire complete. Renvoie list(sha, code_comparer,
+# code_repro, motifs, avertissements (autres commandes en code de sortie non
+# nul, non jugees)).
 lire_codes <- function(lignes) {
   motifs <- character(0)
   sha <- groupes_uniques(lignes, "^git rev-parse HEAD : ([0-9a-f]{40})$")
@@ -162,21 +223,58 @@ lire_codes <- function(lignes) {
       motifs <<- c(motifs, sprintf("commande non relevee ou relevee plusieurs fois : %s", cmd))
       return(NULL)
     }
-    if (!g[3L] %in% c("0", "1"))
+    # Compare en texte : un code de Windows (3221225477) depasse les entiers.
+    admis <- g[3L] %in% c("0", "1")
+    if (!admis)
       motifs <<- c(motifs, sprintf("code de sortie %s inattendu : %s", g[3L], cmd))
-    list(debut = g[1L], fin = g[2L], code = as.integer(g[3L]))
+    list(debut = g[1L], fin = g[2L], code = if (admis) as.integer(g[3L]))
   }
   cmp <- commande("comparer_references.R --deux-parts", "tests/comparer_references\\.R --deux-parts")
   rep <- commande("test_reproductibilite.R", "tests/test_reproductibilite\\.R")
   if (!is.null(cmp) && !is.null(rep) && rep$debut < cmp$fin)
     motifs <- c(motifs, "test_reproductibilite.R commence avant la fin de comparer_references.R")
+  # Batterie unitaire complete (issue #701) : toute ligne qui lance le lanceur
+  # compte ; la seule admise est la commande sans option, en code 0.
+  unitaire <- grep("^Rscript [^|]*test_unitaires\\.R", lignes, value = TRUE)
+  if (!length(unitaire)) {
+    motifs <- c(motifs, paste("batterie unitaire complete non relevee : ligne",
+                              "\"Rscript tests/test_unitaires.R\" exigee (ADR 0006)"))
+  } else if (length(unitaire) > 1L) {
+    motifs <- c(motifs, sprintf("batterie unitaire relevee plusieurs fois : %d lignes", length(unitaire)))
+  } else {
+    code <- groupes_uniques(unitaire, sprintf(
+      "^Rscript tests/test_unitaires\\.R \\| debut %s \\| fin %s \\| code de sortie ([0-9]+)$",
+      instant, instant))
+    if (!length(code))
+      motifs <- c(motifs, paste("batterie unitaire incomplete (option) ou ligne non conforme :",
+                                texte_code(unitaire, 120L)))
+    else if (code[3L] != "0")
+      motifs <- c(motifs, sprintf("batterie unitaire en echec : code de sortie %s", code[3L]))
+  }
+  # Horodatage des commandes (format unique, comparable en texte) et position de
+  # l'etat "apres".
+  horaire <- sprintf("^(Rscript [^|]+) \\| debut %s \\| fin %s \\| code de sortie [0-9]+$", instant, instant)
+  for (g in regmatches(lignes, regexec(horaire, lignes, perl = TRUE)))
+    if (length(g) && g[4L] < g[3L])
+      motifs <- c(motifs, paste("fin anterieure au debut :", g[2L]))
+  commandes <- grep("^Rscript ", lignes)
+  avant_commandes <- c("git rev-parse HEAD" = "^git rev-parse HEAD : ",
+                       "git status --porcelain (avant)" = "^git status --porcelain \\(avant\\)")
+  for (nom in names(avant_commandes)) {
+    i <- grep(avant_commandes[[nom]], lignes)
+    if (length(i) == 1L && length(commandes) && i > min(commandes))
+      motifs <- c(motifs, paste(nom, "releve apres le debut des commandes"))
+  }
+  apres <- grep("^git status --porcelain \\(apres\\)", lignes)
+  if (length(apres) == 1L && length(commandes) && apres < max(commandes))
+    motifs <- c(motifs, "git status --porcelain (apres) releve avant la fin des commandes")
   reconnues <- c("^git rev-parse HEAD : [0-9a-f]{40}$",
                  "^git status --porcelain \\((avant|apres)\\) : \\[.*\\]$",
                  sprintf("^Rscript [^|]+ \\| debut %s \\| fin %s \\| code de sortie [0-9]+$", instant, instant))
   inconnues <- lignes[nzchar(lignes) & !grepl(paste(reconnues, collapse = "|"), lignes, perl = TRUE)]
   if (length(inconnues)) motifs <- c(motifs, paste("ligne non reconnue :", texte_code(inconnues, 120L)))
   autres <- grep(reconnues[3L], lignes, value = TRUE, perl = TRUE)
-  autres <- autres[!grepl("^Rscript tests/(comparer_references|test_reproductibilite)\\.R ", autres) &
+  autres <- autres[!grepl("^Rscript tests/(comparer_references|test_reproductibilite|test_unitaires)\\.R ", autres) &
                      !grepl("code de sortie 0+$", autres)]
   avertissements <- sprintf("autre commande en code de sortie non nul, non jugee par ce script : %s (code %s)",
                             sub(" \\| debut .*$", "", autres), sub("^.*code de sortie ", "", autres))
@@ -336,6 +434,69 @@ lire_repro <- function(lignes) {
   list(cas = cas, echec = echec, n_ok = n_ok, entrees = entrees, details = details, fin = fin,
        deux_appels = grep("deux appels a graine identique diff", lignes, value = TRUE),
        motifs = motifs)
+}
+
+# Sortie de tests/test_unitaires.R (issue #706) : list(total (nombres de la
+# ligne TOTAL : n, ok, echec, attendu, inattendu ; NULL si absente), sauts
+# (data.frame ligne, raison ; raison NA si le saut n'est pas admis), entetes
+# (fichiers lances), motifs, avertissements). fichiers : les test_*.R attendus
+# (fichiers_unitaires()) ; NULL quand git ne peut pas les lister.
+lire_unitaires <- function(lignes, fichiers) {
+  motifs <- character(0)
+  avertissements <- character(0)
+  citer <- function(x) paste0(paste(utils::head(x, 3L), collapse = ", "), if (length(x) > 3L) ", ..." else "")
+  # Lancement partiel : les options --fichiers et --lot du lanceur ecrivent
+  # l'une de ces lignes ; la commande relevee ne suffit pas a l'exclure.
+  partiel <- grep("^(Selection : |Bilan du lot )", lignes, value = TRUE)
+  if (length(partiel))
+    motifs <- c(motifs, paste("lancement partiel de la batterie :", texte_code(partiel[1L], 120L)))
+  # Fichiers lances : l'en-tete "== test_x.R" de debut_fichier().
+  entetes <- sub("^== ", "", grep("^== test_[^ ]*[.]R$", lignes, value = TRUE))
+  doubles <- unique(entetes[duplicated(entetes)])
+  if (length(doubles))
+    motifs <- c(motifs, sprintf("%d fichier(s) de test en double : %s", length(doubles), citer(doubles)))
+  if (is.null(fichiers)) {
+    if (!length(entetes)) motifs <- c(motifs, "aucun en-tete \"== test_x.R\"")
+    avertissements <- sprintf(paste0("liste des fichiers de test du SHA non verifiee (SHA inconnu du depot ou ",
+                                     "git absent) : %d en-tete(s) \"== test_x.R\" dans la sortie"), length(entetes))
+  } else {
+    if (!length(fichiers)) motifs <- c(motifs, "aucun fichier de test au SHA releve (comparaison vide)")
+    absents <- setdiff(fichiers, entetes)
+    if (length(absents))
+      motifs <- c(motifs, sprintf("%d fichier(s) de test du SHA absent(s) de la sortie : %s", length(absents),
+                                  citer(absents)))
+    inconnus <- setdiff(entetes, fichiers)
+    if (length(inconnus) && length(fichiers))
+      motifs <- c(motifs, sprintf("%d fichier(s) de test inconnu(s) du SHA releve : %s", length(inconnus),
+                                  citer(inconnus)))
+  }
+  rx <- paste0("^TOTAL : ([0-9]+) assertions, ([0-9]+) ok, ([0-9]+) echec\\(s\\), ",
+               "([0-9]+) echec\\(s\\) attendu\\(s\\) \\(defauts connus\\), ([0-9]+) succes inattendu\\(s\\)$")
+  g <- groupes_uniques(lignes, rx)
+  total <- NULL
+  if (!length(g)) {
+    motifs <- c(motifs, sprintf("ligne TOTAL absente ou repetee (%d ligne(s)) : batterie interrompue ou sortie coupee",
+                                sum(grepl("^TOTAL ", lignes))))
+  } else {
+    total <- stats::setNames(as.numeric(g), c("n", "ok", "echec", "attendu", "inattendu"))
+    if (total[["n"]] == 0) motifs <- c(motifs, "aucune assertion comptee (batterie vide)")
+    if (total[["echec"]] > 0 || total[["inattendu"]] > 0)
+      motifs <- c(motifs, sprintf("%.0f echec(s) et %.0f succes inattendu(s) au bilan", total[["echec"]],
+                                  total[["inattendu"]]))
+    if (total[["n"]] != sum(total[c("ok", "echec", "attendu", "inattendu")]))
+      motifs <- c(motifs, "ligne TOTAL incoherente")
+    if (!identical(utils::tail(lignes[nzchar(lignes)], 1L), "OK"))
+      motifs <- c(motifs, "derniere ligne differente de \"OK\" : batterie en echec ou sortie coupee")
+  }
+  sauts <- trimws(grep("[saute]", lignes, value = TRUE, fixed = TRUE))
+  raison <- vapply(sauts, function(l) {
+    k <- which(vapply(SAUTS_ADMIS, function(a) grepl(a$motif, l), logical(1)))
+    if (length(k)) SAUTS_ADMIS[[k[1L]]]$raison else NA_character_
+  }, character(1), USE.NAMES = FALSE)
+  for (l in sauts[is.na(raison)])
+    motifs <- c(motifs, paste("saut hors de la liste admise :", texte_code(l, 200L)))
+  list(total = total, sauts = data.frame(ligne = sauts, raison = raison, stringsAsFactors = FALSE),
+       entetes = entetes, motifs = motifs, avertissements = avertissements)
 }
 
 # Lignes de detail d'une entree "ecart a la reference" : la synthese du cas,
@@ -562,8 +723,10 @@ juger_cas <- function(nom, bloc, vue, repro, detail = NULL) {
 # Juge un releve (sortie de lire_releve()) contre les vues de references des
 # cas attendus. Renvoie list(accepte, sha, motifs (data.frame cas, point,
 # motif ; cas "-" pour le releve entier), points (matrice point x cas),
-# au_dela (tableau du point 5, NULL si aucune feuille), avertissements).
-juger_releve <- function(releve, vues, cas = names(CAS)) {
+# au_dela (tableau du point 5, NULL si aucune feuille), avertissements,
+# unitaires (sortie de lire_unitaires(), NULL si le fichier est illisible)).
+# fichiers : voir lire_unitaires(), sans valeur par defaut.
+juger_releve <- function(releve, vues, cas = names(CAS), fichiers) {
   motifs <- list()
   avertissements <- character(0)
   refuser <- function(nom, point, texte)
@@ -578,6 +741,16 @@ juger_releve <- function(releve, vues, cas = names(CAS)) {
     codes <- lire_codes(releve$codes$lignes)
     if (length(codes$motifs)) refuser("-", "releve", codes$motifs)
     avertissements <- c(avertissements, codes$avertissements)
+  }
+  # Bilan de la batterie unitaire (issue #706).
+  unit <- NULL
+  if (is.null(releve$unitaires)) {
+    refuser("-", "unitaire", paste(FICHIERS_RELEVE[["unitaires"]], ": fichier absent"))
+  } else if (is.null(releve$unitaires$motif)) {
+    unit <- lire_unitaires(releve$unitaires$lignes, fichiers)
+    avertissements <- c(avertissements, unit$avertissements)
+    if (length(unit$motifs))
+      refuser("-", "unitaire", paste(FICHIERS_RELEVE[["unitaires"]], ":", unit$motifs))
   }
   cmp <- lire_comparer(releve$comparer$lignes)
   rep <- lire_repro(releve$repro$lignes)
@@ -676,60 +849,104 @@ juger_releve <- function(releve, vues, cas = names(CAS)) {
   # Accepte : aucun motif, et les cinq points juges pour chaque cas.
   list(accepte = nrow(m) == 0L && length(cas) > 0L && !any(points %in% c("non juge", "REFUSE")),
        sha = codes$sha, motifs = m, points = points, au_dela = do.call(rbind, unname(au_dela)),
-       avertissements = avertissements)
+       avertissements = avertissements, unitaires = unit)
 }
 
 # ---------------------------------------------------------------------------
 #  Accord des references avec le SHA du releve
 # ---------------------------------------------------------------------------
 
+# Lecture de git dans racine : lignes de la sortie standard, NULL si la
+# commande echoue ou si git est absent.
+git_lecture <- function(racine, git) function(...) {
+  o <- tryCatch(suppressWarnings(system2(git, c("-C", shQuote(racine), ...), stdout = TRUE, stderr = FALSE)),
+                error = function(e) NULL)
+  if (is.null(o) || !is.null(attr(o, "status"))) NULL else as.character(o)
+}
+
+# Fichiers tests/unitaires/test_*.R du SHA releve ; NULL si git ne peut pas les
+# lister (SHA non releve ou inconnu, git absent), character(0) si le SHA n'en a
+# aucun.
+fichiers_unitaires <- function(sha, racine = RACINE, git = "git") {
+  g <- git_lecture(racine, git)
+  if (is.na(sha) || !identical(g("cat-file", "-t", sha), "commit")) return(NULL)
+  # Echec de ls-tree (dossier absent du SHA) : liste vide, donc refus, et non
+  # NULL, qui ne vaudrait qu'un avertissement.
+  l <- g("ls-tree", "--name-only", paste0(sha, ":tests/unitaires"))
+  as.character(l[grepl("^test_.*[.]R$", l)])
+}
+
 # Sans --references : tests/reference/ du SHA releve doit etre celui de HEAD et
-# ne pas etre modifie. Renvoie list(motifs, avertissement (NULL si verifie)) ;
-# git absent ou SHA inconnu du depot : avertissement, sans motif.
+# ne pas etre modifie. Renvoie list(motifs, verifie) ; verifie est FALSE quand
+# l'accord ne peut pas etre etabli (git absent ou hors depot, SHA inconnu,
+# `git status` en echec), et le motif, qui refuse le releve, donne le remede
+# (issue #706).
 controler_references <- function(sha, racine = RACINE, git = "git") {
-  g <- function(...) {
-    o <- tryCatch(suppressWarnings(system2(git, c("-C", shQuote(racine), ...), stdout = TRUE, stderr = FALSE)),
-                  error = function(e) NULL)
-    if (is.null(o) || !is.null(attr(o, "status"))) NULL else as.character(o)
-  }
-  non_verifie <- function(m)
-    list(motifs = character(0),
-         avertissement = paste0(m, " : accord de tests/reference/ avec le SHA du releve non verifie"))
-  if (is.null(g("rev-parse", "--git-dir"))) return(non_verifie("git indisponible ou hors depot"))
+  g <- git_lecture(racine, git)
+  non_verifie <- function(m, remede)
+    list(motifs = paste0(m, " : accord de tests/reference/ avec le SHA du releve non verifiable ; ", remede),
+         verifie = FALSE)
+  designer <- "juger avec les references de ce SHA (--references=<dossier>)"
+  if (is.null(g("rev-parse", "--git-dir")))
+    return(non_verifie("git indisponible ou hors depot", designer))
   if (!identical(g("cat-file", "-t", sha), "commit"))
-    return(non_verifie(sprintf("SHA %s inconnu du depot (clone superficiel ?)", sha)))
+    return(non_verifie(sprintf("SHA %s inconnu du depot (clone superficiel ?)", sha),
+                       paste("git fetch --unshallow, ou", designer)))
   du_sha <- g("rev-parse", "--verify", "--quiet", paste0(sha, ":tests/reference"))
   de_head <- g("rev-parse", "--verify", "--quiet", "HEAD:tests/reference")
   etat <- g("status", "--porcelain", "--untracked-files=all", "--", "tests/reference")
-  if (is.null(etat)) return(non_verifie("git status en echec"))
+  if (is.null(etat))
+    return(non_verifie("git status en echec", paste("reparer le depot, ou", designer)))
   list(motifs = c(
     if (is.null(du_sha) || !identical(du_sha, de_head))
       sprintf(paste0("tests/reference/ du SHA %s differe de celui de HEAD : juger avec les references de ce ",
                      "SHA (--references)"), sha),
-    if (length(etat)) "tests/reference/ modifie dans l'arbre de travail"), avertissement = NULL)
+    if (length(etat)) "tests/reference/ modifie dans l'arbre de travail"), verifie = TRUE)
+}
+
+# Avec --references : quand git connait le SHA releve, chaque .rds designe doit
+# etre, a l'octet, celui de <SHA>:tests/reference. SHA inconnu ou git absent :
+# avertissement, sans motif. Renvoie list(motifs, avertissement).
+controler_references_designees <- function(sha, fichiers_rds, racine = RACINE, git = "git") {
+  g <- git_lecture(racine, git)
+  if (!identical(g("cat-file", "-t", sha), "commit"))
+    return(list(motifs = character(0), avertissement = sprintf(
+      paste0("accord non verifie : SHA %s inconnu du depot ou git absent, les references designees ne sont ",
+             "pas comparees a celles du SHA"), sha)))
+  differe <- vapply(fichiers_rds, function(f) {
+    du_sha <- g("rev-parse", "--verify", "--quiet", paste0(sha, ":tests/reference/", basename(f)))
+    designe <- if (file.exists(f)) g("hash-object", "--no-filters", shQuote(normalizePath(f)))
+    is.null(du_sha) || is.null(designe) || !identical(du_sha, designe)
+  }, logical(1))
+  list(motifs = if (any(differe))
+    sprintf("--references differe de tests/reference/ du SHA %s sur %d fichier(s) : %s", sha, sum(differe),
+            paste(basename(fichiers_rds)[differe], collapse = ", ")) else character(0),
+    avertissement = NULL)
 }
 
 # Jugement d'un dossier de releve. references : dossier des .rds, ou NULL
-# (tests/reference/ de racine, controle par git). Ajoute a juger_releve() les
-# md5 des references (NULL quand git a verifie leur accord avec le SHA).
+# (tests/reference/ de racine) ; l'accord des references avec le SHA releve est
+# controle par git dans les deux cas. Ajoute a juger_releve() les md5 des
+# references (NULL sans --references quand git a verifie leur accord).
 juger_dossier <- function(dossier, references = NULL, racine = RACINE, git = "git", cas = names(CAS)) {
   rep_ref <- if (is.null(references)) file.path(racine, "tests", "reference") else references
-  j <- juger_releve(lire_releve(dossier), lire_vues(rep_ref, cas), cas)
+  releve <- lire_releve(dossier)
+  sha <- if (is.null(releve$codes$motif)) lire_codes(releve$codes$lignes)$sha else NA_character_
+  j <- juger_releve(releve, lire_vues(rep_ref, cas), cas, fichiers = fichiers_unitaires(sha, racine, git))
+  rds <- file.path(rep_ref, basename(vapply(cas, chemin_reference, character(1))))
   verifie <- FALSE
-  if (is.null(references) && !is.na(j$sha)) {
-    c_ref <- controler_references(j$sha, racine, git)
+  if (!is.na(j$sha)) {
+    c_ref <- if (is.null(references)) controler_references(j$sha, racine, git) else
+      controler_references_designees(j$sha, rds, racine, git)
     if (length(c_ref$motifs)) {
       j$motifs <- rbind(j$motifs, data.frame(cas = "-", point = "releve", motif = c_ref$motifs,
                                              stringsAsFactors = FALSE))
       j$accepte <- FALSE
     }
     j$avertissements <- c(j$avertissements, c_ref$avertissement)
-    verifie <- is.null(c_ref$avertissement)
+    verifie <- is.null(references) && c_ref$verifie
   }
-  if (!verifie) {
-    f <- file.path(rep_ref, basename(vapply(cas, chemin_reference, character(1))))
-    j$md5 <- stats::setNames(unname(tools::md5sum(f)), basename(f))
-  }
+  if (!verifie) j$md5 <- stats::setNames(unname(tools::md5sum(rds)), basename(rds))
   j
 }
 
@@ -739,6 +956,15 @@ imprimer_jugement <- function(j) {
   if (!is.null(j$md5)) {
     cat("md5 des references lues :\n")
     cat(sprintf("  %s %s\n", ifelse(is.na(j$md5), "(absent)", j$md5), names(j$md5)), sep = "")
+  }
+  u <- j$unitaires
+  if (!is.null(u)) {
+    if (!is.null(u$total))
+      cat(sprintf("Batterie unitaire : %.0f assertions, %.0f echec(s), %d saut(s)\n", u$total[["n"]],
+                  u$total[["echec"]], nrow(u$sauts)))
+    for (i in seq_len(nrow(u$sauts)))
+      cat(sprintf("  %s\n    %s\n", u$sauts$ligne[i],
+                  if (is.na(u$sauts$raison[i])) "NON ADMIS" else paste("admis :", u$sauts$raison[i])))
   }
   cat("Points du critere de l'ADR 0006 :\n")
   for (p in names(LIBELLES_POINTS)) cat(sprintf("  %s. %s\n", p, LIBELLES_POINTS[[p]]))
@@ -768,7 +994,6 @@ imprimer_jugement <- function(j) {
     }
   }
   cat(sprintf("\nVERDICT : releve %s\n", if (j$accepte) "ACCEPTE" else "REFUSE"))
-  cat(RAPPEL_UNITAIRE, "\n", sep = "")
   invisible(j)
 }
 
@@ -792,7 +1017,6 @@ if (sys.nframe() == 0L) {
     if (j$accepte) 0L else 1L
   }, error = function(e) {
     cat("VERDICT : releve REFUSE (jugement impossible) :", conditionMessage(e), "\n")
-    cat(RAPPEL_UNITAIRE, "\n", sep = "")
     1L
   })
   quit(status = code)

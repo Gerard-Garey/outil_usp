@@ -109,13 +109,14 @@ L'objet complet n'est pas comparé à la version 4.0.0 : il en diffère déjà a
 
 | Autre contrôle | Résultat |
 | --- | --- |
+| Valeurs visées : les 14 σ_USP de la partie 1 du tableau de `2d41b4a` (versé tel quel : `docs/revues/20261225-b6-perequation/tableau-670-vise-commit-2d41b4a.md`), retrouvés par leur clé (méthode, date, T), à 1e-06 près ; écart relatif maximal 1,264e-09 | oui |
 | Refus en XIV-1 : sans déclaration, TRUE, `"en_partie"` ; σ standard saisi ou non ; deux dates (la version 4.0.0 refuse aussi) | 48 / 48 cas |
 | `engine_valider_declarations()` et `usp_parametre_standard()` : éléments d'avant #670 `identical()`, en tête, pour les trois déclarations déjà admises (4 variantes × 16 segments × 2 textes ; texte des motifs de refus excepté) | 384 / 384 cas |
 | Références de `tests/reference/` conformes sans patch (seuil 1e-06 ; écart maximal 0) | 7 / 7 |
 | Feuilles par objet comparé (aucun vide) | de 4345 à 13056 |
-| Témoins des cas négatifs (résultats non altérés, aucun motif rendu), un par jugement | 8 / 8 |
-| Cas négatifs détectés | 63 / 63 |
-| Motifs de jugement couverts par au moins un cas négatif | 46 / 46 |
+| Témoins des cas négatifs (résultats non altérés, aucun motif rendu), un par jugement | 9 / 9 |
+| Cas négatifs détectés | 69 / 69 |
+| Motifs de jugement couverts par au moins un cas négatif | 49 / 49 |
 
 Cas négatifs exécutés par les mêmes fonctions que les contrôles ; un cas est détecté si les motifs rendus sont exactement ceux attendus :
 
@@ -184,20 +185,26 @@ Cas négatifs exécutés par les mêmes fonctions que les contrôles ; un cas es
 | bloc de contrôles auquel manque un cas | temoin -- nombre de cas inattendu | oui |
 | bloc de contrôles vide | temoin -- nombre de cas inattendu | oui |
 | bloc de contrôles portant un échec | temoin -- echec releve | oui |
+| table des valeurs visées vide | table visee vide ou de longueur inattendue | oui |
+| table des valeurs visées amputée d'une ligne | table visee vide ou de longueur inattendue | oui |
+| clé d'une valeur calculée changée (T) | cles calculees differentes des cles visees | oui |
+| clé répétée dans les valeurs calculées | cles calculees differentes des cles visees | oui |
+| valeur visée décalée de 2e-6 en relatif | valeur visee non retrouvee | oui |
+| σ_USP calculé décalé de 2e-6 en relatif | valeur visee non retrouvee | oui |
 
 ## Provenance
 
 | Grandeur | Valeur |
 | --- | --- |
-| Date | 2026-12-26 |
-| Commande | `LC_ALL=C.UTF-8 Rscript tests/tableau_perequation_entiere.R` (racine du dépôt) |
+| Date | 2026-12-27 |
+| Commande | `LC_ALL=C.UTF-8 Rscript tests/tableau_perequation_entiere.R --sortie docs/tableaux/20261225-issue670-perequation-entiere.md --remplacer` (racine du dépôt) |
 | Moteur 4.0.0 | `R/engine.R` de `e25dc06e789aee384cdbacf3ee3383aa8bf3d5df` (`git show`), md5 `393cfe9d2ff8b4c1f355baf681a83740` |
 | Moteur d'avant #670 | `R/engine.R` de `e6381bce0630e6d27ab53ef2e3f83b23f6649b55` (`git show`), md5 `4288b3a7f715fc987db962dce2af1cdb` |
-| Moteur nouveau | `R/engine.R` de l'arbre de travail, md5 `028bd6e01248871ea0463f594504b4e1` (le relevé ne vaut que pour ce fichier) |
-| Autres fichiers (arbre de travail) | `R/charger_moteur.R` md5 `5ed6226c768d5ad781ea03a7306ccc11` ; `R/display_helpers.R` md5 `b4b3ee1e694343ed83e31fdb29fd86ff` ; `tests/outils_tests.R` md5 `cd6f78dd811f125f1755acc55e1fd228` ; `tests/tableau_perequation_entiere.R` md5 `b573f4da71fffa2daa7dfd433d1ee342` |
-| HEAD à l'exécution | `17a700c205bb094df90da7a2144e6fee49b8757e (arbre de travail modifié)` |
+| Moteur nouveau | `R/engine.R` de l'arbre de travail, md5 `1cf8d7af89edaeca9d6810890488e8f4` (le relevé ne vaut que pour ce fichier) |
+| Autres fichiers (arbre de travail) | `R/charger_moteur.R` md5 `5ed6226c768d5ad781ea03a7306ccc11` ; `R/display_helpers.R` md5 `b4b3ee1e694343ed83e31fdb29fd86ff` ; `tests/outils_tests.R` md5 `cd6f78dd811f125f1755acc55e1fd228` ; `tests/tableau_perequation_entiere.R` md5 `f9d0d54f016e0998c0ee3e9b459f863f` |
+| HEAD à l'exécution | `e475ac488552de687a6aea035f7ba8fd8bdd7600 (arbre de travail modifié)` |
 | R, plateforme | R version 4.3.3 (2024-02-29) ; Ubuntu 24.04.5 LTS ; BLAS : /usr/lib/x86_64-linux-gnu/blas/libblas.so.3.12.0 |
 | Paramètres | B = 99 (réduit : 999 par défaut, σ_USP n'en dépend pas ; références à 999) ; graine 20260831 ; alpha = 0,10 ; jeux `tests/donnees/donnees_ln.csv` et `triangle_mw.csv` ; à la date du texte 2026/269, `reassurance_np = TRUE` (primes nettes) et `cdd_qualifiante = FALSE` (réserve) |
-| Processus, durée | 4 ; 502 s |
+| Processus, durée | 4 ; 514 s |
 
 CONTROLES OK

@@ -4,17 +4,17 @@
 
 | Grandeur | Valeur |
 | --- | --- |
-| Date | 2026-12-25 |
+| Date | 2026-12-27 |
 | Commande | `LC_ALL=C.UTF-8 Rscript tests/tableau_refus_xiv1.R --sortie docs/tableaux/20261225-issue669-refus-xiv1.md --remplacer` (racine du dépôt) |
 | Moteur avant | `R/engine.R` de `46d49723c5aa8d53945d0f08c54fa2a871593236` (`git show`), md5 `16432601f4a6fb292e46e77f1de9e691` (cité par l'ADR 0022) |
 | Moteur après | `R/engine.R` de `53207887fdae26a6e7fd73b79dd2d37bfad33096` (`git show`), md5 `393cfe9d2ff8b4c1f355baf681a83740` ; commit de fusion d'A5 sur `main` (« Merge pull request #638 from Gerard-Garey/claude/creneau-a5 »), dont le premier parent est le moteur d'avant |
 | Moteur de `main` (XIV-1 seulement) | `R/engine.R` de `1740d01ae9701c87c02a7f170f3899e76fad483c` (`git show`), md5 `4288b3a7f715fc987db962dce2af1cdb` ; tête de `main` avant les changements de moteur suivants |
-| Chargeur et outils (arbre de travail) | `R/charger_moteur.R` md5 `5ed6226c768d5ad781ea03a7306ccc11` ; `tests/outils_tests.R` md5 `cd6f78dd811f125f1755acc55e1fd228` ; `tests/tableau_refus_xiv1.R` md5 `559660cd3c3f7e6fa0880b76af88f041` |
-| HEAD à l'exécution | `e6381bce0630e6d27ab53ef2e3f83b23f6649b55 (arbre de travail modifié)` |
+| Chargeur et outils (arbre de travail) | `R/charger_moteur.R` md5 `5ed6226c768d5ad781ea03a7306ccc11` ; `tests/outils_tests.R` md5 `cd6f78dd811f125f1755acc55e1fd228` ; `tests/tableau_refus_xiv1.R` md5 `b3dea697ff540d6646ee174bbe862dfc` |
+| HEAD à l'exécution | `e475ac488552de687a6aea035f7ba8fd8bdd7600 (arbre de travail modifié)` |
 | R, plateforme | R version 4.3.3 (2024-02-29) ; Ubuntu 24.04.5 LTS ; BLAS : /usr/lib/x86_64-linux-gnu/blas/libblas.so.3.12.0 |
 | Paramètres | B = 99 (réduit : 999 par défaut ; σ_USP ne dépend pas de B, les sorties du bootstrap en dépendent) ; graine 20260831 ; alpha = 0,10 ; jeux `tests/donnees/donnees_ln.csv` et `triangle_mw.csv` |
 | Processus | 4 |
-| Durée | 97 s |
+| Durée | 179 s |
 
 ## 1. Synthèse
 
@@ -26,8 +26,9 @@
 | XIV-1, primes brutes et nettes : facteur NP = 1 aux deux dates et σ_USP d'avant `identical()` | oui |
 | Feuilles par résultat comparé (aucun vide) | de 4344 à 13055 |
 | Ancrage : σ_USP d'avant (II-1, 2026-12-31) égal à `tests/reference/` à 1e-06 près en relatif | 4 / 4 variantes |
+| Valeurs visées : les 16 passages au refus du tableau de `e6381bc`, retrouvés par leur clé (méthode, σ standard, date), σ_USP d'avant à 1e-06 près ; écart relatif maximal 2,17505e-10 | oui |
 | Témoin des cas négatifs (II-1 non altéré jugé identique) | oui |
-| Cas négatifs détectés | 13 / 13 |
+| Cas négatifs détectés | 18 / 18 |
 
 Champs écartés de la comparaison (liste fermée) : `metadata$horodatage`, `metadata$duree_sec`, `metadata$version_R` (exécution) et `metadata$activite_perequation` (ajouté par A5 ; son absence avant, sa présence et sa valeur après sont contrôlées).
 
@@ -127,5 +128,10 @@ La grille de 40 cas de la revue finale d'A5 (4 variantes × 5 lieux × 2 dates) 
 | Primes brutes et nettes : facteur NP absent à la première date | oui |
 | Primes brutes et nettes : un σ_USP des primes nettes décalé de deux écarts machine | oui |
 | Ancrage : σ_USP d'avant décalé de 2e-6 en relatif | oui |
+| Valeurs visées : table vide, puis table amputée d'une ligne | oui |
+| Valeurs visées : date d'un cas calculé changée, puis cas calculé répété | oui |
+| Valeurs visées : une valeur visée décalée de 2e-6 en relatif | oui |
+| Valeurs visées : un σ_USP d'avant décalé de 2e-6 en relatif | oui |
+| Valeurs visées : un σ_USP rendu à la place d'un refus, sans déclaration puis avec TRUE | oui |
 
 CONTROLES OK

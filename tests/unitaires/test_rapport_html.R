@@ -89,7 +89,7 @@ res_mw <- run_engine(methode = "reserve2", triangle = tri, segment = 1, B = 99,
                      date_reference = DATE_REFERENCE_TESTS)
 idt <- identite_code(.racine)
 png_ok <- isTRUE(capabilities("png"))
-if (!png_ok) cat("  note : capabilities(\"png\") vaut FALSE ; la branche sans graphique est exercee a la place des PNG.\n")
+if (!png_ok) cat("  [saute] capabilities(\"png\") vaut FALSE : la branche sans graphique est exercee a la place des PNG.\n")
 
 ## --- Encodage base64 (RFC 4648, section 10) -----------------------------------
 verifier("base64 : 'Man' -> 'TWFu' (exemple canonique)",
@@ -544,7 +544,7 @@ if (requireNamespace("plotly", quietly = TRUE) && requireNamespace("htmltools", 
   verifier("Rapport interactif : memes sections et memes exclus qu'en PNG",
            identical(entre(hi, "<section id='section-annexe-exclus'>", "</section>"), annexe))
 } else {
-  cat("  note : plotly absent ; branche interactive non exercee (attendu en CI, issue #53).\n")
+  cat("  [saute] plotly absent : branche interactive non exercee (attendu en CI, issue #53).\n")
 }
 
 ## --- Troncature des annees fournies (issue #104) ------------------------------
@@ -1022,7 +1022,7 @@ if (requireNamespace("plotly", quietly = TRUE)) {
            !inherits(tryCatch(plotly::plotly_build(plot_influence_sigma(pdp153)), error = function(e) e), "error") &&
              !inherits(tryCatch(plotly::plotly_build(plot_influence_sigma(pd328)), error = function(e) e), "error"))
 } else {
-  cat("  note : plotly absent ; branche plotly des graphiques d'influence non exercee (attendu en CI, issue #53).\n")
+  cat("  [saute] plotly absent : branche plotly des graphiques d'influence non exercee (attendu en CI, issue #53).\n")
 }
 
 ## --- Rapport de vraisemblance sur delta et profil en echec (issue #161) --------
@@ -1146,7 +1146,7 @@ if (requireNamespace("plotly", quietly = TRUE)) {
                identical(releve_vide161(res161$plots_data, base = FALSE), MSG_PROFIL_NA)
            })
 } else {
-  cat("  note : plotly absent ; branche plotly du profil en echec non exercee (attendu en CI, issue #53).\n")
+  cat("  [saute] plotly absent : branche plotly du profil en echec non exercee (attendu en CI, issue #53).\n")
 }
 
 # --- Issue #162 : niveau des bandes du QQ-plot lu dans le moteur ; repere
@@ -1321,7 +1321,7 @@ if (requireNamespace("plotly", quietly = TRUE)) {
                startsWith(ti, "QQ-plot normal (H3) — enveloppe de simulation 80 %<br>")
            })
 } else {
-  cat("  note : plotly absent ; annotations plotly du profil de delta et du QQ-plot non exercees (#162).\n")
+  cat("  [saute] plotly absent : annotations plotly du profil de delta et du QQ-plot non exercees (#162).\n")
 }
 
 ## --- Issue #195 : annotation de quantile du bord oppose au cote libre (plotly) -------
@@ -1398,7 +1398,7 @@ if (requireNamespace("plotly", quietly = TRUE)) {
                identical(gsub("<br>", " ", an[[n + 1L]]$text, fixed = TRUE), LIB90$asympt_court)
            }, TRUE)))
 } else {
-  cat("  note : plotly absent ; annotations des quantiles de l'objet plotly_build() non exercees (#195).\n")
+  cat("  [saute] plotly absent : annotations des quantiles de l'objet plotly_build() non exercees (#195).\n")
 }
 
 ## --- Issue #481 : barre d'outils plotly sur les titres, profil de delta etroit ---
@@ -1459,7 +1459,7 @@ if (requireNamespace("plotly", quietly = TRUE)) {
              length(fig) >= 8L && sum(!is.na(ok)) >= 7L && all(ok[!is.na(ok)])
            })
 } else {
-  cat("  note : plotly absent ; titres et annotations plotly de #481 non exerces.\n")
+  cat("  [saute] plotly absent : titres et annotations plotly de #481 non exerces.\n")
 }
 
 ## --- Issue #190 : niveau des reperes du profil de delta lu dans le moteur ---
@@ -1510,7 +1510,7 @@ if (requireNamespace("plotly", quietly = TRUE)) {
                !a_90_190(c(an, survol))
            })
 } else {
-  cat("  note : plotly absent ; libelles plotly du profil de delta a 0,95 non exerces (#190).\n")
+  cat("  [saute] plotly absent : libelles plotly du profil de delta a 0,95 non exerces (#190).\n")
 }
 verifier("display_helpers.R : aucun « 90 % » ni « 90% » litteral dans le code des reperes du profil de delta (#190)",
          {
@@ -1550,7 +1550,7 @@ if (requireNamespace("plotly", quietly = TRUE)) {
              length(v) == 1L && isTRUE(all.equal(as.numeric(v[[1]]$y), yl190))
            })
 } else {
-  cat("  note : plotly absent ; ligne en delta estime du trace plotly non exercee (#190).\n")
+  cat("  [saute] plotly absent : ligne en delta estime du trace plotly non exercee (#190).\n")
 }
 
 ## --- Vue Detail et annexe des tests exclus (issue #178) -----------------------
@@ -2720,7 +2720,7 @@ if (requireNamespace("plotly", quietly = TRUE)) {
                length(mk) == 1L && all(as.character(mk[[1]]$marker$color) == COUL$pt) &&
                length(mk[[1]]$marker$color) == nrow(pdi$origine)
            })
-}
+} else cat("  [saute] plotly absent : branche plotly de l'intervalle de Student (#404) non exercee\n")
 verifier("#323 : premium_interieur, Pitman et Fisher sans 0,0000 (synthese et detail)",
          { tbp <- engine_table_tests(readRDS(file.path(.racine, "tests", "reference", "premium_interieur.rds")))
            i <- grep("^Test de Pitman sur la pente", tbp$test); j <- grep("^Test de Fisher", tbp$test)
@@ -3060,7 +3060,7 @@ if (requireNamespace("plotly", quietly = TRUE)) {
                identical(as.numeric(b$data[[which(nm == "sigma_j")]]$x), as.numeric(pd310$facteurs$j))
            })
 } else {
-  cat("  note : plotly absent ; sous-graphiques plotly du graphique des facteurs non exerces (#310).\n")
+  cat("  [saute] plotly absent : sous-graphiques plotly du graphique des facteurs non exerces (#310).\n")
 }
 
 ## --- Graphique des facteurs et formule d'un trapeze I > J (#567) -------------
@@ -3171,7 +3171,7 @@ if (requireNamespace("plotly", quietly = TRUE)) {
              length(b$data) == 4L && !("diamond-open" %in% sy)
            })
 } else {
-  cat("  note : plotly absent ; second point plotly d'un trapeze non exerce (#567).\n")
+  cat("  [saute] plotly absent : second point plotly d'un trapeze non exerce (#567).\n")
 }
 # Formule (texte (t4) de T0, corrige par regulatory) : objet reserve2 dont
 # metadata$J est force a 5 (I = 7) ; texte_formule() ne lit que
@@ -3326,7 +3326,7 @@ if (requireNamespace("plotly", quietly = TRUE)) {
                    .LEGENDE_MOYENNE_CAL, .INFOBULLE_MOYENNE_CAL)
            })
 } else {
-  cat("  note : plotly absent ; trace plotly des moyennes par groupe non exerce (#312).\n")
+  cat("  [saute] plotly absent : trace plotly des moyennes par groupe non exerce (#312).\n")
 }
 
 
@@ -3491,7 +3491,7 @@ if (requireNamespace("plotly", quietly = TRUE)) {
                identical(tx(L$xaxis$title), t3_axes[1]) && identical(tx(L$yaxis$title), t3_axes[2])
            })
 } else {
-  cat("  note : plotly absent ; rendu plotly du QQ-plot Merz-Wuthrich non exerce (#311).\n")
+  cat("  [saute] plotly absent : rendu plotly du QQ-plot Merz-Wuthrich non exerce (#311).\n")
 }
 
 ## --- Regle des verdicts et colonne Sens (issue #498) --------------------------
@@ -3754,7 +3754,7 @@ if (requireNamespace("plotly", quietly = TRUE)) {
                all(px500(tc$texte, tc$taille) <= 300) && tc$marge >= .marge_sous_titre(1L) &&
                identical(gsub("<[^>]*>", " ", tc$texte), paste0("Coupe a gamma optimal  amplitude = ", amp, " "))
            })
-}
+} else cat("  [saute] plotly absent : barres de plot_calibration() (#500), legende de plot_ratio() (#582), huit titres longs (#500) et titre de plot_coupe_delta() (#526) non exerces en plotly\n")
 verifier(".coupe_mots() : replie aux espaces en lignes d'au plus max_car caracteres, aucun mot retire ni change, lignes reparties (pas de mot isole a la fin), \":\" isole garde la ligne du mot precedent, texte court ou NA inchange",
          {
            long1 <- "bootstrap param\u00e9trique sous le mod\u00e8le ajust\u00e9, bande ponctuelle et bande simultan\u00e9e (rang k = 7 sur 999 r\u00e9plications)"

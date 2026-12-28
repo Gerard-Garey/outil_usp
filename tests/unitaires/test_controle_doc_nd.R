@@ -1059,10 +1059,11 @@ fichier_tex_present <- function(nom) {
   chemin <- suppressWarnings(system2("kpsewhich", nom, stdout = TRUE, stderr = FALSE))
   length(chemin) > 0L && !is.na(chemin[1L]) && nzchar(chemin[1L])
 }
-if (nzchar(Sys.which("kpsewhich")))
+if (nzchar(Sys.which("kpsewhich"))) {
   verifier("garde kpsewhich : un fichier TeX inexistant est absent (FALSE), et non present par nzchar(NA)",
            isFALSE(fichier_tex_present("fichier_tex_inexistant_r36.sty")) &&
            identical(nzchar(suppressWarnings(system2("kpsewhich", "fichier_tex_inexistant_r36.sty", stdout = TRUE, stderr = FALSE))[1L]), TRUE))
+} else cat("  [saute] garde kpsewhich (controle de la documentation) : kpsewhich introuvable\n")
 # pdftotext doit etre poppler (-bbox) : un xpdf en tete du PATH (Git Bash sous Windows) ferait
 # echouer la passe de mesure reelle ; garde alignee sur l'avis de nd_controle_remplissage() (#549).
 tex_dispo <- nzchar(Sys.which("pdflatex")) && nzchar(Sys.which("pdftotext")) && nzchar(Sys.which("pdfinfo")) &&
@@ -1100,7 +1101,7 @@ if (tex_dispo) {
            setequal(list.files(dir_t), c("mini.tex", "mini.pdf", "mini.aux", "mini.log")))
   rr <- nd$nd_controle_remplissage(f_doc, file.path(dir_t, "absent.pdf"), marq_tex)
   verifier("PDF normal absent : avis", is.null(rr$constats) && length(rr$avis) == 1L)
-} else cat("  (pdflatex, pdftotext poppler, pdfinfo, framed ou bloc encadre du document absents : passe de mesure reelle non testee)\n")
+} else cat("  [saute] passe de mesure reelle du remplissage (controle de la documentation) : pdflatex, pdftotext poppler, pdfinfo, framed ou bloc encadre du document absents\n")
 
 
 # --- Outils PDF absents (pdftotext, pdfinfo) : avis et pas d'erreur (C3) ---------------------------
@@ -1163,7 +1164,7 @@ if (.Platform$OS.type == "unix") {
            !inherits(rr_pop, "error") && is.null(rr_pop$constats) && length(rr_pop$avis) == 1L &&
              grepl("pdftotext sans -bbox : poppler requis", rr_pop$avis, fixed = TRUE))
   verifier("PATH restaure apres les faux outils", identical(Sys.getenv("PATH"), chemin_avant))
-} else cat("  (systeme non Unix : faux pdftotext xpdf non teste)\n")
+} else cat("  [saute] faux pdftotext xpdf (#549) : systeme non Unix\n")
 
 # --- Pages en chiffres romains dans le .aux : avis ------------------------------------------------------
 f_aux_rom <- file.path(dir_b, "romain.aux")

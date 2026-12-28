@@ -197,7 +197,7 @@ if (requireNamespace("boot", quietly = TRUE)) {
                identical(unname(ev$overall[2, ]), eB$bandes$sim_bas) &&
                identical(unname(ev$overall[1, ]), eB$bandes$sim_haut)
            })
-} else cat("  note : paquet boot absent ; comparaison a boot::envelope() non exercee.\n")
+} else cat("  [saute] paquet boot absent : comparaison a boot::envelope() non exercee.\n")
 verifier("B = 599 : emboitement sim_bas <= bas <= haut <= sim_haut",
          with(eB$bandes, all(sim_bas <= bas) && all(bas <= haut) && all(haut <= sim_haut)))
 verifier("Niveau fixe : alpha = 0,05 ne change pas spread_enveloppe (B = 99)",
@@ -512,7 +512,7 @@ if (requireNamespace("plotly", quietly = TRUE)) {
                                "<br><sup>moins de 500 replications retenues : bande simultanee non calculee</sup>")) &&
                identical(b0$layout$title$text, "Dispersion-niveau (H2) \u2014 lissage local")
            })
-} else cat("  note : plotly absent ; branche plotly de plot_spread() non exercee (attendu en CI, issue #53).\n")
+} else cat("  [saute] plotly absent : branche plotly de plot_spread() non exercee (attendu en CI, issue #53).\n")
 
 # --- Affichage des enveloppes conditionnelles au regime (#386, etape 6b) -------
 # plot_spread() : forme d'architect, par. 3 et par. 5.2, criteres 12 a 14 ;
@@ -733,6 +733,6 @@ if (requireNamespace("plotly", quietly = TRUE)) {
                grepl("aucun contour (19 tirages retenus)", plat386(b19$layout$title$text), fixed = TRUE) &&
                .nb_lignes(sup) == 4L
            })
-} else cat("  note : plotly absent ; branche plotly des contours conditionnels de plot_spread() non exercee (#386, attendu en CI).\n")
+} else cat("  [saute] plotly absent : branche plotly des contours conditionnels de plot_spread() non exercee (#386, attendu en CI).\n")
 
 fin_fichier()

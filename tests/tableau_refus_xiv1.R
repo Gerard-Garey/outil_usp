@@ -50,6 +50,13 @@
 #      complet n'est pas compare : le moteur a change depuis A5) ;
 #    XIV-1, primes brutes et nettes : facteur NP 1 aux deux dates et sigma_USP
 #      identical() entre les deux natures.
+#  Valeurs visees (#697) : les 16 passages au refus du tableau vise le
+#    25/12/2026 (commit e6381bc) sont ecrits dans VISE avec leur cle (methode,
+#    sigma standard, date) et leur sigma_USP d'avant. juger_vise() les compare
+#    au calcul : sigma_USP d'avant a la tolerance du comparateur des references
+#    (TOLERANCE de tests/outils_tests.R), refus sans declaration et avec TRUE.
+#    La phrase du visa n'est ecrite que s'ils concordent ; sinon le controle
+#    echoue (code 1).
 #  Champs ecartes de la comparaison, liste fermee : les trois champs
 #  d'execution de metadata (horodatage, duree_sec, version_R, retires par
 #  nettoyer()) et le champ ajoute par A5, metadata$activite_perequation, dont
@@ -58,8 +65,8 @@
 #  negatifs executes, qui doivent etre detectes par les memes fonctions de
 #  jugement que les controles reels : alterations du resultat et du moteur
 #  d'apres, des resultats du moteur main (juger_main()), du facteur NP et de
-#  sigma_USP entre natures (juger_brutes_nettes()) et du sigma_USP d'ancrage
-#  (juger_ancrage()).
+#  sigma_USP entre natures (juger_brutes_nettes()), du sigma_USP d'ancrage
+#  (juger_ancrage()) et des valeurs visees (juger_vise()).
 #
 #  Usage (racine du depot, LC_ALL=C.UTF-8 sous Linux) :
 #      Rscript tests/tableau_refus_xiv1.R [--sortie CHEMIN [--remplacer]]
@@ -87,6 +94,20 @@ MD5_MAIN  <- "4288b3a7f715fc987db962dce2af1cdb"
 B_MESURE <- 99L          # reduit (999 au dossier) ; sigma_USP n'en depend pas
 GRAINE <- 20260831       # graine par defaut du moteur, passee explicitement
 DATES <- c("2026-12-31" = "2019/981", "2027-12-31" = "2026/269")
+# Valeurs visees : annexe XIV, segment 1, du tableau sur lequel le mainteneur a
+# accorde son visa (sigma_USP d'avant, releve a dix chiffres significatifs ;
+# apres : refus sans declaration et avec TRUE). sigma_standard : NA pour la
+# valeur de l'annexe, sinon la valeur saisie. Ecrites ici, jamais tirees d'un
+# resultat ; une valeur ne change qu'avec un nouveau visa.
+N_VISE <- 16L
+VISE <- data.frame(
+  variante = rep(c("Primes, brutes", "Primes, nettes", "R\u00e9serve 1", "R\u00e9serve 2"), each = 4L),
+  sigma_standard = c(rep(c(NA, NA, 0.027, 0.027), 2L), rep(c(NA, NA, 0.05, 0.05), 2L)),
+  date = rep(c("2026-12-31", "2027-12-31"), 8L),
+  sigma = c(0.1062228021, 0.1062228021, 0.1018528021, 0.1018528021,
+            0.1062228021, 0.1062228021, 0.1018528021, 0.1018528021,
+            0.1075528021, 0.1075528021, 0.1062228021, 0.1062228021,
+            0.02850785363, 0.02850785363, 0.02717785363, 0.02717785363))
 
 # --- Options -------------------------------------------------------------------
 ARGS <- commandArgs(trailingOnly = TRUE)
@@ -268,6 +289,25 @@ juger_main <- function(r_av, r_sans, r_faux, r_vrai, date) {
   e
 }
 
+# Valeurs visees contre valeurs calculees, appariees par leur cle (methode,
+# sigma standard, date). calcule : memes colonnes, sigma = sigma_USP d'avant,
+# sans et vrai = cellules d'apres sans declaration et avec TRUE.
+cle_vise <- function(t) paste(t$variante, t$sigma_standard, t$date)
+juger_vise <- function(vise, calcule) {
+  if (!is.data.frame(vise) || nrow(vise) < 1L || nrow(vise) != N_VISE)
+    return("table visee vide ou de longueur inattendue")
+  kv <- cle_vise(vise); kc <- cle_vise(calcule)
+  if (anyDuplicated(kv) || anyDuplicated(kc) || !setequal(kv, kc))
+    return("cles calculees differentes des cles visees")
+  calc <- calcule[match(kv, kc), ]
+  cmp <- OT$comparer_objets(vise$sigma, calc$sigma, tol = OT$TOLERANCE)
+  e <- character(0)
+  if (!isTRUE(cmp$conforme)) e <- c(e, "valeur visee non retrouvee")
+  if (!identical(c(calc$sans, calc$vrai), rep("refus", 2L * N_VISE)))
+    e <- c(e, "passage au refus vise non retrouve")
+  structure(e, ecart_max = cmp$ecart_max)
+}
+
 # --- Execution d'un cas --------------------------------------------------------
 fmt <- function(x) trimws(formatC(x, digits = 10, format = "g", decimal.mark = ","))
 cellule_res <- function(r) if (rendu(r)) fmt(r$parametre_final$sigma_usp) else
@@ -348,6 +388,16 @@ FACTEURS_NP <- lapply(names(DATES), function(d)
 S_BRUTES <- sigma_de(R_XIV1, "Primes, brutes")
 S_NETTES <- sigma_de(R_XIV1, "Primes, nettes")
 brutes_nettes <- juger_brutes_nettes(FACTEURS_NP, S_BRUTES, S_NETTES)
+
+CALCULE <- do.call(rbind, lapply(R_XIV1, function(r)
+  data.frame(variante = r$cas$variante,
+             sigma_standard = if (is.null(r$cas$sigma)) NA_real_ else r$cas$sigma,
+             date = r$cas$date,
+             sigma = if (is.null(r$sigma_avant)) NA_real_ else r$sigma_avant,
+             sans = r$sans, vrai = r$vrai)))
+E_VISE <- juger_vise(VISE, CALCULE)
+CONCORDE <- !length(E_VISE)
+ECART_VISE <- attr(E_VISE, "ecart_max")
 
 # --- Cas negatifs executes (Q-79-5) --------------------------------------------
 # Les memes fonctions de jugement doivent signaler chaque alteration.
@@ -432,18 +482,37 @@ NEGATIFS <- list(
     !juger_brutes_nettes(FACTEURS_NP, S_BRUTES,
                          S_NETTES * c(1 + 2 * .Machine$double.eps, 1, 1, 1)),
   "Ancrage : \u03c3_USP d'avant d\u00e9cal\u00e9 de 2e-6 en relatif" =
-    !juger_ancrage(sigma_ancre[[ancre_1]] * (1 + 2e-6), ref_ancre[[ancre_1]]))
+    !juger_ancrage(sigma_ancre[[ancre_1]] * (1 + 2e-6), ref_ancre[[ancre_1]]),
+  "Valeurs vis\u00e9es : table vide, puis table amput\u00e9e d'une ligne" =
+    "table visee vide ou de longueur inattendue" %in% juger_vise(VISE[0L, ], CALCULE) &&
+    "table visee vide ou de longueur inattendue" %in% juger_vise(VISE[-1L, ], CALCULE),
+  "Valeurs vis\u00e9es : date d'un cas calcul\u00e9 chang\u00e9e, puis cas calcul\u00e9 r\u00e9p\u00e9t\u00e9" =
+    "cles calculees differentes des cles visees" %in%
+      juger_vise(VISE, local({ t <- CALCULE; t$date[1L] <- "2028-12-31"; t })) &&
+    "cles calculees differentes des cles visees" %in% juger_vise(VISE, rbind(CALCULE, CALCULE[1L, ])),
+  "Valeurs vis\u00e9es : une valeur vis\u00e9e d\u00e9cal\u00e9e de 2e-6 en relatif" =
+    "valeur visee non retrouvee" %in%
+      juger_vise(local({ t <- VISE; t$sigma[1L] <- t$sigma[1L] * (1 + 2e-6); t }), CALCULE),
+  "Valeurs vis\u00e9es : un \u03c3_USP d'avant d\u00e9cal\u00e9 de 2e-6 en relatif" =
+    "valeur visee non retrouvee" %in%
+      juger_vise(VISE, local({ t <- CALCULE; t$sigma[1L] <- t$sigma[1L] * (1 + 2e-6); t })),
+  "Valeurs vis\u00e9es : un \u03c3_USP rendu \u00e0 la place d'un refus, sans d\u00e9claration puis avec TRUE" =
+    "passage au refus vise non retrouve" %in%
+      juger_vise(VISE, local({ t <- CALCULE; t$sans[1L] <- "0,1"; t })) &&
+    "passage au refus vise non retrouve" %in%
+      juger_vise(VISE, local({ t <- CALCULE; t$vrai[1L] <- "0,1"; t })))
 negatifs_ok <- vapply(NEGATIFS, isTRUE, logical(1))
 
 # --- Controles d'ensemble ------------------------------------------------------
 echecs <- unlist(lapply(RES, function(r)
   c(paste(nom_cas(r$cas), r$echecs, sep = " -- ", recycle0 = TRUE),
     paste(nom_cas(r$cas), "moteur de main", r$echecs_main, sep = " -- ", recycle0 = TRUE))))
+echecs <- c(echecs, paste("valeurs visees", E_VISE, sep = " -- ", recycle0 = TRUE))
 n_main <- sum(vapply(R_XIV1, function(r) !length(r$echecs_main), logical(1)))
 motifs_sans <- unique(unlist(lapply(R_XIV1, `[[`, "motif_sans")))
 motifs_vrai <- unique(unlist(lapply(R_XIV1, `[[`, "motif_vrai")))
 n_feuilles <- vapply(RES, `[[`, numeric(1), "n_feuilles")
-OK <- !length(echecs) && all(ancrage) && temoin && length(negatifs_ok) > 0L &&
+OK <- !length(echecs) && CONCORDE && all(ancrage) && temoin && length(negatifs_ok) > 0L &&
   all(negatifs_ok) && length(motifs_sans) == 1L && length(motifs_vrai) == 1L &&
   all(n_feuilles > 0) && n_main == length(R_XIV1) && brutes_nettes
 
@@ -469,9 +538,11 @@ duree <- as.numeric(difftime(Sys.time(), t_debut, units = "secs"))
 out <- c(
   "# Tableau avant / apr\u00e8s \u2014 refus en XIV-1 pour une activit\u00e9 soumise \u00e0 un syst\u00e8me de p\u00e9r\u00e9quation (issue #669, d\u00e9cision CV-12 ; #634, ADR 0022)",
   "",
-  paste("**Le mainteneur a accord\u00e9 le 25/12/2026, sur le tableau du commit `e6381bc`, son visa au passage, en XIV-1, d'un \u03c3_USP rendu \u00e0 un refus (sans d\u00e9claration, ou d\u00e9claration TRUE), qui est un changement de r\u00e9sultat.**",
-        sprintf("**Le refus est en service sur `main` depuis la fusion de la PR #638 (%s) ; le visa r\u00e9gularise ce changement (CV-12).**",
-                format(as.Date(DATE_FUSION), "%d/%m/%Y"))),
+  if (CONCORDE)
+    paste("**Le mainteneur a accord\u00e9 le 25/12/2026, sur le tableau du commit `e6381bc`, son visa au passage, en XIV-1, d'un \u03c3_USP rendu \u00e0 un refus (sans d\u00e9claration, ou d\u00e9claration TRUE), qui est un changement de r\u00e9sultat.**",
+          sprintf("**Le refus est en service sur `main` depuis la fusion de la PR #638 (%s) ; le visa r\u00e9gularise ce changement (CV-12).**",
+                  format(as.Date(DATE_FUSION), "%d/%m/%Y")))
+  else "**Les valeurs calcul\u00e9es ne concordent pas avec les valeurs vis\u00e9es le 25/12/2026 : ce tableau ne porte aucun visa.**",
   "",
   ligne_md("Grandeur", "Valeur"), ligne_md("---", "---"),
   ligne_md("Date", format(Sys.time(), "%Y-%m-%d", tz = "UTC")),
@@ -510,6 +581,11 @@ out <- c(
   ligne_md(sprintf("Ancrage : \u03c3_USP d'avant (II-1, %s) \u00e9gal \u00e0 `tests/reference/` \u00e0 %g pr\u00e8s en relatif",
                    OT$DATE_REFERENCE_TESTS, OT$TOLERANCE),
            sprintf("%d / %d variantes", sum(ancrage), length(ancrage))),
+  ligne_md(sprintf("Valeurs vis\u00e9es : les %d passages au refus du tableau de `e6381bc`, retrouv\u00e9s par leur cl\u00e9 (m\u00e9thode, \u03c3 standard, date), \u03c3_USP d'avant \u00e0 %g pr\u00e8s ; \u00e9cart relatif maximal %s",
+                   N_VISE, OT$TOLERANCE,
+                   if (is.null(ECART_VISE)) "non calcul\u00e9" else
+                     formatC(ECART_VISE, digits = 6, format = "g", decimal.mark = ",")),
+           oui(CONCORDE)),
   ligne_md("T\u00e9moin des cas n\u00e9gatifs (II-1 non alt\u00e9r\u00e9 jug\u00e9 identique)", oui(temoin)),
   ligne_md("Cas n\u00e9gatifs d\u00e9tect\u00e9s", sprintf("%d / %d", sum(negatifs_ok), length(negatifs_ok))),
   "",

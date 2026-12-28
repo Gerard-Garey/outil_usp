@@ -16,7 +16,8 @@
 #  R base + stats uniquement. Duree : 31 min 30 s en sequentiel et 8 min 39 s en
 #  parallele a 4 processus (conteneur a 4 coeurs partage, 05/11/2026) ; 32 min 02 s
 #  en sequentiel dans le job de la CI du 05/11/2026 (issue #444).
-#  Code de sortie 0 si tout passe, 1 sinon (utilise par l'integration continue).
+#  Code de sortie 0 si tout passe, 1 sinon (utilise par l'integration continue),
+#  y compris quand aucun fichier de test n'est trouve.
 #
 #  Usage (depuis la racine du depot) :
 #      Rscript tests/test_unitaires.R
@@ -119,6 +120,11 @@ if (!dir.exists(DOSSIER_UNITAIRES)) {
   quit(status = 1)
 }
 FICHIERS_UNITAIRES <- sort(list.files(DOSSIER_UNITAIRES, pattern = "^test_.*[.]R$", full.names = TRUE))
+# Aucun fichier de test : une batterie vide n'est pas une batterie verte (#706).
+if (!length(FICHIERS_UNITAIRES)) {
+  cat("Aucun fichier de test (test_*.R) dans", DOSSIER_UNITAIRES, ": batterie vide.\n")
+  quit(status = 1)
+}
 
 # Table des durees (issue #512) : tests/durees_unitaires.tsv, une ligne par
 # fichier (nom avec .R, tabulation, duree en secondes, mesurees en CI sous 4

@@ -11,6 +11,18 @@
 #  derivees (syntheses, REFUS, bilans, codes) par resynchroniser() ; les
 #  gardes sont eprouvees en n'alterant qu'une ligne derivee.
 #
+#  Le releve de JS3 ne contient pas la batterie unitaire complete, exigee
+#  depuis l'issue #701 (ligne de codes_de_sortie.txt) et #706 (sa sortie) : les
+#  tests le completent en memoire (completer()) de la ligne et de la sortie
+#  reelle de la batterie du poste Windows du 27/11/2026 (jalon 3.1.1, quatre
+#  sauts reels), sans modifier les releves verses ; ecrit sur disque, il ne
+#  l'est qu'en repertoire temporaire. Tel quel, il est refuse (teste).
+#  La sortie du 27/11 est d'un autre SHA : la liste des fichiers de test
+#  attendus est celle de ses en-tetes "== test_x.R" (FICHIERS_FIXTURE), et les
+#  depots temporaires portent des fichiers de ces noms. Les cas qui dependent
+#  de git passent par un depot temporaire, par un SHA inconnu partout
+#  (AUTRE_SHA) ou par HEAD : meme resultat avec ou sans historique (CI).
+#
 #  Un releve se juge avec les references de son SHA (R9) : les tests lisent
 #  l'extrait fige js3_references_extrait.rds (references de JS3 dont seuls les
 #  vecteurs lus par le jugement gardent leurs valeurs, les autres elements
@@ -81,9 +93,30 @@ chemins_gardes <- function(nom, ref, blocs) {
 blocs_js3 <- function()
   jb$lire_comparer(jb$lire_releve(RELEVE_JS3)$comparer$lignes)$blocs
 
+# Ligne de codes_de_sortie.txt de la batterie unitaire (issue #701), et releve
+# de JS3 complete de cette ligne, avant son etat "apres".
+ligne_unitaire <- function(code = 0L, debut = "2026-11-30T19:36:41Z", fin = "2026-11-30T20:10:00Z",
+                           options = "")
+  sprintf("Rscript tests/test_unitaires.R%s | debut %s | fin %s | code de sortie %d",
+          options, debut, fin, code)
+SORTIE_UNITAIRE <- file.path(RACINE_DEPOT, "docs", "revues", "20261126-jalon-3.1.1", "poste-windows",
+                             "information-main", "sortie_test_unitaires.txt")
+# Fichiers de test de la sortie du 27/11 (63 au SHA de ce releve).
+FICHIERS_FIXTURE <- sub("^== ", "", grep("^== test_[^ ]*[.]R$", jb$lire_sortie(SORTIE_UNITAIRE)$lignes,
+                                         value = TRUE))
+completer <- function(r) {
+  r$unitaires <- jb$lire_sortie(SORTIE_UNITAIRE)
+  l <- r$codes$lignes
+  i <- grep("^git status --porcelain \\(apres\\)", l)
+  stopifnot(length(i) == 1L, !any(grepl("test_unitaires", l, fixed = TRUE)))
+  r$codes$lignes <- append(l, ligne_unitaire(), after = i - 1L)
+  r
+}
+
 if ("--construire-extrait" %in% commandArgs(TRUE)) {
   local({
-    j <- jb$juger_releve(jb$lire_releve(RELEVE_JS3), jb$lire_vues(jb$DOSSIER_REF))
+    j <- jb$juger_releve(completer(jb$lire_releve(RELEVE_JS3)), jb$lire_vues(jb$DOSSIER_REF),
+                         fichiers = FICHIERS_FIXTURE)
     if (!j$accepte) stop("les references courantes n'acceptent pas le releve de JS3 : extrait non construit")
     blocs <- blocs_js3()
     extrait <- lapply(stats::setNames(names(blocs), names(blocs)), function(nom) {
@@ -122,7 +155,8 @@ local({
 })
 
 ## --- Alterations du releve -----------------------------------------------------
-R0 <- jb$lire_releve(RELEVE_JS3)
+BRUT_JS3 <- jb$lire_releve(RELEVE_JS3)   # tel que verse : sans batterie unitaire
+R0 <- completer(BRUT_JS3)
 avec <- function(r, partie, lignes) { r[[partie]]$lignes <- lignes; r }
 
 # Indices des lignes du bloc d'un cas.
@@ -280,8 +314,8 @@ ligne_cas <- function(r, cas, rx, remplacement)
 # TRUE si le releve est refuse, avec au moins un motif conforme a chaque
 # expression de rx (exclusif : aux seuls points donnes, et tout motif conforme
 # a l'une d'elles) ; sinon un message.
-refuse <- function(r, points, rx, vues = VUES, cas = CAS_JS3, exclusif = TRUE) {
-  j <- jb$juger_releve(r, vues, cas)
+refuse <- function(r, points, rx, vues = VUES, cas = CAS_JS3, exclusif = TRUE, fichiers = FICHIERS_FIXTURE) {
+  j <- jb$juger_releve(r, vues, cas, fichiers = fichiers)
   m <- j$motifs
   ok <- !j$accepte && nrow(m) > 0L && all(vapply(rx, function(x) any(grepl(x, m$motif)), logical(1))) &&
     if (exclusif) setequal(m$point, points) && all(grepl(paste(rx, collapse = "|"), m$motif))
@@ -290,8 +324,8 @@ refuse <- function(r, points, rx, vues = VUES, cas = CAS_JS3, exclusif = TRUE) {
     paste(c(sprintf("accepte = %s", j$accepte), sprintf("[%s] %s : %s", m$cas, m$point, m$motif)),
           collapse = " | ")
 }
-accepte <- function(r, vues = VUES, cas = CAS_JS3) {
-  j <- jb$juger_releve(r, vues, cas)
+accepte <- function(r, vues = VUES, cas = CAS_JS3, fichiers = FICHIERS_FIXTURE) {
+  j <- jb$juger_releve(r, vues, cas, fichiers = fichiers)
   if (j$accepte && !nrow(j$motifs)) TRUE else paste(j$motifs$motif, collapse = " | ")
 }
 
@@ -300,7 +334,7 @@ REF_PI <- EXTRAIT[[PI]]$ref
 SEUIL <- jb$TOLERANCE
 
 ## --- A0 : releve intact --------------------------------------------------------
-J0 <- jb$juger_releve(R0, VUES, CAS_JS3)
+J0 <- jb$juger_releve(R0, VUES, CAS_JS3, fichiers = FICHIERS_FIXTURE)
 verifier("A0 : le releve de JS3 est accepte, sans motif", J0$accepte && !nrow(J0$motifs))
 verifier("A0 : les cinq points juges pour les sept cas (point 5 tenu sur premium_interieur seul)",
          identical(dim(J0$points), c(5L, 7L)) && all(J0$points[1:4, ] == "tenu") &&
@@ -405,7 +439,7 @@ local({
   verifier("A4 bis : sortie de test_reproductibilite.R sans bilan final (tronquee) -> refus",
            refuse(coupe, "garde", "ni OK ni ECHEC final", exclusif = FALSE))
   verifier("A4 bis : sortie tronquee -> le point 4 n'est tenu pour aucun cas",
-           all(jb$juger_releve(coupe, VUES, CAS_JS3)$points["4", ] == "non juge"))
+           all(jb$juger_releve(coupe, VUES, CAS_JS3, fichiers = FICHIERS_FIXTURE)$points["4", ] == "non juge"))
   verifier("A4 bis : moins de sept lignes sigma_USP -> refus",
            refuse(avec(R0, "repro", l[-(grep("^reserve2_trapeze\\s", l) + 0:1)]), "garde",
                   "cas absent de sortie_test_reproductibilite"))
@@ -561,7 +595,7 @@ VERT <- local({
 })
 verifier("tout vert : releve sans aucune feuille au-dela du seuil (et un cas sans ecart) accepte",
          any(grepl("^OK : ", VERT$repro$lignes)) && !any(grepl("^BASCULE|^REFUS", VERT$comparer$lignes)) &&
-         identical(accepte(VERT), TRUE) && is.null(jb$juger_releve(VERT, VUES, CAS_JS3)$au_dela))
+         identical(accepte(VERT), TRUE) && is.null(jb$juger_releve(VERT, VUES, CAS_JS3, fichiers = FICHIERS_FIXTURE)$au_dela))
 verifier("tout vert : bilan OK sur six cas au lieu de sept -> refus",
          refuse(ligne(VERT, "repro", "pour 7 cas", "pour 6 cas"), "garde", "bilan OK sur 6 cas au lieu de 7"))
 verifier("tout vert : texte apres le bilan OK -> refus",
@@ -596,13 +630,13 @@ verifier("cas en ERREUR dans la comparaison -> refus, cas non juge", {
   l <- R0$comparer$lignes
   r <- avec(R0, "comparer", c("=== premium : ERREUR -- reference absente : x", "", l[-plage(l, "premium")]))
   isTRUE(refuse(r, "garde", "comparaison en erreur")) &&
-    all(jb$juger_releve(r, VUES, CAS_JS3)$points[, "premium"] == "non juge")
+    all(jb$juger_releve(r, VUES, CAS_JS3, fichiers = FICHIERS_FIXTURE)$points[, "premium"] == "non juge")
 })
 verifier("cas non juge : reference absente ou d'un autre etat -> aucun point tenu", {
   v <- VUES; v[["reserve2"]] <- NULL
   w <- alterer(R0, "premium", F2, sprintf(" %s 0.25 %s %s relatif", F2, c2[3L], c2[4L]))
-  all(jb$juger_releve(R0, v, CAS_JS3)$points[, "reserve2"] == "non juge") &&
-    all(jb$juger_releve(w, VUES, CAS_JS3)$points[, "premium"] == "non juge")
+  all(jb$juger_releve(R0, v, CAS_JS3, fichiers = FICHIERS_FIXTURE)$points[, "reserve2"] == "non juge") &&
+    all(jb$juger_releve(w, VUES, CAS_JS3, fichiers = FICHIERS_FIXTURE)$points[, "premium"] == "non juge")
 })
 # Catalogue de Merz-Wuthrich : une statistique continue qui lui est propre est
 # admise, une statistique discrete propre refusee.
@@ -666,7 +700,7 @@ verifier("decompte des feuilles non identiques different entre les deux sorties 
 avec_fin <- function(r, n) avec(r, "repro", c(r$repro$lignes, sprintf("FIN : %d echec(s)", n)))
 AUTRE_SHA <- strrep("a", 40L)
 sha <- function(r, s) ligne(r, "codes", "[0-9a-f]{40}", s)
-avertit <- function(r) any(grepl("FIN : n echec", jb$juger_releve(r, VUES, CAS_JS3)$avertissements))
+avertit <- function(r) any(grepl("FIN : n echec", jb$juger_releve(r, VUES, CAS_JS3, fichiers = FICHIERS_FIXTURE)$avertissements))
 verifier("FIN : liste fermee des batteries sans cette ligne (JS3, 3.1.1)",
          identical(jb$SHA_SANS_FIN, c("fc023a370359d93015730515c0d94b5045fb62ce",
                                       "7ad4e2f7b9875c0692d5b7d3f32dae26173da8e4")))
@@ -760,6 +794,8 @@ local({
   d <- tempfile("depot git_"); dir.create(file.path(d, "tests", "reference"), recursive = TRUE)
   on.exit(unlink(d, recursive = TRUE))
   for (nom in CAS_JS3) saveRDS(EXTRAIT[[nom]]$ref, file.path(d, "tests", "reference", paste0(nom, ".rds")))
+  dir.create(file.path(d, "tests", "unitaires"))
+  for (f in FICHIERS_FIXTURE) writeLines("# vide", file.path(d, "tests", "unitaires", f))
   git <- function(...) suppressWarnings(system2("git", c("-C", shQuote(d), ...), stdout = TRUE, stderr = FALSE))
   commiter <- function(m) {
     git("add", "-A")
@@ -771,11 +807,25 @@ local({
   controle <- function(s, ...) jb$controler_references(s, d, ...)
   verifier("git : SHA de HEAD, tests/reference/ propre -> ni motif ni avertissement",
            { x <- controle(s1); !length(x$motifs) && is.null(x$avertissement) })
-  verifier("git : SHA inconnu du depot -> avertissement, sans motif",
-           { x <- controle(strrep("0", 40L)); !length(x$motifs) && grepl("inconnu du depot", x$avertissement) })
-  verifier("git : commande absente -> avertissement, sans motif",
+  # #706 : un accord non verifiable refuse le releve, et le motif dit le remede.
+  verifier("git : SHA inconnu du depot -> motif de refus, remedes git fetch --unshallow et --references (#706)",
+           { x <- controle(strrep("0", 40L))
+             !x$verifie && length(x$motifs) == 1L && grepl("inconnu du depot", x$motifs) &&
+               grepl("git fetch --unshallow", x$motifs, fixed = TRUE) && grepl("--references=", x$motifs, fixed = TRUE) })
+  verifier("git : commande absente -> motif de refus, remede --references (#706)",
            { x <- controle(s1, git = "git_absent_656")
-             !length(x$motifs) && grepl("git indisponible", x$avertissement) })
+             !x$verifie && length(x$motifs) == 1L && grepl("git indisponible", x$motifs) &&
+               grepl("--references=", x$motifs, fixed = TRUE) })
+  verifier("git : SHA verifie -> verifie = TRUE", controle(s1)$verifie)
+  verifier("git : git status en echec (index corrompu) -> motif de refus, remede --references (#706)", {
+    index <- file.path(d, ".git", "index")
+    intact <- readBin(index, "raw", n = file.size(index))
+    on.exit(writeBin(intact, index))
+    writeBin(charToRaw("index corrompu"), index)
+    x <- controle(s1)
+    if (!x$verifie && length(x$motifs) == 1L && grepl("^git status en echec", x$motifs) &&
+          grepl("--references=", x$motifs, fixed = TRUE)) TRUE else paste(c(x$motifs, "(aucun autre)"), collapse = " | ")
+  })
   # Releve de JS3 sous le SHA du depot temporaire, avec sa ligne FIN.
   releve <- ecrire_releve(sha(avec_fin(R0, 1L), s1))
   js3 <- ecrire_releve(R0)
@@ -783,13 +833,56 @@ local({
   juger <- function(dossier, ...) jb$juger_dossier(dossier, ..., cas = CAS_JS3)
   verifier("juger_dossier : references verifiees par git -> accepte, sans md5 ni avertissement",
            { j <- juger(releve, racine = d); j$accepte && is.null(j$md5) && !length(j$avertissements) })
-  verifier("juger_dossier : SHA inconnu (clone superficiel) -> accepte, avertissement et md5",
+  verifier("juger_dossier : SHA inconnu (clone superficiel) -> refus par ce seul motif, md5 imprimes (#706)",
            { j <- juger(js3, racine = d)
-             j$accepte && any(grepl("inconnu du depot", j$avertissements)) && length(j$md5) == 7L &&
+             !j$accepte && nrow(j$motifs) == 1L && j$motifs$point == "releve" &&
+             grepl("inconnu du depot.*git fetch --unshallow", j$motifs$motif) && length(j$md5) == 7L &&
              !anyNA(j$md5) })
-  verifier("juger_dossier : avec references designees -> md5, sans controle git",
-           { j <- juger(releve, references = file.path(d, "tests", "reference"), racine = d)
+  verifier("juger_dossier : git absent -> refus par ce seul motif, md5 imprimes (#706)",
+           { j <- juger(releve, racine = d, git = "git_absent_656")
+             !j$accepte && nrow(j$motifs) == 1L && grepl("^git indisponible", j$motifs$motif) &&
+             length(j$md5) == 7L })
+  designees <- file.path(d, "tests", "reference")
+  verifier("juger_dossier : SHA inconnu et references designees -> accepte, AVERTISSEMENT \"accord non verifie\" et liste des tests non verifiee",
+           { j <- juger(js3, references = designees, racine = d)
+             j$accepte && length(j$md5) == 7L && length(j$avertissements) >= 2L &&
+             sum(grepl("^accord non verifie : SHA ", j$avertissements)) == 1L &&
+             sum(grepl(sprintf("liste des fichiers de test du SHA non verifiee.*: %d en-tete", length(FICHIERS_FIXTURE)),
+                       j$avertissements)) == 1L })
+  verifier("juger_dossier : references designees identiques a celles du SHA -> accepte, md5, aucun avertissement",
+           { j <- juger(releve, references = designees, racine = d)
              j$accepte && length(j$md5) == 7L && !length(j$avertissements) })
+  # --references ne contourne pas l'accord quand git connait le SHA.
+  autres_refs <- tempfile("autres_references_"); dir.create(autres_refs)
+  on.exit(unlink(autres_refs, recursive = TRUE), add = TRUE)
+  file.copy(list.files(designees, full.names = TRUE), autres_refs)
+  modifiee <- EXTRAIT$premium$ref; modifiee$ajout <- 1
+  saveRDS(modifiee, file.path(autres_refs, "premium.rds"))
+  verifier("juger_dossier : references designees differentes de celles du SHA connu -> refus, fichier nomme",
+           { j <- juger(releve, references = autres_refs, racine = d)
+             !j$accepte && any(grepl(sprintf(
+               "^--references differe de tests/reference/ du SHA %s sur 1 fichier\\(s\\) : premium[.]rds$", s1),
+               j$motifs$motif)) })
+  # La liste des fichiers de test est lue au SHA releve.
+  verifier("git : fichiers de test du SHA = en-tetes de la sortie ; SHA inconnu ou git absent -> NULL",
+           setequal(jb$fichiers_unitaires(s1, d), FICHIERS_FIXTURE) && is.null(jb$fichiers_unitaires(AUTRE_SHA, d)) &&
+             is.null(jb$fichiers_unitaires(NA_character_, d)) &&
+             is.null(jb$fichiers_unitaires(s1, d, git = "git_absent_656")))
+  writeLines("# vide", file.path(d, "tests", "unitaires", "test_ajoute.R"))
+  s_plus <- commiter("un fichier de test de plus")
+  plus <- ecrire_releve(sha(avec_fin(R0, 1L), s_plus))
+  on.exit(unlink(plus, recursive = TRUE), add = TRUE)
+  verifier("juger_dossier : un fichier de test du SHA absent de la sortie -> refus",
+           { j <- juger(plus, racine = d)
+             !j$accepte && nrow(j$motifs) == 1L && j$motifs$point == "unitaire" &&
+             grepl("1 fichier\\(s\\) de test du SHA absent\\(s\\) de la sortie : test_ajoute[.]R", j$motifs$motif) })
+  unlink(file.path(d, "tests", "unitaires"), recursive = TRUE)
+  s_sans <- commiter("aucun fichier de test")
+  sans <- ecrire_releve(sha(avec_fin(R0, 1L), s_sans))
+  on.exit(unlink(sans, recursive = TRUE), add = TRUE)
+  verifier("juger_dossier : aucun fichier de test au SHA releve -> refus (comparaison vide)",
+           { j <- juger(sans, racine = d)
+             !j$accepte && any(grepl("aucun fichier de test au SHA releve", j$motifs$motif)) })
   writeLines("x", file.path(d, "tests", "reference", "autre.txt"))
   verifier("juger_dossier : tests/reference/ modifie (fichier non suivi) -> refus",
            { j <- juger(releve, racine = d)
@@ -819,46 +912,271 @@ local({
             sub("(--deux-parts .*code de sortie )1", "\\10", l), "comparer_references.R incoherent")
   cas_codes("code de sortie de test_reproductibilite.R incoherent",
             sub("(reproductibilite.R .*code de sortie )1", "\\10", l), "reproductibilite.R incoherent")
+  # Le SHA et l'etat "avant" precedent toutes les commandes. Le releve de JS3
+  # porte ces deux lignes en tete.
+  for (quoi in list(c("^git rev-parse HEAD : ", "git rev-parse HEAD"),
+                    c("^git status --porcelain \\(avant\\)", "git status --porcelain \\(avant\\)"))) {
+    x <- grep(quoi[1L], l, value = TRUE); reste <- l[!grepl(quoi[1L], l)]
+    premiere <- min(grep("^Rscript ", reste))
+    for (position in c(premiere, length(reste)))
+      cas_codes(sprintf("%s place apres %s", gsub("\\", "", quoi[2L], fixed = TRUE),
+                        if (position == premiere) "la premiere commande" else "toutes les lignes"),
+                append(reste, x, after = position), paste(quoi[2L], "releve apres le debut des commandes"))
+  }
+  # Code de sortie de Windows hors des entiers : refus motive, sans erreur.
+  for (cmd in list(c("(--deux-parts .*code de sortie )[0-9]+", "code de sortie 3221225477 inattendu : comparer"),
+                   c("(reproductibilite[.]R .*code de sortie )[0-9]+", "code de sortie 3221225477 inattendu : test_repro"),
+                   c("(test_unitaires[.]R .*code de sortie )[0-9]+",
+                     "batterie unitaire en echec : code de sortie 3221225477")))
+    cas_codes(paste("code de sortie 3221225477 :", cmd[2L]), sub(cmd[1L], "\\13221225477", l), cmd[2L])
   cas_codes("batterie lancee avant la fin de la comparaison",
             sub("(reproductibilite.R \\| debut )[^ ]+", "\\12026-11-30T19:00:00Z", l),
             "commence avant la fin")
 })
 
-## --- Batterie unitaire : non jugee, signalee et rappelee -----------------------
+## --- Batterie unitaire complete : seconde condition du verdict (#701) ----------
 local({
-  l <- R0$codes$lignes
-  ligne_unitaire <- function(code)
-    sprintf(paste0("Rscript tests/test_unitaires.R | debut 2026-11-30T19:36:41Z | ",
-                   "fin 2026-11-30T20:10:00Z | code de sortie %d"), code)
-  juger <- function(lignes) jb$juger_releve(avec(R0, "codes", lignes), VUES, CAS_JS3)
-  signales <- function(j) grep("code de sortie non nul", j$avertissements, value = TRUE)
-  echec <- juger(c(l, ligne_unitaire(1L)))
-  verifier("batterie unitaire en code 1 : releve toujours accepte, sans motif",
-           echec$accepte && !nrow(echec$motifs))
-  verifier("batterie unitaire en code 1 : un avertissement, avec la commande et son code",
-           identical(signales(echec), paste0("autre commande en code de sortie non nul, non jugee par ce ",
-                                             "script : Rscript tests/test_unitaires.R (code 1)")))
-  verifier("batterie unitaire en code 0 : aucun avertissement de ce type",
-           { j <- juger(c(l, ligne_unitaire(0L))); j$accepte && !length(signales(j)) })
-  # JS3 : les deux commandes jugees sont en code 1, sans avertissement.
-  verifier("releve de JS3 : les deux commandes jugees, en code 1, ne sont pas signalees",
-           sum(grepl("code de sortie 1$", l)) == 2L && !length(signales(juger(l))))
-  # Ligne imprimee juste apres le verdict.
-  apres_verdict <- function(j) {
-    s <- utils::capture.output(jb$imprimer_jugement(j))
-    s[grep("^VERDICT : ", s) + 1L]
+  j <- jb$juger_releve(BRUT_JS3, VUES, CAS_JS3, fichiers = FICHIERS_FIXTURE)
+  verifier("#701, #706 : le releve de JS3 tel que verse (sans batterie unitaire) est refuse, par ces deux motifs",
+           !j$accepte && nrow(j$motifs) == 2L &&
+             setequal(j$motifs$point, c("garde", "releve")) &&
+             any(grepl("^batterie unitaire complete non relevee", j$motifs$motif)) &&
+             any(j$motifs$motif == "sortie_test_unitaires.txt : fichier absent"))
+  l <- BRUT_JS3$codes$lignes
+  i <- grep("\\(apres\\)", l)
+  # Releve de JS3 complete des lignes donnees, avant l'etat "apres".
+  avec_unitaires <- function(...) avec(R0, "codes", append(l, c(...), after = i - 1L))
+  verifier("#701 : batterie unitaire en code 0, relevee une fois -> accepte, sans avertissement",
+           { k <- jb$juger_releve(avec_unitaires(ligne_unitaire(0L)), VUES, CAS_JS3, fichiers = FICHIERS_FIXTURE)
+             k$accepte && !nrow(k$motifs) && !any(grepl("code de sortie non nul", k$avertissements)) })
+  for (code in c(1L, 2L, 137L))
+    verifier(sprintf("#701 : batterie unitaire en code %d -> refus", code),
+             refuse(avec_unitaires(ligne_unitaire(code)), "releve",
+                    sprintf("^batterie unitaire en echec : code de sortie %d$", code)))
+  verifier("#701 : ligne de la batterie unitaire en double (les deux en code 0) -> refus",
+           refuse(avec_unitaires(ligne_unitaire(), ligne_unitaire()), "releve",
+                  "^batterie unitaire relevee plusieurs fois : 2 lignes$"))
+  verifier("#701 : batterie en echec puis relancee en succes -> refus (en double)",
+           refuse(avec_unitaires(ligne_unitaire(1L), ligne_unitaire(0L)), "releve",
+                  "relevee plusieurs fois"))
+  for (option in c(" --lot=1/3", " --fichiers=test_bartels", " --parallele"))
+    verifier(sprintf("#701 : batterie unitaire lancee avec%s -> refus", option),
+             refuse(avec_unitaires(ligne_unitaire(options = option)), "releve",
+                    "^batterie unitaire incomplete \\(option\\) ou ligne non conforme"))
+  verifier("#701 : les seuls fichiers de test relances un a un (test_perequation.R, test_bartels.R) ne suffisent pas",
+           any(grepl("test_bartels", l)) &&
+           isTRUE(refuse(avec(R0, "codes", l), "releve", "^batterie unitaire complete non relevee")))
+  # La commande unitaire, meme en echec, n'est pas traitee comme une commande
+  # informative ; une autre commande en echec reste un avertissement.
+  verifier("releve : autre commande en code non nul -> avertissement, sans effet sur le verdict",
+           { r <- avec(R0, "codes", sub("(test_bartels\\.R .*code de sortie )0", "\\11", R0$codes$lignes))
+             k <- jb$juger_releve(r, VUES, CAS_JS3, fichiers = FICHIERS_FIXTURE)
+             k$accepte && identical(grep("code de sortie non nul", k$avertissements, value = TRUE),
+                                    paste0("autre commande en code de sortie non nul, non jugee par ce script : ",
+                                           "Rscript tests/unitaires/test_bartels.R (code 1)")) })
+  # Mineur 8 m-1 (revue de version) : horodatages et position de l'etat "apres".
+  verifier("releve : fin anterieure au debut (batterie unitaire) -> refus",
+           refuse(avec_unitaires(ligne_unitaire(fin = "2026-11-30T19:36:40Z")), "releve",
+                  "^fin anterieure au debut : Rscript tests/test_unitaires\\.R$"))
+  verifier("releve : fin anterieure au debut (comparer_references.R) -> refus",
+           refuse(avec(R0, "codes", sub("(--deux-parts .*\\| fin )[^ ]+", "\\12026-11-30T19:26:21Z",
+                                        R0$codes$lignes)),
+                  "releve", "^fin anterieure au debut : Rscript tests/comparer_references\\.R --deux-parts$"))
+  verifier("releve : fin egale au debut -> admise",
+           identical(accepte(avec_unitaires(ligne_unitaire(fin = "2026-11-30T19:36:41Z"))), TRUE))
+  APRES <- "^git status --porcelain \\(apres\\)"
+  lr <- R0$codes$lignes
+  apres <- grep(APRES, lr, value = TRUE); reste <- lr[!grepl(APRES, lr)]
+  for (position in c(2L, length(reste) - 1L))
+    verifier(sprintf("releve : etat \"apres\" place avant %s -> refus",
+                     if (position == 2L) "les commandes" else "la derniere commande"),
+             refuse(avec(R0, "codes", append(reste, apres, after = position)), "releve",
+                    "porcelain \\(apres\\) releve avant la fin des commandes"))
+  verifier("releve : verdict imprime une fois, sans rappel a part", {
+    s <- utils::capture.output(jb$imprimer_jugement(jb$juger_releve(R0, VUES, CAS_JS3, fichiers = FICHIERS_FIXTURE)))
+    identical(grep("VERDICT|RAPPEL", s, value = TRUE), "VERDICT : releve ACCEPTE")
+  })
+})
+
+## --- Bilan de la batterie unitaire (#706) --------------------------------------
+local({
+  l <- R0$unitaires$lignes
+  i_total <- grep("^TOTAL : ", l)
+  avec_sortie <- function(lignes) avec(R0, "unitaires", lignes)
+  total <- function(n, ok, echec = 0L, attendu = 0L, inattendu = 0L)
+    avec_sortie(replace(l, i_total, sprintf(paste0("TOTAL : %d assertions, %d ok, %d echec(s), %d echec(s) ",
+      "attendu(s) (defauts connus), %d succes inattendu(s)"), n, ok, echec, attendu, inattendu)))
+  verifier("#706 : sortie reelle du poste Windows : 4611 assertions, quatre sauts, tous admis", {
+    u <- J0$unitaires
+    u$total[["n"]] == 4611 && nrow(u$sauts) == 4L && !anyNA(u$sauts$raison) && !length(u$motifs) })
+  verifier("#706 : ligne TOTAL absente (fichier interrompu) -> refus",
+           refuse(avec_sortie(l[-i_total]), "unitaire", "ligne TOTAL absente ou repetee \\(0 ligne"))
+  verifier("#706 : ligne TOTAL en double -> refus",
+           refuse(avec_sortie(append(l, l[i_total], after = i_total)), "unitaire",
+                  "ligne TOTAL absente ou repetee \\(2 ligne"))
+  verifier("#706 : aucune assertion au bilan -> refus",
+           refuse(total(0L, 0L), "unitaire", "aucune assertion comptee"))
+  verifier("#706 : un echec au bilan sous un code de sortie 0 -> refus",
+           refuse(total(4611L, 4610L, 1L), "unitaire", "1 echec\\(s\\) et 0 succes inattendu"))
+  verifier("#706 : un succes inattendu au bilan -> refus",
+           refuse(total(4611L, 4610L, inattendu = 1L), "unitaire", "0 echec\\(s\\) et 1 succes inattendu"))
+  verifier("#706 : ligne TOTAL incoherente -> refus",
+           refuse(total(4611L, 4600L), "unitaire", "ligne TOTAL incoherente"))
+  verifier("#706 : derniere ligne differente de OK (sortie coupee) -> refus",
+           refuse(avec_sortie(l[seq_len(i_total)]), "unitaire", "derniere ligne differente de \"OK\""))
+  saut <- function(x) avec_sortie(append(l, paste0("  [saute] ", x), after = i_total - 2L))
+  # Un exemple par expression de SAUTS_ADMIS, avec le fichier qui l'ecrit et un
+  # extrait de son texte source.
+  admis <- list(
+    c("temoin openxlsx, corpus naturel (ADR 0020) : liste des ecarts non datee pour la version 4.2.9",
+      "test_controles_entree.R", "temoin openxlsx, corpus naturel (ADR 0020)"),
+    c(".echapper_texte() sous LC_ALL = C.UTF-8 (#588) : locale indisponible",
+      "test_controles_entree.R", ".echapper_texte() sous LC_ALL = %s (#588) : locale indisponible"),
+    c("chemin \"~\" (#580) : HOME non redirigeable sur ce systeme",
+      "test_controles_entree.R", "(#580) : HOME non redirigeable sur ce systeme"),
+    c("scripts de tests/outillage/ : bash >= 4.3 introuvable",
+      "test_outillage_mesure.R", "scripts de tests/outillage/ : bash >= 4.3 introuvable"),
+    c("garde_etiquette.sh, poser_etiquettes.sh et poser_etiquette_repli.sh sur depots git temporaires : bash ou git introuvable",
+      "test_garde_etiquettes.R", "sur depots git temporaires : bash ou git introuvable"),
+    c(paste("passe de mesure reelle du remplissage (controle de la documentation) : pdflatex, pdftotext",
+            "poppler, pdfinfo, framed ou bloc encadre du document absents"),
+      "test_controle_doc_nd.R", "passe de mesure reelle du remplissage (controle de la documentation) : "),
+    c("garde kpsewhich (controle de la documentation) : kpsewhich introuvable",
+      "test_controle_doc_nd.R", "garde kpsewhich (controle de la documentation) : kpsewhich introuvable"),
+    c("faux pdftotext xpdf (#549) : systeme non Unix",
+      "test_controle_doc_nd.R", "faux pdftotext xpdf (#549) : systeme non Unix"))
+  # Les sept libelles "paquet non installe" du temoin, chacun ecrit par le
+  # fichier de test.
+  admis <- c(admis, lapply(jb$SAUTS_OPENXLSX, function(x)
+    c(paste(x, ": paquet non installe"), "test_controles_entree.R", x)))
+  verifier("#706 : sept libelles openxlsx admis", length(jb$SAUTS_OPENXLSX) == 7L && !anyDuplicated(jb$SAUTS_OPENXLSX))
+  for (x in admis)
+    verifier(sprintf("#706 : saut admis, ecrit par %s : %s", x[2L], x[1L]),
+             isTRUE(accepte(saut(x[1L]))) &&
+             any(grepl(x[3L], readLines(file.path(.dossier, x[2L]), warn = FALSE), fixed = TRUE, useBytes = TRUE)))
+  verifier("#706 : chaque expression de SAUTS_ADMIS a un exemple (liste sans ligne morte)",
+           all(vapply(jb$SAUTS_ADMIS, function(a)
+             nzchar(a$raison) && any(vapply(admis, function(x) grepl(a$motif, paste0("[saute] ", x[1L])), NA)), NA)))
+  refuses <- c("shiny absent : scenarios de la partie 2 (dimension du triangle, imports, grilles) non exerces",
+               "plotly absent : branche interactive non exercee (attendu en CI, issue #53).",
+               "paquet boot absent : comparaison a boot::envelope() non exercee.",
+               "capabilities(\"png\") vaut FALSE : rapport fige PNG de #386 non exerce.",
+               "export xlsx (#488), voie du paquet zip : paquet non installe",
+               "repli de zip::zipr() (#488) : paquet zip non installe",
+               "export xlsx (#488), voie utils::zip() : commande zip indisponible",
+               "refus motive du lecteur xlsx (#522) : ni paquet zip ni commande zip",
+               "commit_depot() sur depot git temporaire : git introuvable",
+               ".echapper_texte() sous LC_ALL = C (#588) : locale indisponible",
+               "nouveau bloc openxlsx : paquet non installe",
+               "temoin openxlsx, absence de chargement (ADR 0020) : paquet non installe, et un autre saut",
+               "assertion sous locale UTF-8 (#99) : aucune locale UTF-8 disponible",
+               "un saut nouveau")
+  for (x in refuses)
+    verifier(sprintf("#706 : saut hors liste -> refus : %s", x),
+             refuse(saut(x), "unitaire", "saut hors de la liste admise : "))
+  verifier("#706 : sauts listes a l'impression, admis avec leur raison, les autres NON ADMIS", {
+    s <- utils::capture.output(jb$imprimer_jugement(jb$juger_releve(saut("un saut nouveau"), VUES, CAS_JS3, fichiers = FICHIERS_FIXTURE)))
+    any(s == "Batterie unitaire : 4611 assertions, 0 echec(s), 5 saut(s)") &&
+      sum(grepl("^    admis : ", s)) == 4L && s[which(s == "  [saute] un saut nouveau") + 1L] == "    NON ADMIS" &&
+      any(s == "VERDICT : releve REFUSE")
+  })
+})
+
+## --- Lanceur : batterie vide, et bilan reel relu par le jugement (#706) --------
+local({
+  d <- tempfile("lanceur_"); dir.create(file.path(d, "unitaires"), recursive = TRUE)
+  on.exit(unlink(d, recursive = TRUE))
+  file.copy(file.path(RACINE_DEPOT, "tests", "test_unitaires.R"), d)
+  file.copy(file.path(.dossier, "outils_unitaires.R"), file.path(d, "unitaires"))
+  lancer <- function(args = character(0)) {
+    owd <- setwd(RACINE_DEPOT); on.exit(setwd(owd))
+    o <- suppressWarnings(system2(file.path(R.home("bin"), "Rscript"),
+                                  c(shQuote(file.path(d, "test_unitaires.R")), args), stdout = TRUE, stderr = TRUE))
+    statut <- attr(o, "status")
+    list(statut = if (is.null(statut)) 0L else statut, sortie = sub("[ \t\r]+$", "", o))
   }
-  verifier("rappel de la batterie unitaire imprime juste apres le verdict, ligne presente ou non, accepte ou refuse",
-           grepl("tests/test_unitaires.R", jb$RAPPEL_UNITAIRE, fixed = TRUE) &&
-             all(vapply(list(juger(l), echec, juger(c(l, ligne_unitaire(0L))), juger(l[!grepl("rev-parse", l)])),
-                        function(j) identical(apres_verdict(j), jb$RAPPEL_UNITAIRE), logical(1))))
+  for (args in list(character(0), "--parallele=2")) {
+    a <- lancer(args)
+    verifier(sprintf("#706 : lanceur sans fichier de test%s -> code 1, message, aucun OK",
+                     if (length(args)) " (--parallele)" else ""),
+             a$statut == 1L && any(grepl("batterie vide", a$sortie)) && !any(a$sortie == "OK"))
+  }
+  # Preambule des fichiers de test : en mode parallele, chacun se lance seul.
+  ecrire_test <- function(nom, corps = "verifier(\"vrai\", TRUE)")
+    writeLines(c("if (!exists(\"verifier\", mode = \"function\")) {",
+                 "  .f <- sub(\"^--file=\", \"\", grep(\"^--file=\", commandArgs(FALSE), value = TRUE))",
+                 "  source(file.path(dirname(.f), \"outils_unitaires.R\"))",
+                 "}",
+                 sprintf("debut_fichier(\"%s\")", nom), corps, "fin_fichier()"),
+               file.path(d, "unitaires", nom))
+  ecrire_test("test_a.R")
+  ecrire_test("test_b.R")
+  LISTE <- c("test_a.R", "test_b.R")
+  juger_sortie <- function(x, fichiers = LISTE) jb$lire_unitaires(x$sortie, fichiers)$motifs
+  for (args in list(character(0), "--parallele=2")) {
+    b <- lancer(args)
+    u <- jb$lire_unitaires(b$sortie, LISTE)
+    verifier(sprintf("#706 : sortie reelle du lanceur%s, deux fichiers -> code 0, relue sans motif",
+                     if (length(args)) " (--parallele)" else ""),
+             b$statut == 0L && !length(u$motifs) && u$total[["n"]] == 2 && setequal(u$entetes, LISTE))
+  }
+  # Sorties reelles d'un lancement partiel : code 0 et "OK", mais refusees.
+  f <- lancer("--fichiers=test_a")
+  verifier("#706 : sortie reelle d'un lancement --fichiers -> code 0, refusee (Selection, fichier absent)",
+           f$statut == 0L && any(f$sortie == "OK") &&
+             any(grepl("^lancement partiel de la batterie : .*Selection : ", juger_sortie(f))) &&
+             any(juger_sortie(f) == "1 fichier(s) de test du SHA absent(s) de la sortie : test_b.R"))
+  for (args in list("--lot=1/2", c("--lot=2/2", "--parallele=2"))) {
+    l <- lancer(args)
+    verifier(sprintf("#706 : sortie reelle d'un lancement %s -> code 0, refusee (Bilan du lot, fichier absent)",
+                     paste(args, collapse = " ")),
+             l$statut == 0L && any(l$sortie == "OK") &&
+               any(grepl("^lancement partiel de la batterie : .*Bilan du lot ", juger_sortie(l))) &&
+               any(grepl("^1 fichier\\(s\\) de test du SHA absent", juger_sortie(l))))
+  }
+  e <- lancer("--lot=1/1")
+  verifier("#706 : --lot=1/1 (tous les fichiers) -> refusee par la seule ligne de lot",
+           e$statut == 0L && length(juger_sortie(e)) == 1L && grepl("^lancement partiel", juger_sortie(e)))
+  b <- lancer()
+  verifier("#706 : un fichier de test manquant -> refus",
+           identical(juger_sortie(b, c(LISTE, "test_c.R")),
+                     "1 fichier(s) de test du SHA absent(s) de la sortie : test_c.R"))
+  verifier("#706 : un fichier de test inconnu du SHA -> refus",
+           identical(juger_sortie(b, "test_a.R"), "1 fichier(s) de test inconnu(s) du SHA releve : test_b.R"))
+  i <- grep("^== test_b[.]R$", b$sortie)
+  verifier("#706 : un fichier de test en double -> refus",
+           identical(jb$lire_unitaires(append(b$sortie, b$sortie[i], after = i), LISTE)$motifs,
+                     "1 fichier(s) de test en double : test_b.R"))
+  verifier("#706 : liste du SHA inconnue -> avertissement avec le nombre d'en-tetes, sans motif ; doublon et absence d'en-tete refuses", {
+    u <- jb$lire_unitaires(b$sortie, NULL)
+    !length(u$motifs) && grepl("non verifiee.*: 2 en-tete", u$avertissements) &&
+      length(jb$lire_unitaires(append(b$sortie, b$sortie[i], after = i), NULL)$motifs) == 1L &&
+      any(grepl("^aucun en-tete", jb$lire_unitaires(b$sortie[!grepl("^== ", b$sortie)], NULL)$motifs))
+  })
+  ecrire_test("test_b.R", "quit(status = 0)")
+  ecrire_test("test_c.R", "verifier(\"faux\", FALSE)")
+  g <- lancer()
+  verifier("#706 : quit(status = 0) dans un fichier (mode sequentiel) : code 0, mais sortie refusee par le jugement",
+           g$statut == 0L && any(grepl("^ligne TOTAL absente", juger_sortie(g, c(LISTE, "test_c.R")))))
+})
+
+# Sans l'en-tete "== test_x.R" de chaque fichier, le releve serait refuse.
+verifier("#706 : chaque fichier tests/unitaires/test_*.R appelle debut_fichier() avec son nom", {
+  f <- list.files(.dossier, pattern = "^test_.*[.]R$")
+  manque <- f[!vapply(f, function(x)
+    any(grepl(sprintf("debut_fichier(\"%s\")", x), readLines(file.path(.dossier, x), warn = FALSE),
+              fixed = TRUE, useBytes = TRUE)), NA)]
+  if (length(f) && !length(manque)) TRUE else paste(manque, collapse = ", ")
 })
 
 ## --- Script lance par Rscript : codes de sortie --------------------------------
 local({
   references <- tempfile("references_"); dir.create(references)
-  altere <- ecrire_releve(poste_f1(0.076))
-  on.exit(unlink(c(references, altere), recursive = TRUE))
+  # SHA inconnu de tout depot : meme resultat avec ou sans historique ; la
+  # ligne FIN est alors exigee.
+  altere <- ecrire_releve(sha(avec_fin(poste_f1(0.076), 1L), AUTRE_SHA))
+  complet <- ecrire_releve(sha(avec_fin(R0, 1L), AUTRE_SHA), eol = "\r\n", bom = TRUE)
+  on.exit(unlink(c(references, altere, complet), recursive = TRUE))
   for (nom in CAS_JS3) saveRDS(EXTRAIT[[nom]]$ref, file.path(references, paste0(nom, ".rds")))
   lancer <- function(args) {
     owd <- setwd(RACINE_DEPOT); on.exit(setwd(owd))
@@ -868,27 +1186,45 @@ local({
     list(statut = if (is.null(statut)) 0L else statut, sortie = sortie)
   }
   opt <- shQuote(paste0("--references=", references))
-  a <- lancer(c(shQuote(RELEVE_JS3), opt))
+  a <- lancer(c(shQuote(complet), opt))
   # CAS peut gagner un cas apres JS3 : le releve de JS3 est alors refuse par
   # la ligne de commande, qui juge les cas de CAS.
-  verifier("Rscript : releve de JS3 -> code 0 (tant que CAS est celui de JS3)",
+  verifier("Rscript : releve complet en CRLF -> code 0 (tant que CAS est celui de JS3)",
            if (setequal(names(jb$CAS), CAS_JS3))
              a$statut == 0L && any(a$sortie == "VERDICT : releve ACCEPTE") &&
              sum(grepl("derive / distance a l'observee", a$sortie)) == 2L
            else a$statut == 1L && any(grepl("cas absent de", a$sortie)))
+  if (setequal(names(jb$CAS), CAS_JS3))
+    verifier("Rscript : SHA inconnu et --references -> AVERTISSEMENT accord non verifie et liste des tests non verifiee",
+             any(grepl("^AVERTISSEMENT : accord non verifie : SHA a{40} inconnu", a$sortie)) &&
+             any(grepl("^AVERTISSEMENT : liste des fichiers de test du SHA non verifiee", a$sortie)))
   b <- lancer(c(shQuote(altere), opt))
   verifier("Rscript : releve altere -> code 1, motif imprime",
            b$statut == 1L && any(b$sortie == "VERDICT : releve REFUSE") &&
            any(grepl("point 5 : bootstrap\\$stats_boot\\[13470\\] : la replication franchit", b$sortie)))
+  # HEAD, connu meme d'un clone superficiel : --references ne contourne pas
+  # l'accord.
+  tete <- if (nzchar(Sys.which("git")))
+    suppressWarnings(system2("git", c("-C", shQuote(RACINE_DEPOT), "rev-parse", "HEAD"),
+                             stdout = TRUE, stderr = FALSE)) else character(0)
+  if (length(tete) == 1L && grepl("^[0-9a-f]{40}$", tete)) {
+    connu <- ecrire_releve(sha(avec_fin(R0, 1L), tete))
+    on.exit(unlink(connu, recursive = TRUE), add = TRUE)
+    h <- lancer(c(shQuote(connu), opt))
+    verifier("Rscript : SHA connu (HEAD), --references d'un autre etat -> code 1, motif imprime",
+             h$statut == 1L && any(grepl(paste0("--references differe de tests/reference/ du SHA ", tete),
+                                         h$sortie, fixed = TRUE)))
+  } else cat("  [saute] --references sur un SHA connu en ligne de commande : git absent ou hors depot\n")
   d <- lancer(c(shQuote(file.path(references, "absent")), opt))
   verifier("Rscript : dossier de releve inexistant -> code 1, fichier absent",
            d$statut == 1L && any(grepl("codes_de_sortie.txt : fichier absent", d$sortie)))
   e <- lancer(character(0))
   verifier("Rscript : sans argument -> code 1, usage",
            e$statut == 1L && any(grepl("usage :", e$sortie)))
-  verifier("Rscript : rappel de la batterie unitaire apres le verdict (accepte, refuse, jugement impossible)",
-           all(vapply(list(a, b, e), function(x)
-             identical(x$sortie[grep("^VERDICT : ", x$sortie) + 1L], jb$RAPPEL_UNITAIRE), logical(1))))
+  f <- lancer(c(shQuote(RELEVE_JS3), opt))
+  verifier("Rscript : releve de JS3 tel que verse -> code 1, batterie unitaire non relevee (#701)",
+           f$statut == 1L && any(f$sortie == "VERDICT : releve REFUSE") &&
+           any(grepl("batterie unitaire complete non relevee", f$sortie)))
 })
 
 fin_fichier()

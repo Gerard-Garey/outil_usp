@@ -41,6 +41,12 @@
 #    et rapport_html(), les deux tables identical() a celles que rend v400 ;
 #    refus maintenus ; valeurs rendues par engine_valider_declarations() ; les
 #    cas de tests/reference/.
+#  Valeurs visees (#697) : les 14 sigma_USP de la partie 1 du tableau vise le
+#    25/12/2026 (commit 2d41b4a, verse tel quel dans PIECE_VISEE) sont ecrits
+#    dans VISE avec leur cle (methode, date, T) et compares aux sigma_USP
+#    calcules, a la tolerance du comparateur des references (TOLERANCE de
+#    tests/outils_tests.R). La phrase du visa n'est ecrite que s'ils
+#    concordent ; sinon le controle echoue (code 1).
 #  Gardes (Q-79-5) : aucune comparaison sur un resultat NULL ou vide ; nombre
 #  de cas imprime, compare au nombre attendu. Chaque controle est un motif
 #  nomme d'une fonction de jugement (motifs()) ; chaque motif a au moins un cas
@@ -79,6 +85,20 @@ SIGMA_ACTE   <- c(premium = 0.027, reserve1 = 0.05, reserve2 = 0.05)
 SIGMA_ANNEXE <- c(premium = 0.05, reserve1 = 0.057, reserve2 = 0.057)
 CREDIBILITE  <- c("5" = 0.34, "6" = 0.51, "7" = 0.67, "8" = 0.81)
 TOL <- 1e-12
+# Valeurs visees : partie 1 du tableau sur lequel le mainteneur a accorde son
+# visa (releve a dix decimales). Ecrites ici, jamais tirees d'un resultat ;
+# une valeur ne change qu'avec un nouveau visa.
+PIECE_VISEE <- "docs/revues/20261225-b6-perequation/tableau-670-vise-commit-2d41b4a.md"
+N_VISE <- 14L
+VISE <- data.frame(
+  variante = c(rep(c("Primes, brutes", "Primes, nettes", "R\u00e9serve 1", "R\u00e9serve 2"), each = 2L),
+               rep(c("Primes, brutes", "R\u00e9serve 1"), each = 3L)),
+  date = c(rep(c("2026-12-31", "2027-01-30"), 4L), rep("2026-12-31", 6L)),
+  T = c(rep(8L, 8L), rep(5:7, 2L)),
+  sigma = c(0.1018528021, 0.1018528021, 0.1018528021, 0.1018528021,
+            0.1062228021, 0.1062228021, 0.0271778536, 0.0271778536,
+            0.0714720418, 0.0853457669, 0.0949240681,
+            0.0866520418, 0.0966157669, 0.1025140681))
 
 # --- Options -------------------------------------------------------------------
 ARGS <- commandArgs(trailingOnly = TRUE)
@@ -303,6 +323,20 @@ juger_reference <- function(ref, obtenu) {
   structure(motifs("reference non conforme" = !isTRUE(cmp$conforme),
                    "reference presque vide" = cmp$n_feuilles < 1000L), ecart_max = cmp$ecart_max)
 }
+# Valeurs visees contre valeurs calculees, appariees par leur cle (methode,
+# date, T), a la tolerance du comparateur des references.
+cle_vise <- function(t) paste(t$variante, t$date, t$T)
+juger_vise <- function(vise, calcule) {
+  e <- motifs("table visee vide ou de longueur inattendue" =
+                !is.data.frame(vise) || nrow(vise) < 1L || nrow(vise) != N_VISE)
+  if (length(e)) return(e)
+  kv <- cle_vise(vise); kc <- cle_vise(calcule)
+  e <- motifs("cles calculees differentes des cles visees" =
+                anyDuplicated(kv) > 0L || anyDuplicated(kc) > 0L || !setequal(kv, kc))
+  if (length(e)) return(e)
+  cmp <- OT$comparer_objets(vise$sigma, calcule$sigma[match(kv, kc)], tol = OT$TOLERANCE)
+  structure(motifs("valeur visee non retrouvee" = !isTRUE(cmp$conforme)), ecart_max = cmp$ecart_max)
+}
 # Ensemble : par bloc de controles, cas faits, cas attendus et echecs releves.
 juger_ensemble <- function(blocs) unlist(lapply(names(blocs), function(n) {
   b <- blocs[[n]]
@@ -356,6 +390,12 @@ R1 <- executer(CAS_1, function(k) {
 motifs_liees <- function(r) with(r$liees, juger_liees(ta, tb, ic_a, ic_b, r$methode, r$sigma - r$annexe))
 E2 <- unlist(lapply(Filter(function(r) r$cas$T == 8L, R1), function(r)
   relever(r$cas$nom, motifs_liees(r))))
+CALCULE <- do.call(rbind, lapply(R1, function(r)
+  data.frame(variante = r$cas$variante, date = r$cas$date, T = r$cas$T,
+             sigma = if (is.null(r$sigma)) NA_real_ else r$sigma)))
+E_VISE <- juger_vise(VISE, CALCULE)
+CONCORDE <- !length(E_VISE)
+ECART_VISE <- attr(E_VISE, "ecart_max")
 
 # --- Partie 3 : appels valables sous 4.0.0 -------------------------------------
 CAS_3 <- list()
@@ -477,7 +517,8 @@ ensemble_ok <- list(temoin = list(n = 2L, attendu = 2L, echecs = character(0)))
 MARQUE_VRAI <- "(activite_perequation = TRUE)"
 TEMOINS <- list(change(), liees(), inchange(), juger_relu(n_v400, APRES),
                 juger_refus(n_refuse, n_refuse_v400, MARQUE_VRAI), juger_decl(da, db, dx, dy),
-                as.vector(juger_reference(ref_n, ref_n)), juger_ensemble(ensemble_ok))
+                as.vector(juger_reference(ref_n, ref_n)), juger_ensemble(ensemble_ok),
+                as.vector(juger_vise(VISE, CALCULE)))
 neg <- function(attendu, obtenu) list(attendu = attendu, obtenu = as.vector(obtenu))
 NEGATIFS <- c(
   # sigma_USP absent : une forme par condition de rendu().
@@ -598,14 +639,29 @@ NEGATIFS <- c(
     neg("temoin -- nombre de cas inattendu",
         juger_ensemble(list(temoin = list(n = 0L, attendu = 0L, echecs = character(0))))),
   "bloc de contr\u00f4les portant un \u00e9chec" =
-    neg("temoin -- echec releve", juger_ensemble(list(temoin = list(n = 2L, attendu = 2L, echecs = "x"))))))
+    neg("temoin -- echec releve", juger_ensemble(list(temoin = list(n = 2L, attendu = 2L, echecs = "x")))),
+  "table des valeurs vis\u00e9es vide" =
+    neg("table visee vide ou de longueur inattendue", juger_vise(VISE[0L, ], CALCULE)),
+  "table des valeurs vis\u00e9es amput\u00e9e d'une ligne" =
+    neg("table visee vide ou de longueur inattendue", juger_vise(VISE[-1L, ], CALCULE)),
+  "cl\u00e9 d'une valeur calcul\u00e9e chang\u00e9e (T)" =
+    neg("cles calculees differentes des cles visees",
+        juger_vise(VISE, local({ t <- CALCULE; t$T[1L] <- 4L; t }))),
+  "cl\u00e9 r\u00e9p\u00e9t\u00e9e dans les valeurs calcul\u00e9es" =
+    neg("cles calculees differentes des cles visees", juger_vise(VISE, rbind(CALCULE, CALCULE[1L, ]))),
+  "valeur vis\u00e9e d\u00e9cal\u00e9e de 2e-6 en relatif" =
+    neg("valeur visee non retrouvee",
+        juger_vise(local({ t <- VISE; t$sigma[1L] <- t$sigma[1L] * (1 + 2e-6); t }), CALCULE)),
+  "\u03c3_USP calcul\u00e9 d\u00e9cal\u00e9 de 2e-6 en relatif" =
+    neg("valeur visee non retrouvee",
+        juger_vise(VISE, local({ t <- CALCULE; t$sigma[1L] <- t$sigma[1L] * (1 + 2e-6); t })))))
 negatifs_ok <- vapply(NEGATIFS, function(x) length(x$attendu) > 0L && setequal(x$attendu, x$obtenu) &&
                         length(x$attendu) == length(x$obtenu), logical(1))
 # Couverture : noms des arguments de motifs() dans chaque jugement.
 motifs_ecrits <- function(e) if (is.call(e)) c(if (identical(e[[1L]], quote(motifs))) names(e)[-1L],
                                                unlist(lapply(as.list(e), motifs_ecrits)))
 JUGEMENTS <- list(juger_change, juger_liees, juger_inchange, juger_relu, juger_refus, juger_decl,
-                  juger_reference, juger_ensemble)
+                  juger_reference, juger_ensemble, juger_vise)
 MOTIFS <- unlist(lapply(JUGEMENTS, function(f) motifs_ecrits(body(f))))
 attendus <- sub("^temoin -- ", "", unlist(lapply(NEGATIFS, `[[`, "attendu")))
 sans_negatif <- setdiff(MOTIFS, attendus)
@@ -623,13 +679,14 @@ BLOCS <- list(
   "references" = list(n = length(RF), attendu = 7L, echecs = unlist(lapply(RF, function(r)
     relever(r$nom, r$echecs)))),
   "temoins" = list(n = length(TEMOINS), attendu = length(JUGEMENTS), echecs = unlist(TEMOINS)),
-  "cas negatifs" = list(n = length(NEGATIFS), attendu = 63L, echecs = names(NEGATIFS)[!negatifs_ok]),
-  "motifs sans cas negatif" = list(n = length(unique(MOTIFS)), attendu = 46L, echecs = sans_negatif))
+  "valeurs visees" = list(n = nrow(CALCULE), attendu = N_VISE, echecs = as.vector(E_VISE)),
+  "cas negatifs" = list(n = length(NEGATIFS), attendu = 69L, echecs = names(NEGATIFS)[!negatifs_ok]),
+  "motifs sans cas negatif" = list(n = length(unique(MOTIFS)), attendu = 49L, echecs = sans_negatif))
 echecs <- juger_ensemble(BLOCS)
 # Temoins, cas negatifs et couverture sont relus ici sans passer par
 # juger_ensemble() : ils jugent aussi cette fonction.
-OK <- !length(echecs) && length(negatifs_ok) == 63L && all(negatifs_ok) &&
-  length(TEMOINS) == 8L && all(lengths(TEMOINS) == 0L) && !length(sans_negatif)
+OK <- !length(echecs) && CONCORDE && length(negatifs_ok) == 69L && all(negatifs_ok) &&
+  length(TEMOINS) == 9L && all(lengths(TEMOINS) == 0L) && !length(sans_negatif)
 condition <- !length(juger_ensemble(BLOCS[c("objets inchanges", "objets relus", "refus maintenus",
                                             "declarations")]))
 
@@ -662,7 +719,9 @@ lignes_3 <- unlist(lapply(c("XIV-1", names(LIEUX_HORS)), function(l) vapply(name
 out <- c(
   "# Tableau avant / apr\u00e8s \u2014 \u03c3_USP d'une activit\u00e9 enti\u00e8rement soumise \u00e0 un syst\u00e8me de p\u00e9r\u00e9quation, segment 1 de l'annexe XIV (issue #670, d\u00e9cision CV-10, ADR 0024)",
   "",
-  "**Le mainteneur a accord\u00e9 le 25/12/2026, sur le tableau du commit `2d41b4a`, son visa aux \u03c3_USP ci-dessous.**",
+  if (CONCORDE)
+    "**Le mainteneur a accord\u00e9 le 25/12/2026, sur le tableau du commit `2d41b4a`, son visa aux \u03c3_USP ci-dessous.**"
+  else "**Les \u03c3_USP calcul\u00e9s ne concordent pas avec les valeurs vis\u00e9es le 25/12/2026 : ce tableau ne porte aucun visa.**",
   "",
   "## En bref",
   "",
@@ -739,6 +798,10 @@ out <- c(
   "L'objet complet n'est pas compar\u00e9 \u00e0 la version 4.0.0 : il en diff\u00e8re d\u00e9j\u00e0 avant #670 (verdict de Bartels et plusieurs `detail` depuis B4), ce que le mainteneur a accept\u00e9 (ADR 0024, \u00ab Condition de la version 4.1.0 \u00bb).",
   "",
   entete("Autre contr\u00f4le", "R\u00e9sultat"),
+  ligne_md(sprintf("Valeurs vis\u00e9es : les %d \u03c3_USP de la partie 1 du tableau de `2d41b4a` (vers\u00e9 tel quel : `%s`), retrouv\u00e9s par leur cl\u00e9 (m\u00e9thode, date, T), \u00e0 %g pr\u00e8s ; \u00e9cart relatif maximal %s",
+                   N_VISE, PIECE_VISEE, OT$TOLERANCE,
+                   if (is.null(ECART_VISE)) "non calcul\u00e9" else court(ECART_VISE)),
+           oui(CONCORDE)),
   ligne_md("Refus en XIV-1 : sans d\u00e9claration, TRUE, `\"en_partie\"` ; \u03c3 standard saisi ou non ; deux dates (la version 4.0.0 refuse aussi)",
            sprintf("%d / %d cas", tenus(RR), length(RR))),
   ligne_md("`engine_valider_declarations()` et `usp_parametre_standard()` : \u00e9l\u00e9ments d'avant #670 `identical()`, en t\u00eate, pour les trois d\u00e9clarations d\u00e9j\u00e0 admises (4 variantes \u00d7 16 segments \u00d7 2 textes ; texte des motifs de refus except\u00e9)",

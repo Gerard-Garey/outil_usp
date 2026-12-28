@@ -26,7 +26,20 @@
 #      chacun sans aucune reference ajoutee ni deplacee sur origin ni dans le
 #      clone ; une etiquette locale etrangere n'est jamais poussee.
 #      L'alteration du message est injectee par un « git » enveloppe place en
-#      tete du PATH du test, sans porte derobee dans le script.
+#      tete du PATH du test, sans porte derobee dans le script ;
+#  (f) voie de repli, poser_etiquette_repli.sh (#690), sur un origin nu sans
+#      etiquette, un clone qui ecrit et un clone, en retard, qui pose : un cas
+#      negatif par controle (sauf l'arret sur l'echec du « cd » vers le dossier
+#      du script, qu'aucun cas ne provoque), y compris lance a gauche de « && »,
+#      dans un « if », avec « || » ou par « source » ; a chaque refus, code non
+#      nul, etiquettes d'origin et du clone inchangees. main est lu dans
+#      refs/remotes/origin/main a jour, meme si la refspec du clone ne couvre pas
+#      main ou si une etiquette locale s'appelle « origin/main ». Les refus sont
+#      rejoues sur une copie du script privee de « set -e » : les arrets
+#      explicites suffisent seuls. Les arrets sur l'echec d'une commande de
+#      lecture sont eprouves par des commandes enveloppes qui tombent en panne.
+#      Un « git replace » local, qui prete a la cible le DESCRIPTION d'un
+#      autre commit, ne trompe pas le controle de version.
 #  bash et git sont requis : absents hors CI, les cas sont sautes avec message ;
 #  absents en CI (GITHUB_ACTIONS == "true"), la verification echoue.
 ###############################################################################
@@ -197,7 +210,7 @@ verifier("poser_etiquettes.sh, cas negatifs executes : push --tags, --force, sec
 
 ## --- Depots temporaires -------------------------------------------------------
 if (!OUTILS_OK) {
-  cat("  [saute] garde_etiquette.sh et poser_etiquettes.sh sur depots git temporaires : bash ou git introuvable\n")
+  cat("  [saute] garde_etiquette.sh, poser_etiquettes.sh et poser_etiquette_repli.sh sur depots git temporaires : bash ou git introuvable\n")
 } else {
   ancien_nosystem <- Sys.getenv("GIT_CONFIG_NOSYSTEM", unset = NA)
   ancien_plafond <- Sys.getenv("GIT_CEILING_DIRECTORIES", unset = NA)
@@ -577,6 +590,386 @@ if (OUTILS_OK) local({
            if (identical(r$code, 0L) && identical(cible_de("v1.3.0"), C6) &&
                identical(lu$message, charToRaw(sans_fin)) &&
                seule_ajoutee(avant, references(origine), "v1.3.0")) TRUE
+           else sprintf("code %d ; sortie : %s", r$code, r$o))
+})
+
+## --- (f) Voie de repli : poser_etiquette_repli.sh (#690) ----------------------
+SCRIPT_REPLI <- file.path(RACINE_GARDE, ".github", "scripts", "poser_etiquette_repli.sh")
+verifier("poser_etiquette_repli.sh present dans le depot", file.exists(SCRIPT_REPLI))
+
+if (OUTILS_OK && file.exists(SCRIPT_REPLI)) local({
+  variables <- c("GIT_CONFIG_NOSYSTEM", "GIT_CONFIG_GLOBAL", "GIT_CEILING_DIRECTORIES", "GIT_COMMITTER_NAME",
+                 "GIT_COMMITTER_EMAIL", "GIT_NO_REPLACE_OBJECTS", "TMPDIR", "MUTATION", "AUTRE_CIBLE",
+                 "TEMOIN", "PANNE")
+  anciennes <- Sys.getenv(variables, unset = NA)
+  restaurer <- function(v)
+    if (is.na(anciennes[[v]])) Sys.unsetenv(v) else do.call(Sys.setenv, as.list(anciennes[v]))
+  base <- tempfile("repli_etiquette_")
+  dir.create(base)
+  base <- normalizePath(base, winslash = "/")
+  on.exit({
+    for (v in variables) restaurer(v)
+    unlink(base, recursive = TRUE)
+  })
+  ecrire_octets <- function(f, x) writeBin(charToRaw(enc2utf8(x)), f)
+  ecrire_octets(file.path(base, "gitconfig"), "")
+  Sys.setenv(GIT_CONFIG_NOSYSTEM = "1", GIT_CONFIG_GLOBAL = file.path(base, "gitconfig"),
+             GIT_CEILING_DIRECTORIES = base)
+  Sys.unsetenv(c("GIT_COMMITTER_NAME", "GIT_COMMITTER_EMAIL", "GIT_NO_REPLACE_OBJECTS"))
+
+  origine <- file.path(base, "origine.git")
+  auteur <- file.path(base, "auteur")
+  poseur <- file.path(base, "poseur")
+  git_dans <- function(d, ..., sortie = FALSE)
+    suppressWarnings(system2("git", c("-C", shQuote(d), ...), stdout = sortie, stderr = FALSE))
+  ga <- function(...) git_dans(auteur, ...)
+  gp <- function(...) git_dans(poseur, ...)
+  ecrire <- function(f, x) {
+    dir.create(dirname(file.path(auteur, f)), recursive = TRUE, showWarnings = FALSE)
+    ecrire_octets(file.path(auteur, f), paste0(x, "\n"))
+  }
+  valider <- function(msg) {
+    ga("add", "-A"); ga("commit", "-q", "--allow-empty", "-m", shQuote(msg))
+    ga("rev-parse", "HEAD", sortie = TRUE)
+  }
+  identite <- function(d, nom)
+    c(git_dans(d, "config", "user.name", shQuote(nom)),
+      git_dans(d, "config", "user.email", "essai@example.invalid"))
+
+  dir.create(origine); dir.create(auteur)
+  init <- c(git_dans(origine, "init", "-q", "--bare"), git_dans(origine, "symbolic-ref", "HEAD", "refs/heads/main"),
+            ga("init", "-q"), ga("symbolic-ref", "HEAD", "refs/heads/main"), identite(auteur, "auteur essai"),
+            ga("remote", "add", "origin", shQuote(origine)))
+  # C0 : sans DESCRIPTION ; C1 : 1.2.3 ; C2 : 1.3.0 ; CH : 1.2.3, hors de main ;
+  # LE : sur CH, avec un fichier d'etiquette qui vise CH (leurre hors de main).
+  ecrire("README.md", "zero")
+  C0 <- valider("C0")
+  ecrire("DESCRIPTION", "Title: essai\nVersion: 1.2.3")
+  C1 <- valider("C1")
+  ga("checkout", "-q", "-b", "cote")
+  ecrire("README.md", "hors de main")
+  CH <- valider("CH")
+  ga("checkout", "-q", "-b", "leurre")
+  ecrire(".github/etiquettes/v1.2.3.txt", paste0("cible ", CH, "\n\nleurre"))
+  LE <- valider("LE")
+  ga("checkout", "-q", "main")
+  ecrire("DESCRIPTION", "Title: essai\nVersion: 1.3.0")
+  C2 <- valider("C2")
+  init <- c(init, ga("push", "-q", "origin", "main", "cote", "leurre"),
+            system2("git", c("clone", "-q", shQuote(origine), shQuote(poseur)), stdout = FALSE, stderr = FALSE),
+            identite(poseur, "poseur essai"))
+  verifier("repli : origin nu, clone qui ecrit et clone qui pose montes, cinq commits",
+           all(init == 0L) && { s <- c(C0, C1, C2, CH, LE); all(grepl("^[0-9a-f]{40}$", s)) && !anyDuplicated(s) })
+
+  # Publie (contenu NULL : retire) le fichier d'etiquette sur main. Le clone qui
+  # pose n'est pas mis a jour : seul le script le fait.
+  publier <- function(nom, contenu) {
+    f <- file.path(auteur, ".github", "etiquettes", paste0(nom, ".txt"))
+    dir.create(dirname(f), recursive = TRUE, showWarnings = FALSE)
+    if (is.null(contenu)) unlink(f) else ecrire_octets(f, contenu)
+    valider(paste("etiquette", nom))
+    ga("push", "-q", "origin", "main")
+  }
+  entete <- function(cible) paste0("cible ", cible, "\n\n")
+  message <- paste0("v1.2.3 \u2014 jalon d'essai\n\nVersion : 1.2.3.\n# ligne qui commence par un di\u00e8se\n",
+                    "#463 : veille\n\n\n   retrait et espaces finaux   \n\n\n")
+  conforme <- paste0(entete(C1), message)
+
+  # Appelant : lance le script dans les formes ou « set -e » est ignore, ou le
+  # charge par « source ».
+  ecrire_octets(file.path(base, "appelant.sh"), paste(c(
+    "#!/usr/bin/env bash",
+    "set -u",
+    "if [ \"$1\" != \"-\" ]; then",
+    "  REAL_GIT=$(command -v git); export REAL_GIT",
+    "  d=\"$1\"",
+    "  if command -v cygpath > /dev/null 2>&1; then d=$(cygpath -u \"$d\"); fi",
+    "  PATH=\"$d:$PATH\"",
+    "fi",
+    "forme=\"$2\"",
+    "shift 2",
+    "case \"$forme\" in",
+    "  direct) exec bash \"$@\" ;;",
+    "  et) bash \"$@\" && echo SUITE ;;",
+    "  si) if bash \"$@\"; then echo SUITE; else echo \"SINON $?\"; fi ;;",
+    "  ou) bash \"$@\" || echo \"SINON $?\" ;;",
+    "  source) s=\"$1\"; shift; source \"$s\" \"$@\" && echo SUITE ;;",
+    "  *) exit 97 ;;",
+    "esac", ""), collapse = "\n"))
+  dir.create(file.path(base, "enveloppe"))
+  ecrire_octets(file.path(base, "enveloppe", "git"), paste(c(
+    "#!/usr/bin/env bash",
+    "set -eu",
+    "args=(\"$@\")",
+    "if [ \"${1-}\" = tag ] && [ \"${2-}\" = -a ]; then",
+    "  [ \"${args[5]}\" = -F ] || exit 99",
+    "  msg=\"${args[6]}\"",
+    "  : > \"$TEMOIN\"",
+    "  case \"$MUTATION\" in",
+    "    ajout) cp \"$msg\" \"$msg.alt\"; echo 'ligne injectee' >> \"$msg.alt\"; args[6]=\"$msg.alt\" ;;",
+    "    fin) head -c -1 \"$msg\" > \"$msg.alt\"; args[6]=\"$msg.alt\" ;;",
+    "    nettoyage) args=(\"${args[@]:0:4}\" \"${args[@]:5}\") ;;",
+    "    cible) args[3]=\"$AUTRE_CIBLE\" ;;",
+    "    leger) args=(tag \"${args[2]}\" \"${args[3]}\") ;;",
+    "    vide) : > \"$msg.alt\"; args[6]=\"$msg.alt\" ;;",
+    "    *) exit 98 ;;",
+    "  esac",
+    "fi",
+    "exec \"$REAL_GIT\" \"${args[@]}\"", ""), collapse = "\n"))
+  Sys.chmod(file.path(base, "enveloppe", "git"), "755")
+  # Panne : la commande dont le nom et les arguments suivent le motif PANNE
+  # echoue et laisse le temoin ; les autres appels passent a la vraie commande.
+  dir.create(file.path(base, "panne"))
+  for (commande in c("git", "head", "tail", "sed")) {
+    ecrire_octets(file.path(base, "panne", commande), paste(c(
+      "#!/usr/bin/env bash",
+      "if [[ \"${0##*/} $*\" == $PANNE ]]; then : > \"$TEMOIN\"; exit 1; fi",
+      "PATH=\"${PATH#*:}\" exec \"${0##*/}\" \"$@\"", ""), collapse = "\n"))
+    Sys.chmod(file.path(base, "panne", commande), "755")
+  }
+  temoin <- file.path(base, "temoin")
+  Sys.setenv(TEMOIN = temoin, AUTRE_CIBLE = C2, MUTATION = "", PANNE = "")
+
+  # Copie privee de « set -e » (avec la garde qu'elle appelle).
+  dir.create(file.path(base, "sans_e"))
+  sans_e <- file.path(base, "sans_e", "poser_etiquette_repli.sh")
+  repli <- readLines(SCRIPT_REPLI, encoding = "UTF-8", warn = FALSE)
+  writeLines(sub("^set -euo pipefail$", "set -uo pipefail", repli), sans_e, useBytes = TRUE)
+  file.copy(SCRIPT, file.path(base, "sans_e", "garde_etiquette.sh"))
+  verifier("repli : la copie ne differe du script que par le retrait de « set -e »",
+           sum(readLines(sans_e, encoding = "UTF-8") != repli) == 1L &&
+             any(readLines(sans_e) == "set -uo pipefail"))
+
+  lancer <- function(args, script = SCRIPT_REPLI, mutation = "", forme = "direct", dans = poseur,
+                     panne = "") {
+    Sys.setenv(MUTATION = mutation, PANNE = panne)
+    enveloppe <- if (nzchar(panne)) file.path(base, "panne")
+                 else if (nzchar(mutation)) file.path(base, "enveloppe") else "-"
+    ancien <- setwd(dans)
+    on.exit(setwd(ancien))
+    o <- suppressWarnings(system2(BASH, c(shQuote(file.path(base, "appelant.sh")),
+                                          shQuote(enveloppe), forme, shQuote(script), vapply(args, shQuote, "")),
+                                  stdout = TRUE, stderr = TRUE))
+    st <- attr(o, "status")
+    list(o = paste(o, collapse = "\n"), code = if (is.null(st)) 0L else as.integer(st))
+  }
+  tags_de <- function(d) as.character(git_dans(d, "for-each-ref", shQuote("--format=%(refname) %(objectname)"),
+                                               "refs/tags", sortie = TRUE))
+  # git ls-remote de l'origin temporaire : vide n'a de sens que si la lecture
+  # aboutit (branche main listee).
+  etiquettes_origine <- function() {
+    lire <- function(...) suppressWarnings(system2("git", c("ls-remote", ..., shQuote(origine)),
+                                                   stdout = TRUE, stderr = FALSE))
+    t <- lire("--tags")
+    if (!is.null(attr(t, "status")) || !any(grepl("refs/heads/main", lire("--heads"), fixed = TRUE))) NA
+    else as.character(t)
+  }
+
+  # Refus : code et motif attendus, etiquettes d'origin et du clone inchangees,
+  # et, sauf mention contraire, aucune etiquette sur origin.
+  refus <- function(nom, args, code, motif, script, mutation = "", forme = "direct", dans = poseur,
+                    vide = TRUE, panne = "") {
+    avant <- list(etiquettes_origine(), tags_de(poseur))
+    unlink(temoin)
+    r <- lancer(args, script, mutation, forme, dans, panne)
+    enchaine <- forme %in% c("si", "ou")
+    ok <- identical(r$code, if (enchaine) 0L else code) &&
+      (!enchaine || grepl(paste("SINON", code), r$o, fixed = TRUE)) &&
+      grepl("ARR\u00caT", r$o, fixed = TRUE) && grepl(motif, r$o, fixed = TRUE) &&
+      !grepl("SUITE", r$o, fixed = TRUE) && !grepl("pos\u00e9e sur", r$o, fixed = TRUE) &&
+      !anyNA(avant[[1L]]) && (!vide || length(avant[[1L]]) == 0L) &&
+      identical(list(etiquettes_origine(), tags_de(poseur)), avant) &&
+      (!nzchar(paste0(mutation, panne)) || file.exists(temoin))
+    verifier(paste0("repli refuse", if (identical(script, sans_e)) " (sans set -e)" else "", " : ", nom),
+             if (ok) TRUE else sprintf("code %d ; sortie : %s", r$code, r$o))
+  }
+
+  hors <- file.path(base, "hors_depot")
+  dir.create(hors)
+  inexistant <- file.path(base, "inexistant.git")
+  crochet <- file.path(origine, "hooks", "pre-receive")
+  dir.create(dirname(crochet), showWarnings = FALSE)
+  ordinaire <- c("v1.2.3", C1)
+
+  # Remplacant de C1 (Version 1.2.3) : l'arbre de C2 (Version 1.3.0), parent C0.
+  R1 <- as.character(gp("commit-tree", shQuote(paste0(C2, "^{tree}")), "-p", C0, "-m", "remplacant",
+                        sortie = TRUE))
+  piege <- c(gp("replace", C1, R1) == 0L,
+             identical(as.character(gp("show", paste0(C1, ":DESCRIPTION"), sortie = TRUE)),
+                       c("Title: essai", "Version: 1.3.0")))
+  verifier("repli : « git replace » prete a C1, dans le clone qui pose, le DESCRIPTION de version 1.3.0",
+           all(piege))
+  gp("replace", "-d", C1)
+
+  for (s in c(SCRIPT_REPLI, sans_e)) {
+    refus("aucun argument", character(0), 2L, "usage", s)
+    refus("un seul argument", "v1.2.3", 2L, "usage", s)
+    refus("quatre arguments", c(ordinaire, "f", "g"), 2L, "usage", s)
+    publier("v1.2.3", conforme)
+    refus("nom invalide (v1.2)", c("v1.2", C1), 2L, "nom d'\u00e9tiquette invalide", s)
+    refus("cible abregee", c("v1.2.3", substr(C1, 1, 12)), 2L, "40 caract\u00e8res", s)
+    refus("hors d'un depot git", ordinaire, 2L, "hors d'un d\u00e9p\u00f4t git", s, dans = hors)
+    refus("charge par « source », a gauche de « && »", ordinaire, 2L, "jamais par \u00ab source \u00bb", s,
+          forme = "source")
+    Sys.setenv(TMPDIR = file.path(base, "absent"))
+    refus("dossier temporaire impossible", ordinaire, 2L, "dossier temporaire", s)
+    restaurer("TMPDIR")
+    # fetch en echec, push possible : seul l'arret du fetch empeche la pose
+    # depuis un origin/main en retard.
+    gp("fetch", "-q", "origin")
+    gp("remote", "set-url", "origin", shQuote(inexistant))
+    gp("remote", "set-url", "--push", "origin", shQuote(origine))
+    refus("fetch de main en echec", ordinaire, 5L, "git fetch de main depuis origin a \u00e9chou\u00e9", s)
+    gp("config", "--unset", "remote.origin.pushurl")
+    gp("remote", "set-url", "origin", shQuote(origine))
+
+    # Refspec du clone qui ne couvre pas main : le fichier, retire de main,
+    # reste dans la reference de suivi tant qu'elle n'est pas nommee au fetch.
+    publier("v1.2.3", conforme)
+    gp("fetch", "-q", "origin")
+    publier("v1.2.3", NULL)
+    gp("config", "remote.origin.fetch", shQuote("+refs/heads/cote:refs/remotes/origin/cote"))
+    refus("refspec sans main, reference de suivi perimee", ordinaire, 2L, "absent d'origin/main", s)
+    gp("config", "remote.origin.fetch", shQuote("+refs/heads/*:refs/remotes/origin/*"))
+
+    # Etiquette locale « origin/main », que la reference courte designerait : un
+    # cas pour chacune des trois lectures de main.
+    leurre <- function(commit, nom, args, motif) {
+      gp("tag", "origin/main", commit)
+      refus(paste("etiquette locale « origin/main » :", nom), args, 2L, motif, s)
+      gp("tag", "-d", "origin/main")
+    }
+    publier("v1.2.3", conforme)
+    gp("fetch", "-q", "origin")
+    ancien <- as.character(gp("rev-parse", "refs/remotes/origin/main", sortie = TRUE))
+    publier("v1.2.3", NULL)
+    leurre(ancien, "fichier retire de main", ordinaire, "absent d'origin/main")
+    publier("v1.2.3", conforme)
+    ecrire_octets(file.path(base, "local.txt"), paste0(entete(C1), "autre message\n"))
+    leurre(C2, "fichier sur main, copie locale", c(ordinaire, file.path(base, "local.txt")),
+           "existe d\u00e9j\u00e0 sur origin/main")
+    publier("v1.2.3", paste0(entete(CH), message))
+    leurre(LE, "cible hors de main", c("v1.2.3", CH), "anc\u00eatre d'origin/main")
+
+    publier("v1.2.3", paste0(entete(CH), message))
+    refus("cible hors d'origin/main", c("v1.2.3", CH), 2L, "anc\u00eatre d'origin/main", s)
+    refus("cible introuvable", c("v1.2.3", strrep("0", 40)), 2L, "anc\u00eatre d'origin/main", s)
+    publier("v1.2.3", paste0(entete(C0), message))
+    refus("DESCRIPTION absent a la cible", c("v1.2.3", C0), 2L, "DESCRIPTION absent", s)
+    publier("v1.2.4", conforme)
+    refus("Version (1.2.3) differente du nom (v1.2.4)", c("v1.2.4", C1), 2L, "ne porte pas la ligne", s)
+    refus("meme controle, a gauche de « && »", c("v1.2.4", C1), 2L, "ne porte pas la ligne", s, forme = "et")
+    refus("meme controle, dans un « if »", c("v1.2.4", C1), 2L, "ne porte pas la ligne", s, forme = "si")
+    refus("meme controle, avec « || »", c("v1.2.4", C1), 2L, "ne porte pas la ligne", s, forme = "ou")
+    publier("v1.3.0", paste0(entete(C1), message))
+    gp("replace", C1, R1)
+    refus("« git replace » local prete a la cible la version du nom", c("v1.3.0", C1), 2L,
+          "ne porte pas la ligne", s)
+    gp("replace", "-d", C1)
+    publier("v1.3.0", NULL)
+
+    publier("v1.2.3", NULL)
+    refus("fichier d'etiquette absent d'origin/main", ordinaire, 2L, "absent d'origin/main", s)
+    refus("fichier local introuvable", c(ordinaire, file.path(base, "absent.txt")), 2L,
+          "fichier de message illisible", s)
+    publier("v1.2.3", conforme)
+    ecrire_octets(file.path(base, "local.txt"), paste0(entete(C1), "autre message\n"))
+    refus("fichier local alors que le fichier est sur main", c(ordinaire, file.path(base, "local.txt")), 2L,
+          "existe d\u00e9j\u00e0 sur origin/main", s)
+    publier("v1.2.3", paste0("autre chose\n\n", message))
+    refus("en-tete sans ligne « cible »", ordinaire, 2L, "en-t\u00eate", s)
+    publier("v1.2.3", paste0("cible ", C1, "\ntexte\n", message))
+    refus("en-tete : ligne 2 non vide", ordinaire, 2L, "en-t\u00eate", s)
+    publier("v1.2.3", paste0(entete(C2), message))
+    refus("ligne 1 d'une autre cible", ordinaire, 2L, "la ligne 1 du fichier n'est pas", s)
+    publier("v1.2.3", paste0("cible  ", C1, " \n\n", message))
+    refus("ligne 1 avec espaces en trop (admise par la garde seule)", ordinaire, 2L,
+          "la ligne 1 du fichier n'est pas", s)
+    publier("v1.2.3", entete(C1))
+    refus("message vide", ordinaire, 2L, "message d'\u00e9tiquette vide", s)
+    publier("v1.2.3", paste0(entete(C1), "\n  \n\t\n"))
+    refus("message de blancs seuls", ordinaire, 2L, "message d'\u00e9tiquette vide", s)
+
+    publier("v1.2.3", conforme)
+    gp("tag", "-a", "v1.2.3", C0, "-m", "anterieure")
+    refus("etiquette locale anterieure, non touchee", ordinaire, 2L, "git tag -a a \u00e9chou\u00e9", s)
+    gp("tag", "-d", "v1.2.3")
+    refus("objet non annote", ordinaire, 4L, "n'est pas un objet tag", s, mutation = "leger")
+    refus("etiquette creee sur un autre commit", ordinaire, 4L, "ne d\u00e9signe pas la cible", s,
+          mutation = "cible")
+    refus("message relu vide", ordinaire, 4L, "message relu vide", s, mutation = "vide")
+    refus("message altere (ligne ajoutee)", ordinaire, 4L, "diff\u00e8re du fichier", s, mutation = "ajout")
+    refus("message altere, a gauche de « && »", ordinaire, 4L, "diff\u00e8re du fichier", s, mutation = "ajout",
+          forme = "et")
+    refus("lignes en « # » retirees", ordinaire, 4L, "diff\u00e8re du fichier", s, mutation = "nettoyage")
+    refus("dernier saut de ligne perdu", ordinaire, 4L, "diff\u00e8re du fichier", s, mutation = "fin")
+
+    pannes <- list(
+      list("head -n 1 *", 2L, "fichier d'\u00e9tiquette illisible"),
+      list("tail -n +3 *", 2L, "message illisible"),
+      list("git cat-file -t *", 4L, "\u00e9tiquette cr\u00e9\u00e9e illisible"),
+      list("git rev-parse refs/tags/*", 4L, "cible de l'\u00e9tiquette cr\u00e9\u00e9e illisible"),
+      list("git cat-file tag *", 4L, "objet \u00e9tiquette illisible"),
+      list("sed 1,/^$/d *", 4L, "message de l'objet \u00e9tiquette illisible"))
+    for (x in pannes)
+      refus(paste("commande en panne :", x[[1L]]), ordinaire, x[[2L]], x[[3L]], s, panne = x[[1L]])
+    publier("v1.2.3", NULL)
+    refus("commande en panne : git ls-tree (fichier local)", c(ordinaire, file.path(base, "local.txt")), 2L,
+          "lecture d'origin/main impossible", s, panne = "git ls-tree *")
+    publier("v1.2.3", conforme)
+
+    ecrire_octets(crochet, "#!/bin/sh\nexit 1\n")
+    Sys.chmod(crochet, "755")
+    refus("push refuse par origin, etiquette locale retiree", ordinaire, 5L, "push refus\u00e9", s)
+    unlink(crochet)
+  }
+
+  ## cas nominaux
+  message_origine <- function(nom) {
+    f <- file.path(base, "objet")
+    system2("git", c("-C", shQuote(origine), "cat-file", "tag", nom), stdout = f, stderr = FALSE)
+    o <- readBin(f, "raw", file.size(f))
+    n <- which(o[-length(o)] == as.raw(10L) & o[-1L] == as.raw(10L))[1L]
+    if (is.na(n)) return(list(entete = "", message = raw(0)))
+    list(entete = rawToChar(o[seq_len(n)]), message = o[-seq_len(n + 1L)])
+  }
+  cible_de <- function(nom) as.character(git_dans(origine, "rev-parse", shQuote(paste0(nom, "^{commit}")), sortie = TRUE))
+  noms_origine <- function() sort(sub("^.*\t", "", etiquettes_origine()))
+
+  publier("v1.2.3", conforme)
+  # Etiquette locale etrangere et push.followTags : elle ne doit pas partir.
+  gp("tag", "-a", "etrangere", C0, "-m", "locale")
+  gp("config", "push.followTags", "true")
+  r <- lancer(ordinaire, forme = "et")
+  lu <- message_origine("v1.2.3")
+  verifier("repli, cas nominal (clone en retard) : code 0, seule v1.2.3 sur origin, a la bonne cible",
+           if (identical(r$code, 0L) && grepl("SUITE", r$o, fixed = TRUE) && identical(cible_de("v1.2.3"), C1) &&
+               identical(noms_origine(), c("refs/tags/v1.2.3", "refs/tags/v1.2.3^{}"))) TRUE
+           else sprintf("code %d ; sortie : %s", r$code, r$o))
+  verifier("repli : message distant identique au fichier octet a octet, lignes en « # » comprises",
+           identical(lu$message, charToRaw(enc2utf8(message))) && length(lu$message) > 0L)
+  verifier("repli : auteur de l'etiquette = identite git de celui qui lance",
+           grepl("\ntagger poseur essai <essai@example.invalid> ", lu$entete, fixed = TRUE, useBytes = TRUE))
+  refus("relance apres la pose : etiquette ni deplacee ni reecrite", ordinaire, 2L, "git tag -a a \u00e9chou\u00e9",
+        SCRIPT_REPLI, vide = FALSE)
+  # Etiquette differente sur origin, inconnue du clone : le push est refuse par
+  # git. Message autre : un objet identique a l'octet pres (meme seconde) serait
+  # deja en place, et rien ne serait deplace.
+  publier("v1.2.3", paste0(entete(C1), "autre message\n"))
+  gp("tag", "-d", "v1.2.3")
+  gp("config", "remote.origin.tagOpt", "--no-tags")
+  refus("etiquette deja sur origin, inconnue du clone : push refuse", ordinaire, 5L, "push refus\u00e9",
+        SCRIPT_REPLI, vide = FALSE)
+
+  # Second cas du § 2 : fichier pas encore sur main, copie locale en chemin
+  # relatif au repertoire d'appel.
+  second <- "v1.3.0\n\n#dernier : sans saut de ligne"
+  ecrire_octets(file.path(poseur, "copie.txt"), paste0(entete(C2), second))
+  r <- lancer(c("v1.3.0", C2, "copie.txt"))
+  lu <- message_origine("v1.3.0")
+  verifier("repli, fichier pas encore sur main : pose depuis la copie locale, message identique, cible C2",
+           if (identical(r$code, 0L) && identical(cible_de("v1.3.0"), C2) &&
+               identical(lu$message, charToRaw(second))) TRUE
            else sprintf("code %d ; sortie : %s", r$code, r$o))
 })
 

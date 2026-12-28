@@ -554,6 +554,7 @@ verifier("lire_tableau() : CSV lu en texte, cellules non converties, ligne vide 
            identical(.d483$xt, c("100", "NA", "")) && identical(.d483$yt, c("60", "0x10", "")))
 .r483 <- engine_lire_donnees_csv(.lire483(.ser483))
 .x483 <- .xlsx483(data.frame(xt = c(100:102, NA, 103:107), yt = c(60:62, NA, 63:67)))
+if (is.null(.x483)) cat("  [saute] lire_tableau() sur un xlsx (#483, #490) : ni paquet zip ni commande zip\n")
 verifier("Import CSV de series sans t a ligne vide intercalee : refuse par le moteur (ligne de donnees 4), meme motif que le xlsx (#483)",
          !.r483$ok && identical(.r483$erreurs, engine_lire_donnees_csv(
            data.frame(xt = c(100:102, NA, 103:107), yt = c(60:62, NA, 63:67)))$erreurs) &&
@@ -1866,8 +1867,12 @@ testServer(app, {
   if (length(.lignes) != 78L) cat(utils::tail(.sortie, 10), sep = "\n")
   for (.l in strsplit(.lignes, "\t", fixed = TRUE))
     verifier(paste("Application :", .l[2]), identical(.l[3], "TRUE"))
+  # Scenarios du processus fils que leur libelle seul dit sautes : sa sortie
+  # est capturee, le saut est ecrit ici (#706).
+  if (!requireNamespace("zip", quietly = TRUE) && !nzchar(Sys.which("zip")))
+    cat("  [saute] exports xlsx de l'application (#488) : ni paquet zip ni commande zip\n")
 } else {
-  cat("  note : shiny absent ; grille, journal, apercu, vue Detail, dimension du triangle et table des controles (#199) non exerces (attendu en CI, comme plotly, issue #53).\n")
+  cat("  [saute] shiny absent : grille, journal, apercu, vue Detail, dimension du triangle et table des controles (#199) non exerces\n")
 }
 
 fin_fichier()

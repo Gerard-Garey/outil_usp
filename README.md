@@ -63,11 +63,12 @@ Périmètres : annexe II (non-vie, 12 segments) et annexe XIV (santé non-SLT, 4
     tests/                      tests unitaires, de reproductibilité et de non-régression
     docs/exigences.md           cahier des charges
     docs/latex/                 documentation de l'outil (.tex et PDF compilé)
-    docs/agents/                configuration des agents (issues, libellés, domaine, routage, revue de version)
+    docs/agents/                configuration des agents (issues, libellés, domaine, routage, handoff, revue de version)
+    docs/handoff.md             handoff de la dernière branche de travail (ADR 0025)
     .claude/                    Claude Code : sous-agents, règles, skills, workflows, hooks, outils
     AGENTS.md                   consignes de ChatGPT (Codex), contributeur épisodique
     .codex/                     Codex : fiches de rôle, procédures, script de setup (R, TeX Live)
-    .github/                    intégration continue, modèles d'issues et de PR
+    .github/                    intégration continue, modèles d'issues et de PR, protection de main
     DESCRIPTION                 version de R et dépendances
 
 Non versionnés : `sources/` (textes réglementaires) et les fichiers de données
@@ -271,11 +272,50 @@ connus demeurent :
   verdict ni libellé modifié (#548 ; relevé :
   `docs/revues/20261114-passage-de-remise/etape-3-releve-poste.md`).
   Ce critère est appliqué par `tests/juger_batterie_windows.R` à un relevé
-  déjà produit ; la batterie sous Windows n'est acceptée que si, en outre, la
-  batterie unitaire complète (`tests/test_unitaires.R`) y est verte, ce que le
-  script ne juge pas
+  déjà produit. La batterie sous Windows n'est acceptée que si, en outre, la
+  batterie unitaire complète (`tests/test_unitaires.R`) y est verte
   ([ADR 0006](docs/adr/0006-plateforme-de-production-des-references.md),
-  annotation du 24/12/2026).
+  annotation du 24/12/2026) ; le script juge les deux conditions et rend un
+  seul verdict.
+
+  Le relevé comporte quatre fichiers, enregistrés en UTF-8 et hors du dépôt
+  (l'arbre doit rester propre) : `codes_de_sortie.txt`,
+  `sortie_comparer_references_deux_parts.txt`,
+  `sortie_test_reproductibilite.txt` et `sortie_test_unitaires.txt`. Les trois
+  sorties sont les sorties standard des commandes, sans la sortie d'erreur,
+  gardée à part (pas de `2>&1`). `codes_de_sortie.txt` porte ces lignes, dans
+  cet ordre (le SHA et l'état « avant » précèdent les commandes, l'état
+  « apres » les suit ; `<instant>` s'écrit `aaaa-mm-jjThh:mm:ssZ`) :
+
+      git rev-parse HEAD : <SHA de 40 caractères>
+      git status --porcelain (avant) : []
+      Rscript tests/comparer_references.R --deux-parts | debut <instant> | fin <instant> | code de sortie <0 ou 1>
+      Rscript tests/test_reproductibilite.R | debut <instant> | fin <instant> | code de sortie <0 ou 1>
+      Rscript tests/test_unitaires.R | debut <instant> | fin <instant> | code de sortie 0
+      git status --porcelain (apres) : []
+
+  La ligne de la batterie unitaire est exigée une fois et une seule ; absente,
+  en double, avec option (`--lot`, `--fichiers`, `--parallele`) ou de code non
+  nul, le relevé est refusé. Il l'est aussi :
+
+  - si l'accord entre `tests/reference/` et le SHA relevé n'est pas vérifiable
+    (SHA inconnu du dépôt, clone superficiel compris, git absent ou `git status`
+    en échec) : `git fetch --unshallow`, ou `--references=<dossier>` ;
+  - avec `--references`, si git connaît le SHA et que les `.rds` désignés ne
+    sont pas ceux de ce SHA (SHA inconnu : avertissement « accord non
+    vérifié ») ;
+  - si la sortie de la batterie porte la trace d'un lancement partiel, ou si ses
+    en-têtes `== test_x.R` ne sont pas, une fois chacun, les fichiers
+    `tests/unitaires/test_*.R` du SHA relevé ;
+  - si elle n'a pas une seule ligne `TOTAL` suivie, en dernière ligne, de `OK`,
+    ou si elle ne compte aucune assertion ;
+  - si elle porte une ligne `[saute]` hors de la liste admise
+    (`SAUTS_ADMIS` du script, motivée ligne à ligne : plateforme Windows,
+    témoin `openxlsx`, outils du dépôt et de la documentation).
+
+  Le poste de la batterie a donc `shiny`, `plotly`, `boot`, git, un R dont
+  `capabilities("png")` est vrai, le paquet
+  `zip` et la commande `zip` ; `openxlsx` y est facultatif.
 
 Lancée depuis Git Bash, dont le `pdftotext` (xpdf) ne connaît pas `-bbox`,
 `tests/unitaires/test_controle_doc_nd.R` saute la passe de mesure du
@@ -314,6 +354,40 @@ artefacts de la CI) est lisible par tous et le reste dans l'historique.
 - Aucun secret (jeton, mot de passe, clé) dans le dépôt ni dans les workflows ;
   un secret poussé par erreur est révoqué aussitôt, sa suppression de
   l'historique ne suffisant pas.
+
+## Sécurité du dépôt
+
+Réglages GitHub du dépôt, public. « Relevé » : lu par l'API le 27/12/2026 ;
+« à vérifier » : non lisible depuis une session cloud, à contrôler par le
+mainteneur dans les réglages du dépôt.
+
+| Réglage | État |
+|---|---|
+| Fusion par commit de fusion seulement (squash et rebase désactivés), wiki désactivé | relevé |
+| Ruleset « Protection main » : suppression et push forcé interdits, pull request obligatoire, fils de discussion résolus, cinq contrôles requis à jour avec `main`, aucun contournement | relevé ; copie versionnée dans `.github/ruleset-main.json` |
+| Ruleset « Protection main-GPT » (ADR 0012) : push forcé interdit, pull request obligatoire, quatre contrôles requis | relevé, non versionné |
+| Contrôle « Fiches d'agents » requis sur `main` | à ajouter (#673) |
+| Actions épinglées par SHA ; jeton des workflows en lecture seule, sauf `etiquettes.yml`, qui pose les étiquettes | relevé dans `.github/workflows/` |
+| Secret scanning, push protection, alertes et correctifs Dependabot ; jeton par défaut en lecture seule | à vérifier |
+
+La CI (job « Fiches d'agents ») refuse un fichier sensible versionné : `.env`,
+`.Renviron`, `.httr-oauth`, clés, réglages personnels de Claude Code.
+
+`.github/ruleset-main.json` décrit la protection de `main` et permet de la
+rétablir ; le fichier ne s'applique pas de lui-même. Quand la règle change sur
+GitHub, le mettre à jour dans la même branche. Pour comparer (aucune sortie :
+fichier à jour), puis, par le mainteneur seulement, pour rétablir :
+
+```bash
+R=Gerard-Garey/outil_usp
+ID=$(gh api repos/$R/rulesets --jq '.[] | select(.name == "Protection main") | .id')
+diff <(gh api repos/$R/rulesets/$ID | jq -S '{name,target,enforcement,conditions,bypass_actors,rules}') \
+     <(jq -S . .github/ruleset-main.json)
+gh api -X PUT repos/$R/rulesets/$ID --input .github/ruleset-main.json
+```
+
+Ne pas limiter les actions à celles de GitHub, comme le fait le dépôt modèle :
+la CI emploie aussi `r-lib/actions/setup-r` et `xu-cheng/latex-action`.
 
 ## Routage du modèle et de l'effort
 

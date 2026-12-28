@@ -1,10 +1,12 @@
 ## Objet
 
-<!-- Ce que change cette PR, et l'issue concernée (Closes #...). -->
+<!-- Ce que change cette PR. Une ligne de fermeture par issue du périmètre, jamais une liste sur une ligne ; « Refs » pour une issue qui reste ouverte. -->
+
+Closes #
 
 ## Résultats modifiés
 
-<!-- « Aucun », ou un tableau : grandeur / avant / après / explication. -->
+<!-- « Aucun », ou un tableau : grandeur / avant / après / explication. Pour chaque visa du mainteneur : issue, tableau, SHA du commit visé, date. Cette rubrique, lue avant la fusion, est la trace du visa (CLAUDE.md, « Régime du visa du mainteneur »). -->
 
 ## Escalades, relances et arrêts
 
@@ -26,4 +28,6 @@
 - [ ] Revue finale complète (règle 10) faite et ses rapports versés **avant** la sortie du brouillon
 - [ ] Bilan du journal des agents (`bash .claude/outils/bilan_journal.sh`) collé dans la PR après chaque lot de consultations ; journal absent : modèle servi déclaré non vérifiable
 - [ ] Affichage modifié (sans objet sinon) : mesure au navigateur faite avant la sortie du brouillon
-- [ ] Revue de version (branche de revue de version ; sans objet ailleurs) : chaque constat de version porte la décision du mainteneur, état final de `docs/revue-de-version.md` versé dans `docs/revues/`, puis fichier retiré, avant la sortie du brouillon
+- [ ] Revue de version (branche de revue de version ; sans objet ailleurs) : chaque constat de version porte la décision du mainteneur, état final de `docs/revue-de-version.md` versé dans `docs/revues/`, puis fichier retiré, avant le handoff
+- [ ] Handoff à jour (branche de travail ; sans objet pour un correctif rapide ou une PR d'étiquette) : `bash .claude/outils/controle_handoff.sh origin/<branche>` au statut 0 sur le dernier commit poussé, sortie citée ici
+- [ ] Aucun secret ni donnée d'exploitation (le dépôt est public)

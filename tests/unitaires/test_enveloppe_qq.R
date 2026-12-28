@@ -331,7 +331,7 @@ for (cas in names(BOOT_ENVELOPE)) {
              })
 }
 if (!requireNamespace("boot", quietly = TRUE))
-  cat("  note : paquet boot absent ; comparaison directe a boot::envelope() non exercee.\n")
+  cat("  [saute] paquet boot absent : comparaison directe a boot::envelope() non exercee.\n")
 
 # --- Sous-titre du QQ-plot : motif du moteur (#385) -----------------------------
 # .qq_sous_titre() (R/display_helpers.R) rend un vecteur de une ou deux
@@ -427,7 +427,7 @@ if (requireNamespace("plotly", quietly = TRUE)) {
                identical(l999$margin$t, .marge_haute(80)) &&
                identical(l199$title$font$size, 12) && identical(l999$title$font$size, 12)
            })
-} else cat("  note : plotly absent ; sous-titre plotly du QQ-plot non exerce (#385).\n")
+} else cat("  [saute] plotly absent : sous-titre plotly du QQ-plot non exerce (#385).\n")
 
 # --- Enveloppes conditionnelles au regime interieur de delta estime (#386) ------
 # Forme d'architect (docs/revues/20261128-s10-bartels-enveloppes/
@@ -853,7 +853,7 @@ if (isTRUE(capabilities("png"))) {
            identical(r386$plots_data$enveloppes_regime$variante, "V3b") &&
              n386(t386, "<img class='graphe'") >= 2L && n386(t386, "Graphique indisponible") == 0L &&
              n386(t386_echec, "Graphique indisponible") == 1L)
-} else cat("  note : capabilities(\"png\") vaut FALSE ; rapport fige PNG de #386 non exerce.\n")
+} else cat("  [saute] capabilities(\"png\") vaut FALSE : rapport fige PNG de #386 non exerce.\n")
 
 # Branche plotly (non exercee sans plotly ; attendu en CI, issue #53) :
 # memes conditions et memes textes qu'en base R. Les annotations existantes
@@ -904,7 +904,7 @@ if (requireNamespace("plotly", quietly = TRUE)) {
                length(pointilles386(b19, "dash")) == 0L && length(pointilles386(b19, "dot")) == 0L &&
                grepl("aucun contour (19 tirages retenus)", plat386(b19$layout$title$text), fixed = TRUE)
            })
-} else cat("  note : plotly absent ; branche plotly des contours conditionnels du QQ-plot non exercee (#386, attendu en CI).\n")
+} else cat("  [saute] plotly absent : branche plotly des contours conditionnels du QQ-plot non exercee (#386, attendu en CI).\n")
 
 # --- (vi) graine de l'enveloppe retiree ---------------------------------------
 r_res1 <- run_engine(xt = x, yt = y, methode = "reserve1", segment = 1, annexe = "II",

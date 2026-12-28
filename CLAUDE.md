@@ -50,12 +50,16 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 - **Un commit par issue qui change un résultat**, avec son tableau avant / après (skill `verifier-reproductibilite`) et son visa, obtenu avant tout commit de son code sur la branche de travail (« Approbation des changements de résultats »).
 - **Un problème hors périmètre n'est gardé que s'il est marquant** (ADR 0018) : bloquant ou majeur, ou effet sur σ_USP, un verdict, une p-value, la conformité réglementaire, une affirmation fausse de la documentation sur le code, un contenu prêté à un texte non lu sans le dire, la reproductibilité ; il devient alors une issue, que `architect` rattache au plan.
 - **Un mineur est écarté** : une ligne sous « Constats mineurs écartés (ADR 0018) » du rapport de revue (à défaut, de la PR), pas d'issue ; issue déjà créée : fermée `not planned`, libellé `wontfix`. L'agent rapporte tout, la session trie, le mainteneur décide.
-- **Correctif rapide** (références identiques, un seul domaine, pas de `.tex`) : branche temporaire de `main`, PR directe vers `main`.
+- **Correctif rapide** (références identiques, un seul domaine, pas de `.tex`) : branche temporaire de `main`, PR directe vers `main` ; `main` est ensuite fusionnée dans la branche de travail.
+- **ADR** : un ADR accepté ne se réécrit pas ; il s'annote (daté) ou se remplace par un autre, qui le cite. Une proposition qui en contredit un le dit, et dit pourquoi le rouvrir.
 - **Étiquette de version** : après la fusion de la revue qui clôt la version, jamais avant (exception : `v4.0.0`) ; fichier `.github/etiquettes/v<Version>.txt` par une PR courte (`repo:`), posée par le workflow `etiquettes.yml` à la fusion (ADR 0021) ; une session cloud ne pousse jamais d'étiquette.
 - **Numéro de version** : `Version` de `DESCRIPTION`, relevée par la première branche de correction qui touche `R/`, confirmée au gel ; rang majeur, mineur ou correctif selon l'ADR 0023 (annotations du 24/12/2026 et du 27/12/2026) ; cas que la règle ne tranche pas : question au mainteneur avant le relèvement.
 - **Création d'issue sur accord du mainteneur** : rédigée dans le compte rendu, créée une fois approuvée, sauf autorisation explicite du brief.
 - **Session enfant** (accès réseau complet, par exemple pour relever une source) : sur accord du mainteneur, lecture seule ; elle rend chaque relevé avec requête, heure, réponse et SHA-256, que la session principale verse, et colle son bilan du journal dans la PR avant d'être archivée.
-- **Handoff demandé par le mainteneur** : en commentaire de la PR de la branche de travail, citant en tête les commentaires qu'il remplace ; sans PR ouverte, demander où le déposer, sans rien écrire ; versé en fichier sur instruction expresse, il se retire (`git rm`) au premier commit de la branche suivante.
+- **Handoff dans `docs/handoff.md`** (ADR 0025) : fichier unique de la branche de travail, réécrit en entier, jamais retiré, porté par un commit `docs:` qui ne contient que lui, le dernier de la session.
+  - « Rédige le handoff » (ou `/handoff`) : terminer les tâches autorisées, rédiger, commiter, pousser, donner le SHA. En fin de branche de travail : d'office, et la PR ne sort du brouillon que s'il est le dernier commit (`bash .claude/outils/controle_handoff.sh`).
+  - Correctif rapide : pas de handoff. Aucune branche de travail ouverte : demander où le déposer, sans rien écrire.
+  - Avant de le rédiger ou de le lire, et avant toute sortie du brouillon : `docs/agents/handoff.md`.
 - Messages de commit en français, avec accents, renvoi à l'issue (`#3`), préfixés : `moteur:` (`R/engine.R`), `app:` (`app.R`, `R/display_helpers.R`), `tests:`, `docs:` (LaTeX, `docs/`, README), `claude:` (`CLAUDE.md`, `AGENTS.md`, `.claude/`, `.codex/`), `repo:` (`.github/`, `.gitignore`, `DESCRIPTION`, licence).
 - **Auteur des commits faits par Claude** : `Claude <noreply@anthropic.com>` (`git config user.name` / `user.email` dans le dépôt), jamais l'identité du mainteneur ni un `-c user.name=…` ; pied : `Co-Authored-By` et, en cloud, `Claude-Session`.
 
@@ -108,7 +112,7 @@ Si un résultat peut être calculé indépendamment de l'interface, il va dans `
 - La vie du dépôt (issues, décisions, ADR, SHA) et le détail que la grille sort du document vont dans `docs/suivi-documentation/`, sous le `\label` d'origine.
 - Texte et commentaires en français ; commentaires du code R en français sans accents.
 - PDF versionné, **commité une fois par branche** (ADR 0008 amendé, M37) : chaque commit du `.tex` compile pour contrôle sans indexer le PDF.
-- Le commit `docs:` du PDF seul est fait par la session principale après le dernier commit du `.tex`, juste avant la sortie du brouillon ; branche sans `.tex` : aucun.
+- Le commit `docs:` du PDF seul est fait par la session principale après le dernier commit du `.tex`, avant le handoff de fin de branche, qui précède la sortie du brouillon ; branche sans `.tex` : aucun.
 - Intégration de `main` sans recompilation (conflit : garder le PDF de la branche qui reçoit) ; la CI vérifie que le PDF suit le `.tex`.
 
 ## Rigueur statistique (détail dans `docs/exigences.md`)
@@ -117,6 +121,8 @@ Si un résultat peut être calculé indépendamment de l'interface, il va dans `
 - Distinguer l'erreur Monte-Carlo (fonction de B) de l'erreur d'approximation statistique (fonction de T).
 - L'existence d'une loi asymptotique, ou l'implémentation par défaut d'une fonction R, ne justifie pas son usage à T = 8.
 - Ne fabriquer aucune référence, théorème, numéro de page ni vitesse de convergence ; si la littérature ne permet pas de conclure à T = 8, l'écrire.
+- **Une affirmation sur le comportement du code s'appuie sur une mesure exécutée** (commande et sortie), citée dans le compte rendu.
+- **Un chiffre ne se recopie pas, il se remesure** ; un chiffre tiré d'une source se vérifie contre elle, citée.
 - Faire évoluer les livrables existants plutôt que les réécrire ; ne jamais remplacer silencieusement une méthode ni réintroduire une formule déjà corrigée.
 
 ## Sous-agents
@@ -176,10 +182,12 @@ Un constat bloquant ou majeur renvoie à la réalisation. Quand le texte réglem
 - **Point d'arrêt : le visa précède tout commit de code sur la branche de travail** (M30, ADR 0011). D'ici là, le code attend sur `claude/regeneration-<issue>`, y compris quand aucune référence n'est à régénérer (`references.yml` n'est alors pas déclenché).
 - **Moment et portée du visa** (skill `verifier-reproductibilite`) : demandé une fois toutes les relectures rendues ; il lie le md5 de `R/engine.R` et les lignes de résultat du tableau. Les deux inchangés, contrôles consignés dans la PR : pas de nouveau visa ; moteur changé : tableau refait, nouveau visa si une ligne change, s'ajoute ou disparaît.
 - **Visas groupés**, sans régénération : une séance par branche de travail, une seule branche `claude/regeneration-<première issue>`, un commit, un tableau et un visa propre par issue.
+- **Un tableau visé entre tel quel** (#697) : le fichier lu au visa est commité octet pour octet, sans mention du visa ajoutée après coup ; une relance écrit un autre fichier (skill `verifier-reproductibilite`).
 - **« Un seul commit »** : avec régénération, le code, ses tests et les `.rds` ensemble ; sans régénération, un commit `moteur:` avec ses tests (et le patch non numérique éventuel), puis, si l'interface change, un commit `app:`. La CI reste verte à chaque commit ; la revue finale le vérifie.
 
 **Régime du visa du mainteneur** — trois rangs :
 - (a) **Toujours exprès et préalable**, ni implicite ni a posteriori : visa de σ_USP ou d'un verdict, choix entre options, extension de périmètre, acceptation d'un constat bloquant ou majeur, ordre de régénération.
+  - **Trace d'un visa de résultat** (#695) : la ligne du § 4 de la feuille de route et la rubrique « Résultats modifiés » de la PR (tableau, SHA du commit visé, date du visa), que le mainteneur lit avant de fusionner ; sa fusion en vaut preuve. Un commentaire de PR n'en tient pas lieu : ceux du mainteneur et de la session partent du même compte.
 - (b) **Autorisation d'avance** : admise si ses conditions sont des faits vérifiables ; la session consigne dans la PR chaque condition et sa vérification.
 - (c) **« Visa de session »** : admis hors du rang (a) seulement, avec la liste des actes couverts dans la PR et leur reconfirmation par le mainteneur avant la fusion.
 
@@ -189,7 +197,7 @@ Le vocabulaire du domaine (test, diagnostic, verdict, test inopérant, p-value e
 
 ### Issue tracker
 
-Issues et specs dans les GitHub Issues de `Gerard-Garey/outil_usp` : outils `mcp__github__*` en session cloud, CLI `gh` sur le poste local. Voir `docs/agents/issue-tracker.md`.
+Issues et specs dans les GitHub Issues de `Gerard-Garey/outil_usp` : CLI `gh` sur le poste local ; en session cloud, `gh api` (REST), ou les outils `mcp__github__*` si la session les a. Voir `docs/agents/issue-tracker.md`.
 
 ### Triage labels
 
