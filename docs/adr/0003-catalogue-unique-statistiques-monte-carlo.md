@@ -336,3 +336,49 @@ Les statistiques discrètes à `extremes` passent donc de 13 à 14, les deux mé
 **4. La règle R1 ne lit plus les `extremes` de `Bartels`**, faute de type test. Le plancher reste calculé dans `bootstrap$p_min_mc` ; le champ `p_min_mc` de la ligne est `NA`.
 
 Issues : #672 (m-54), #48, #659.
+
+---
+
+## Annotation du 28 décembre 2026 — égalités de la p Monte-Carlo, suites avec ex æquo à la médiane, domaine de la p exacte de Mann-Kendall (#712, #713, #714, branche C2-2)
+
+**Origine.** Constats CV-19, CV-24 et CV-34 de la revue de version, reconnus par le mainteneur le 26/12/2026. Trois visas exprès du mainteneur le 28/12/2026, un par issue (feuille de route, § 4). Avis d'`actuary` et tableaux avant / après : `docs/revues/20261228-c2-2-p-values-et-lois/`. σ_USP est inchangé dans tous les cas relevés, et les sept références sont identiques au bit.
+
+**1. Égalités comptées à la tolérance `TOL_EX_AEQUO` (#712, précise le point 1).**
+- **Règle.** La statistique observée et ses simulations finies sont aplaties **ensemble** par `engine_aplatir_ex_aequo()` (1e-12, plancher 1), puis comptées avec la formule inchangée. La règle vaut pour toute statistique des deux catalogues, et pour le bootstrap restreint du rapport de vraisemblance, qui appelle la même fonction. Le calcul des statistiques n'est pas modifié.
+- **Même geste en deux endroits.** `engine_p_mc()` et `.engine_minp_rangs()` font le même aplatissement : sans cela, le rang de l'observé dans la p de famille ne serait plus la p Monte-Carlo de la ligne au bit près, à réplications égales.
+- **Motif.** Deux valeurs théoriquement égales d'une statistique discrète peuvent différer au dernier bit. Le comptage exact perdait ces égalités et rendait p trop petite. C'était un défaut d'approximation numérique, ni une erreur de Monte-Carlo (fonction de B), ni une erreur d'approximation statistique (fonction de T).
+- **Sens de l'effet.** La p d'une ligne ne peut que monter ou rester la même. Une p de famille et la p globale peuvent varier **dans les deux sens**, parce que les simulations changent de rang elles aussi.
+- **Limite.** La tolérance est absolue sous 1 : les valeurs d'une statistique dont la loi simulée serait resserrée à l'échelle de 1e-12 seraient confondues, et sa p augmentée.
+- **Options écartées.** Calcul des statistiques en entiers : il ne traite ni Kruskal-Wallis ni Smirnov, et laisse le comptage fragile pour la prochaine statistique discrète. Limite seulement déclarée au document : un verdict pouvait en dépendre au seuil par défaut.
+
+**2. Statistique Monte-Carlo des suites non définie avec des ex æquo à la médiane (#713, complète l'annotation du 27/09/2026).**
+- **Règle.** Si n₁ + n₂ < 2⌊n/2⌋, des valeurs à égalité à la médiane ont été écartées : la statistique des entrées `Runs` (deux catalogues) et `Runsr` est `NA`, sous le motif `MOTIF_MC_RUNS_EX_AEQUO` posé par leur champ `non_definie`. n est le nombre d'années, ou de résidus de Mack retenus. Une égalité hors de la médiane ne change rien.
+- **Même régime que Cox-Stuart (#85).** L'observé compte moins de signes que les réplications ; une p Monte-Carlo ne serait la p-value d'aucun test. C'est le second cas où la statistique de la ligne existe et garde sa loi exacte conditionnelle (ici à n₁ et n₂), alors que sa simulation n'est pas comparable. L'entrée `MinP4` (#300) a aussi un motif `non_definie`, mais sa statistique manque et elle n'a pas de p exacte.
+- **Le point 4 tient** : la ligne affiche le Z de `test_runs()`, sans porter de p_mc.
+- **Merz-Wüthrich.** La condition porte sur l'observé seul : une réplication à ex æquo à la médiane garde son Z, sans perte de B effectif. La ligne reste un diagnostic par décision ; elle perd sa p Monte-Carlo, déjà non retenue.
+
+État des deux lignes lognormales avec des ex æquo à la médiane :
+
+| Ligne | π̂_t constant | π̂_t variable |
+|---|---|---|
+| Suites sur z_t (`Runs`) | p exacte retenue, donc verdict possible ; test inopérant si p_min ≥ α | **diagnostic** : la p non simulée existe et n'est pas retenue (#181) |
+| Suites sur ratios bruts (`Runsr`) | diagnostic (règle R15), avant comme après | **test inopérant** si p_min ≥ α, **test sans p-value retenue** sinon |
+
+- **Hors des p de famille et globale.** Les membres d'une famille ont une p Monte-Carlo finie : la ligne en sort, même en `ECHEC` par sa p exacte. C'était déjà le cas de Cox-Stuart. Exemple à T = 12 et volumes constants : `ECHEC` conservé (p exacte 4/252 ≈ 0,016), p globale de 0,025 à 0,320 ; elle vaudrait environ 0,083 si la p exacte y entrait (mesure d'`actuary`).
+- **Perte d'information assumée, visée par le mainteneur.** Avec deux années à égalité à la médiane, p_min vaut 0,2 à T = 8 : le verdict perdu au seuil 0,10 n'était pas fondé. Il pouvait l'être ensuite : une `ALERTE` à T = 9 et 10 (p_min 0,057), un `ECHEC` à T = 11 et 12 (p_min 0,016). Dans l'exemple à T = 12 et volumes variables, un `ECHEC` devient INFO, alors que la p à égalité reproduite dans les simulations vaut 0,016 (mesure d'`actuary`). L'absence de verdict n'est donc pas un signe d'adéquation.
+- **Options écartées.** Reproduire l'égalité dans les simulations : méthode nouvelle, à calibrer, qui ne peut rien rejeter à T = 8 au seuil 0,10. Faire entrer la ligne dans la p de famille par sa p exacte : méthode nouvelle aussi, à étendre à Cox-Stuart et à calibrer.
+
+**3. P exacte de Mann-Kendall jusqu'à T = 49 (#714).**
+- **Règle.** `.mk_loi_exacte()` calcule la loi de S pour 2 ≤ T ≤ `T_MAX_LOI_MK` = 49 (12 auparavant). La hiérarchie exacte > Monte-Carlo > p non simulée ne change pas : à π̂_t constant et sans ex æquo, la p exacte est désormais retenue de T = 13 à T = 49, à la place de la p Monte-Carlo, qui l'estimait à l'erreur de Monte-Carlo près.
+- **49 est un domaine de calcul, non une limite statistique.** C'est celui où `stats::cor.test(method = "kendall")`, témoin des tests, rend par défaut une p exacte. À T ≥ 50, la p Monte-Carlo reste retenue, et le `detail` le dit (`MENTION_MK_HORS_LOI_EXACTE`). L'ancienne borne 12 n'avait pas non plus de motif statistique.
+- **Effet.** Près d'un seuil, le verdict peut changer dans les deux sens. À T ≤ 12, aucune p ni aucun verdict ne change ; les p de famille et globale non plus, à aucun T, car elles lisent la p Monte-Carlo, toujours calculée.
+- **Champ `loi`.** Il ne dit « loi exacte » que si la p exacte est attribuée ; sinon, il nomme chaque condition qui manque.
+
+**Autres ADR.** Aucun n'est modifié ni contredit.
+- **ADR 0001** : les états du tableau suivent ses règles en vigueur (R1, #181, test sans aucune p-value). Aucun repli n'est introduit.
+- **ADR 0002** : la p exacte de Mann-Kendall relève toujours du premier fondement, à π̂_t constant ; seul son domaine de calcul s'étend.
+- **ADR 0014** : le conditionnement au régime de δ̂ est inchangé ; le comptage des égalités du point 1 s'y applique aussi.
+
+**Conséquences.** Les catalogues gardent 32 et 13 entrées, dont 14 à `extremes`. `non_definie` est renseigné pour cinq entrées : `CoxStuart`, `Runs` et `Runsr` en lognormale, `MinP4` et `Runs` en Merz-Wüthrich. `CONTEXT.md` : entrées « Test inopérant », « Test sans p-value retenue », « P-value exacte », « Ex æquo », « P-value Monte-Carlo », « P-value de famille (lecture conjointe) » et « Statistique Monte-Carlo » complétées le même jour. `.tex` : passage de `docwriter` en fin de branche.
+
+Issues : #712, #713, #714, #736 ; #85, #125, #181, #297, #300.
