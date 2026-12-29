@@ -651,10 +651,10 @@ testServer(app, {
     identical(statut_import()$ok, FALSE) && identical(triangle(), t1) &&
       grepl("Motif : En-tetes des annees de developpement (300, 962.71, ", statut_import()$msg, fixed = TRUE))
   session$setInputs(fichier_import = depot(c("i,2017,2018,2019,2020,2021,2022", tra718[-1L])))
-  a("import d'un triangle titre par des millesimes : importe, avertissement de lecture du moteur au statut ; aide : un triangle transpose n'est pas reconnu (#718)",
+  a("import d'un triangle titre par des millesimes : importe, avertissement de lecture du moteur au statut ; aide : un triangle carre transpose n'est pas detecte (#718)",
     isTRUE(statut_import()$ok) && identical(dim(triangle()), c(8L, 6L)) &&
       identical(statut_import()$avertissements, "Colonnes titrees par des millesimes : elles sont lues comme annees de developpement ; verifier que le triangle n'est pas transpose.") &&
-      grepl("Fichier importe : une ligne par annee d'accident, une colonne par annee de developpement ; un triangle transpose n'est pas reconnu.",
+      grepl("Fichier importe : une ligne par annee d'accident, une colonne par annee de developpement. Un triangle carre transpose n'est pas detecte : il serait calcule, avec un resultat faux.",
             gsub("[[:space:]]+", " ", as.character(output$aide_donnees$html)), fixed = TRUE))
 })
 testServer(app, {

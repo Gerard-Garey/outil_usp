@@ -1386,7 +1386,8 @@ server <- function(input, output, session) {
         "plus d'annees d'accident que de developpement (I &gt; J) s'obtient par import",
         "ou par le fichier de demarrage ; la reinitialisation charge un triangle carre.",
         "Fichier importe : une ligne par annee d'accident, une colonne par annee de",
-        "developpement ; un triangle transpose n'est pas reconnu.",
+        "developpement. Un triangle carre transpose n'est pas detecte : il serait",
+        "calcule, avec un resultat faux.",
         "Le fichier d'echange est <code>", FICHIER_MW, "</code>.")))
     else
       helpText(HTML(paste("Methode risque de prime : x_t = primes acquises, y_t = pertes",
@@ -1730,7 +1731,8 @@ server <- function(input, output, session) {
     # refus motive du moteur : son texte, comme motif (#522, #556).
     lu <- lire_tableau(fi$datapath, ext %in% c("xlsx", "xlsm"), nom = fi$name)
     # Classeur de plusieurs feuilles : le moteur rend le nom de la feuille lue,
-    # deja entre guillemets ; joint au nom du fichier dans tout statut (#720).
+    # deja entre guillemets ; joint au nom du fichier dans le statut, sauf si la
+    # lecture elle-meme est refusee : aucun tableau, donc aucun nom (#720).
     nom <- paste(c(fi$name, attr(lu$df, "feuille_lue")), collapse = ", feuille ")
     # Refus d'import, quatre branches, une seule restitution (#556) : statut
     # (texte_refus_import()) et notification unique ; donnees courantes
