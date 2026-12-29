@@ -602,6 +602,17 @@ testServer(app, {
     identical(statut_import()$ok, FALSE) && identical(triangle(), t1) &&
       grepl("Motif : Fichier CSV illisible : la ligne 1 du fichier compte 3 valeur(s)", statut_import()$msg, fixed = TRUE) &&
       !grepl("duplicate", statut_import()$msg, fixed = TRUE))
+  tra718 <- readLines(file.path("tests", "donnees", "triangle_mw_trapeze.csv"))
+  session$setInputs(fichier_import = depot(sub("^[^,]*,", "", tra718[-1L])))
+  a("import d'un triangle I > J sans ligne d'en-tete : refuse au motif des en-tetes du moteur, triangle courant garde (#718)",
+    identical(statut_import()$ok, FALSE) && identical(triangle(), t1) &&
+      grepl("Motif : En-tetes des annees de developpement (300, 962.71, ", statut_import()$msg, fixed = TRUE))
+  session$setInputs(fichier_import = depot(c("i,2017,2018,2019,2020,2021,2022", tra718[-1L])))
+  a("import d'un triangle titre par des millesimes : importe, avertissement de lecture du moteur au statut ; aide : un triangle transpose n'est pas reconnu (#718)",
+    isTRUE(statut_import()$ok) && identical(dim(triangle()), c(8L, 6L)) &&
+      identical(statut_import()$avertissements, "Colonnes titrees par des millesimes : elles sont lues comme annees de developpement ; verifier que le triangle n'est pas transpose.") &&
+      grepl("Fichier importe : une ligne par annee d'accident, une colonne par annee de developpement ; un triangle transpose n'est pas reconnu.",
+            gsub("[[:space:]]+", " ", as.character(output$aide_donnees$html)), fixed = TRUE))
 })
 testServer(app, {
   do.call(session$setInputs, c(base, list(reinit = 1)))
@@ -1559,8 +1570,8 @@ liaison_auto <- TRUE
                         setwd(.ici)
                       })
   .lignes <- grep("^ASSERT\t", .sortie, value = TRUE)
-  verifier("processus Shiny (partie 2 sur 2) : 159 assertions rendues", length(.lignes) == 159L)
-  if (length(.lignes) != 159L) cat(utils::tail(.sortie, 10), sep = "\n")
+  verifier("processus Shiny (partie 2 sur 2) : 161 assertions rendues", length(.lignes) == 161L)
+  if (length(.lignes) != 161L) cat(utils::tail(.sortie, 10), sep = "\n")
   for (.l in strsplit(.lignes, "\t", fixed = TRUE))
     verifier(paste("Application :", .l[2]), identical(.l[3], "TRUE"))
   # Scenarios du processus fils que leur libelle seul dit sautes : sa sortie

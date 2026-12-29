@@ -1385,6 +1385,8 @@ server <- function(input, output, session) {
         "observee ; les cellules restantes sont laiss&eacute;es vides. Un triangle a",
         "plus d'annees d'accident que de developpement (I &gt; J) s'obtient par import",
         "ou par le fichier de demarrage ; la reinitialisation charge un triangle carre.",
+        "Fichier importe : une ligne par annee d'accident, une colonne par annee de",
+        "developpement ; un triangle transpose n'est pas reconnu.",
         "Le fichier d'echange est <code>", FICHIER_MW, "</code>.")))
     else
       helpText(HTML(paste("Methode risque de prime : x_t = primes acquises, y_t = pertes",
