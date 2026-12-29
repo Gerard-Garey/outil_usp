@@ -8933,8 +8933,11 @@ engine_lire_csv <- function(chemin, entete = TRUE, sep = ",") {
 #    refuses, autre colonne ignoree comme toute colonne en surnombre).
 # Le motif ne depend pas du chemin de lecture.
 # objet : "series" ou "triangle".
-# Renvoie list(df, erreurs) : df sans ses lignes de fin ni ses colonnes vides
-# retirees, erreurs vide ou les motifs de refus.
+# Renvoie list(df, erreurs, gardees) : df sans ses lignes de fin ni ses
+# colonnes vides retirees, erreurs vide ou les motifs de refus, gardees les
+# positions des colonnes conservees dans le tableau recu (absent quand aucune
+# cellule ne porte de valeur). Les en-tetes se lisent par gardees : la
+# selection de colonnes de R renomme un doublon ("500", "500.1", #718).
 .entete_absent <- function(noms) {
   # En-tete vide sous ses formes generees : "" ou NA (CSV lu avec
   # check.names = FALSE, comme par l'application) ; "X<k>" (openxlsx) ou
@@ -9250,7 +9253,75 @@ MOTIF_LIGNE1_VIDE <- paste("Ligne 1 du fichier sans aucune valeur : l'en-tete du
                             # en-tetes echappes, listes par liste() comme les numeros (#550)
                             liste(.echapper_texte(names(df)[ent_bord]))))
   }
-  list(df = df[, !retirer, drop = FALSE], erreurs = err)
+  list(df = df[, !retirer, drop = FALSE], erreurs = err, gardees = which(!retirer))
+}
+
+# En-tetes des annees de developpement d'un triangle (#718 ; regle, motif et
+# avertissement d'actuary, avis sur la seconde revue de version 4.0.0, par. 4 ;
+# motif selon son avis du 29/12/2026). La ligne 1 est toujours lue comme
+# l'en-tete : un triangle I > J (trapeze) sans en-tete y perdait sa premiere
+# annee d'accident, le reste etant encore recevable, sans qu'aucun message en
+# dise la cause (colonne d'annees gardee : seul l'avertissement des cellules
+# sous la diagonale etait emis). Si tous les en-tetes sont des nombres, leur
+# pas doit etre constant (a 1e-9 pres en relatif) et strictement positif ; sinon
+# refus. Sont donc admis 0, 1, 2... ; 12, 24... ; 0.5, 1.5... ; refuses des
+# montants, des en-tetes decroissants ou egaux, une annee sautee. Un seul en-tete
+# n'a pas de pas : le nombre de colonnes est juge par mw_valider_triangle().
+# Nombre : cellule finie au sens de .cellules_en_nombre() ; un en-tete vide, "Inf",
+# "NA", "3+" ou "j0" est du texte, et la regle ne s'applique alors a aucun.
+# Non detectes : des montants en progression arithmetique ; une ligne 1 dont une
+# cellule ne se lit pas comme un nombre.
+# Millesimes (tous de 1900 a 2100) : lus comme annees de developpement, avec un
+# avertissement ; rien ne distingue un triangle carre transpose.
+# noms : en-tetes tels que recus, sans celui de la colonne i.
+# Renvoie list(motif, avertissement), character(0) quand rien n'est a dire.
+.entetes_developpement <- function(noms) {
+  h <- .cellules_en_nombre(.nettoyer_cellules(noms))
+  if (!length(h) || !all(is.finite(h))) return(list(motif = character(0), avertissement = character(0)))
+  d <- diff(h)
+  motif <- if (length(d) && !isTRUE(min(d) > 0 && max(d) - min(d) <= 1e-9 * max(d)))
+    sprintf(paste("En-tetes des annees de developpement (%s) : ces nombres ne forment pas une suite",
+                  "strictement croissante a pas constant. La ligne 1 est toujours lue comme l'en-tete.",
+                  "Si elle porte des montants, ajouter une ligne d'en-tete au-dessus, par exemple i, j0,",
+                  "j1, j2, ... (sans i si le fichier n'a pas de colonne d'annees d'accident). Sinon,",
+                  "verifier que les colonnes sont dans l'ordre et qu'aucune ne manque ni n'est en double,",
+                  "puis corriger les en-tetes, par exemple 0, 1, 2, ... ou 12, 24, 36, ..."),
+            .liste_positions(.echapper_texte(noms)))
+  avert <- if (is.null(motif) && all(h >= 1900 & h <= 2100))
+    paste("Colonnes titrees par des millesimes : elles sont lues comme annees de developpement ;",
+          "verifier que le triangle n'est pas transpose.")
+  list(motif = as.character(motif), avertissement = as.character(avert))
+}
+
+# Colonne d'annees d'accident lue comme des montants (#718, regle et motif
+# d'actuary, avis du 29/12/2026) : seul l'en-tete i (ou I) designe la colonne
+# des annees ; sous "annee" ou sans en-tete, elle etait lue comme une annee de
+# developpement. Un triangle carre etait refuse sans que le motif en dise la
+# cause ; un triangle I > J (trapeze) rendait un sigma_USP faux, avec le seul
+# avertissement des cellules sous la diagonale. Refusee : la premiere colonne,
+# hors colonne i, dont l'en-tete est vide ou sans chiffre et qui porte sur
+# toutes les lignes, cinq au moins, des entiers croissant de 1 en 1. Le contenu
+# seul ne suffit pas : des montants 10, 11, ..., 17 sous "j0" sont lus. En-tete
+# vide : .entete_absent() compris (cellule vide d'un classeur, lue "V<k>").
+# Annees d'accident ou de developpement (triangle transpose, colonne "dev" de
+# 0 a 7) : la regle ne les distingue pas, le motif donne les deux remedes.
+# Non detectes : une colonne d'annees dont l'en-tete porte un chiffre
+# ("Colonne1"), ou d'annees non consecutives.
+# num : colonnes en nombres, hors colonne i ; sans_chiffre et positions (dans le
+# tableau recu) : un element par colonne. Rend le motif, character(0) sinon.
+.motif_colonne_annees <- function(num, sans_chiffre, positions) {
+  suivis <- vapply(num, function(x) length(x) >= 5L && !any(.valeurs_non_entieres(x)) && all(diff(x) == 1),
+                   logical(1))
+  k <- which(sans_chiffre & suivis)
+  if (!length(k)) return(character(0))
+  x <- num[[k[1L]]]
+  sprintf(paste("Colonne %d du fichier : des entiers qui se suivent, de %.0f a %.0f, sur toutes les lignes,",
+                "sous un en-tete vide ou sans chiffre. Cette colonne semble porter des annees, non des",
+                "montants. Si ce sont les annees d'accident, lui donner l'en-tete i, ou la retirer si le",
+                "fichier a deja une colonne i. Si ce sont les annees de developpement, le triangle est",
+                "transpose : le fournir avec une ligne par annee d'accident. Si ce sont des montants, lui",
+                "donner un en-tete d'annee de developpement, par exemple j0 pour la premiere."),
+          positions[k[1L]], x[1L], x[length(x)])
 }
 
 # Vrai pour une cellule texte qui vaut exactement "NA" apres retrait des
@@ -9441,9 +9512,10 @@ engine_lire_donnees_csv <- function(df) {
 # ni annexe (credibilite au bareme court par convention, repere I + 1 < 10) ;
 # a ne pas restituer comme ceux du segment choisi. avertissements_lecture
 # (issue #518) : sous-ensemble propre au fichier lu, que la validation d'une
-# saisie restreinte a i + j <= I ne peut pas voir, soit le seul motif des
-# cellules renseignees sous la diagonale (.mw_avert_sous_diagonale(), #491) ;
-# character(0) pour un refus ou un triangle sans telle cellule. Un triangle
+# saisie restreinte a i + j <= I ne peut pas voir, soit le motif des cellules
+# renseignees sous la diagonale (.mw_avert_sous_diagonale(), #491), puis celui
+# des colonnes titrees par des millesimes (.entetes_developpement(), #718) ;
+# character(0) pour un refus ou un triangle sans l'un ni l'autre. Un triangle
 # I > J (trapeze, plus d'annees d'accident que de developpement) est accepte
 # depuis le retrait du motif MW-04 (#567) : l'avertissement de geometrie de
 # mw_valider_triangle() est dans avertissements, non dans
@@ -9532,6 +9604,7 @@ engine_lire_triangle <- function(df) {
   if (length(ki) == 1) names(df)[ki] <- "i"
   # Lignes vides (colonne "i" comprise) et colonnes vides (colonne "i" hors
   # regle) : voir .retirer_lignes_colonnes_vides() (#483).
+  noms_recus <- names(df)
   lv <- .retirer_lignes_colonnes_vides(df, "triangle")
   if (length(lv$erreurs)) return(refus(lv$erreurs))
   df <- lv$df
@@ -9547,6 +9620,12 @@ engine_lire_triangle <- function(df) {
   # l'erreur R "undefined columns selected" (#555).
   df <- df[, !(names(df) %in% "i"), drop = FALSE]
   if (!ncol(df)) return(refus("Aucune colonne d'annee de developpement."))
+  # En-tetes des annees de developpement (#718) : apres les refus precedents
+  # (encodage, ligne 1 vide, colonne i, lignes et colonnes vides), avant ceux des
+  # cellules et de mw_valider_triangle(), dont le motif ne dirait pas la cause.
+  pos_dev <- lv$gardees[!(noms_recus[lv$gardees] %in% "i")]
+  ent <- .entetes_developpement(noms_recus[pos_dev])
+  if (length(ent$motif)) return(refus(ent$motif))
   brut <- lapply(df, .cellules_nettoyees)
   num <- lapply(brut, .en_numerique)
   vide <- lapply(brut, .cellules_vides)
@@ -9569,11 +9648,19 @@ engine_lire_triangle <- function(df) {
                         if (na_txt) paste(" Une cellule \"NA\" est lue comme du texte : renseigner",
                                           "la valeur, ou laisser vide une cellule non observee."))))
   }
+  # Colonne d'annees sous un autre en-tete que i (#718) : apres le refus des
+  # cellules non numeriques, avant ceux de mw_valider_triangle(). En-tetes lus en
+  # octets : un nom non UTF-8 ("annee" accentue en Windows-1252) est admis.
+  sans_chiffre <- .entete_absent(noms_recus) | !grepl("[0-9]", noms_recus, useBytes = TRUE)
+  ma <- .motif_colonne_annees(num, sans_chiffre[pos_dev], pos_dev)
+  if (length(ma)) return(refus(ma))
   m <- do.call(base::cbind, unname(num))
   storage.mode(m) <- "double"
   v <- mw_valider_triangle(m)
-  list(ok = v$ok, erreurs = v$erreurs, avertissements = v$avertissements,
-       avertissements_lecture = if (v$ok) .mw_avert_sous_diagonale(m) else character(0),
+  # avertissements_lecture reste un sous-ensemble d'avertissements (#518).
+  list(ok = v$ok, erreurs = v$erreurs,
+       avertissements = c(v$avertissements, if (v$ok) ent$avertissement),
+       avertissements_lecture = if (v$ok) c(.mw_avert_sous_diagonale(m), ent$avertissement) else character(0),
        triangle = if (v$ok) m else NULL, I = v$I, J = v$J)
 }
 

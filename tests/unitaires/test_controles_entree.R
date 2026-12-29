@@ -4177,12 +4177,17 @@ ROM568 <- function(cols, ents) sprintf(paste0("En-tetes de colonnes en chiffres 
   "blancs de bord ignores), et ne peut titrer une colonne d'annee de developpement ; renommer les colonnes d'annee ",
   "de developpement, par exemple j0, j1, j2, ... (format d'export de l'application)."), liste555(cols), liste555(ents))
 # Triangle de tri555() dont la ligne d'en-tete est remplacee par ent (vecteur).
-# col1 : valeurs imposees a la premiere colonne en l'absence de colonne i
-# (config. 1) ; sans elle, les montants de j0 de tri555() (101, 102, ...) sont
-# des entiers consecutifs croissants, que .motifs_colonne_i() ne refuse pas
-# (residu documente dans engine_lire_triangle()).
-tri568 <- function(ent, icol = NULL, n = 6, col1 = NULL) {
+# Montants de j0 : 102, 104, ... au lieu de 101, 102, ..., suite d'entiers de 1
+# en 1 que #718 refuse sous un en-tete sans chiffre ("II"). suivis = TRUE garde
+# 101, 102, ... : sous l'en-tete I sans colonne i, .motifs_colonne_i() ne les
+# refuse pas (residu documente dans engine_lire_triangle()). col1 : valeurs
+# imposees a la premiere colonne en l'absence de colonne i (config. 1).
+tri568 <- function(ent, icol = NULL, n = 6, col1 = NULL, suivis = FALSE) {
   l <- tri555(icol, n = n); l[1] <- paste(ent, collapse = ",")
+  if (!suivis) {
+    j0 <- if (is.null(icol)) "^[^,]*" else "^([^,]*,)[^,]*"
+    l[-1] <- mapply(function(x, a) sub(j0, paste0(if (is.null(icol)) "" else "\\1", 100 + 2 * a), x), l[-1], seq_len(n))
+  }
   if (!is.null(col1)) l[-1] <- paste0(col1, sub("^[^,]*", "", l[-1]))
   l
 }
@@ -4260,17 +4265,23 @@ verifier("En-tetes romains (#568), CSV : un en-tete I sans II a sa droite garde 
          {
            # I seul sans colonne i : lu comme la colonne i, motif actuel, comme l'en-tete i : cellules
            # observees manquantes (triangle 6 x 5 decale d'une colonne ; "Triangle non carre" jusqu'a #567)
-           a <- r568(tri568(c("I", paste0("j", 1:5))))
+           a <- r568(tri568(c("I", paste0("j", 1:5)), suivis = TRUE))
            # colonne I fautive (non entiere) suivie de j0, j1, ... : motif V2 de la colonne i
            b <- r568(tri568(c("I", paste0("j", 0:5)), c(1, 2, 3, 4.5, 5, 6)))
            # i, I, III : H1 inchange ; II, III, ... (sans I) : aucun motif romain, triangle lu
            c3 <- r568(tri568(c("i", "I", "III", paste0("j", 2:5)), 1:6))
            d <- r568(tri568(rom568[2:7]))
            !a$ok && length(a$erreurs) == 5L && all(startsWith(a$erreurs, "Cellule observee manquante : ")) &&
-             identical(a, r568(tri568(c("i", paste0("j", 1:5))))) &&
+             identical(a, r568(tri568(c("i", paste0("j", 1:5)), suivis = TRUE))) &&
              identical(b$erreurs, V2_555(4)) &&
              identical(c3$erreurs, H1_I555(c(1, 2), c("i", "I"))) &&
              isTRUE(d$ok) && identical(d$triangle, r568(tri568(paste0("j", 0:5)))$triangle)
+         })
+verifier("En-tetes II, III, ... sans colonne i : montants de II en entiers de 1 en 1, sans motif \"romains\", refuses au motif de la colonne d'annees (#718) ; sous j0, lus",
+         {
+           r <- r568(tri568(rom568[2:7], suivis = TRUE))
+           length(r$erreurs) == 1L && startsWith(r$erreurs, "Colonne 1 du fichier : des entiers qui se suivent, de 101 a 106,") &&
+             isTRUE(r568(tri568(paste0("j", 0:5), suivis = TRUE))$ok)
          })
 verifier("En-tetes romains (#568), CSV : triangle lu d'une matrice (colonnes I, II, ...) refuse au meme motif ; en-tetes NA ou non UTF-8 jamais pris pour des chiffres romains, sans erreur R",
          {
@@ -4307,7 +4318,7 @@ if (nzchar(Sys.which("zip")) || requireNamespace("zip", quietly = TRUE)) {
   verifier("En-tetes romains (#568), classeur : colonne I d'annees suivie de II, III, ... (ou i, ii, ... ; 9 colonnes de triangle_mw.csv) acceptee, triangle identique au CSV ; i, II, III, ... et I, ii, iii, ... acceptes ; I sans II, i + I + III et II, III, ... : memes resultats qu'en CSV",
            {
              r0 <- ref568(); ent <- rom568[1:7]; r9 <- r568(mw568)
-             a <- tri568(c("I", paste0("j", 1:5))); c3 <- tri568(c("i", "I", "III", paste0("j", 2:5)), 1:6)
+             a <- tri568(c("I", paste0("j", 1:5)), suivis = TRUE); c3 <- tri568(c("i", "I", "III", paste0("j", 2:5)), 1:6)
              tous555(tri568(ent, 1:6), engine_lire_triangle, function(r) identical(r, r0)) &&
                tous555(tri568(tolower(ent), 1:6), engine_lire_triangle, function(r) identical(r, r0)) &&
                tous555(tri568(c("i", ent[-1]), 1:6), engine_lire_triangle, function(r) identical(r, r0)) &&

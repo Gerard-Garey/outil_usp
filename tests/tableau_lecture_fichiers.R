@@ -1,7 +1,7 @@
 ###############################################################################
 #  tests/tableau_lecture_fichiers.R  --  TABLEAUX AVANT / APRES DE LA BRANCHE
-#  C2-3 (lecture des fichiers) : une section par issue (#717 ; #718 a #721 a
-#  venir)
+#  C2-3 (lecture des fichiers) : une section par issue (#717, #718 ; #719 a
+#  #721 a venir)
 #
 #  OUTIL HORS CI, sur le modele de tests/tableau_p_values_et_lois.R : ni
 #  batterie de tests, ni generateur de references ; lance ni par la CI, ni par
@@ -32,19 +32,17 @@
 #    - section 717 : moteur d'avant a3d7f5c2 (main) ; arbre de travail du commit
 #      de #717. Sur un arbre posterieur (confirmation au moteur final d'un
 #      groupe de visas), le releve porte l'effet cumule des issues suivantes ;
-#    - sections suivantes : le moteur d'avant est celui du commit de l'issue
-#      precedente sur la branche de travail, atteignable depuis main apres la
-#      fusion (commit de fusion, jamais squash). Tant que ce commit n'existe
-#      pas (visas groupes sur la branche de regeneration), passer le commit
-#      provisoire par --avant et --md5-avant ; le SHA fige dans SECTIONS est
-#      pose quand l'issue precedente entre dans la branche de travail. Le md5,
-#      identique dans les deux cas, fait foi ;
+#    - sections suivantes : meme moteur d'avant, a3d7f5c2, seul atteignable
+#      depuis main tant que la branche n'est pas fusionnee. L'effet des issues
+#      deja entrees peut donc s'y meler : chaque section controle qu'il ne le
+#      fait pas (#718 : tableau lu identique au bit, avant et apres, pour chaque
+#      fichier ; seule l'interpretation differe) ou dit en quoi il le fait ;
 #    - rejeu : git worktree add --detach DOSSIER COMMIT_DE_L_ISSUE, puis la
 #      commande imprimee au paragraphe Provenance, lancee dans DOSSIER.
 #
 #  Section #717 (lecture d'un CSV). Une ligne par fichier essaye, trois types :
 #    sain : lu avant et apres, tableau et resultat de run_engine() identical() ;
-#    fautif : refuse apres, par une erreur de classe usp_refus_lecture et par le
+#    refuse_apres : refuse apres, par une erreur de classe usp_refus_lecture et par le
 #      motif attendu ; etat d'avant declare et controle : "faux" (sigma_USP
 #      rendu, different de celui du fichier sans la faute), "juste" (egal au
 #      bit), "refuse" ;
@@ -52,6 +50,15 @@
 #  Voies : "application" (lecture, engine_lire_donnees_csv() ou
 #  engine_lire_triangle(), run_engine()) ; "vecteur" (deux fichiers, une serie
 #  chacun, lus par usp_charger(), puis run_engine()).
+#
+#  Section #718 (en-tetes des annees de developpement d'un triangle), CSV et
+#  classeur (voie "classeur", engine_lire_xlsx()) :
+#    sain : tableau, resultat et avertissements de lecture identical() ;
+#    averti : de meme, a l'avertissement des millesimes pres ;
+#    refuse_inchange : refuse avant comme apres, au meme motif ;
+#    refuse_apres : refuse apres par le motif des en-tetes, ou par celui de la
+#      colonne d'annees sous un autre en-tete que i (regle = "annees") ; etat
+#      d'avant declare et controle comme au #717.
 #
 #  Ajouter une section : un element de SECTIONS nomme par le numero de l'issue,
 #  liste(titre, avant, md5, md5_app, executer) ; md5_app NULL si le moteur
@@ -178,13 +185,16 @@ lecteur <- function(moteur, f_app = NULL) {
   })
 }
 # Essai d'un cas k = list(voie, objet, fichiers) par un lecteur : list(lu,
-# tableau, resultat, T, sigma, motif, motive). motive : erreur de classe
+# tableau, resultat, T, sigma, motif, motive, avert). avert : avertissements de
+# lecture du moteur. objet "table" : lecture seule ; "triangle_lu" : lecture et
+# interpretation, sans calcul. motive : erreur de classe
 # usp_refus_lecture. Un refus de l'interpretation ou du calcul garde lu = TRUE.
 essayer <- function(L, k) {
-  m <- L$moteur; mw <- k$objet == "triangle"
-  vide <- list(lu = FALSE, tableau = NULL, resultat = NULL, T = NA_character_, sigma = NA_real_, motif = NA_character_, motive = FALSE)
+  m <- L$moteur; mw <- k$objet %in% c("triangle", "triangle_lu")
+  vide <- list(lu = FALSE, tableau = NULL, resultat = NULL, T = NA_character_, sigma = NA_real_, motif = NA_character_, motive = FALSE,
+               avert = character(0))
   lu <- tryCatch(if (k$voie == "vecteur") suppressWarnings(m$usp_charger(k$fichiers[1L], k$fichiers[2L], sep = k$sep, dec = k$dec))
-                 else L$lire(k$fichiers), error = identity)
+                 else if (k$voie == "classeur") m$engine_lire_xlsx(k$fichiers) else L$lire(k$fichiers), error = identity)
   if (inherits(lu, "error")) {
     # Chemins temporaires retires du motif : le releve se rejoue a l'identique.
     vide$motif <- gsub(paste0(DOSSIER, "/"), "", conditionMessage(lu), fixed = TRUE)
@@ -195,6 +205,8 @@ essayer <- function(L, k) {
   v <- if (k$voie == "vecteur") list(ok = TRUE, xt = lu$x, yt = lu$y) else
     if (mw) m$engine_lire_triangle(lu) else m$engine_lire_donnees_csv(lu)
   if (!v$ok) { r$motif <- paste(v$erreurs, collapse = " "); return(r) }
+  r$avert <- as.character(v$avertissements_lecture)
+  if (k$objet == "triangle_lu") { r["resultat"] <- list(v); return(r) }
   commun <- list(segment = 1, annexe = "II", B = B_MESURE, seed = GRAINE, date_reference = OT$DATE_REFERENCE_TESTS)
   res <- OT$nettoyer(suppressWarnings(do.call(m$run_engine, c(commun, if (mw) list(methode = "reserve2", triangle = v$triangle) else
     list(methode = "premium", nature_donnees = "brutes", xt = v$xt, yt = v$yt)))))
@@ -202,6 +214,18 @@ essayer <- function(L, k) {
   r$T <- if (mw) paste(dim(v$triangle), collapse = " \u00d7 ") else as.character(length(v$xt))
   if (isTRUE(res$ok)) r$sigma <- res$parametre_final$sigma_usp else r$motif <- paste(res$validation$erreurs, collapse = " ")
   r
+}
+
+# Jugement d'un fichier lu et calcule de la meme facon avant et apres.
+presque_vide <- function(a) is.null(a$tableau) || !length(a$tableau) || !length(a$tableau[[1L]]) ||
+  (is.finite(a$sigma) && n_feuilles(a$resultat) < N_FEUILLES_MIN)
+juger_sain <- function(a, b) {
+  e <- motifs("lecture refusee avant" = !isTRUE(a$lu), "lecture refusee apres" = !isTRUE(b$lu))
+  if (length(e)) return(e)
+  e <- motifs("tableau ou resultat presque vide" = presque_vide(a) || presque_vide(b))
+  if (length(e)) return(e)
+  motifs("tableaux lus differents" = !identical(a$tableau, b$tableau),
+         "resultats ou motifs differents" = !identical(a[c("resultat", "T", "sigma", "motif")], b[c("resultat", "T", "sigma", "motif")]))
 }
 
 # --- Section #717 : lecture d'un CSV --------------------------------------------------
@@ -277,41 +301,41 @@ section_717 <- function(AVANT, APRES) {
     "vecteurs en ligne" = vec("sain", paste(X, collapse = ","), paste(Y, collapse = ",")),
     "vecteurs, s\u00e9parateur \u00ab ; \u00bb, virgule d\u00e9cimale" = vec("sain", sub(".", ",", X, fixed = TRUE), sub(".", ",", Y, fixed = TRUE), sep = ";", dec = ","),
     # Lus avec une valeur fausse.
-    "note `5\" tuyau`, ligne 6" = app("fautif", "series", modifier_ligne(NOTE, 6L, "stable", "5\" tuyau"),
+    "note `5\" tuyau`, ligne 6" = app("refuse_apres", "series", modifier_ligne(NOTE, 6L, "stable", "5\" tuyau"),
       avant = "faux", motif = "nombre impair de guillemets", sans_faute = "colonne nomm\u00e9e en plus"),
-    "notes `5\"` et `6\"`, lignes 3 et 6, sans colonne t" = app("fautif", "series",
+    "notes `5\"` et `6\"`, lignes 3 et 6, sans colonne t" = app("refuse_apres", "series",
       modifier_ligne(modifier_ligne(SANS_T, 3L, "stable", "5\" tuyau"), 6L, "stable", "6\" tuyau"),
       avant = "faux", motif = "une cellule entre guillemets s'etend sur plusieurs lignes, a partir de la ligne 3 ", sans_faute = "colonne nomm\u00e9e en plus"),
-    "notes `5\"` et `6\"`, lignes 7 et 9" = app("fautif", "series",
+    "notes `5\"` et `6\"`, lignes 7 et 9" = app("refuse_apres", "series",
       modifier_ligne(modifier_ligne(NOTE, 7L, "stable", "5\" tuyau"), 9L, "stable", "6\" tuyau"),
       avant = "faux", motif = "une cellule entre guillemets s'etend sur plusieurs lignes, a partir de la ligne 7 ", sans_faute = "colonne nomm\u00e9e en plus"),
-    "octet nul dans `118.41`, ligne 6" = app("fautif", "series", local({
+    "octet nul dans `118.41`, ligne 6" = app("refuse_apres", "series", local({
       z <- octets(modifier_ligne(L, 6L, "118.41", "118@.41")); z[z == charToRaw("@")] <- as.raw(0); z }),
       avant = "faux", motif = "octet nul (octet ", sans_faute = "`tests/donnees/donnees_ln.csv`"),
-    "xt absent de la ligne 8, colonne en plus : ligne plus courte" = app("fautif", "series", modifier_ligne(EFF, 8L, paste0(X[7L], ","), ""),
+    "xt absent de la ligne 8, colonne en plus : ligne plus courte" = app("refuse_apres", "series", modifier_ligne(EFF, 8L, paste0(X[7L], ","), ""),
       avant = "faux", motif = "la ligne 1 du fichier compte 3 valeur(s)", sans_faute = "colonne nomm\u00e9e en plus"),
-    "vecteurs, virgule d\u00e9cimale d\u00e8s la ligne 7" = vec("fautif",
+    "vecteurs, virgule d\u00e9cimale d\u00e8s la ligne 7" = vec("refuse_apres",
       c("x", 104, 102, 109, 115, 118, "121,28", "132,40", "131,22"), c("y", 69, 77, 83, 95, 89, "70,22", "78,89", "117,37"),
       avant = "faux", motif = "la ligne 1 du fichier compte 1 valeur(s)", sans_faute = "vecteurs, m\u00eames valeurs, point d\u00e9cimal"),
     # Lus justement.
-    "note de deux lignes, ligne 5" = app("fautif", "series", modifier_ligne(NOTE, 5L, "stable", "\"deux\nlignes\""),
+    "note de deux lignes, ligne 5" = app("refuse_apres", "series", modifier_ligne(NOTE, 5L, "stable", "\"deux\nlignes\""),
       avant = "juste", motif = "une cellule entre guillemets s'etend sur plusieurs lignes, a partir de la ligne 5 ", sans_faute = "colonne nomm\u00e9e en plus"),
-    "titre de colonne sur deux lignes" = app("fautif", "series", modifier_ligne(NOTE, 1L, "note", "\"note\ninterne\""),
+    "titre de colonne sur deux lignes" = app("refuse_apres", "series", modifier_ligne(NOTE, 1L, "note", "\"note\ninterne\""),
       avant = "juste", motif = "une cellule entre guillemets s'etend sur plusieurs lignes, a partir de la ligne 1 ", sans_faute = "colonne nomm\u00e9e en plus"),
-    "note omise avec sa virgule, ligne 8" = app("fautif", "series", modifier_ligne(NOTE, 8L, ",stable", ""),
+    "note omise avec sa virgule, ligne 8" = app("refuse_apres", "series", modifier_ligne(NOTE, 8L, ",stable", ""),
       avant = "juste", motif = "la ligne 1 du fichier compte 4 valeur(s)", sans_faute = "colonne nomm\u00e9e en plus"),
-    "triangle sans les virgules de fin de ligne" = app("fautif", "triangle", sub(",+$", "", TRI),
+    "triangle sans les virgules de fin de ligne" = app("refuse_apres", "triangle", sub(",+$", "", TRI),
       avant = "juste", motif = "la ligne 1 du fichier compte 9 valeur(s)", sans_faute = "`tests/donnees/triangle_mw.csv`"),
-    "vecteurs, virgule en trop \u00e0 la derni\u00e8re ligne" = vec("fautif", replace(c("x", X), 9L, paste0(X[8L], ",")), c("y", Y),
+    "vecteurs, virgule en trop \u00e0 la derni\u00e8re ligne" = vec("refuse_apres", replace(c("x", X), 9L, paste0(X[8L], ",")), c("y", Y),
       avant = "juste", motif = "la ligne 1 du fichier compte 1 valeur(s)", sans_faute = "vecteurs en colonne, avec en-t\u00eate"),
     # Deja refuses.
-    "virgule d\u00e9cimale, ligne 7" = app("fautif", "series", modifier_ligne(L, 7L, "121.28", "121,28"),
+    "virgule d\u00e9cimale, ligne 7" = app("refuse_apres", "series", modifier_ligne(L, 7L, "121.28", "121,28"),
       avant = "refuse", motif = "la ligne 1 du fichier compte 3 valeur(s)", sans_faute = "`tests/donnees/donnees_ln.csv`"),
-    "s\u00e9parateur \u00ab ; \u00bb, virgule d\u00e9cimale" = app("fautif", "series", chartr(".,", ",;", L),
+    "s\u00e9parateur \u00ab ; \u00bb, virgule d\u00e9cimale" = app("refuse_apres", "series", chartr(".,", ",;", L),
       avant = "refuse", motif = "la ligne 1 du fichier compte 1 valeur(s)", sans_faute = "`tests/donnees/donnees_ln.csv`"),
-    "ligne 1 vide" = app("fautif", "series", c("", L),
+    "ligne 1 vide" = app("refuse_apres", "series", c("", L),
       avant = "refuse", motif = "Ligne 1 du fichier sans aucune valeur", sans_faute = "`tests/donnees/donnees_ln.csv`"),
-    "texte Unicode (UTF-16)" = app("fautif", "series", c(as.raw(c(0xff, 0xfe)), as.raw(rbind(as.integer(octets(L)), 0L))),
+    "texte Unicode (UTF-16)" = app("refuse_apres", "series", c(as.raw(c(0xff, 0xfe)), as.raw(rbind(as.integer(octets(L)), 0L))),
       avant = "refuse", motif = "octet nul (octet ", sans_faute = "`tests/donnees/donnees_ln.csv`"),
     # Lu faux avant, juste apres.
     "vecteurs en ligne sous leurs ann\u00e9es, six lignes de blancs au-dessus" = vec("corrige",
@@ -321,18 +345,8 @@ section_717 <- function(AVANT, APRES) {
     "vecteurs, m\u00eames valeurs, point d\u00e9cimal" = vec("sain",
       c("x", 104, 102, 109, 115, 118, 121.28, "132.40", 131.22), c("y", 69, 77, 83, 95, 89, 70.22, 78.89, 117.37)))
 
-  presque_vide <- function(a) is.null(a$tableau) || !length(a$tableau) || !length(a$tableau[[1L]]) ||
-    (is.finite(a$sigma) && n_feuilles(a$resultat) < N_FEUILLES_MIN)
-  juger_sain <- function(a, b) {
-    e <- motifs("lecture refusee avant" = !isTRUE(a$lu), "lecture refusee apres" = !isTRUE(b$lu))
-    if (length(e)) return(e)
-    e <- motifs("tableau ou resultat presque vide" = presque_vide(a) || presque_vide(b))
-    if (length(e)) return(e)
-    motifs("tableaux lus differents" = !identical(a$tableau, b$tableau),
-           "resultats ou motifs differents" = !identical(a[c("resultat", "T", "sigma", "motif")], b[c("resultat", "T", "sigma", "motif")]))
-  }
   # ref : essai d'apres du fichier sans la faute.
-  juger_fautif <- function(a, b, ref, avant, motif) {
+  juger_refuse_apres <- function(a, b, ref, avant, motif) {
     e <- motifs("fichier sans la faute sans sigma_USP" = !is.finite(ref$sigma))
     if (length(e)) return(e)
     etat <- if (!is.finite(a$sigma)) "refuse" else if (identical(a$sigma, ref$sigma)) "juste" else "faux"
@@ -356,26 +370,26 @@ section_717 <- function(AVANT, APRES) {
   du_type <- function(t) noms[vapply(CAS, `[[`, "", "type") == t]
   juger_cas <- function(n) { k <- CAS[[n]]; switch(k$type,
     sain = juger_sain(A(n), P(n)),
-    fautif = juger_fautif(A(n), P(n), P(k$sans_faute), k$avant, k$motif),
+    refuse_apres = juger_refuse_apres(A(n), P(n), P(k$sans_faute), k$avant, k$motif),
     corrige = juger_corrige(A(n), P(n), P(k$sans_faute))) }
   releve <- function(ns) unlist(lapply(ns, function(n) relever(n, juger_cas(n))))
   avec_sigma <- function(ns) sum(vapply(ns, function(n) is.finite(P(n)$sigma), NA))
-  SAINS <- du_type("sain"); FAUTIFS <- du_type("fautif")
-  etat <- vapply(CAS[FAUTIFS], `[[`, "", "avant")
+  SAINS <- du_type("sain"); REFUSES <- du_type("refuse_apres")
+  etat <- vapply(CAS[REFUSES], `[[`, "", "avant")
   blocs <- list(
     "fichiers sains : tableau lu et r\u00e9sultat identiques au bit" = list(n = length(SAINS), attendu = 28L, echecs = releve(SAINS)),
     "dont fichiers sains \u00e0 \u03c3_USP rendu" = list(n = avec_sigma(SAINS), attendu = 25L, echecs = NULL),
-    "fichiers fautifs, lus faux avant : refus\u00e9s" = list(n = sum(etat == "faux"), attendu = 6L, echecs = releve(FAUTIFS[etat == "faux"])),
-    "fichiers fautifs, lus justement avant : refus\u00e9s" = list(n = sum(etat == "juste"), attendu = 5L, echecs = releve(FAUTIFS[etat == "juste"])),
-    "fichiers fautifs, d\u00e9j\u00e0 refus\u00e9s : refus\u00e9s" = list(n = sum(etat == "refuse"), attendu = 4L, echecs = releve(FAUTIFS[etat == "refuse"])),
+    "lus faux avant : refus\u00e9s apr\u00e8s" = list(n = sum(etat == "faux"), attendu = 6L, echecs = releve(REFUSES[etat == "faux"])),
+    "lus justement avant : refus\u00e9s apr\u00e8s" = list(n = sum(etat == "juste"), attendu = 5L, echecs = releve(REFUSES[etat == "juste"])),
+    "d\u00e9j\u00e0 refus\u00e9s : refus\u00e9s apr\u00e8s" = list(n = sum(etat == "refuse"), attendu = 4L, echecs = releve(REFUSES[etat == "refuse"])),
     "fichier lu faux avant, juste apr\u00e8s" = list(n = length(du_type("corrige")), attendu = 1L, echecs = releve(du_type("corrige"))))
 
   # Cas negatifs : essais reels alteres d'une seule chose, ou pris l'un pour l'autre.
-  n0 <- "`tests/donnees/donnees_ln.csv`"; nf <- FAUTIFS[1L]; kf <- CAS[[nf]]; nc <- du_type("corrige")
-  fautif <- function(a = A(nf), b = P(nf), ref = P(kf$sans_faute), avant = kf$avant, motif = kf$motif)
-    juger_fautif(a, b, ref, avant, motif)
+  n0 <- "`tests/donnees/donnees_ln.csv`"; nf <- REFUSES[1L]; kf <- CAS[[nf]]; nc <- du_type("corrige")
+  refuse_apres <- function(a = A(nf), b = P(nf), ref = P(kf$sans_faute), avant = kf$avant, motif = kf$motif)
+    juger_refuse_apres(a, b, ref, avant, motif)
   negatifs <- list(
-    "fichier fautif jug\u00e9 comme sain" = neg("lecture refusee apres", juger_sain(A(nf), P(nf))),
+    "fichier refus\u00e9 apr\u00e8s, jug\u00e9 comme sain" = neg("lecture refusee apres", juger_sain(A(nf), P(nf))),
     "refus d'avant jug\u00e9 comme sain" = neg("lecture refusee avant", juger_sain(P(nf), P(n0))),
     "tableaux sans ligne" = neg("tableau ou resultat presque vide",
       juger_sain(modifier(A(n0), "tableau", A(n0)$tableau[0L, ]), modifier(P(n0), "tableau", P(n0)$tableau[0L, ]))),
@@ -387,14 +401,14 @@ section_717 <- function(AVANT, APRES) {
       p <- which(vapply(P(n0)$resultat$tests, function(t) is.finite(t$p_retenue), NA))[1L]
       juger_sain(A(n0), modifier(P(n0), list("resultat", "tests", p, "p_retenue"),
                                  P(n0)$resultat$tests[[p]]$p_retenue * (1 + 2 * .Machine$double.eps))) })),
-    "fichier fautif lu apr\u00e8s comme avant" = neg("lu apres", fautif(b = A(nf))),
-    "lecture fausse d\u00e9clar\u00e9e juste" = neg("etat d'avant autre que declare", fautif(avant = "juste")),
-    "refus rendu par une erreur ordinaire" = neg("refus sans la classe usp_refus_lecture", fautif(b = modifier(P(nf), "motive", FALSE))),
-    "refus au motif d'une autre faute" = neg("motif de refus inattendu", fautif(b = P("virgule d\u00e9cimale, ligne 7"))),
-    "r\u00e9f\u00e9rence sans \u03c3_USP" = neg("fichier sans la faute sans sigma_USP", fautif(ref = P(nf))),
+    "fichier \u00e0 refuser, lu apr\u00e8s comme avant" = neg("lu apres", refuse_apres(b = A(nf))),
+    "lecture fausse d\u00e9clar\u00e9e juste" = neg("etat d'avant autre que declare", refuse_apres(avant = "juste")),
+    "refus rendu par une erreur ordinaire" = neg("refus sans la classe usp_refus_lecture", refuse_apres(b = modifier(P(nf), "motive", FALSE))),
+    "refus au motif d'une autre faute" = neg("motif de refus inattendu", refuse_apres(b = P("virgule d\u00e9cimale, ligne 7"))),
+    "r\u00e9f\u00e9rence sans \u03c3_USP" = neg("fichier sans la faute sans sigma_USP", refuse_apres(ref = P(nf))),
     "correction : essai d'avant des deux c\u00f4t\u00e9s" = neg("sigma_USP d'apres faux", juger_corrige(A(nc), A(nc), P(CAS[[nc]]$sans_faute))),
     "correction : essai d'apr\u00e8s des deux c\u00f4t\u00e9s" = neg("sigma_USP d'avant absent ou deja juste", juger_corrige(P(nc), P(nc), P(CAS[[nc]]$sans_faute))))
-  temoins <- list(juger_sain(A(n0), P(n0)), fautif(), juger_corrige(A(nc), P(nc), P(CAS[[nc]]$sans_faute)))
+  temoins <- list(juger_sain(A(n0), P(n0)), refuse_apres(), juger_corrige(A(nc), P(nc), P(CAS[[nc]]$sans_faute)))
 
   # Mise en forme.
   resultat <- function(e) if (is.finite(e$sigma)) cel(e$sigma, 10) else if (e$lu && is.na(e$motif)) "lu (table, sans calcul)" else "refus\u00e9"
@@ -403,12 +417,12 @@ section_717 <- function(AVANT, APRES) {
   # Premiere proposition du motif ; textes complets au paragraphe 6.
   court <- function(e) sub(" ; .*$", "", cite(e))
   voie <- function(n) if (CAS[[n]]$voie == "vecteur") "`usp_charger()`" else "application, README"
-  table_fautifs <- function(ns) c(
+  table_refuses <- function(ns) c(
     entete("Fichier", "Voie", "T avant", "\u03c3_USP avant", "\u03c3_USP sans la faute", "Apr\u00e8s", "Motif rendu apr\u00e8s (d\u00e9but)"),
     vapply(ns, function(n) ligne_md(n, voie(n), Tn(A(n)), resultat(A(n)), cel(P(CAS[[n]]$sans_faute)$sigma, 10),
                                     paste0(resultat(P(n)), if (P(n)$lu) sprintf(" (T = %s)", Tn(P(n)))), court(P(n))), ""), "")
   # Un fichier par motif attendu (premiers mots), dans l'ordre des paragraphes.
-  complets <- FAUTIFS[!duplicated(substr(vapply(CAS[FAUTIFS], `[[`, "", "motif"), 1L, 12L))]
+  complets <- REFUSES[!duplicated(substr(vapply(CAS[REFUSES], `[[`, "", "motif"), 1L, 12L))]
   lignes <- c(
     "## Ce qui change",
     "",
@@ -418,15 +432,15 @@ section_717 <- function(AVANT, APRES) {
     "",
     "Les fichiers sains sont lus comme avant et donnent le m\u00eame r\u00e9sultat au bit : \u03c3_USP, p-values et verdicts (paragraphe 5).",
     "",
-    "## 1. Lus avec une valeur fausse avant, refus\u00e9s apr\u00e8s", "", table_fautifs(FAUTIFS[etat == "faux"]),
+    "## 1. Lus avec une valeur fausse avant, refus\u00e9s apr\u00e8s", "", table_refuses(REFUSES[etat == "faux"]),
     "## 2. Lus justement avant, refus\u00e9s apr\u00e8s", "",
     "La r\u00e8gle ne distingue pas ces fichiers de ceux du paragraphe 1 : une ligne plus courte peut avoir perdu une valeur du milieu, et deux guillemets isol\u00e9s ont la forme d'une note de deux lignes.", "",
-    table_fautifs(FAUTIFS[etat == "juste"]),
+    table_refuses(REFUSES[etat == "juste"]),
     "## 3. D\u00e9j\u00e0 refus\u00e9s : le motif seul change", "",
-    paste("Motif avant, le m\u00eame pour tous :", paste(unique(vapply(FAUTIFS[etat == "refuse"], function(n) cite(A(n)), "")), collapse = " / ")), "",
+    paste("Motif avant, le m\u00eame pour tous :", paste(unique(vapply(REFUSES[etat == "refuse"], function(n) cite(A(n)), "")), collapse = " / ")), "",
     entete("Fichier", "Motif apr\u00e8s (d\u00e9but)"),
-    vapply(FAUTIFS[etat == "refuse"], function(n) ligne_md(n, court(P(n))), ""), "",
-    "## 4. Lu faux avant, juste apr\u00e8s", "", table_fautifs(nc),
+    vapply(REFUSES[etat == "refuse"], function(n) ligne_md(n, court(P(n))), ""), "",
+    "## 4. Lu faux avant, juste apr\u00e8s", "", table_refuses(nc),
     "Avant, `read.csv()` comptait les colonnes sur les cinq premi\u00e8res lignes, de blancs : les ann\u00e9es et les valeurs \u00e9taient lues bout \u00e0 bout.", "",
     "## 5. Fichiers sains", "",
     entete("Fichier", "Voie", "T avant", "\u03c3_USP avant", "T apr\u00e8s", "\u03c3_USP apr\u00e8s", "Tableau lu identique", "R\u00e9sultat identique"),
@@ -437,14 +451,230 @@ section_717 <- function(AVANT, APRES) {
   list(lignes = lignes, blocs = blocs, temoins = temoins, negatifs = negatifs,
        parametres = sprintf("s\u00e9ries : primes, segment II-1, donn\u00e9es brutes ; triangles : r\u00e9serve n\u00b0 2, segment II-1 ; B = %d ; graine %d ; alpha = 0,10 ; date de r\u00e9f\u00e9rence %s",
                             B_MESURE, GRAINE, OT$DATE_REFERENCE_TESTS),
-       jugements = list(juger_sain, juger_fautif, juger_corrige))
+       jugements = list(juger_sain, juger_refuse_apres, juger_corrige))
+}
+
+# --- Section #718 : en-tetes des annees de developpement d'un triangle ------------------
+section_718 <- function(AVANT, APRES) {
+  n_f <- 0L
+  don <- function(...) file.path(RACINE, "tests", "donnees", ...)
+  # l : lignes CSV ; memes octets sur tout systeme.
+  csv <- function(type, l, ...) {
+    n_f <<- n_f + 1L; f <- file.path(DOSSIER, sprintf("t%02d.csv", n_f))
+    writeBin(charToRaw(paste0(paste(l, collapse = "\n"), "\n")), f)
+    list(type = type, voie = "application", objet = "triangle", fichiers = f, ...)
+  }
+  # Classeur ecrit par le moteur d'avant depuis les memes lignes : cellules et
+  # en-tetes ; les en-tetes numeriques deviennent des cellules nombre, comme dans
+  # un tableur (l'ecrivain du moteur les ecrit en texte).
+  classeur <- function(type, l, ...) {
+    n_f <<- n_f + 1L; f <- file.path(DOSSIER, sprintf("t%02d.xlsx", n_f)); d <- file.path(DOSSIER, sprintf("x%02d", n_f))
+    z <- utils::read.csv(text = l, check.names = FALSE)
+    AVANT$moteur$engine_ecrire_xlsx(z, f); utils::unzip(f, exdir = d); unlink(f)
+    p <- file.path(d, "xl", "worksheets", "sheet1.xml")
+    x <- paste(readLines(p, warn = FALSE), collapse = "\n")
+    y <- gsub("(<c r=\"[A-Z]+1\") t=\"inlineStr\"><is><t>([0-9.]+)</t></is></c>", "\\1><v>\\2</v></c>", x)
+    writeBin(charToRaw(y), p)
+    wd <- setwd(d); on.exit(setwd(wd))
+    if (utils::zip(f, list.files(".", recursive = TRUE, all.files = TRUE), flags = "-r9Xq") != 0L) pv_refuser("commande zip en echec")
+    list(type = type, voie = "classeur", objet = "triangle", fichiers = f, ...)
+  }
+  existant <- function(f, voie = "application", objet = "triangle") list(type = "sain", voie = voie, objet = objet, fichiers = f)
+  TRI <- readLines(don("triangle_mw.csv")); TRA <- readLines(don("triangle_mw_trapeze.csv"))
+  if (length(TRA) != 9L || length(TRI) != 9L) pv_refuser("triangles de 8 annees d'accident attendus")
+  sans_i <- function(l) sub("^[^,]*,", "", l)
+  titrer <- function(l, h) c(paste(c("i", h), collapse = ","), l[-1L])
+  # Colonne d'annees (titre, valeurs v) au lieu de la colonne i, apres elle, ou en fin sans elle.
+  annees <- function(l, titre, v, place = "i") {
+    v <- c(titre, v)
+    switch(place, i = paste(v, sans_i(l), sep = ","), apres = paste(sub(",.*$", "", l), v, sans_i(l), sep = ","), fin = paste(sans_i(l), v, sep = ","))
+  }
+  TRA_SANS_J0 <- paste(sub(",.*$", "", TRA), sans_i(sans_i(TRA)), sep = ",")
+  JOURS <- c(365, 730, 1095, 1461, 1826, 2191, 2556, 2922)
+  transpose <- function(l, h) {
+    m <- t(as.matrix(utils::read.csv(text = l)[, -1L])); m <- ifelse(is.na(m), "", trimws(format(m, digits = 15)))
+    c(paste(c("i", h), collapse = ","), paste(seq_len(nrow(m)), apply(m, 1L, paste, collapse = ","), sep = ","))
+  }
+  sans_colonne <- function(l, k) vapply(strsplit(sub(",$", ",\u0020", l), ",", fixed = TRUE), function(z) paste(trimws(z[-k]), collapse = ","), "")
+  exporte <- function(n, ext) {
+    f <- file.path(DOSSIER, paste0("export_", sub("csv$", ext, n)))
+    d <- utils::read.csv(don(n))
+    if (ext == "csv") AVANT$moteur$engine_ecrire_csv(d, f) else AVANT$moteur$engine_ecrire_xlsx(d, f); f
+  }
+  rev <- function(...) file.path(RACINE, "docs", "revues", ...)
+  corpus <- sort(grep("triangle", list.files(don("classeurs"), "\\.xlsx$", recursive = TRUE), value = TRUE))
+  CORPUS <- stats::setNames(lapply(don("classeurs", corpus), existant, voie = "classeur", objet = "triangle_lu"),
+                            sprintf("`%s`", corpus))
+  ref_tra <- "`tests/donnees/triangle_mw_trapeze.csv`"; ref_tri <- "`tests/donnees/triangle_mw.csv`"
+  CAS <- c(list(
+    "`tests/donnees/triangle_mw.csv`" = existant(don("triangle_mw.csv")),
+    "`tests/donnees/triangle_mw_trapeze.csv`" = existant(don("triangle_mw_trapeze.csv")),
+    "`tests/donnees/triangle_mw_volatil.csv`" = existant(don("triangle_mw_volatil.csv")),
+    "`tri_x13.csv` (revue du 29/11/2026)" = existant(rev("20261129-a5-cloture", "mesures", "pa3", "tri_x13.csv")),
+    "`tri_x16.csv` (revue du 29/11/2026)" = existant(rev("20261129-a5-cloture", "mesures", "pa3", "tri_x16.csv")),
+    "`trapeze_degenere.csv` (revue du 26/12/2026)" = existant(rev("20261226-revue-version-4.0.0-2", "mesures", "interface", "trapeze_degenere.csv")),
+    "export CSV du triangle" = existant(exporte("triangle_mw.csv", "csv")),
+    "export CSV du trap\u00e8ze" = existant(exporte("triangle_mw_trapeze.csv", "csv")),
+    "export Excel du triangle" = existant(exporte("triangle_mw.csv", "xlsx"), "classeur"),
+    "export Excel du trap\u00e8ze" = existant(exporte("triangle_mw_trapeze.csv", "xlsx"), "classeur"),
+    "trap\u00e8ze, titres 0 \u00e0 5" = csv("sain", titrer(TRA, 0:5)),
+    "trap\u00e8ze, titres 1 \u00e0 6" = csv("sain", titrer(TRA, 1:6)),
+    "trap\u00e8ze, titres 12, 24\u2026 72" = csv("sain", titrer(TRA, 12L * 1:6)),
+    "trap\u00e8ze, titres 0,5 ; 1,5\u2026 5,5" = csv("sain", titrer(TRA, 0:5 + 0.5)),
+    "trap\u00e8ze, titres 0 \u00e0 4 puis \u00ab 5+ \u00bb" = csv("sain", titrer(TRA, c(0:4, "5+"))),
+    "trap\u00e8ze sans colonne i, titres 0 \u00e0 5" = csv("sain", sans_i(titrer(TRA, 0:5))),
+    "classeur, trap\u00e8ze, titres 0,5 ; 1,5\u2026 5,5 (cellules nombre)" = classeur("sain", titrer(TRA, 0:5 + 0.5)),
+    # Avertis.
+    "triangle, titres 2017 \u00e0 2024" = csv("averti", titrer(TRI, 2017:2024), sans_faute = ref_tri),
+    "triangle **transpos\u00e9**, titres 2017 \u00e0 2024" = csv("averti", transpose(TRI, 2017:2024), sans_faute = ref_tri),
+    "classeur, triangle, titres 2017 \u00e0 2024 (cellules nombre)" = classeur("averti", titrer(TRI, 2017:2024), sans_faute = ref_tri),
+    # Refuses apres.
+    "trap\u00e8ze sans en-t\u00eate ni colonne i" = csv("refuse_apres", sans_i(TRA)[-1L], avant = "faux", sans_faute = ref_tra),
+    "trap\u00e8ze sans en-t\u00eate, colonne d'ann\u00e9es gard\u00e9e" = csv("refuse_apres", TRA[-1L], avant = "faux", sans_faute = ref_tra),
+    "classeur, trap\u00e8ze sans en-t\u00eate ni colonne i" = classeur("refuse_apres", sans_i(TRA)[-1L], avant = "faux", sans_faute = ref_tra),
+    "trap\u00e8ze, colonne de l'ann\u00e9e 2 omise, titres 0, 1, 3, 4, 5" = csv("refuse_apres", sans_colonne(titrer(TRA, 0:5), 4L), avant = "refuse", sans_faute = ref_tra),
+    "trap\u00e8ze complet, titres d\u00e9croissants 5 \u00e0 0" = csv("refuse_apres", titrer(TRA, 5:0), avant = "juste", sans_faute = ref_tra),
+    "trap\u00e8ze complet, titre r\u00e9p\u00e9t\u00e9 (0, 1, 1, 2, 3, 4)" = csv("refuse_apres", titrer(TRA, c(0, 1, 1:4)), avant = "juste", sans_faute = ref_tra),
+    "trap\u00e8ze complet, titres tous \u00e9gaux \u00e0 500" = csv("refuse_apres", titrer(TRA, rep(500, 6L)), avant = "juste", sans_faute = ref_tra),
+    "trap\u00e8ze complet, titres en jours cumul\u00e9s 365, 730, 1095, 1461, 1826, 2191" = csv("refuse_apres", titrer(TRA, JOURS[1:6]), avant = "juste", sans_faute = ref_tra),
+    "triangle carr\u00e9 complet, titres en jours cumul\u00e9s 365, 730, 1095, 1461\u2026 2922" = csv("refuse_apres", titrer(TRI, JOURS), avant = "juste", sans_faute = ref_tri),
+    "classeur, trap\u00e8ze complet, titres en dates de fin d'ann\u00e9e (num\u00e9ros de s\u00e9rie 43100, 43465\u2026)" =
+      classeur("refuse_apres", titrer(TRA, c(43100, 43465, 43830, 44196, 44561, 44926)), avant = "juste", sans_faute = ref_tra),
+    # Colonne d'annees sous un autre en-tete que i.
+    "trap\u00e8ze, colonne \u00ab annee \u00bb, 1 \u00e0 8" = csv("refuse_apres", annees(TRA, "annee", 1:8), avant = "faux", sans_faute = ref_tra, regle = "annees"),
+    "trap\u00e8ze, colonne d'ann\u00e9es sans titre, 1 \u00e0 8" = csv("refuse_apres", annees(TRA, "", 1:8), avant = "faux", sans_faute = ref_tra, regle = "annees"),
+    "trap\u00e8ze, colonne \u00ab annee \u00bb, 2017 \u00e0 2024" = csv("refuse_apres", annees(TRA, "annee", 2017:2024), avant = "faux", sans_faute = ref_tra, regle = "annees"),
+    "trap\u00e8ze, colonne d'ann\u00e9es sans titre, 2017 \u00e0 2024" = csv("refuse_apres", annees(TRA, "", 2017:2024), avant = "faux", sans_faute = ref_tra, regle = "annees"),
+    "trap\u00e8ze, colonne i puis \u00ab annee \u00bb, 2017 \u00e0 2024" = csv("refuse_apres", annees(TRA, "annee", 2017:2024, "apres"), avant = "faux", sans_faute = ref_tra, regle = "annees"),
+    "trap\u00e8ze, \u00ab annee \u00bb en derni\u00e8re colonne, 2017 \u00e0 2024" = csv("refuse_apres", annees(TRA, "annee", 2017:2024, "fin"), avant = "faux", sans_faute = ref_tra, regle = "annees"),
+    "classeur, trap\u00e8ze, colonne \u00ab annee \u00bb, 2017 \u00e0 2024" = classeur("refuse_apres", annees(TRA, "annee", 2017:2024), avant = "faux", sans_faute = ref_tra, regle = "annees"),
+    "classeur, trap\u00e8ze, colonne d'ann\u00e9es sans titre, 2017 \u00e0 2024" = classeur("refuse_apres", annees(TRA, "", 2017:2024), avant = "faux", sans_faute = ref_tra, regle = "annees"),
+    "trap\u00e8ze, montants 10 \u00e0 17 sous \u00ab j0 \u00bb" = csv("sain", annees(TRA_SANS_J0, "j0", 10:17, "apres")),
+    "trap\u00e8ze, montants 10 \u00e0 17 sous \u00ab dev \u00bb" = csv("refuse_apres", annees(TRA_SANS_J0, "dev", 10:17, "apres"), avant = "juste",
+      sans_faute = "trap\u00e8ze, montants 10 \u00e0 17 sous \u00ab j0 \u00bb", regle = "annees"),
+    "triangle carr\u00e9, colonne \u00ab annee \u00bb, 1 \u00e0 8" = csv("refuse_apres", annees(TRI, "annee", 1:8), avant = "refuse", sans_faute = ref_tri, regle = "annees"),
+    "triangle carr\u00e9, colonne \u00ab annee \u00bb, 2017 \u00e0 2024" = csv("refuse_apres", annees(TRI, "annee", 2017:2024), avant = "refuse", sans_faute = ref_tri, regle = "annees"),
+    "trap\u00e8ze **transpos\u00e9**, titres 2017 \u00e0 2024" = csv("refuse_inchange", transpose(TRA, 2017:2024)),
+    "triangle carr\u00e9 sans en-t\u00eate ni colonne i" = csv("refuse_inchange", sans_i(TRI)[-1L]),
+    "triangle carr\u00e9 sans en-t\u00eate, colonne d'ann\u00e9es gard\u00e9e" = csv("refuse_inchange", TRI[-1L])),
+    CORPUS)
+
+  MOTIFS <- c(entetes = "ces nombres ne forment pas une suite strictement croissante a pas constant. La ligne 1 est toujours lue comme l'en-tete.",
+              annees = "sous un en-tete vide ou sans chiffre. Cette colonne semble porter des annees, non des montants.")
+  regle <- function(n) if (is.null(CAS[[n]]$regle)) "entetes" else CAS[[n]]$regle
+  MILLESIMES <- "Colonnes titrees par des millesimes : elles sont lues comme annees de developpement ; verifier que le triangle n'est pas transpose."
+  juger_avert <- function(a, b, ajout) c(juger_sain(a, b), motifs(
+    "avertissements de lecture autres qu'attendus" = !identical(b$avert, c(a$avert, ajout))))
+  # ref : essai d'apres du fichier a en-tetes corrects.
+  juger_refus <- function(a, b, ref, avant, quoi = "entetes") {
+    e <- motifs("fichier sans la faute sans sigma_USP" = !is.finite(ref$sigma),
+                "tableau non lu ou lu autrement : effet de #717 mele" = !isTRUE(a$lu) || presque_vide(a) || !identical(a$tableau, b$tableau))
+    if (length(e)) return(e)
+    etat <- if (!is.finite(a$sigma)) "refuse" else if (identical(a$sigma, ref$sigma)) "juste" else "faux"
+    motifs("etat d'avant autre que declare" = !identical(etat, avant),
+           "motif de refus inattendu" = is.finite(b$sigma) || !grepl(MOTIFS[[quoi]], b$motif, fixed = TRUE))
+  }
+
+  noms <- names(CAS)
+  if (anyDuplicated(noms)) pv_refuser("cas en double")
+  plan <- expand.grid(cas = noms, moteur = c("avant", "apres"), stringsAsFactors = FALSE)
+  cles <- paste(plan$moteur, plan$cas)
+  r <- executer_tout(stats::setNames(seq_along(cles), cles), function(i)
+    essayer(if (plan$moteur[i] == "avant") AVANT else APRES, CAS[[plan$cas[i]]]))
+  A <- function(n) r[[paste("avant", n)]]; P <- function(n) r[[paste("apres", n)]]
+  du_type <- function(t) setdiff(noms[vapply(CAS, `[[`, "", "type") == t], names(CORPUS))
+  releve <- function(ns, juge) unlist(lapply(ns, function(n) relever(n, juge(n))))
+  SAINS <- du_type("sain"); AVERTIS <- du_type("averti"); REFUSES <- du_type("refuse_apres"); INCHANGES <- du_type("refuse_inchange")
+  etat <- vapply(CAS[REFUSES], `[[`, "", "avant")
+  de_annees <- vapply(REFUSES, regle, "") == "annees"
+  sain <- function(n) juger_avert(A(n), P(n), character(0))
+  refus <- function(n) juger_refus(A(n), P(n), P(CAS[[n]]$sans_faute), CAS[[n]]$avant, regle(n))
+  lus <- names(CORPUS)[vapply(names(CORPUS), function(n) isTRUE(P(n)$resultat$ok), NA)]
+  blocs <- list(
+    "triangles sains : tableau, r\u00e9sultat et avertissements identiques au bit" = list(n = length(SAINS), attendu = 18L, echecs = releve(SAINS, sain)),
+    "dont triangles sains \u00e0 \u03c3_USP rendu" = list(n = sum(vapply(SAINS, function(n) is.finite(P(n)$sigma), NA)), attendu = 18L, echecs = NULL),
+    "classeurs de triangle du corpus : tableau et interpr\u00e9tation identiques au bit" = list(n = length(CORPUS), attendu = 7L, echecs = releve(names(CORPUS), sain)),
+    "dont classeurs accept\u00e9s" = list(n = length(lus), attendu = 5L, echecs = NULL),
+    "titres en mill\u00e9simes : r\u00e9sultat identique, avertissement ajout\u00e9" = list(n = length(AVERTIS), attendu = 3L, echecs = releve(AVERTIS, function(n) juger_avert(A(n), P(n), MILLESIMES))),
+    "lus faux avant, sans en-t\u00eate : refus\u00e9s, tableau lu identique" = list(n = sum(etat == "faux" & !de_annees), attendu = 3L, echecs = releve(REFUSES[etat == "faux" & !de_annees], refus)),
+    "lus faux avant, colonne d'ann\u00e9es : refus\u00e9s, tableau lu identique" = list(n = sum(etat == "faux" & de_annees), attendu = 8L, echecs = releve(REFUSES[etat == "faux" & de_annees], refus)),
+    "lus justement avant : refus\u00e9s, tableau lu identique" = list(n = sum(etat == "juste"), attendu = 7L, echecs = releve(REFUSES[etat == "juste"], refus)),
+    "d\u00e9j\u00e0 refus\u00e9s : motif nouveau, tableau lu identique" = list(n = sum(etat == "refuse"), attendu = 3L, echecs = releve(REFUSES[etat == "refuse"], refus)),
+    "d\u00e9j\u00e0 refus\u00e9s : tableau et motif inchang\u00e9s" = list(n = length(INCHANGES), attendu = 3L, echecs = releve(INCHANGES, function(n)
+      c(sain(n), motifs("etat d'avant autre que declare" = is.finite(A(n)$sigma))))))
+
+  n0 <- ref_tra; nf <- REFUSES[1L]; na <- AVERTIS[1L]; rf <- P(CAS[[nf]]$sans_faute)
+  vide <- function(e) modifier(e, "tableau", e$tableau[0L, ])
+  illisible <- list(lu = FALSE, sigma = NA_real_, motif = "x")
+  negatifs <- list(
+    "fichier non lu apr\u00e8s" = neg(c("lecture refusee apres", "avertissements de lecture autres qu'attendus"), juger_avert(A(n0), illisible, character(0))),
+    "fichier non lu avant" = neg("lecture refusee avant", juger_avert(illisible, P(n0), character(0))),
+    "tableaux sans ligne" = neg("tableau ou resultat presque vide", juger_avert(vide(A(n0)), vide(P(n0)), character(0))),
+    "une cellule lue autrement" = neg("tableaux lus differents", juger_avert(A(n0), modifier(P(n0), list("tableau", "j0", 2L), "310"), character(0))),
+    "\u03c3_USP d\u00e9cal\u00e9 de deux \u00e9carts machine" = neg("resultats ou motifs differents",
+      juger_avert(A(n0), modifier(P(n0), "sigma", P(n0)$sigma * (1 + 2 * .Machine$double.eps)), character(0))),
+    "mill\u00e9simes jug\u00e9s sans avertissement attendu" = neg("avertissements de lecture autres qu'attendus", juger_avert(A(na), P(na), character(0))),
+    "avertissement attendu sur des titres j0, j1\u2026" = neg("avertissements de lecture autres qu'attendus", juger_avert(A(n0), P(n0), MILLESIMES)),
+    "refus : essai d'avant des deux c\u00f4t\u00e9s" = neg("motif de refus inattendu", juger_refus(A(nf), A(nf), rf, "faux")),
+    "refus au motif de l'autre r\u00e8gle" = neg("motif de refus inattendu", juger_refus(A(nf), P(nf), rf, "faux", "annees")),
+    "refus : lecture fausse d\u00e9clar\u00e9e juste" = neg("etat d'avant autre que declare", juger_refus(A(nf), P(nf), rf, "juste")),
+    "refus venu de la lecture du fichier (#717)" = neg("tableau non lu ou lu autrement : effet de #717 mele", juger_refus(A(nf), illisible, rf, "faux")),
+    "r\u00e9f\u00e9rence sans \u03c3_USP" = neg("fichier sans la faute sans sigma_USP", juger_refus(A(nf), P(nf), P(nf), "faux")))
+  temoins <- list(sain(n0), juger_avert(A(na), P(na), MILLESIMES), refus(nf), refus(REFUSES[de_annees][1L]))
+
+  resultat <- function(e) if (is.finite(e$sigma)) cel(e$sigma, 10) else "refus\u00e9"
+  Tn <- function(e) if (is.na(e$T)) "\u2014" else e$T
+  cite <- function(n) if (regle(n) == "annees") sub("^(Colonne [0-9]+) du fichier : .*, de ([0-9]+) a ([0-9]+), .*$", "\\1, valeurs \\2 \u00e0 \\3", P(n)$motif) else entetes_cites(n)
+  entetes_cites <- function(n) sub("^[^(]*\\((.*)\\) : ces nombres.*$", "\\1", P(n)$motif)
+  table_refus <- function(ns, titre = "En-t\u00eates cit\u00e9s par le motif") c(
+    entete("Fichier", "Triangle lu avant", "\u03c3_USP avant", "\u03c3_USP, en-t\u00eates corrects", "Apr\u00e8s", titre),
+    vapply(ns, function(n) ligne_md(n, Tn(A(n)), resultat(A(n)), cel(P(CAS[[n]]$sans_faute)$sigma, 10), resultat(P(n)), cite(n)), ""), "")
+  lignes <- c(
+    "## Ce qui change",
+    "",
+    "La ligne 1 d'un triangle est toujours lue comme l'en-t\u00eate. Sans en-t\u00eate, un triangle \u00e0 plus d'ann\u00e9es d'accident que de d\u00e9veloppement (trap\u00e8ze) perdait donc sa premi\u00e8re ann\u00e9e d'accident, sans qu'aucun message en dise la cause (paragraphe 1 ; avec la colonne d'ann\u00e9es, seul l'avertissement des cellules sous la diagonale \u00e9tait \u00e9mis) ; un triangle carr\u00e9 \u00e9tait d\u00e9j\u00e0 refus\u00e9 (paragraphe 3). Le trap\u00e8ze est maintenant refus\u00e9 aussi : si tous les titres des ann\u00e9es de d\u00e9veloppement sont des nombres, leur pas doit \u00eatre constant et strictement positif.",
+    "",
+    "Autre erreur corrig\u00e9e : seule une colonne titr\u00e9e \u00ab i \u00bb est reconnue comme la colonne des ann\u00e9es d'accident. Sous un autre titre, ou sans titre, un trap\u00e8ze \u00e9tait lu avec ces ann\u00e9es pour montants, et rendait un \u03c3_USP faux avec le seul avertissement des cellules sous la diagonale (paragraphe 1 bis). Une colonne au titre vide ou sans chiffre, qui porte sur toutes les lignes, cinq au moins, des entiers se suivant de 1 en 1, est maintenant refus\u00e9e.",
+    "",
+    "**Un point \u00e0 regarder** : des triangles complets et bien rang\u00e9s sont refus\u00e9s aussi (paragraphe 2). Les uns ont des titres mal saisis ; les autres ont des titres justes, mais dont le pas n'est pas constant (jours cumul\u00e9s, dates de fin d'ann\u00e9e lues en num\u00e9ros de s\u00e9rie ; un \u00e2ge arrondi, 0,33, 0,67, 1, le serait de m\u00eame), ou des montants qui se suivent de 1 en 1 sous un titre sans chiffre. Le motif dit quoi corriger.",
+    "",
+    "Des titres en mill\u00e9simes (1900 \u00e0 2100) sont admis, avec un avertissement (paragraphe 4). Les autres triangles sont lus comme avant et donnent le m\u00eame r\u00e9sultat au bit (paragraphe 5).",
+    "",
+    "**L'effet de #717 ne se m\u00eale pas \u00e0 celui-ci** : le moteur d'avant est celui de `main`, sans #717, mais le tableau lu est identique avant et apr\u00e8s pour chaque fichier (contr\u00f4l\u00e9). Seule son interpr\u00e9tation change.",
+    "",
+    "## 1. Lus avec une valeur fausse avant, refus\u00e9s apr\u00e8s", "", table_refus(REFUSES[etat == "faux" & !de_annees]),
+    "## 1 bis. Colonne d'ann\u00e9es sous un autre titre que \u00ab i \u00bb : lus avec une valeur fausse avant, refus\u00e9s apr\u00e8s", "",
+    table_refus(REFUSES[etat == "faux" & de_annees], "Colonne cit\u00e9e par le motif"),
+    "La faute demeure, avec un \u03c3_USP faux, sous un en-t\u00eate avec chiffre (\u00ab annee1 \u00bb) ou avec des ann\u00e9es non cons\u00e9cutives : ces colonnes ne sont pas reconnues.", "",
+    "## 2. Lus justement avant, refus\u00e9s apr\u00e8s", "", table_refus(REFUSES[etat == "juste"], "En-t\u00eates ou colonne cit\u00e9s par le motif"),
+    "## 3. D\u00e9j\u00e0 refus\u00e9s", "",
+    entete("Fichier", "Motif avant", "Motif apr\u00e8s"),
+    vapply(REFUSES[etat == "refuse"], function(n) ligne_md(n, A(n)$motif, sprintf(if (regle(n) == "annees") "motif de la colonne d'ann\u00e9es (%s)" else "motif des en-t\u00eates (%s)", cite(n))), ""),
+    vapply(INCHANGES, function(n) ligne_md(n, A(n)$motif, "inchang\u00e9"), ""), "",
+    "## 4. Titres en mill\u00e9simes : avertissement ajout\u00e9, r\u00e9sultat inchang\u00e9", "",
+    entete("Fichier", "Triangle", "\u03c3_USP avant", "\u03c3_USP apr\u00e8s", "\u03c3_USP du triangle droit"),
+    vapply(AVERTIS, function(n) ligne_md(n, Tn(P(n)), resultat(A(n)), resultat(P(n)), cel(P(CAS[[n]]$sans_faute)$sigma, 10)), ""), "",
+    paste("Avertissement ajout\u00e9 :", MILLESIMES), "",
+    "Un triangle carr\u00e9 transpos\u00e9 n'est pas reconnu : rien ne le distingue d'un triangle droit. Un trap\u00e8ze transpos\u00e9 est refus\u00e9, avant comme apr\u00e8s (paragraphe 3).", "",
+    "## 5. Triangles sains", "",
+    entete("Fichier", "Triangle", "\u03c3_USP avant", "\u03c3_USP apr\u00e8s", "Tableau, r\u00e9sultat et avertissements identiques"),
+    vapply(SAINS, function(n) ligne_md(n, Tn(P(n)), resultat(A(n)), resultat(P(n)), oui(!length(sain(n)))), ""), "",
+    sprintf("Classeurs de triangle du corpus (`tests/donnees/classeurs/`) : %d lus, dont %d accept\u00e9s et %d refus\u00e9s, avant comme apr\u00e8s ; tableau et interpr\u00e9tation identiques, sans calcul.",
+            length(CORPUS), length(lus), length(CORPUS) - length(lus)), "",
+    "## 6. Texte complet des motifs", "", "**En-t\u00eates**", "", P(nf)$motif, "", "**Colonne d'ann\u00e9es**", "", P(REFUSES[de_annees][1L])$motif, "")
+  list(lignes = lignes, blocs = blocs, temoins = temoins, negatifs = negatifs,
+       parametres = sprintf("r\u00e9serve n\u00b0 2, segment II-1 ; B = %d ; graine %d ; alpha = 0,10 ; date de r\u00e9f\u00e9rence %s", B_MESURE, GRAINE, OT$DATE_REFERENCE_TESTS),
+       jugements = list(juger_sain, juger_avert, juger_refus))
 }
 
 # --- Sections ----------------------------------------------------------------------
 SECTIONS <- list(
   "717" = list(titre = "lecture d'un CSV, refus d'un fichier dont les lignes ne se lisent pas une \u00e0 une (issue #717)",
                avant = "a3d7f5c2018d88f8b867fe9a156c9213467c9008", md5 = "72cb92b59a10ca68718f6bebde8f2174", md5_app = "d39c79ca9dec8d34c7c622912589f25c",
-               executer = section_717))
+               executer = section_717),
+  "718" = list(titre = "triangle, refus d'un fichier sans ligne d'en-t\u00eate (issue #718)",
+               avant = "a3d7f5c2018d88f8b867fe9a156c9213467c9008", md5 = "72cb92b59a10ca68718f6bebde8f2174",
+               md5_app = "d39c79ca9dec8d34c7c622912589f25c", executer = section_718))
 if (is.null(ISSUE) || !ISSUE %in% names(SECTIONS))
   pv_refuser("--issue obligatoire, parmi : ", paste(names(SECTIONS), collapse = ", "))
 SECTION <- SECTIONS[[ISSUE]]
