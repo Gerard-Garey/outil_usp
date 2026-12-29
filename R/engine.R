@@ -1459,11 +1459,16 @@ usp_parametre_standard <- function(methode = c("premium", "reserve1", "reserve2"
 # est refusee si elle a l'allure d'une valeur manquante ou d'un nombre
 # (.allure_manquante_ou_nombre()) : l'ecarter ferait perdre une annee sans
 # message.
+#
+# Le fichier est lu par engine_lire_csv() (#717), qui refuse un fichier dont les
+# lignes ne se lisent pas une a une : read.csv() seul fixait le nombre de
+# colonnes sur les cinq premieres lignes et repliait une ligne plus longue
+# situee au-dela ("121,28" en sixieme ligne donnait deux annees). Le motif est
+# precede du chemin, usp_charger() lisant deux fichiers.
 usp_lire_vecteur <- function(chemin, sep = ",", dec = ".") {
-  if (!file.exists(chemin)) stop("Fichier introuvable : ", chemin)
-  brut <- utils::read.csv(chemin, header = FALSE, sep = sep, dec = dec,
-                          colClasses = "character", blank.lines.skip = FALSE,
-                          na.strings = character(0), strip.white = TRUE)
+  brut <- tryCatch(engine_lire_csv(chemin, entete = FALSE, sep = sep),
+                   usp_refus_lecture = function(e)
+                     .refus_lecture(sprintf("Lecture de %s : %s", chemin, conditionMessage(e))))
   m <- as.matrix(brut)
   m[is.na(m)] <- ""
   # Marque d'ordre des octets UTF-8 (EF BB BF, "UTF-8 avec BOM" d'Excel) :
@@ -8748,18 +8753,111 @@ usp_tests <- function(fit, boot, alpha = 0.10,
 ## 7. LECTURE D'UN JEU DE DONNEES AU FORMAT D'EXPORT (t, xt, yt)
 ## =============================================================================
 
+# Lecture d'un fichier CSV (#717, constats N4-1 et N1-1 de la seconde revue de
+# version 4.0.0) : seule fonction qui ouvre un CSV de donnees, pour
+# l'application, le README ("Usage sans Shiny") et usp_lire_vecteur().
+# Rend un data.frame de texte : cellules non converties, lignes vides gardees,
+# en-tetes tels quels, cellule "NA" gardee comme chaine, aucun nom de ligne
+# (#483, #518) ; entete = FALSE : colonnes V1, V2..., ligne 1 lue comme les
+# autres. L'interpretation revient a engine_lire_donnees_csv() et a
+# engine_lire_triangle().
+#
+# Un fichier dont les lignes ne se lisent pas une a une est refuse par une
+# erreur de classe usp_refus_lecture (.refus_lecture()), dans cet ordre :
+#  - octet nul : R tronque la cellule ("118<00>.41" lu 118) ;
+#  - nombre impair de guillemets doubles : un guillemet isole (signe des
+#    pouces d'une note) ouvre un texte qui avale les lignes suivantes, donc
+#    des annees ;
+#  - champ entre guillemets etendu sur plusieurs lignes (count.fields() rend
+#    NA) : deux guillemets isoles, ou note de deux lignes, que le motif renvoie
+#    au classeur ;
+#  - entete = TRUE, ligne 1 vide au-dessus de donnees : MOTIF_LIGNE1_VIDE ;
+#  - ligne qui n'a pas autant de champs que la premiere ligne non vide, plus
+#    longue ou plus courte, ou qu'elle soit : read.csv() ne regarde que les
+#    cinq premieres. Une ligne sans separateur, vide ou faite de blancs, n'est
+#    pas jugee ici : les fonctions d'interpretation la retirent en fin de
+#    fichier et la refusent ailleurs.
+# Un fichier absent, vide ou illisible leve une erreur ordinaire, comme
+# engine_lire_xlsx().
+#
+# Independant des options de session : encoding, que file() lit, est fixee a sa
+# valeur par defaut le temps de la lecture (sous "latin1", un en-tete UTF-8
+# etait transcode, mesure) ; l'avertissement de R sur une derniere ligne sans
+# fin de ligne est tu (options(warn = 2) en ferait une erreur).
+engine_lire_csv <- function(chemin, entete = TRUE, sep = ",") {
+  .engine_point_decimal()
+  ancien <- options(encoding = "native.enc")
+  on.exit(options(ancien), add = TRUE)
+  if (!is.character(chemin) || length(chemin) != 1L || !file.exists(chemin))
+    stop("Fichier introuvable : ", chemin)
+  nul <- .premier_octet_nul(chemin)
+  if (!is.na(nul))
+    .refus_lecture(sprintf(paste("Fichier CSV illisible : octet nul (octet %.0f du fichier) ; le fichier n'est pas",
+                                 "du texte simple (classeur renomme en .csv, export \"texte Unicode\") ou il est",
+                                 "altere, et une valeur pourrait etre tronquee. Enregistrer de nouveau le tableau",
+                                 "depuis un tableur, en CSV ou en classeur .xlsx."), nul))
+  lignes <- suppressWarnings(readLines(chemin))
+  impaires <- which(nchar(gsub("[^\"]", "", lignes, useBytes = TRUE), "bytes") %% 2 == 1)
+  if (length(impaires) %% 2 == 1)
+    .refus_lecture(sprintf(paste("Fichier CSV illisible : nombre impair de guillemets doubles (ligne(s) %s du fichier) ;",
+                                 "un guillemet isole, par exemple le signe des pouces dans une note, ferait lire",
+                                 "les lignes suivantes comme une seule cellule. Retirer ce guillemet, ou",
+                                 "enregistrer le tableau en classeur .xlsx."), .liste_positions(impaires)))
+  nc <- utils::count.fields(chemin, sep = sep, quote = "\"", comment.char = "",
+                            blank.lines.skip = FALSE)
+  if (anyNA(nc))
+    .refus_lecture(sprintf(paste("Fichier CSV illisible : une cellule entre guillemets s'etend sur plusieurs lignes,",
+                                 "a partir de la ligne %d du fichier ; des annees pourraient etre perdues. S'il",
+                                 "s'agit d'un guillemet isole, par exemple le signe des pouces dans une note, le",
+                                 "retirer ; une note de deux lignes n'est pas admise dans un CSV : la mettre sur",
+                                 "une seule ligne, ou enregistrer le tableau en classeur .xlsx."), which(is.na(nc))[1L]))
+  if (length(lignes)) lignes[1L] <- .sans_bom(lignes[1L])
+  pleines <- which(nc > 1L | !grepl("^[ \t]*$", lignes, useBytes = TRUE))
+  n <- if (length(pleines)) nc[pleines[1L]] else 1L
+  if (entete && length(pleines) && pleines[1L] > 1L) .refus_lecture(MOTIF_LIGNE1_VIDE)
+  autres <- pleines[nc[pleines] != n]
+  if (length(autres))
+    .refus_lecture(sprintf(paste("Fichier CSV illisible : la ligne %d du fichier compte %d valeur(s), mais d'autres",
+                                 "lignes en comptent un nombre different (ligne(s) %s) ; une valeur pourrait etre",
+                                 "coupee en deux ou lue dans la mauvaise colonne. Separateur attendu : \"%s\" ;",
+                                 "verifier que les nombres ne le portent pas (separateur decimal ou de milliers),",
+                                 "et qu'aucun separateur ne manque ou n'est en trop, ou enregistrer le tableau en",
+                                 "classeur .xlsx."),
+                           pleines[1L], n, .liste_positions(sprintf("%d : %d", autres, nc[autres])), sep))
+  lire <- function(...)
+    suppressWarnings(utils::read.csv(chemin, header = entete, sep = sep, colClasses = "character",
+                                     blank.lines.skip = FALSE, check.names = FALSE,
+                                     na.strings = character(0), row.names = NULL, ...))
+  # Sans en-tete, read.csv() compterait les colonnes sur les cinq premieres
+  # lignes, qui peuvent n'etre faites que de blancs.
+  if (entete) lire() else lire(col.names = paste0("V", seq_len(n)))
+}
+
+# Position du premier octet nul du texte d'un fichier, NA s'il n'en porte pas.
+# gzfile() lit un fichier ordinaire tel quel et decompresse un fichier gzip,
+# bzip2 ou xz, comme read.csv() (mesure) ; file(chemin, "rb") rendrait les
+# octets compresses. Lecture par blocs, la longueur du texte n'etant pas connue.
+.premier_octet_nul <- function(chemin) {
+  con <- gzfile(chemin, "rb")
+  on.exit(close(con))
+  lus <- 0
+  while (length(o <- readBin(con, "raw", 2^20))) {
+    k <- match(as.raw(0), o)
+    if (!is.na(k)) return(lus + k)
+    lus <- lus + length(o)
+  }
+  NA_real_
+}
+
 # Interprete un data.frame deja charge (colonnes attendues : t, xt, yt -- le
 # format exact ecrit par le bouton d'export de l'application) et en extrait les
 # vecteurs xt, yt, tries selon t si cette colonne est presente.
-# La LECTURE du fichier (acces disque) reste du ressort de la couche Shiny ;
+# La LECTURE du fichier est faite par engine_lire_csv() ou engine_lire_xlsx() ;
 # cette fonction ne fait que l'interpretation structurelle du tableau une fois
-# charge, ce qui la rend testable independamment de toute interface :
-#     df  <- utils::read.csv("usp_donnees.csv", colClasses = "character",
-#                            blank.lines.skip = FALSE, check.names = FALSE,
-#                            na.strings = character(0))
-#     res <- engine_lire_donnees_csv(df)
-# (lecture en texte de l'application, lire_tableau() : les cellules, les
-# lignes vides et les en-tetes vides sont interpretes ici seulement, #483).
+# charge :
+#     res <- engine_lire_donnees_csv(engine_lire_csv("usp_donnees.csv"))
+# (les cellules, les lignes vides et les en-tetes vides sont interpretes ici
+# seulement, #483).
 # Regles (issue #33, avis d'actuary du 24/09/2026) :
 #  - une colonne facteur est convertie par ses VALEURS (texte), jamais par ses
 #    codes internes ;
@@ -9037,9 +9135,8 @@ MOTIF_LIGNE1_VIDE <- paste("Ligne 1 du fichier sans aucune valeur : l'en-tete du
 # " " que read.csv garde est vide, comme en classeur, decision du mainteneur
 # du 12/11/2026, option (b)) et si au moins une cellule du tableau porte une
 # valeur (cellule non vide au sens de .retirer_lignes_colonnes_vides()).
-# C'est ce que donne la lecture de
-# l'application (read.csv, check.names = FALSE, lire_tableau()) d'un CSV dont
-# la ligne 1 ne contient que des separateurs (",,,,,") : sans ce refus,
+# C'est ce que donne la lecture par engine_lire_csv() d'un CSV dont la
+# ligne 1 ne contient que des separateurs (",,,,,") : sans ce refus,
 # l'en-tete reel etait lu comme une ligne de donnees (motif de colonnes
 # manquantes pour les series, de cellules non numeriques ou de triangle non
 # carre pour le triangle), ou un triangle sans en-tete etait accepte. Meme
@@ -9050,7 +9147,7 @@ MOTIF_LIGNE1_VIDE <- paste("Ligne 1 du fichier sans aucune valeur : l'en-tete du
 # disent pas que la ligne 1 du fichier est vide (classeur deja refuse en
 # amont par .xlsx_controler_ligne_entete() ; tableau sans ligne d'en-tete).
 # Une ligne 1 physiquement vide (aucun separateur) reste refusee avant
-# lecture par l'application (utils::count.fields), comme avant. Un classeur
+# lecture par engine_lire_csv(), au meme texte (#717). Un classeur
 # dont la ligne 1 ne porte que des chaines vides ou de blancs est refuse en
 # amont, par le lecteur interne (.xlsx_controler_ligne_entete(), R12, lecteur
 # unique depuis #604 ; jusqu'a #604, au meme texte sur les deux chemins).
@@ -9158,8 +9255,8 @@ MOTIF_LIGNE1_VIDE <- paste("Ligne 1 du fichier sans aucune valeur : l'en-tete du
 
 # Vrai pour une cellule texte qui vaut exactement "NA" apres retrait des
 # blancs de bord : lue en chaine par les deux lectures de fichiers
-# (na.strings = character(0) en xlsx et dans lire_tableau() de
-# l'application, #483), elle est refusee comme non numerique ; le motif le
+# (na.strings = character(0) en xlsx et dans engine_lire_csv(), #483), elle
+# est refusee comme non numerique ; le motif le
 # dit (phrases fixes d'engine_lire_donnees_csv() et engine_lire_triangle()).
 .cellule_texte_na <- function(v) {
   if (is.factor(v)) v <- as.character(v)
@@ -10046,7 +10143,9 @@ engine_ecrire_csv <- function(df, chemin) {
 # etendue des cellules (R11) ; ligne 1 sans aucune valeur (R12, #522).
 # Le refus d'une ligne 1 sans valeur
 # d'un CSV (meme texte, MOTIF_LIGNE1_VIDE) n'est pas leve : c'est un motif "erreurs"
-# d'engine_lire_donnees_csv() et d'engine_lire_triangle(). Les refus
+# d'engine_lire_donnees_csv() et d'engine_lire_triangle(), sauf quand la ligne 1
+# n'a aucun separateur (engine_lire_csv(), qui leve aussi par .refus_lecture()
+# ses refus d'un CSV aux lignes non lisibles une a une, #717). Les refus
 # d'archive illisible ou dont une entree
 # sort du dossier de lecture, et de feuille introuvable ("Classeur illisible :
 # aucune feuille trouvee."), restent des erreurs ordinaires : ils signalent un

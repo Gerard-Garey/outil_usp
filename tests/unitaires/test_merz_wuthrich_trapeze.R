@@ -1112,16 +1112,14 @@ verifier("C4 8 x 5 a reserve negative : run_engine() rend ok = FALSE, motif M4 s
 ## --- Etape 6, C4 : tests du lecteur sur trapezes ------------------------------
 # Export des donnees de l'application (tableau i, j0..jJ, engine_ecrire_csv()
 # et engine_ecrire_xlsx(), comme tableau_export() d'app.R) puis import (CSV
-# relu en texte comme lire_tableau() d'app.R ; classeur par
+# relu par engine_lire_csv() ; classeur par
 # engine_lire_xlsx()) et engine_lire_triangle() : triangle relu identical(),
 # avertissement de geometrie (t1) une fois, absent d'avertissements_lecture
 # (#518 : ce que la validation d'une saisie ne voit pas). Jeux : les sept
 # trapezes et deux trapezes perturbes (cellules a 17 chiffres).
 tz_export <- function(m) { d <- data.frame(i = 0:(nrow(m) - 1L), m)
                            names(d) <- c("i", paste0("j", 0:(ncol(m) - 1L))); d }
-tz_lire_csv <- function(f) utils::read.csv(f, colClasses = "character", blank.lines.skip = FALSE,
-                                           check.names = FALSE, na.strings = character(0),
-                                           row.names = NULL)
+tz_lire_csv <- function(f) engine_lire_csv(f)
 tz_ecrire <- function(m, ext) {
   f <- tempfile(fileext = ext)
   if (identical(ext, ".csv")) engine_ecrire_csv(tz_export(m), f) else engine_ecrire_xlsx(tz_export(m), f)

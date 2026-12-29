@@ -964,8 +964,7 @@ if (isTRUE(l10n_info()[["UTF-8"]])) {
              utils::write.csv(d, f, row.names = FALSE, na = "")
              l <- readLines(f); l[1] <- sub("\"ZZ\"", sans_car_483, l[1], fixed = TRUE, useBytes = TRUE)
              writeLines(l, f, useBytes = TRUE)
-             lu <- utils::read.csv(f, colClasses = "character", blank.lines.skip = FALSE,
-                                   check.names = FALSE, na.strings = character(0))
+             lu <- engine_lire_csv(f)
              unlink(f)
              s4 <- avert483(engine_lire_triangle(lu))
              !validUTF8(names(lu)[4]) && isTRUE(s4$v$ok) && !length(s4$w) &&
@@ -3628,12 +3627,11 @@ if (nzchar(Sys.which("zip"))) {
 # Decision du mainteneur du 12/11/2026 : un CSV dont la ligne 1 ne contient
 # que des separateurs (",,,,,") est refuse avec le texte du classeur, motif
 # "erreurs" d'engine_lire_donnees_csv() et d'engine_lire_triangle()
-# (.ligne1_sans_valeur()). Lecture de l'application (lire_tableau()).
+# (.ligne1_sans_valeur()). Lecture par engine_lire_csv().
 lire_csv522 <- function(txt) {
   f <- tempfile(fileext = ".csv"); on.exit(unlink(f))
   writeBin(charToRaw(enc2utf8(txt)), f)
-  utils::read.csv(f, colClasses = "character", blank.lines.skip = FALSE, check.names = FALSE,
-                  na.strings = character(0), row.names = NULL)
+  engine_lire_csv(f)
 }
 MOTIF522 <- "Ligne 1 du fichier sans aucune valeur : l'en-tete du tableau doit etre en ligne 1, sans ligne au-dessus ; supprimer la ou les lignes vides au-dessus de l'en-tete."
 tri522 <- "i,j0,j1,j2,j3,j4\n0,100,150,170,180,185\n1,110,160,180,190,\n2,120,170,190,,\n3,130,180,,,\n4,140,,,,\n"
@@ -3644,8 +3642,10 @@ refuse522 <- function(df) identical(engine_lire_donnees_csv(df)$erreurs, MOTIF52
 verifier("CSV (#522) : ligne 1 \",,,\" au-dessus d'un en-tete texte (series t,xt,yt ; triangle i,j0..) : refus au texte du classeur, series et triangle",
          refuse522(lire_csv522(paste0(",,\n", ser522))) && refuse522(lire_csv522(paste0(",,,,,\n", tri522))) &&
            identical(MOTIF522, MOTIF_LIGNE1_VIDE))
-verifier("CSV (#522) : ligne 1 \",,,\" au-dessus d'un en-tete numerique (0,1,2,3,4) ou d'un triangle sans en-tete : refus (auparavant triangle non carre, ou triangle accepte)",
-         refuse522(lire_csv522(paste0(",,,,,\n0,1,2,3,4\n", num522))) && refuse522(lire_csv522(paste0(",,,,\n", num522))))
+verifier("CSV (#522) : ligne 1 \",,,\" au-dessus d'un en-tete numerique (0,1,2,3,4) ou d'un triangle sans en-tete : refus (auparavant triangle non carre, ou triangle accepte) ; ligne 1 d'un separateur de plus que les autres : refusee des la lecture (#717)",
+         refuse522(lire_csv522(paste0(",,,,\n0,1,2,3,4\n", num522))) && refuse522(lire_csv522(paste0(",,,,\n", num522))) &&
+           grepl("la ligne 1 du fichier compte 6 valeur(s)", tryCatch(lire_csv522(paste0(",,,,,\n0,1,2,3,4\n", num522)),
+                                                                     usp_refus_lecture = conditionMessage), fixed = TRUE))
 verifier("CSV (#522) : ligne 1 \",,,\" avec BOM, de blancs \" , , \" ou de guillemets vides : meme refus",
          refuse522(lire_csv522(paste0("﻿,,\n", ser522))) && refuse522(lire_csv522(paste0(" , , \n", ser522))) &&
            refuse522(lire_csv522(paste0('"","",""\n', ser522))))
@@ -3829,7 +3829,7 @@ verifier("mw_valider_triangle() (#588, D-S1-8) : meme nom en Latin-1 et en UTF-8
 ## --- Colonne i du triangle, colonne t et en-tetes en double des series (#555)
 # Decisions du mainteneur 1, 2 et 5 a 10 du 12/11/2026 ; textes d'actuary
 # (docs/revues/20261112-avis-amont-k3b/), verifies ici mot pour mot.
-# Chemin CSV : lecture de l'application (lire_tableau(), en-tetes tels
+# Chemin CSV : lecture par engine_lire_csv() (en-tetes tels
 # quels ; read.csv retire les blancs d'un en-tete non cite, d'ou les
 # en-tetes cites "\" i \"" ci-dessous). Chemin classeur : ecrivain interne,
 # puis engine_lire_xlsx() (jusqu'a #604, aussi par openxlsx s'il etait
@@ -3862,8 +3862,7 @@ MANQ555 <- function(manq, pres) sprintf(paste0("Colonne(s) manquante(s) : %s. Co
 # Lignes CSV -> data.frame lu comme par l'application
 csv555 <- function(lignes) {
   f <- tempfile(fileext = ".csv"); on.exit(unlink(f)); writeLines(lignes, f)
-  utils::read.csv(f, colClasses = "character", blank.lines.skip = FALSE, check.names = FALSE,
-                  na.strings = character(0), row.names = NULL)
+  engine_lire_csv(f)
 }
 # Triangle n x n en lignes CSV ; icol : valeurs de la colonne i (NULL : sans
 # colonne i), nom_i son en-tete ; extra : colonne ajoutee a droite.
@@ -4774,12 +4773,13 @@ msg_ligne <- function(l, sep = ",", dec = ".") {
 # echouer le test proprement (audit de #102).
 a_motif <- function(txt, ...)
   is.character(txt) && all(vapply(c(...), function(p) grepl(p, txt, fixed = TRUE), TRUE))
-verifier("Lecture vecteur : serie en ligne, valeur manquante de bord ou en surnombre refusee, colonnes fautives et decomptes donnes (#95)",
+verifier("Lecture vecteur : serie en ligne, valeur manquante de bord ou en surnombre refusee, colonnes fautives et decomptes donnes (#95) ; lignes de longueurs differentes refusees des la lecture (#717)",
          a_motif(msg_ligne(c("a,b,c,d", "1,2,3,")),
                  "colonne 4 : en-tete \"d\" sans valeur", "3 valeur(s) pour 4 en-tete(s) non vide(s)") &&
            a_motif(msg_ligne(c("a,b,c,d", ",2,3,4")),
                    "colonne 1 : en-tete \"a\" sans valeur", "3 valeur(s) pour 4 en-tete(s) non vide(s)") &&
-           a_motif(msg_ligne(c("a,b", "1,2,3")),
+           a_motif(msg_ligne(c("a,b", "1,2,3")), "la ligne 1 du fichier compte 2 valeur(s)", "(ligne(s) 2 : 3)") &&
+           a_motif(msg_ligne(c("a,b,", "1,2,3")),
                    "colonne 3 : valeur \"3\" sans en-tete", "3 valeur(s) pour 2 en-tete(s) non vide(s)"))
 verifier("Lecture vecteur : serie en ligne, en-tetes et valeurs decales ou en-tete vide intercale refuses colonne par colonne (#95)",
          a_motif(msg_ligne(c("a,b,c,", ",2,3,4")),
@@ -5364,9 +5364,8 @@ verifier("Lecture vecteur : lignes d'en-tetes textuelles, vides de bord et etiqu
 # engine_ecrire_csv() (export CSV des donnees de l'application) et
 # engine_ecrire_xlsx() (ecrivain interne seul, avec ou sans openxlsx ;
 # compression par le paquet zip s'il est installe, sinon utils::zip()). Le CSV
-# est relu comme le fait lire_tableau() d'app.R (read.csv en texte, aucune
-# chaine NA), le classeur par engine_lire_xlsx() et, s'il est installe, par
-# le temoin openxlsx (ADR 0020, emploi 2 : seul lecteur OOXML tiers qui
+# est relu par engine_lire_csv(), le classeur par engine_lire_xlsx() et, s'il
+# est installe, par le temoin openxlsx (ADR 0020, emploi 2 : seul lecteur OOXML tiers qui
 # relise l'ecrivain interne), puis par engine_lire_donnees_csv() /
 # engine_lire_triangle().
 env488 <- environment(run_engine)
@@ -5378,9 +5377,7 @@ sans488 <- function(paquets, expr) {
   on.exit(rm("requireNamespace", envir = env488), add = TRUE)
   force(expr)
 }
-lire_csv488 <- function(f) utils::read.csv(f, colClasses = "character", blank.lines.skip = FALSE,
-                                           check.names = FALSE, na.strings = character(0),
-                                           row.names = NULL)
+lire_csv488 <- function(f) engine_lire_csv(f)
 ecrire_csv488 <- function(d) { f <- tempfile(fileext = ".csv"); engine_ecrire_csv(d, f); f }
 grille488 <- c(0.1, 1/3, 2001, 1e-300, 1.7976931348623157e308, 0.1 + 0.2, 5e-324, NA)
 g488 <- data.frame(t = 1:8, xt = grille488, yt = c(7, rev(grille488[-8])))
