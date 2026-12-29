@@ -154,7 +154,7 @@ une, par une erreur de classe `usp_refus_lecture` : octet nul, nombre impair de
 guillemets doubles, cellule entre guillemets étendue sur plusieurs lignes, ligne
 qui n'a pas autant de valeurs que l'en-tête, plus longue ou plus courte, ligne 1
 vide (#717). Une note de deux lignes se met dans un classeur `.xlsx`. Ne pas lire
-le fichier par `read.csv` : un guillemet isolé y fait disparaître des années sans
+le fichier par `read.csv` : deux guillemets isolés y font disparaître des années sans
 message, et, avec ses réglages par défaut, les nombres sont convertis
 avant le moteur, les lignes vides sont retirées et une colonne vide
 sans en-tête est nommée (« X », « X.1 »…) : elle est alors prise
