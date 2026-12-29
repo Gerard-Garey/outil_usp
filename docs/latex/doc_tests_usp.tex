@@ -1019,10 +1019,12 @@ les relations du classeur donnent à cette feuille (et non par le nom de son fic
 extraite une seule fois (\code{utils::unzip()}), dans un dossier temporaire supprimé à la sortie, sans
 tirage aléatoire (§\ref{sec:graines}), après refus d'une archive dont une entrée a un chemin qui
 sort du dossier de lecture (\code{.xlsx\_chemin\_sort()}~: un composant du chemin vaut
-«~\code{..}~», chemin absolu ou chemin de lecteur)~; \\
+«~\code{..}~», chemin absolu ou chemin de lecteur)~; taille et somme de contrôle de chaque partie
+lue comparées à celles qu'inscrit l'archive~; \\
 & & refus, avant l'extraction ou avant l'assemblage du tableau, de toute forme hors du
 contrat de forme du classeur, par le contrôle
-d'admission \code{.xlsx\_admettre()}~: table des chaînes partagées ailleurs qu'en
+d'admission \code{.xlsx\_admettre()}~: archive incomplète ou altérée, partie en double, table des
+chaînes partagées ailleurs qu'en
 \code{xl/sharedStrings.xml} ou en plusieurs exemplaires, partie lue en UTF-8 invalide, balisage
 (commentaire, section CDATA, déclaration de type de document, instruction de traitement),
 désignation de la feuille lue par le classeur et ses relations,
@@ -1032,8 +1034,8 @@ forme et structure de la table des chaînes partagées, indice de chaîne absent
 étendue des valeurs et, sous \code{entete = TRUE}, ligne~1 sans valeur (§\ref{sec:controles})~;
 ces refus sont des erreurs de classe
 \code{usp\_refus\_lecture}, dont l'application affiche le texte, le refus d'une entrée dont le
-chemin sort du dossier de lecture et celui d'une archive illisible ou sans feuille trouvée restant
-des erreurs ordinaires~; \\
+chemin sort du dossier de lecture et celui d'un fichier qui n'est pas une archive ZIP ou sans
+feuille trouvée restant des erreurs ordinaires~; \\
 & & tableau assemblé à partir des cellules admises, sans autre lecture de l'archive, sans
 retrait des lignes et colonnes vides et sans conversion de la cellule
 texte «~\code{NA}~»~; blancs de la ligne d'en-tête mis en forme
@@ -1111,6 +1113,16 @@ ou hors de la table compte comme une valeur, l'indice hors de la table étant re
 \code{usp\_refus\_lecture}, puis \code{error} et \code{condition}, dont le message est le texte du
 refus~; noms sans blancs de bord, chaque suite de blancs intérieurs ramenée à une espace,
 les blancs étant ceux de la classe \code{[[:space:]]} de la locale \\
+\code{.xlsx\_repertoire()},\newline \code{.xlsx\_controler\_}\newline\code{integrite()},\newline
+\code{.crc32()},\newline \code{.xlsx\_cle\_partie()},\newline \code{.refus\_altere()}
+& chemin du classeur~; dossier d'extraction, partie, répertoire de l'archive~; octets~; octets d'un
+nom de partie~; constat &
+répertoire central de l'archive ZIP (nom, taille et somme de contrôle de chaque partie, format
+ZIP64 compris), \code{NULL} si le fichier n'est pas une archive ZIP, refus si sa fin manque ou s'il
+ne se lit pas en entier~; refus d'une partie dont l'extraction, le nom, la taille ou la somme de
+contrôle ne concordent pas avec ce répertoire~; somme de contrôle CRC-32, calculée en R de base~;
+nom de partie sans égard à la casse des lettres ASCII ni à l'écriture des séparateurs~; refus de
+texte \code{TEXTE\_REFUS\_ALTERE} (§\ref{sec:controles}) \\
 \code{.xlsx\_admettre()},\newline \code{.xlsx\_premier\_}\newline\code{octet\_fautif()},\newline
 \code{.xlsx\_controler\_}\newline\code{balisage()},\newline
 \code{.xlsx\_controler\_}\newline\code{balises\_relation()},\newline
@@ -5330,7 +5342,7 @@ bouton «~Relancer les calculs~» reste actif et le clic produit l'erreur d'usag
 abouti. Les avertissements d'un calcul abouti sont repris dans un bandeau replié, dont le résumé
 donne leur nombre et signale la déclaration de péréquation quand l'activité est déclarée entièrement
 soumise. À la lecture d'un fichier, enfin, l'application ne montre jamais un message de R~: un
-fichier que R ne lit pas comme tableau (CSV vide, classeur corrompu ou tronqué) est signalé par un
+fichier que R ne lit pas comme tableau (CSV vide, fichier d'extension \code{.xlsx} qui n'est pas un classeur) est signalé par un
 message fixe selon le format (\code{lire\_tableau()} de \code{app.R}), le message de R étant écrit
 dans le journal~; un refus motivé du lecteur de CSV ou de classeur (erreur de classe
 \code{usp\_refus\_lecture}, refus énumérés au paragraphe «~Lecture des fichiers~» ci-dessous) est au
@@ -5818,7 +5830,9 @@ l'ordre ci-dessous~; seul le premier refus rencontré est restitué, avec cinq p
 moins par règle)~; sauf mention de la version~4.2.9, les lectures d'\code{openxlsx} citées pour
 motiver une règle sont mesurées avec sa version~4.2.5.2.
 \begin{itemize}[itemsep=2pt]
-\item \emph{Archive.} Une archive dont une entrée a un chemin qui serait écrit hors du dossier
+\item \emph{Archive.} Le répertoire de l'archive ZIP est lu d'abord
+(\code{.xlsx\_repertoire()})~: une archive dont la fin manque, ou dont le répertoire ne se lit pas
+en entier, est refusée comme incomplète ou altérée (motif \code{TEXTE\_REFUS\_ALTERE}). Une archive dont une entrée a un chemin qui serait écrit hors du dossier
 de lecture (un composant du chemin vaut «~\code{..}~», chemin absolu ou chemin de lecteur~;
 même règle pour la cible de la feuille, dont le seul \code{/} initial, nom de partie absolu dans
 le paquet, est admis, \code{//} étant refusé) est refusée avant l'extraction. Une archive qui
@@ -5829,7 +5843,19 @@ ailleurs qu'en xl/sharedStrings.xml, ou en contient plusieurs}~»)~: les règles
 lisent que \code{xl/sharedStrings.xml}, alors qu'\code{openxlsx}~4.2.9 lit toute entrée de ce
 nom, quel que soit son dossier (table de segments «~\code{1}~» et «~\code{1.5}~» sans
 \code{<rPr>} placée en \code{xl/strings/sharedStrings.xml}, lue~1 sans message~; erreur R devant
-deux tables~; mesuré).
+deux tables~; mesuré). Est refusée de même une archive qui porte deux fois une partie, lue ou non,
+à la casse des lettres ASCII près (motif «~\code{l'archive contient deux fois la partie}~»)~:
+\code{utils::unzip()} écrit l'une sur l'autre, et la dernière serait lue sans message (mesuré~;
+sous deux casses différentes, le cas suppose un système de fichiers qui les confond, raisonnement
+non mesuré sous Windows). Après l'extraction, la taille et la somme de contrôle CRC-32 de chaque
+partie lue, celles de la règle suivante, sont comparées à celles que le répertoire inscrit, avant
+toute autre règle sur cette partie (\code{.xlsx\_controler\_}\allowbreak\code{integrite()})~:
+\code{utils::unzip()} ne les vérifie pas, et un seul octet changé dans la feuille donnait une
+valeur fausse sans message ($104{,}2$ lu $904{,}2$, $\sigma_{\mathrm{USP}} = 0{,}4757$ au lieu de
+$0{,}1115$ sur le jeu de contrôle, mesuré sous R~4.3.3). Un classeur aux valeurs intactes dont la
+taille ou la somme inscrite est fausse est refusé aussi. Limite~: seules les parties lues sont
+vérifiées~; une altération d'une autre partie (styles, par exemple) est sans effet sur les valeurs
+et n'est pas cherchée (mesuré).
 \item \emph{Encodage.} Les quatre parties qui portent ou désignent les valeurs
 (\code{xl/workbook.xml}, \code{xl/\_rels/}\allowbreak\code{workbook.xml.rels}, la feuille lue et
 \code{xl/sharedStrings.xml}) sont lues en octets et doivent être du texte UTF-8 valide, sans
@@ -6117,15 +6143,16 @@ le lecteur interne alloue un tableau de A1 à la dernière cellule à valeur, co
 (ci-dessous).
 \end{itemize}
 Tous ces refus sont des erreurs de classe \code{usp\_refus\_lecture}, dont l'application affiche
-le texte~; le refus d'une entrée dont le chemin sort du dossier de lecture, une archive
-illisible et une feuille introuvable («~\code{Classeur illisible : aucune feuille trouvee.}~»)
+le texte~; le refus d'une entrée dont le chemin sort du dossier de lecture, un fichier qui n'est pas
+une archive ZIP et une feuille introuvable («~\code{Classeur illisible : aucune feuille trouvee.}~»)
 restent des erreurs ordinaires, signalées par le message fixe de l'application.
 
 \emph{Lecteur unique et ses limites.} Un classeur admis est lu par le seul lecteur interne~: sa
 lecture dépend du code de \code{R/engine.R} et de~R, que l'empreinte md5 de
 \code{R/engine.R} et la version de~R, portées par le rapport figé (section~\ref{sec:archi}),
 identifient. Restent hors de cette identité trois éléments du système~: la méthode interne
-d'extraction d'\code{utils::unzip()}, les moteurs d'expressions régulières de~R, sur lesquels
+d'extraction d'\code{utils::unzip()}, dont le produit est vérifié pour les parties lues (règle
+«~Archive~»), les moteurs d'expressions régulières de~R, sur lesquels
 reposent le découpage en balises et les règles du contrat, et la locale, qui fixe la classe
 \code{[[:space:]]} des blancs d'en-tête (ci-dessous). Le texte phonétique d'une chaîne partagée
 n'est pas lu~: «~\code{11}~» suivi du texte phonétique «~\code{7}~» est lu~11
@@ -23055,7 +23082,8 @@ en-tête par \code{.motif\_colonne\_}\allowbreak\code{annees()}, lignes et colon
 \code{.retirer\_lignes\_}\allowbreak\code{colonnes\_vides()}, ligne~1 sans valeur d'un CSV par
 \code{.ligne1\_sans\_valeur()}, \code{engine\_lire\_xlsx()} (feuille résolue par
 \code{.xlsx\_fichier\_}\allowbreak\code{feuille()}, chemin qui sort par
-\code{.xlsx\_chemin\_sort()}, cellules lues par \code{.xlsx\_cellules()}~; contrat de forme du
+\code{.xlsx\_chemin\_sort()}, archive par \code{.xlsx\_repertoire()} et
+\code{.xlsx\_controler\_}\allowbreak\code{integrite()}, cellules lues par \code{.xlsx\_cellules()}~; contrat de forme du
 classeur appliqué par \code{.xlsx\_admettre()}~: parties lues par \code{.xlsx\_texte()}, fins de
 ligne normalisées par \code{.xml\_fins\_de\_ligne()},
 balisage par \code{.xlsx\_controler\_}\allowbreak\code{balisage()}, désignation de la feuille
