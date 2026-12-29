@@ -20,6 +20,15 @@
 #  Chacun est charge par charger_moteur(fichier, dans) (ADR 0016) dans un
 #  environnement propre. Le chargeur et les cas viennent de l'arbre de travail.
 #
+#  Rejeu : la section 713 se rejoue sur l'arbre du commit 68a0e9ef, avec le
+#  present script copie a la place du sien, qui cite 5ecc3cb4 ; a partir du
+#  moteur de #714, CONTROLES ECHEC est attendu, #714 changeant en plus le
+#  champ loi de Mann-Kendall (liste fermee).
+#  Les tableaux verses de #713 et #714
+#  (docs/revues/20261228-c2-2-p-values-et-lois) citent comme moteur d'avant
+#  5ecc3cb4 et 516bdd8f, commits de la branche de regeneration, aux moteurs de
+#  meme md5 que ceux des SHA de SECTIONS.
+#
 #  Section #715 (LR nul a volumes constants) : volumes dans la bande de
 #  tolerance, volumes exactement constants, temoins a volumes ordinaires ou
 #  juste hors de la bande, un appel direct a B = 40 (LR > 0 sans p
@@ -1233,17 +1242,13 @@ SECTIONS <- list(
   "715" = list(titre = "rapport de vraisemblance nul \u00e0 volumes constants (issue #715 ; mineur 3 m-4 de #736)",
                avant = "2218ceeeae0fa5eb993011023396d4781ccfeaa2", md5 = "e276d6edad3021fb1e2069d0255aadbb",
                executer = section_715),
-  # avant : a figer au SHA du commit qui precede celui de #712 ; d'ici la,
-  # donner --avant et --md5-avant.
   "712" = list(titre = "\u00e9galit\u00e9s compt\u00e9es \u00e0 1e-12 pr\u00e8s dans la p Monte-Carlo (issue #712)",
                avant = "a7acd52541a750dd1db9a51f0ab23c0601d7f9c8", md5 = "ab20fe85d9982fb5796e28f347091631",
                executer = section_712),
-  # avant : a figer au SHA du commit qui precede celui de #713 ; d'ici la,
-  # donner --avant et --md5-avant.
   "713" = list(titre = "test des suites, pas de p Monte-Carlo avec des ex \u00e6quo \u00e0 la m\u00e9diane (issue #713)",
-               avant = "5ecc3cb4b93ff8331a7139111becfee33fb3a508", md5 = "02e2ce09e28691a7ab8b0787c1ce5695", executer = section_713),
+               avant = "745438658d2e132548def76e2249e33359a28d46", md5 = "02e2ce09e28691a7ab8b0787c1ce5695", executer = section_713),
   "714" = list(titre = "Mann-Kendall, loi exacte jusqu'\u00e0 49 ann\u00e9es (issue #714)",
-               avant = "516bdd8f22e6b3f3e10dde08e6f204348c1ac103", md5 = "15794301c584db13f8d3a7d2b81ef8df", executer = section_714))
+               avant = "68a0e9efc006256904687a5af045ede9b639fa0b", md5 = "15794301c584db13f8d3a7d2b81ef8df", executer = section_714))
 if (is.null(ISSUE) || !ISSUE %in% names(SECTIONS))
   pv_refuser("--issue obligatoire, parmi : ", paste(names(SECTIONS), collapse = ", "))
 SECTION <- SECTIONS[[ISSUE]]
