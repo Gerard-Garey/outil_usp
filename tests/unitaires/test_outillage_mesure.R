@@ -60,6 +60,11 @@
 #       grille, liste fermee des statistiques retirees) et litteraux_graines()
 #       (controle (graines) : seule la graine du flux par defaut ecartee, et
 #       dans les seuls fichiers admis), cas positif et negatifs.
+#  Constat de #741 (tests/couverture_ic_sigma_mw_imbrique_t8.R, sans calcul
+#  de mesure) :
+#  (w)  controle 8 : seule une declaration PLAGE_<nom> <- c(L1, L2) egale a
+#       la plage du script est ecartee des litteraux ; sous-plage, plage qui
+#       deborde, suite de ligne et commentaire restent comptes.
 #  Les tests qui demandent bash (>= 4.3, wait -n) sont sautes, avec
 #  message, s'il manque.
 ###############################################################################
@@ -200,6 +205,38 @@ tryCatch({
              isFALSE(EG$controle_graines(racine = r)$ok) })
   verifier("(g) controle_graines sur le depot reel : OK (bornes PLAGE_206 de mesure_calendaire_t8.R ecartees) ; le script ne tolere plus aucun signalement",
            { cg <- EG$controle_graines(racine = RACINE_DEPOT); isTRUE(cg$ok) && !any(grepl("SIGNALEMENT_GRAINES", readLines(SCRIPT_MW), fixed = TRUE)) })
+
+  ## --- (w) controle 8 de couverture_ic_sigma_mw_imbrique_t8.R (#741) -----------
+  # Plage du script relue dans ses definitions ; tous les litteraux de cette
+  # plage sont CALCULES (sprintf) : ce fichier est lu par le controle 8.
+  EW <- extraire_defs(file.path(.tests, "couverture_ic_sigma_mw_imbrique_t8.R"),
+                      c("PROFILS", "R_MAX", "U_MAX", "B1_MESURE", "GRAINE_TRI", "GRAINE_EXT", "PAS_PROFIL", "GRAINE_INT",
+                        "PAS_INT_PROFIL", "PAS_INT_R", "graine_tri", "graine_ext", "graine_int", "GRAINE_PV_TRI", "GRAINE_PV_EXT",
+                        "PAS_PV", "GRAINE_PV_INT", "PAS_PV_INT_PROFIL", "graine_pv_tri", "graine_pv_ext", "graine_pv_int",
+                        "P_RUN_ENGINE", "PLAGE_TRAPEZE", "PLAGES", "litteraux_graines"))
+  pl <- c(min(EW$PLAGES), max(EW$PLAGES))
+  g_w <- EW$graine_tri(1, 100)
+  lw <- function(l) EW$litteraux_graines(l, pl)
+  decl <- function(b) sprintf("PLAGE_X <- c(%.0f, %.0f)", b[1], b[2])
+  garde <- function(l, lit) { r <- lw(l); identical(r$lit, lit) && !length(r$ecartees) }
+  verifier("(w) declaration exacte de la plage du script ecartee (espaces, suffixe L, commentaire final), noms rendus",
+           { r <- lw(c(decl(pl), sprintf("  PLAGE_Y<-c( %.0fL ,%.0f )   # reservee", pl[1], pl[2])))
+             !length(r$lit) && identical(r$ecartees, c("PLAGE_X", "PLAGE_Y")) })
+  verifier("(w) set.seed() d'une graine de la plage : comptee, meme apres la declaration exacte",
+           identical(lw(c(decl(pl), sprintf("set.seed(%.0f)", g_w)))$lit, g_w))
+  verifier("(w) declaration exacte suivie de '; set.seed()' : rien d'ecarte",
+           garde(paste0(decl(pl), sprintf("; set.seed(%.0f)", g_w)), c(pl, g_w)))
+  verifier("(w) sous-plage, plage qui deborde, chevauche ou voisine : rien d'ecarte",
+           all(vapply(list(pl + c(0, -1), pl + c(1, 0), c(g_w, g_w), pl + c(0, 1), pl + c(-1, 0), pl[2] + c(-10, 10), pl[2] + c(1, 10), rev(pl)),
+                      function(b) garde(decl(b), b), logical(1))))
+  verifier("(w) litteral en commentaire d'une declaration exacte, ou declaration elle-meme commentee : compte",
+           identical(lw(paste(decl(pl), sprintf("# %.0f", g_w)))$lit, g_w) && garde(paste("#", decl(pl)), pl))
+  verifier("(w) depot reel : PLAGE_EXT_610 de simulation_jm1_trapeze_t8.R ecartee, aucun autre litteral du fichier dans la plage",
+           { r <- lw(readLines(file.path(.tests, "simulation_jm1_trapeze_t8.R")))
+             identical(r$ecartees, "PLAGE_EXT_610") && !any(r$lit >= pl[1] & r$lit <= pl[2]) })
+  verifier("(w) le controle 8 appelle litteraux_graines() avec la plage du script, c(min(M), max(M))",
+           any(grepl("litteraux_graines(readLines(f, warn = FALSE), c(min(M), max(M)))",
+                     readLines(file.path(.tests, "couverture_ic_sigma_mw_imbrique_t8.R")), fixed = TRUE)))
 
   ## --- Sorties de tranche factices (combinees par le script) --------------------
   E2 <- extraire_defs(SCRIPT_MW, c("NL_MAX", "CLES", "NS", "QUEUE", "COLS_TRANCHE", "CLES_CONTEXTE", "ecart_journal_sortie"),

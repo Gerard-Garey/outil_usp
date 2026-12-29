@@ -90,6 +90,9 @@
 #  independante de C0, C1, C2 ; 6 (g) ; 7 filiation avec le brut de #387 ;
 #  8 graines ; 9 (t610) ; 10 (m) ; 11 comptes. Controles 2, 6, 7, 8, 9 et 10
 #  AVANT tout tirage du plan : un echec arrete le script.
+#  Controle 8, litteraux du depot : une declaration PLAGE_<nom> <- c(L1, L2)
+#  d'un autre fichier n'est pas une collision quand c(L1, L2) est exactement
+#  la plage de ce script (litteraux_graines(), #741) ; le detail la nomme.
 #
 #  Modes :
 #    --essai [--processus k] [--travail D] [--arret-apres MIN] : R = 3 par
@@ -1094,6 +1097,23 @@ PLAGES <- local({
   P$trapeze <- PLAGE_TRAPEZE
   do.call(rbind, P)
 })
+# Litteraux entiers de 8 a 10 chiffres des lignes l d'un fichier (controle 8).
+# Les deux litteraux d'une ligne de la forme exacte
+#   PLAGE_<nom> <- c(L1, L2)   [commentaire eventuel]
+# (motif de litteraux_graines() de tests/calibration_mc_mw_t8.R, #350) ne sont
+# ecartes que si c(L1, L2) est la plage du script, plage : un autre fichier la
+# declare pour l'eviter (#741). Toute autre declaration (sous-plage, plage qui
+# deborde, chevauche ou voisine) et tout autre litteral de la ligne,
+# commentaire compris, restent comptes. Rend list(lit, ecartees : noms des
+# declarations ecartees).
+litteraux_graines <- function(l, plage) {
+  motif <- "^[[:space:]]*(PLAGE_[A-Za-z0-9_]+)[[:space:]]*<-[[:space:]]*c\\([[:space:]]*([0-9]+)L?[[:space:]]*,[[:space:]]*([0-9]+)L?[[:space:]]*\\)[[:space:]]*(#.*)?$"
+  decl <- regmatches(l, regexec(motif, l))
+  ec <- vapply(decl, function(m) length(m) > 0L && all(as.numeric(m[3:4]) == plage), logical(1))
+  l[ec] <- sub("c\\([^)]*\\)", "", l[ec])
+  list(lit = as.numeric(unlist(regmatches(l, gregexpr("(?<![0-9A-Za-z._])[0-9]{8,10}(?=L?(?![0-9A-Za-z._]))", l, perl = TRUE)))),
+       ecartees = vapply(decl[ec], `[`, "", 2L))
+}
 local({
   M <- PLAGES; disj <- TRUE
   for (a in seq_len(nrow(M) - 1L)) for (b in (a + 1L):nrow(M))
@@ -1112,22 +1132,23 @@ local({
   fs <- c(file.path(RACINE, "R", "engine.R"), list.files(file.path(RACINE, "tests"), pattern = "\\.R$", full.names = TRUE),
           list.files(file.path(RACINE, "tests", "unitaires"), pattern = "\\.R$", full.names = TRUE))
   fs <- fs[basename(fs) != basename(SCRIPT_DEPOT)]
-  lit <- sort(unique(unlist(lapply(fs, function(f) {
-    l <- readLines(f, warn = FALSE)
-    as.numeric(unlist(regmatches(l, gregexpr("(?<![0-9A-Za-z._])[0-9]{8,10}(?=L?(?![0-9A-Za-z._]))", l, perl = TRUE))))
-  }))))
+  lus <- lapply(fs, function(f) litteraux_graines(readLines(f, warn = FALSE), c(min(M), max(M))))
+  lit <- sort(unique(unlist(lapply(lus, `[[`, "lit"))))
+  ecartees <- unlist(lapply(seq_along(fs), function(i) sprintf("%s %s", basename(fs[i]), lus[[i]]$ecartees)))
   coll <- lit[vapply(lit, function(v) touche(v, v + DECALAGE_LITTERAL), logical(1))]
   dessus <- lit[lit > max(M)]
   controle("8", disj && pv_ok && ext_ok && fil_hors && max_ok && !length(coll),
            sprintf(paste("plages de la mesure (triangles, externes, internes des 3 profils ; pr\u00e9-vol ; r\u00e9serve du trap\u00e8ze) de %.0f \u00e0 %.0f, disjointes entre elles : %s ; pas des sous-plages compatibles (b \u2264 %s < %d, r \u2264 %d, u \u2264 %d) : %s ;",
                          "disjointes de %s : %s ; graines du contr\u00f4le 7 (#387) hors des plages : %s ; maximum \u2264 2^31 \u2212 1 : %s ;",
                          "%d litt\u00e9raux entiers de 8 \u00e0 10 chiffres dans %d fichiers (R/engine.R, tests/*.R hors ce script, tests/unitaires/*.R ; \u00e9criture scientifique non recherch\u00e9e) ;",
-                         "litt\u00e9raux L dont [L ; L + %.0f] touche une plage : %s ; litt\u00e9raux au-dessus des plages : %s"),
+                         "litt\u00e9raux L dont [L ; L + %.0f] touche une plage : %s ; litt\u00e9raux au-dessus des plages : %s ;",
+                         "d\u00e9clarations `PLAGE_<nom> <- c(L1, L2)` \u00e9gales \u00e0 la plage de ce script, dont les deux bornes sont \u00e9cart\u00e9es de la recherche : %s"),
                    min(M), max(M), if (disj) "oui" else "NON", format(B1_MESURE), PAS_INT_R, R_MAX, U_MAX, if (pv_ok) "oui" else "NON",
                    paste(sprintf("%s %.0f-%.0f", rownames(ext), ext[, 1], ext[, 2]), collapse = ", "), if (ext_ok) "oui" else "NON",
                    if (fil_hors) "oui" else "NON", if (max_ok) "oui" else "NON", length(lit), length(fs),
                    DECALAGE_LITTERAL, if (length(coll)) paste(sprintf("%.0f", coll), collapse = ", ") else "aucun",
-                   if (length(dessus)) paste(sprintf("%.0f", dessus), collapse = ", ") else "aucun"))
+                   if (length(dessus)) paste(sprintf("%.0f", dessus), collapse = ", ") else "aucun",
+                   if (length(ecartees)) paste(ecartees, collapse = ", ") else "aucune"))
 })
 # Controle 10 (m) : aucune occurrence du nom du script dans R/, app.R, .github/.
 local({
