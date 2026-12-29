@@ -46,7 +46,7 @@
 % Date d'établissement du document, figée au jour où la version est établie
 % (seule la page de garde s'y ancre) ; ne se recalcule pas.
 \newcommand{\datedoc}{29~décembre 2026}
-\newcommand{\versiondoc}{5.8}
+\newcommand{\versiondoc}{5.9}
 % Date de la dernière consultation consignée des sources dont le document
 % constate l'état (introduction de la partie III, sec:biblio), distincte de
 % \datedoc ; ne se recalcule pas.
@@ -1187,7 +1187,8 @@ caractère~; textes~; clés et étiquettes des positions~; cellules, positions e
 refus de la structure de la table des chaînes partagées (\code{TEXTE\_REFUS\_R9},
 \code{XML\_ENFANTS\_RPR}), puis de ses références numériques, chaînes rendues décodées, une
 par balise \code{<si>}~; refus d'une référence numérique à un caractère ASCII imprimable hors
-\code{XML\_CODES\_REFERENCE\_ADMIS} ou à un blanc retiré des en-têtes
+\code{XML\_CODES\_REFERENCE\_ADMIS} ou à un blanc retiré des en-têtes, tabulation et saut de ligne
+exceptés
 (\code{TEXTE\_REFUS\_REFERENCE\_NUMERIQUE})~; vrai pour un code que retire la mise en forme des
 en-têtes (\code{XML\_CODES\_REFERENCE\_BLANCS}, ou blanc de la locale de la session)~; texte
 tronqué à 20~caractères suivis de «~\code{...}~», puis échappé par \code{.echapper\_texte()}~;
@@ -5813,18 +5814,20 @@ une erreur de~R ou arrête le processus~R. Ce lecteur répandu est le paquet \co
 (fonction \code{openxlsx::read.xlsx()}, appelée sans retrait des lignes et colonnes vides)~; ses lectures,
 citées ci-dessous, sont des mesures qui motivent une règle, non une lecture de l'outil. Parce que
 le contrat est fermé, il refuse aussi des formes que le lecteur interne et \code{openxlsx}
-liraient juste l'un et l'autre, et qu'aucun écrivain mesuré ne produit (hypothèse non vérifiée
-pour Excel et LibreOffice). Il refuse en outre des formes qu'un outil d'écriture de
+liraient juste l'un et l'autre. Il refuse en outre des formes qu'un outil d'écriture de
 classeur produit~: une cellule en erreur de calcul (\code{t="e"}), qu'\code{openxlsx::write.xlsx()}
 écrit pour une valeur manquante (\code{keepNA = TRUE}) ou infinie (mesuré, ci-dessous) et
 qu'un tableur écrit pour une formule en erreur (non vérifié sur un classeur de tableur)~; une
-première feuille de calcul masquée~; un
+première feuille de calcul masquée~; un retour chariot écrit par une référence numérique dans un
+texte, forme qu'écrivent LibreOffice et openpyxl (mesuré, règle «~Références numériques de
+caractère~»)~; un
 texte qui porte
 «~\code{ t=}~» après la dernière cellule (en-tête ou pied de page)~; une feuille dont les
 cellules à valeur, comptées depuis A1, couvrent un rectangle de plus de $10^6$~cellules~; ces
 deux dernières formes résultent d'une saisie qu'un tableur admet (raisonnement, non vérifié sur
-un classeur de tableur). Hors de ces cas, aucun tableur n'est
-supposé écrire les formes refusées (hypothèse non vérifiée). Une chaîne en ligne dont le texte
+un classeur de tableur). Hors de ces cas, aucune forme refusée n'a été trouvée dans les classeurs
+mesurés, écrits par openpyxl, pandas, XlsxWriter et, pour quelques essais, LibreOffice~24.2~; ce
+qu'écrit Excel n'a pas été mesuré. Une chaîne en ligne dont le texte
 commence ou finit par un blanc, qu'openpyxl (qui écrit tout texte en chaîne en ligne) et
 XlsxWriter en mode \code{constant\_memory} écrivent \code{<t xml:space="preserve">}, y compris dans
 une colonne que l'outil ne lit pas (mesuré, openpyxl~3.1.5 et XlsxWriter~3.2.9, ainsi que
@@ -6090,7 +6093,20 @@ laisse telles quelles (mesuré)~: à côté d'un en-tête D1~«~\code{xt}~», un
 B1~«~\code{x\&\#{}116;}~» fait prendre en silence la colonne~D par \code{openxlsx}
 (mesuré), alors que le lecteur interne lirait deux en-têtes \code{xt}~; la valeur
 «~\code{1\&\#{}48;4.2}~» est lue en texte par \code{openxlsx} (mesuré), $104{,}2$ par le lecteur
-interne. Restent admises les références aux caractères de contrôle qui ne sont pas des blancs
+interne. Deux blancs font exception~: la tabulation et le saut de ligne, \code{\&\#{}9;} et
+\code{\&\#{}10;}, zéros de tête et forme hexadécimale en \code{x} minuscule compris, sont admis dans
+le texte d'une cellule et lus comme le même caractère écrit en clair, que l'outil admet déjà, avec
+la même lecture ou le même refus~: une note ou un en-tête \code{xt} suivi d'un saut de ligne sont lus, un en-tête ou
+une valeur que le saut de ligne coupe restent refusés en aval (mesuré). LibreOffice~24.2 écrit en
+effet par ces références tout saut de ligne et toute tabulation d'un texte, résultat de formule
+compris (mesuré), et la table des chaînes étant commune au classeur, une seule note, même dans une
+autre feuille, le faisait refuser en entier. La référence au retour chariot, \code{\&\#{}13;}, reste
+refusée, par précaution~: un retour chariot en clair est lu saut de ligne (règle «~Encodage~»), sa
+référence ne l'est pas~; l'admettre n'a donné aucune valeur fausse dans les essais (note, en-tête et
+valeur, coupés ou suivis du caractère, mesuré). Elle se rencontre pourtant~: LibreOffice~24.2
+l'écrit pour un retour chariot isolé, openpyxl~3.1.5, quand la bibliothèque \code{lxml} est
+installée, pour tout retour chariot, fins de ligne de Windows comprises (mesuré)~; le motif conseille
+de réenregistrer le classeur, puis, si le refus persiste, d'effacer et de ressaisir le texte. Restent admises les références aux caractères de contrôle qui ne sont pas des blancs
 (\code{\&\#{}1;} à \code{\&\#{}8;}, \code{\&\#{}14;} à \code{\&\#{}31;}, \code{\&\#{}127;}), à
 U+0085, U+00A0, U+2007, U+200B et U+202F (sous la locale \code{C.UTF-8}~; un caractère que la
 locale de la session tient pour un blanc est refusé), aux autres caractères non ASCII
@@ -6202,10 +6218,13 @@ admis que s'il figure dans une liste fermée, datée de la version du paquet. Un
 n'est jamais comparé au témoin~: les règles du contrat sont vérifiées par une valeur attendue
 explicite, valeur lue ou texte du refus. Aucun classeur du corpus ne porte de cellule
 \code{t="str"}~: la lecture du texte d'un résultat de formule n'est vérifiée que sur des
-classeurs forgés, et l'hypothèse qu'aucun écrivain n'y écrit de référence numérique à un
-caractère ordinaire ou à un blanc, forme qui ferait refuser le classeur, n'est pas vérifiée. Aucun classeur
-écrit par Excel ni par LibreOffice ne figure au corpus, et le lecteur interne n'a été mesuré sur aucun~: l'absence de valeur lue
-fausse sur un classeur de ces deux tableurs est une hypothèse, non vérifiée~; l'admission refuse
+classeurs forgés et sur deux classeurs de LibreOffice~24.2, qui y écrit un saut de ligne par
+\code{\&\#{}10;}, lu, et un retour chariot par \code{\&\#{}13;}, refusé (mesuré). Aucun classeur
+écrit par Excel ni par LibreOffice ne figure au corpus. Le lecteur interne a été mesuré sur quelques
+classeurs écrits par LibreOffice~24.2 à partir du jeu et des triangles de contrôle (carré et
+trapèze)~: valeurs lues identiques à la source, ou refus motivé d'un retour chariot ou d'une
+première feuille masquée~; il ne l'a été sur aucun écrit par Excel. L'absence de valeur lue
+fausse sur un classeur de ces deux tableurs reste une hypothèse, non vérifiée au-delà de ces essais~; l'admission refuse
 toute forme hors du contrat, et seule la relecture des données affichées avant tout calcul
 (ci-dessous) couvre une forme admise qui serait mal lue. Le contrat juge la forme du classeur, non les
 valeurs qu'il porte~; le
