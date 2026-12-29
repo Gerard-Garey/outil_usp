@@ -1,0 +1,19 @@
+# C2-3, lecture des fichiers : pièces (29/12/2026, PR #743 ; branche en cours)
+
+| Pièce | Contenu |
+|---|---|
+| `tableau-717.md`, `tableau-718.md`, `tableau-719.md` | tableaux visés par le mainteneur le 29/12/2026, entrés tels quels (commits visés : `3b7134e4` et `2e3e8c38` ; `6a727fff` ; `a5e97ce2`) |
+| `audit-1-issue-717.md` | #717 : audit léger, conforme avec réserves, six mineurs |
+| `actuary-1-avis-717.md` | #717 : lignes plus courtes que l'en-tête, guillemets par paires, lecture du tableau ; règle à garder |
+| `actuary-2-avis-718.md` | #718 : motif des en-têtes, dicté ; trois refus de triangles justes confirmés |
+| `audit-2-issue-718.md` | #718 : audit léger ; un majeur antérieur, hors diff (H-1, colonne d'années mal titrée) |
+| `actuary-3-questions-audit-718.md` | réponses à l'audit : refus confirmés (Q-1), règle et motif de la colonne d'années (Q-2) ; motif remplacé ensuite |
+| `audit-4-complement-718.md` | complément de #718 (`520a65f2`) : audit léger, conforme avec réserves, deux mineurs |
+| `actuary-4-relecture-motifs-718.md` | second regard sur les textes dictés : motif de la colonne d'années à corriger (triangle transposé), texte dicté |
+| `actuary-5-relecture-motif-annees.md` | relecture du motif corrigé (`6a727fff`) par une autre consultation : accepté sans réserve |
+| `audit-3-issue-719.md` | #719 : audit léger, conforme avec réserves, six mineurs |
+| `scripts-actuary/`, `scripts-audit/` | scripts des mesures citées, tels qu'exécutés (préfixes `718-` et `719-` : complément de #718 et #719) |
+
+Les rapports sont versés tels que rendus. Leurs chemins `/tmp/…` sont ceux du conteneur de la session ; les scripts en lisent aussi et ne se relancent pas sans adaptation.
+
+L'audit de #719 porte sur le moteur `7dc356c4`, avant le complément de #718 ; le même diff, réappliqué sans conflit, donne `c78f9223` : tableau régénéré sans ligne de résultat changée, batterie complète verte (5 929 assertions sur 5 930, un échec attendu, #735).

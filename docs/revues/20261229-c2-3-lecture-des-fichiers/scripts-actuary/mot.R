@@ -1,0 +1,5 @@
+S <- "/tmp/claude-0/s/743482382977/scratchpad/"; source(paste0(S,"act717/h1/R/charger_moteur.R")); P <- new.env(); charger_moteur(paste0(S,"act717/h1/R/engine.R"),P)
+L <- readLines(paste0(S,"audit718/tests/donnees/triangle_mw_trapeze.csv")); f <- tempfile()
+l <- L; l[1] <- sub('"i"','annee',l[1]); writeLines(l,f); cat(P$engine_lire_triangle(P$engine_lire_csv(f))$erreurs,"\n")
+l[1] <- sub('annee','i',l[1]); writeLines(l,f); r <- P$engine_lire_triangle(P$engine_lire_csv(f)); cat("remede i :",r$ok,r$I+1,r$J+1,"\n")
+l <- L; l[1] <- sub('"i"','"i","annee"',l[1]); l[-1] <- sub("^([0-9]),","\\1,201\\1,",l[-1]); writeLines(l,f); r <- P$engine_lire_triangle(P$engine_lire_csv(f)); cat("i+annee :",substr(r$erreurs,1,60),"\n")
