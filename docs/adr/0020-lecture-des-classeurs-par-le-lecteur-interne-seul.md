@@ -195,3 +195,20 @@ Les conditions 10 à 12 sont des conditions de la fusion, non des préalables à
 Également décidés le même jour : Q-68-1 (a) (#594 passe à `ready-for-agent` au point d'étape qui planifie A1) et Q-68-2 (a) (`TEXTE_REFUS_R3` maintenu écarté ; le plan d'A1 décide, sur avis d'`actuary`, s'il est repris dans #594) ; ouverture d'A1 (`claude/creneau-a1`, partie de `main` `c013568`). Les entrées « Lecteur interne de classeur » et « Témoin `openxlsx` » de `CONTEXT.md` sont écrites à l'acceptation (rubrique « Conséquences »).
 
 Source : réponses du mainteneur à la session principale, 18/11/2026 ; consignées au § 4 de `docs/feuille-de-route.md` (E-18/11 (Q-68)) par `architect` au soixante-neuvième point d'étape, qui porte aussi le plan d'A1 (§ 3).
+
+## Annotation du 29 décembre 2026 — archive vérifiée, feuille masquée refusée, saut de ligne et tabulation admis en référence numérique (#719, #720, #721)
+
+La décision (un seul lecteur de production) ne change pas. Trois règles du contrat fermé changent, chacune avec son issue, l'avis d'`actuary` ou l'audit, et le visa du mainteneur du 29/12/2026 (branche C2-3, PR #743). Aucune n'a pour motif le comportement d'`openxlsx`. Pièces : `docs/revues/20261229-c2-3-lecture-des-fichiers/`.
+
+1. **Archive (R0, #719).** `utils::unzip()` ne vérifie ni la somme de contrôle ni la taille : un octet altéré changeait une valeur lue, sans message. Le répertoire central de l'archive est lu en R de base (ZIP64 compris) ; la taille et le CRC-32 de chaque partie lue par le moteur lui sont comparés. Sont refusés aussi une archive incomplète, et une partie présente deux fois, ou sous deux noms qui ne diffèrent que par la casse. Une altération d'une partie que le moteur ne lit pas (styles, thème) n'est pas cherchée.
+2. **Désignation de la feuille lue (#720).** La règle reste « la première feuille de calcul ». Si cette feuille est masquée (`state` valant `hidden` ou `veryHidden`), le classeur est refusé et le motif la nomme : l'ancienne lecture calculait ses données à la place de celles que l'utilisateur voyait. Un attribut `state` répété, préfixé ou d'une autre valeur est refusé aussi ; mesure à l'appui : LibreOffice masque la feuille pour `Hidden` et pour une valeur vide, openpyxl refuse le classeur. Une autre feuille masquée est sans effet. Quand le classeur a plusieurs feuilles, le tableau rendu porte le nom de la feuille lue (attribut `feuille_lue`), que l'application affiche. La signature d'`engine_lire_xlsx()` ne change pas.
+3. **Références numériques (R8 et R9, #721) : assouplissement**, par la voie que prévoit le point 2 de la décision. `&#9;` et `&#10;`, zéros de tête et forme hexadécimale compris, sont admis et décodés dans le seul contenu des éléments qui portent du texte : chaîne partagée, chaîne en ligne, `<v>` d'une cellule `t="str"`. Ils y désignent le caractère écrit en clair, déjà admis. Ils restent refusés dans une cellule nombre et dans les attributs d'une cellule. D-S1-23 est levée pour ces deux caractères seulement ; `&#13;`, U+FEFF, les blancs Unicode et les caractères ordinaires restent refusés.
+
+**Hypothèse infirmée.** Le refus reposait sur l'idée qu'aucun écrivain connu ne produit ces formes. C'est faux (mesures d'`actuary`, `actuary-7-avis-721.md`, § 1) :
+
+- LibreOffice 24.2 écrit `&#10;` et `&#9;` pour un saut de ligne et une tabulation, et `&#13;` pour un retour chariot isolé ;
+- openpyxl 3.1.5, avec `lxml`, écrit `&#13;` pour tout retour chariot, fin de ligne Windows comprise.
+
+Le refus de `&#13;` est gardé, **reconfirmé par le mainteneur le 29/12/2026** en connaissance de ces mesures. C'est une précaution, non une protection contre une valeur fausse connue : un retour chariot en clair est lu comme un saut de ligne et sa référence ne l'est pas, mais l'admettre n'a produit aucune valeur fausse dans les essais. L'utilisateur a une issue, que le motif lui indique : réenregistrer le classeur, puis, si le refus persiste, ressaisir la cellule.
+
+**Limite inchangée** : aucun classeur écrit par Excel n'a été essayé.
