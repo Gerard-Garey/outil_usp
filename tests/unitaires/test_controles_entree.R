@@ -3084,13 +3084,13 @@ if (nzchar(Sys.which("zip"))) {
              p <- lp594(g)
              is.data.frame(p$ligne) && identical(p$ligne, p$partagee) &&
                identical(engine_lire_donnees_csv(p$ligne), engine_lire_donnees_csv(p$partagee)) }, NA)))
-  texte594e <- function(pos) sprintf("Classeur illisible : la partie xl/worksheets/sheet1.xml du classeur porte un caractere ordinaire ou un blanc ecrit sous forme de reference numerique (%s) ; l'outil ne lit pas cette forme de facon sure (une valeur ou un en-tete pourrait etre mal lu). Enregistrer de nouveau le classeur depuis un tableur.", pos)
-  verifier("xlsx (#594, T13) : references numeriques dans le texte d'un <t xml:space=\"preserve\"> en chaine en ligne (D2) : &#32; et &#9; refuses (complement de R8, D-S1-18 et D-S1-23 : \"D2 : &#32;\", \"D2 : &#9;\", classe usp_refus_lecture) ; &#233; et &amp; admis et decodes (\" f\\u00e9n \", \" a&b \")",
+  texte594e <- function(pos) sprintf("Classeur illisible : la partie xl/worksheets/sheet1.xml du classeur porte un caractere ordinaire ou un blanc ecrit sous forme de reference numerique (%s) ; l'outil ne lit pas cette forme de facon sure (une valeur ou un en-tete pourrait etre mal lu). Enregistrer de nouveau le classeur depuis un tableur ; si le refus persiste (retour chariot, &#13;), effacer et ressaisir le texte de la cellule.", pos)
+  verifier("xlsx (#594, T13) : references numeriques dans le texte d'un <t xml:space=\"preserve\"> en chaine en ligne (D2) : &#32; et &#13; refuses (complement de R8, D-S1-18 et D-S1-23 : \"D2 : &#32;\", \"D2 : &#13;\", classe usp_refus_lecture) ; &#233;, &amp; et, depuis #721, &#9; admis et decodes (\" f\\u00e9n \", \" a&b \", \" a\\tb \")",
            {
              note <- function(t) lire594(ser574(d2 = en487("D2", sprintf('<t xml:space="preserve">%s</t>', t))))
-             r32 <- note(" a&#32;b "); r9 <- note(" a&#9;b ")
+             r32 <- note(" a&#32;b "); r13 <- note(" a&#13;b ")
              inherits(r32, "usp_refus_lecture") && identical(conditionMessage(r32), texte594e("D2 : &#32;")) &&
-               inherits(r9, "usp_refus_lecture") && identical(conditionMessage(r9), texte594e("D2 : &#9;")) &&
+               inherits(r13, "usp_refus_lecture") && identical(conditionMessage(r13), texte594e("D2 : &#13;")) && identical(note(" a&#9;b ")$V4, " a\tb ") &&
                identical(note(" f&#233;n ")$V4, " f\u00e9n ") && identical(note(" a&amp;b ")$V4, " a&b ")
            })
   verifier("xlsx (#594, T14) : triangle, \" 962.71 \" en C2 (i = 1, j1) en chaine en ligne <t xml:space=\"preserve\"> : lu tel quel, puis 962.71 en aval, triangle et sortie d'engine_lire_triangle() identical() a ceux de la variante en chaine partagee et de triangle_mw.csv ; colonne note bordee de blancs : sortie d'engine_lire_triangle() identical() a celle du temoin a note sans blancs (refus en aval \"Cellule(s) non numerique(s) en (i = 0, j = 8), ...\")",
@@ -3433,7 +3433,7 @@ if (nzchar(Sys.which("zip"))) {
   # en-tete B1 x&#116;, D1 xt (colonne D = 2 xt), en chaine partagee comme en
   # chaine en ligne : doublon refuse en interne, colonne D prise en silence
   # par openxlsx, sigma_USP 0.0762262056, ok = TRUE.
-  texte574e <- function(partie, pos) sprintf("Classeur illisible : la partie %s du classeur porte un caractere ordinaire ou un blanc ecrit sous forme de reference numerique (%s) ; l'outil ne lit pas cette forme de facon sure (une valeur ou un en-tete pourrait etre mal lu). Enregistrer de nouveau le classeur depuis un tableur.", partie, pos)
+  texte574e <- function(partie, pos) sprintf("Classeur illisible : la partie %s du classeur porte un caractere ordinaire ou un blanc ecrit sous forme de reference numerique (%s) ; l'outil ne lit pas cette forme de facon sure (une valeur ou un en-tete pourrait etre mal lu). Enregistrer de nouveau le classeur depuis un tableur ; si le refus persiste (retour chariot, &#13;), effacer et ressaisir le texte de la cellule.", partie, pos)
   ss574e <- "xl/sharedStrings.xml"; fe574e <- "xl/worksheets/sheet1.xml"
   verifier("xlsx (#574 lot E) : valeur B2 en chaine partagee 1&#48;4.2, 1&#x30;4.2, 104&#46;2, 1&#00048;4.2, 1&#x0030;4.2, 1&#X30;4.2 : refus \"chaine no 0 : <reference>\" (avant : 104.2 en interne, sigma_USP 0.1114524114 ; texte par openxlsx ; X majuscule : texte sur les deux chemins)",
            all(mapply(function(v, ref) rb574(b2_574d(sprintf("<si><t>%s</t></si>", v), 0L), texte574e(ss574e, paste("chaine no 0 :", ref))),
@@ -3456,14 +3456,15 @@ if (nzchar(Sys.which("zip"))) {
   # 4.2.5.2, sonde 574 lot E) : B1 xt&#9; et D1 xt, en chaine partagee comme
   # en ligne : doublon refuse en interne, colonne D prise en silence par
   # openxlsx (sigma_USP 0.0762262056, ok = TRUE) ; B2 104.2&#9; lu 104.2 en
-  # interne, refuse en aval par openxlsx.
-  verifier("xlsx (#574 lot E, D-S1-23) : en-tete B1 xt&#9; (partagee, puis en ligne), &#xD;xt (partagee), xt&#12288; (en ligne), avec D1 xt (doublon) : refus \"chaine no 0 : <reference>\" ou \"B1 : <reference>\" (avant : refus du doublon en interne, sigma_USP 0.0762262056 par openxlsx)",
-           rb574(feuille575(ent574e(ps487("B1", 0), TRUE), "<si><t>xt&#9;</t></si>"), texte574e(ss574e, "chaine no 0 : &#9;")) &&
-             rb574(feuille575(ent574e(en487("B1", "<t>xt&#9;</t>"), TRUE), NULL), texte574e(fe574e, "B1 : &#9;")) &&
+  # interne, refuse en aval par openxlsx. &#9; et &#10; sont admis depuis #721
+  # (plus bas) ; ces assertions portent sur &#13;.
+  verifier("xlsx (#574 lot E, D-S1-23) : en-tete B1 xt&#13; (partagee, puis en ligne), &#xD;xt (partagee), xt&#12288; (en ligne), avec D1 xt (doublon) : refus \"chaine no 0 : <reference>\" ou \"B1 : <reference>\" (avant : refus du doublon en interne, sigma_USP 0.0762262056 par openxlsx)",
+           rb574(feuille575(ent574e(ps487("B1", 0), TRUE), "<si><t>xt&#13;</t></si>"), texte574e(ss574e, "chaine no 0 : &#13;")) &&
+             rb574(feuille575(ent574e(en487("B1", "<t>xt&#13;</t>"), TRUE), NULL), texte574e(fe574e, "B1 : &#13;")) &&
              rb574(feuille575(ent574e(ps487("B1", 0), TRUE), "<si><t>&#xD;xt</t></si>"), texte574e(ss574e, "chaine no 0 : &#xD;")) &&
              rb574(feuille575(ent574e(en487("B1", "<t>xt&#12288;</t>"), TRUE), NULL), texte574e(fe574e, "B1 : &#12288;")))
-  verifier("xlsx (#574 lot E, D-S1-23) : valeur B2 en chaine partagee 104.2&#9; et en-tete A1 &#65279;t en chaine partagee : refus \"chaine no 0 : &#9;\" et \"chaine no 0 : &#65279;\" (avant : 104.2 en interne, texte refuse en aval par openxlsx ; colonne t lue en interne seulement)",
-           rb574(b2_574d("<si><t>104.2&#9;</t></si>", 0L), texte574e(ss574e, "chaine no 0 : &#9;")) &&
+  verifier("xlsx (#574 lot E, D-S1-23) : valeur B2 en chaine partagee 104.2&#13; et en-tete A1 &#65279;t en chaine partagee : refus \"chaine no 0 : &#13;\" et \"chaine no 0 : &#65279;\" (avant : 104.2 en interne, texte refuse en aval par openxlsx ; colonne t lue en interne seulement)",
+           rb574(b2_574d("<si><t>104.2&#13;</t></si>", 0L), texte574e(ss574e, "chaine no 0 : &#13;")) &&
              rb574(feuille575(sub(en487("A1", "<t>t</t>"), ps487("A1", 0), ent574e(en487("B1", "<t>xt</t>")), fixed = TRUE), "<si><t>&#65279;t</t></si>"),
                    texte574e(ss574e, "chaine no 0 : &#65279;")))
   # Temoins restant admis (D-S1-22) : U+00A0 n'est pas un blanc de
@@ -3503,9 +3504,9 @@ if (nzchar(Sys.which("zip"))) {
              ref606(feuille575(ent574e(str606("B1", "x&#X74;")), NULL), "B1 : &#X74;"))
   verifier("xlsx (#606 T3) : valeur B2 t=\"str\" 1&#48;4.2 : refus \"B2 : &#48;\", jamais lue 104.2 (avant : refus en aval \"non numeriques\")",
            ref606(feuille575(ser574(str606("B2", "1&#48;4.2")), NULL), "B2 : &#48;"))
-  verifier("xlsx (#606 T4, D-S1-23) : en-tete B1 t=\"str\" xt&#9;, &#xD;xt, xt&#12288; avec D1 xt, et A1 t=\"str\" &#65279;t : refus, reference citee telle qu'ecrite",
+  verifier("xlsx (#606 T4, D-S1-23) : en-tete B1 t=\"str\" xt&#13;, &#xD;xt, xt&#12288; avec D1 xt, et A1 t=\"str\" &#65279;t : refus, reference citee telle qu'ecrite",
            all(mapply(function(h, ref) ref606(feuille575(ent574e(str606("B1", h), TRUE), NULL), paste("B1 :", ref)),
-                      c("xt&#9;", "&#xD;xt", "xt&#12288;"), c("&#9;", "&#xD;", "&#12288;"))) &&
+                      c("xt&#13;", "&#xD;xt", "xt&#12288;"), c("&#13;", "&#xD;", "&#12288;"))) &&
              ref606(feuille575(sub(en487("A1", "<t>t</t>"), str606("A1", "&#65279;t"), ent574e(en487("B1", "<t>xt</t>")), fixed = TRUE), NULL),
                     "A1 : &#65279;"))
   verifier("xlsx (#606 T6, D-2 (a)) : note annexe D2 t=\"str\" &#65; : refus \"D2 : &#65;\" (avant : lu, xt = 11.5)",
@@ -3553,9 +3554,9 @@ if (nzchar(Sys.which("zip"))) {
            identical(names(f10_606), c("t", "xt", "yt")) && identical(engine_lire_donnees_csv(f10_606)$xt, c(104.2, 13)))
   # R12 lit le texte decode : en lecture complete, seule cellule de la
   # ligne 1 t="str" &amp; (texte "&", non blanc), pas de refus de ligne 1
-  # vide. Aucune reference admise ne se decode en blanc (D-S1-23) : en
-  # lecture complete, l'effet du decodage sur R12 ne se voit pas. Il se voit
-  # en appel direct, hors admission : A1 t="str" &#32; decode en " " (blanc)
+  # vide. En lecture complete, seules les references &#9; et &#10;, admises
+  # depuis #721, se decodent en blanc (ligne 1 vide, plus bas). En appel
+  # direct, hors admission : A1 t="str" &#32; decode en " " (blanc)
   # est une ligne 1 vide (avant : texte "&#32;", non blanc, pas de refus).
   verifier("xlsx (#606 T14) : ligne 1 dont la seule cellule est t=\"str\" &amp; : lue, en-tete \"&\", pas de MOTIF_LIGNE1_VIDE ; appel direct de .xlsx_controler_ligne_entete() sur A1 t=\"str\" &#32; : MOTIF_LIGNE1_VIDE (texte decode)",
            local({ d <- lu606(paste0(ligne487(1, str606("A1", "&amp;")), ligne487(2, nb487("A2", 1))))
@@ -3567,9 +3568,9 @@ if (nzchar(Sys.which("zip"))) {
   # Temoins admis : non ASCII, dont des espaces qui ne sont pas des blancs
   # de .xlsx_blancs_entete() (U+00A0, U+202F, U+200B, U+0085), echappements
   # des cinq caracteres XML, entites nommees, references hors domaine ou de
-  # controle (laissees ou decodees par le lecteur interne comme avant ; les
-  # fins de ligne et la tabulation &#10;, &#13;, &#9;, &#xD;, auparavant
-  # temoins ici, sont refusees depuis la decision D-S1-23).
+  # controle (laissees ou decodees par le lecteur interne comme avant ;
+  # &#13; et &#xD;, auparavant temoins ici, sont refusees depuis la decision
+  # D-S1-23 ; &#9; et &#10; : #721, plus bas).
   tem574e <- c("&#233;t&#xE9;", "a&#160;b&#x202F;c&#8203;d&#x85;e", "&#38;&#39;&#x27;&#34;&#60;&#62;",
                "&amp;&lt;&gt;&quot;&apos;", "&#0;&#127;&#31;&#x110000;")
   dec574e <- c("été", "a\u00a0b\u202fc\u200bd\u0085e", "&''\"<>", "&<>\"'", "&#0;\177\037&#x110000;")
@@ -3589,13 +3590,13 @@ if (nzchar(Sys.which("zip"))) {
                    function(d) is.data.frame(d) && identical(as.numeric(d$xt), 11.5)))
   r574e <- function(tx) tryCatch({ .xlsx_controler_references(tx, function(i) paste0("chaine no ", i - 1L), ss574e); "admis" },
                                  error = function(e) conditionMessage(e))
-  verifier("xlsx (#574 lot E) : positions dans l'ordre du texte, chaque couple (chaine, reference) une fois, cinq au plus ; chaine non ASCII avant la reference ; references admises ignorees ; &#x0; hors domaine, &#xFFFFFFFFFF; illisible : admis ; controles hors &#9; a &#13;, U+0085, U+00A0, U+2007, U+200B, U+202F admis ; blancs &#9; a &#13;, U+1680, U+2000 a U+2006, U+2008 a U+200A, U+2028, U+2029, U+205F, U+3000 et U+FEFF refuses (D-S1-22, D-S1-23)",
+  verifier("xlsx (#574 lot E) : positions dans l'ordre du texte, chaque couple (chaine, reference) une fois, cinq au plus ; chaine non ASCII avant la reference ; references admises ignorees ; &#x0; hors domaine, &#xFFFFFFFFFF; illisible : admis ; controles hors &#11; a &#13;, U+0085, U+00A0, U+2007, U+200B, U+202F admis, et &#x0A; (#721) ; &#X9; (X majuscule), blancs &#11; a &#13;, U+1680, U+2000 a U+2006, U+2008 a U+200A, U+2028, U+2029, U+205F, U+3000 et U+FEFF refuses (D-S1-22, D-S1-23)",
            identical(r574e(c("é&#48;&#48;&#x31;", "zz", "&#233;&#38;", "&#32;", "a&#126;b&#127;", "&#X7E;", "&#x7e;")),
                      texte574e(ss574e, "chaine no 0 : &#48;, chaine no 0 : &#x31;, chaine no 3 : &#32;, chaine no 4 : &#126;, chaine no 5 : &#X7E; et 1 autre(s)")) &&
              identical(r574e(c("&#x0;&#xFFFFFFFFFF;&#99999999999999999999;", "&#31;&#127;&#128;", "&amp;#48;&#38;#48;")), "admis") &&
-             identical(r574e(c("&#1;&#8;&#14;&#x85;&#160;&#x2007;&#x200B;&#x202F;&#xFEFE;", "a&#9;", "&#x0A;&#11;&#12;&#xd;", "&#5760;&#x2000;&#8198;&#x2008;&#8202;",
+             identical(r574e(c("&#1;&#8;&#14;&#x85;&#160;&#x2007;&#x200B;&#x202F;&#xFEFE;", "a&#X9;", "&#x0A;&#11;&#12;&#xd;", "&#5760;&#x2000;&#8198;&#x2008;&#8202;",
                                "&#x2028;&#8233;&#x205F;&#12288;&#xFEFF;")),
-                       texte574e(ss574e, "chaine no 1 : &#9;, chaine no 2 : &#x0A;, chaine no 2 : &#11;, chaine no 2 : &#12;, chaine no 2 : &#xd; et 10 autre(s)")) &&
+                       texte574e(ss574e, "chaine no 1 : &#X9;, chaine no 2 : &#11;, chaine no 2 : &#12;, chaine no 2 : &#xd;, chaine no 3 : &#5760; et 9 autre(s)")) &&
              identical(r574e("&#x2028;&#8233;&#x205F;&#12288;&#xFEFF;"),
                        texte574e(ss574e, "chaine no 0 : &#x2028;, chaine no 0 : &#8233;, chaine no 0 : &#x205F;, chaine no 0 : &#12288;, chaine no 0 : &#xFEFF;")) &&
              identical(r574e(character(0)), "admis"))
@@ -3610,6 +3611,63 @@ if (nzchar(Sys.which("zip"))) {
                    t2 <- proc.time()[["elapsed"]]
                    identical(a, "admis") && t1 - t0 < 5 && t2 - t1 < 5 &&
                      identical(b, texte574e(ss574e, "chaine no 0 : &#48;, chaine no 1 : &#48;, chaine no 2 : &#48;, chaine no 3 : &#48;, chaine no 4 : &#48; et 99995 autre(s)")) }))
+
+  # --- #721 : &#9; et &#10; admis et decodes (decision du mainteneur, avis
+  # d'actuary ; ecrits par LibreOffice 24.2, mesure). Chaque texte est lu en
+  # reference et avec le caractere en clair : memes cellules, meme
+  # interpretation. Cinq places : chaine partagee, segments <r>, chaine en
+  # ligne sans et avec xml:space, <v> d'une cellule t="str".
+  PLACES721 <- list(
+    partagee = function(ref, tx) list(ps487(ref, 0), sprintf("<si><t>%s</t></si>", tx)),
+    enrichie = function(ref, tx) list(ps487(ref, 0), sprintf('<si><r><rPr><b/></rPr><t xml:space="preserve">%s</t></r></si>', tx)),
+    ligne = function(ref, tx) list(en487(ref, sprintf("<t>%s</t>", tx)), NULL),
+    preserve = function(ref, tx) list(en487(ref, sprintf('<t xml:space="preserve">%s</t>', tx)), NULL),
+    str = function(ref, tx) list(str606(ref, tx), NULL))
+  # Series de ent574e(), la cellule ref (en-tete A1, B1, valeur B2 ou note D2) portant tx.
+  lire721 <- function(place, ref, tx) {
+    p <- PLACES721[[place]](ref, tx)
+    x <- ent574e(en487("B1", "<t>xt</t>"))
+    ancien <- switch(ref, A1 = en487("A1", "<t>t</t>"), B1 = en487("B1", "<t>xt</t>"), B2 = nb487("B2", 104.2), D2 = nb487("C2", y[1]))
+    if (!grepl(ancien, x, fixed = TRUE)) stop("cellule absente")
+    f <- feuille575(sub(ancien, paste0(if (ref == "D2") ancien, p[[1L]]), x, fixed = TRUE), p[[2L]]); on.exit(unlink(f))
+    tryCatch(engine_lire_xlsx(f), error = identity)
+  }
+  FORMES721 <- list("\t" = c("&#9;", "&#0009;", "&#x9;", "&#x09;"), "\n" = c("&#10;", "&#00010;", "&#xA;", "&#x0a;"))
+  # Meme tableau et meme interpretation que le caractere en clair, pour chaque forme.
+  pareil721 <- function(place, ref, gabarit, juge) all(vapply(names(FORMES721), function(ch) {
+    clair <- lire721(place, ref, sub("@", ch, gabarit, fixed = TRUE)); v <- if (is.data.frame(clair)) engine_lire_donnees_csv(clair)
+    isTRUE(juge(clair, v, ch)) && all(vapply(FORMES721[[ch]], function(r) {
+      d <- lire721(place, ref, sub("@", r, gabarit, fixed = TRUE))
+      identical(d, clair) && identical(engine_lire_donnees_csv(d), v) }, NA)) }, NA))
+  for (pl in names(PLACES721)) {
+    verifier(sprintf("xlsx (#721, %s) : en-tete xt precede ou suivi de la reference, en-tete t suivi : tableau et series identical() a ceux du caractere en clair, xt lu", pl),
+             all(vapply(list(c("B1", "@xt"), c("B1", "xt@"), c("A1", "t@")), function(k)
+               pareil721(pl, k[1L], k[2L], function(d, v, ch) identical(names(d), c("t", "xt", "yt")) && v$ok && identical(v$xt, x)), NA)))
+    verifier(sprintf("xlsx (#721, %s) : en-tete coupe x@t : meme refus en aval que le caractere en clair (colonne \"x t\", xt manquante)", pl),
+             pareil721(pl, "B1", "x@t", function(d, v, ch) identical(names(d)[2L], "x t") && !v$ok && any(grepl("manquante(s) : xt", v$erreurs, fixed = TRUE))))
+    verifier(sprintf("xlsx (#721, %s) : valeur 104.2 suivie de la reference, ou coupee 10@4.2 : meme lecture (104.2), meme refus en aval que le caractere en clair", pl),
+             pareil721(pl, "B2", "104.2@", function(d, v, ch) v$ok && identical(v$xt[1L], 104.2)) &&
+               pareil721(pl, "B2", "10@4.2", function(d, v, ch) !v$ok && any(grepl("numeriques (colonne xt : ligne(s) de donnees 1)", v$erreurs, fixed = TRUE))))
+    verifier(sprintf("xlsx (#721, %s) : note de deux lignes : texte lu avec son caractere, series inchangees", pl),
+             pareil721(pl, "D2", "deux@lignes", function(d, v, ch) identical(d[[4L]][1L], paste0("deux", ch, "lignes")) && v$ok && identical(v$xt, x)))
+    verifier(sprintf("xlsx (#721, %s) : &#13;, &#xD;, &#11;, &#X0A;, &#X9;, &#8232;, &#12288;, &#65279;, &#48; et &#32; toujours refuses, meme a cote de &#10; admis ; motif limite a la reference refusee", pl),
+             all(vapply(c("&#13;", "&#xD;", "&#11;", "&#X0A;", "&#X9;", "&#8232;", "&#12288;", "&#65279;", "&#48;", "&#32;"), function(r) {
+               e <- lire721(pl, "D2", paste0("a&#10;b", r, "c"))
+               inherits(e, "usp_refus_lecture") && grepl(sprintf("numerique (%s : %s) ;", if (pl %in% c("partagee", "enrichie")) "chaine no 0" else "D2", r), conditionMessage(e), fixed = TRUE) }, NA)))
+  }
+  verifier("xlsx (#721) : note de deux lignes dans la seconde feuille, ou en-tete de note sur deux lignes dans la feuille lue, ecrits par reference : series lues ; ligne 1 faite de &#10; et &#9; : MOTIF_LIGNE1_VIDE, comme en clair",
+           local({ lire <- function(f) { on.exit(unlink(f)); tryCatch(engine_lire_xlsx(f), error = identity) }
+                   deux <- lire(classeur487(list(list(nom = "D", fichier = "sheet1.xml", xml = ent574e(en487("B1", "<t>xt</t>"))),
+                                                 list(nom = "Notes", fichier = "sheet2.xml", xml = ligne487(1, ps487("A1", 0)))), shared = "<si><t>deux&#10;lignes&#9;fin</t></si>"))
+                   note <- lire(feuille575(sub("</row>", paste0(ps487("D1", 0), "</row>"), ent574e(en487("B1", "<t>xt</t>")), fixed = TRUE), "<si><t>note&#10;interne</t></si>"))
+                   vide <- lapply(c("&#10;", "\n"), function(ch) lire(feuille575(paste0(ligne487(1, c(en487("A1", paste0("<t>", ch, "</t>")), str606("B1", sub("10", "9", ch)))),
+                                                                                         ligne487(2, nb487("A2", 1))), NULL)))
+                   identical(engine_lire_donnees_csv(deux)$xt, x) && identical(engine_lire_donnees_csv(note)$xt, x) && identical(names(note)[4L], "note interne") &&
+                     all(vapply(vide, function(e) inherits(e, "usp_refus_lecture") && identical(conditionMessage(e), MOTIF_LIGNE1_VIDE), NA)) }))
+  verifier("xlsx (#721) : cellule nombre <v>104.2&#10;</v> et indice de chaine <v>0&#9;</v> : refus de R8 inchange (contenus non vises)",
+           local({ m <- function(xml, ss = NULL) { f <- feuille575(ser574(xml), ss); on.exit(unlink(f)); conditionMessage(tryCatch(engine_lire_xlsx(f), usp_refus_lecture = identity)) }
+                   grepl("n'est pas ecrite comme un nombre decimal (B2 : 104.2&#10;)", m(nb487("B2", "104.2&#10;")), fixed = TRUE) &&
+                     grepl("B2 : indice de chaine non entier", m('<c r="B2" t="s"><v>0&#9;</v></c>', "<si><t>11.5</t></si>"), fixed = TRUE) }))
 
   # --- #602, etape 3b d'A1 : fins de ligne litterales normalisees a l'entree
   # de chaque partie lue (XML 1.0, 2.11 : "\r\n", puis tout "\r" isole, lus

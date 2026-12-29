@@ -11897,7 +11897,7 @@ XML_ENFANTS_RPR <- c("rFont", "charset", "family", "b", "i", "strike", "outline"
 # assertion de test_controles_entree.R, seuil 10 s).
 # Puis, sur le texte des <t> de chaque chaine (phonetique exclu), refus des
 # references numeriques de caracteres ordinaires (&#48;, &#x74;...) ou de
-# blancs retires des en-tetes (&#9;, &#12288;...), positions "chaine no 3 :
+# blancs retires des en-tetes (&#13;, &#12288;...), positions "chaine no 3 :
 # &#48;" (.xlsx_controler_references(), decisions D-S1-18 et D-S1-23).
 # Chaines decodees par .xml_decoder() en un seul appel vectoriel sur la
 # table (auparavant un appel par chaine, dans .xml_textes() ; meme
@@ -12048,8 +12048,10 @@ XML_ENFANTS_RPR <- c("rFont", "charset", "family", "b", "i", "strike", "outline"
 # Texte du refus des references numeriques de caracteres ordinaires ou de
 # blancs (decision D-S1-18, libelle complete par la decision D-S1-24 ;
 # texte de l'avis d'actuary sur le lot D de #574, Q7, premier %s ecrit
-# "la partie <nom> du classeur", comme les refus R1 et R2).
-TEXTE_REFUS_REFERENCE_NUMERIQUE <- "Classeur illisible : %s porte un caractere ordinaire ou un blanc ecrit sous forme de reference numerique (%s) ; l'outil ne lit pas cette forme de facon sure (une valeur ou un en-tete pourrait etre mal lu). Enregistrer de nouveau le classeur depuis un tableur."
+# "la partie <nom> du classeur", comme les refus R1 et R2 ; conseil complete par
+# #721 : LibreOffice 24.2 ecrit lui-meme &#13;, et l'enregistrer de nouveau ne le
+# retire pas, mesure).
+TEXTE_REFUS_REFERENCE_NUMERIQUE <- "Classeur illisible : %s porte un caractere ordinaire ou un blanc ecrit sous forme de reference numerique (%s) ; l'outil ne lit pas cette forme de facon sure (une valeur ou un en-tete pourrait etre mal lu). Enregistrer de nouveau le classeur depuis un tableur ; si le refus persiste (retour chariot, &#13;), effacer et ressaisir le texte de la cellule."
 # Codes admis parmi les caracteres ASCII imprimables (U+0020 a U+007E) ecrits
 # en reference numerique : ", &, ', <, > (echappements XML).
 XML_CODES_REFERENCE_ADMIS <- c(34, 38, 39, 60, 62)
@@ -12063,8 +12065,9 @@ XML_CODES_REFERENCE_ADMIS <- c(34, 38, 39, 60, 62)
 # de [[:space:]] releve sous C.UTF-8 dans l'en-tete de .xlsx_blancs_entete()
 # et remesure ici (lot E, sonde 574) : U+0009 a U+000D, U+1680, U+2000 a
 # U+2006, U+2008 a U+200A, U+2028, U+2029, U+205F, U+3000 (U+0020 est deja
-# refuse comme caractere ASCII imprimable). Ce jeu dependant de la locale,
-# .xml_codes_retires_entete() lui ajoute les blancs que .xlsx_blancs_entete()
+# refuse comme caractere ASCII imprimable). U+0009 et U+000A, du jeu, sont
+# pourtant admis en reference (#721, .xlsx_controler_references()). Ce jeu
+# dependant de la locale, .xml_codes_retires_entete() lui ajoute les blancs que .xlsx_blancs_entete()
 # retire dans la locale de la session.
 XML_CODES_REFERENCE_BLANCS <- c(9:13, 0x1680, 0x2000:0x2006, 0x2008:0x200A, 0x2028, 0x2029,
                                 0x205F, 0x3000, 0xFEFF)
@@ -12097,8 +12100,16 @@ XML_CODES_REFERENCE_BLANCS <- c(9:13, 0x1680, 0x2000:0x2006, 0x2008:0x200A, 0x20
 # U+0020 a U+007E, autre que ", &, ', < et > (XML_CODES_REFERENCE_ADMIS),
 # ou un caractere que retire la mise en forme des en-tetes (decision
 # D-S1-23, .xml_codes_retires_entete() : blancs de .xlsx_blancs_entete(),
-# dont la tabulation et les fins de ligne &#9; a &#13;, &#xD;, et les
-# blancs Unicode &#12288;... ; U+FEFF de .nom_sans_bom()). Mesure de
+# dont &#11; a &#13;, &#xD;, et les blancs Unicode &#12288;... ; U+FEFF de .nom_sans_bom()). Exception (#721,
+# decision du mainteneur, avis d'actuary) : la tabulation et le saut de ligne,
+# &#9; et &#10;, zeros de tete et hexadecimal compris (&#x0A;), sont admis et
+# decodes ; dans le contenu d'un element, ils designent le caractere ecrit en
+# clair, deja admis, et suivent ensuite le meme chemin. LibreOffice 24.2 ecrit
+# ainsi tout saut de ligne et toute tabulation d'une cellule (mesure) : une
+# note de deux lignes, meme dans une autre feuille, faisait refuser le classeur.
+# &#13; reste refuse : un retour chariot en clair est lu saut de ligne
+# (.xml_fins_de_ligne()), sa reference ne l'est pas. &#X0A; (X majuscule, hors
+# de la grammaire XML, non decode) aussi. Mesure de
 # l'audit du lot E (openxlsx 4.2.5.2, C.UTF-8) : en-tete B1 xt&#9; (ou
 # &#xD;xt, xt&#12288;...) et D1 xt : decode puis retire en interne, doublon
 # xt refuse ; texte garde par openxlsx, colonne D prise en silence
@@ -12133,8 +12144,9 @@ XML_CODES_REFERENCE_BLANCS <- c(9:13, 0x1680, 0x2000:0x2006, 0x2008:0x200A, 0x20
 # XML). Un caractere ASCII ordinaire ecrit en reference numerique n'est,
 # par hypothese de l'avis, ecrit par aucun tableur (non eprouvee : le corpus
 # de tests/donnees/classeurs/ n'a aucun classeur ecrit par Excel ou par
-# LibreOffice). Le texte du <v> d'une cellule t="str" est vise
-# de meme (#606, decisions du mainteneur D-1 (a), option (ii), et D-2 (a)
+# LibreOffice ; LibreOffice 24.2 ecrit en clair U+00A0, U+2003, U+2028, U+3000 et
+# U+FEFF, mais &#13; pour un retour chariot, mesure de #721). Le texte du <v>
+# d'une cellule t="str" est vise de meme (#606, decisions du mainteneur D-1 (a), option (ii), et D-2 (a)
 # du 18/11/2026 : toute cellule t="str" de la feuille), puis decode par
 # .xml_decoder() ; il etait exclu tant qu'openxlsx et le lecteur interne
 # le lisaient tous deux sans decodage (parite, tombee avec l'ADR 0020).
@@ -12171,7 +12183,8 @@ XML_CODES_REFERENCE_BLANCS <- c(9:13, 0x1680, 0x2000:0x2006, 0x2008:0x200A, 0x20
   # 7FFFFFFF lu NA par strtoi(), hors du domaine ASCII de toute facon
   code[!hex] <- as.numeric(corps[!hex])
   code[hex] <- strtoi(substring(corps[hex], 2L), 16L)
-  faute <- which(!is.na(code) & ((code >= 32 & code <= 126 & !code %in% XML_CODES_REFERENCE_ADMIS) |
+  admis <- code %in% c(9, 10) & !startsWith(corps, "X")   # tabulation, saut de ligne (#721)
+  faute <- which(!is.na(code) & !admis & ((code >= 32 & code <= 126 & !code %in% XML_CODES_REFERENCE_ADMIS) |
                                    .xml_codes_retires_entete(code)))
   if (!length(faute)) return(invisible(NULL))
   .refus_lecture(sprintf(TEXTE_REFUS_REFERENCE_NUMERIQUE,
@@ -12759,10 +12772,10 @@ CRC32_TABLE <- local({
 # des chaines partagees et toute entite d'une chaine en ligne ; une
 # reference numerique d'un
 # caractere ASCII imprimable autre que ", &, ', < et > (&#48;, &#x74;), ou
-# d'un blanc que retire la mise en forme des en-tetes (&#9;, &#12288;,
-# &#65279;...), est refusee avant la lecture
+# d'un blanc que retire la mise en forme des en-tetes (&#13;, &#12288;,
+# &#65279;..., sauf &#9; et &#10;, #721), est refusee avant la lecture
 # (.xlsx_controler_references(), decisions D-S1-18 et D-S1-23 : "x&#116;"
-# ou "xt&#9;" lu "xt" par le lecteur interne, laisse tel quel par openxlsx,
+# ou "&#xD;xt" lu "xt" par le lecteur interne, laisse tel quel par openxlsx,
 # qui prenait en silence une autre colonne xt, mesure ; etendu au <v> des
 # cellules t="str", #606) ;
 # le <t> d'une chaine en ligne est admis sous les seules formes exactes

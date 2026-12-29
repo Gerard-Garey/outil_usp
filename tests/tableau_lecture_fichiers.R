@@ -1,7 +1,6 @@
 ###############################################################################
 #  tests/tableau_lecture_fichiers.R  --  TABLEAUX AVANT / APRES DE LA BRANCHE
-#  C2-3 (lecture des fichiers) : une section par issue (#717 a #720 ; #721 a
-#  venir)
+#  C2-3 (lecture des fichiers) : une section par issue (#717 a #721)
 #
 #  OUTIL HORS CI, sur le modele de tests/tableau_p_values_et_lois.R : ni
 #  batterie de tests, ni generateur de references ; lance ni par la CI, ni par
@@ -72,6 +71,14 @@
 #    nomme : plusieurs feuilles, la premiere feuille de calcul visible ; de
 #      meme, a l'attribut "feuille_lue" du tableau pres ;
 #    refuse_apres : comme au #717, motif de #720.
+#
+#  Section #721 (tabulation et saut de ligne ecrits &#9; et &#10;), voie
+#  "classeur" ; chaque texte dans deux fichiers, en reference et en clair :
+#    sain, clair : corpus, exports, textes en clair ; identical(), a l'attribut
+#      "feuille_lue" de #720 pres ;
+#    admis : refuse avant par la regle des references ; apres, tableau,
+#      resultat et motif identical() a ceux du fichier en clair ;
+#    refuse : refuse avant et apres, meme reference citee.
 #
 #  Ajouter une section : un element de SECTIONS nomme par le numero de l'issue,
 #  liste(titre, avant, md5, md5_app, executer) ; md5_app NULL si le moteur
@@ -1037,6 +1044,161 @@ section_720 <- function(AVANT, APRES) {
        jugements = list(juger_sain, juger_nomme, juger_refuse_apres))
 }
 
+# --- Section #721 : tabulation et saut de ligne ecrits par reference ---------------------
+section_721 <- function(AVANT, APRES) {
+  don <- function(...) file.path(RACINE, "tests", "donnees", ...)
+  n_f <- 0L
+  exporte <- function(d, nom) { f <- file.path(DOSSIER, nom); AVANT$moteur$engine_ecrire_xlsx(d, f); f }
+  SS <- "xl/sharedStrings.xml"; FE <- "xl/worksheets/sheet1.xml"
+  # Classeur du corpus, retouche : changements, liste de c(partie, de, vers) ;
+  # notes, texte d'une seconde feuille "Notes" (NULL : pas de seconde feuille).
+  forger <- function(source, changements, notes = NULL) {
+    n_f <<- n_f + 1L; f <- file.path(DOSSIER, sprintf("r%02d.xlsx", n_f)); d <- file.path(DOSSIER, sprintf("dr%02d", n_f))
+    utils::unzip(don("classeurs", "poste-windows", source), exdir = d)
+    if (!is.null(notes)) {
+      writeBin(charToRaw(paste0('<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetData><row r="1"><c r="A1" t="s"><v>0</v></c></row></sheetData></worksheet>')),
+               file.path(d, "xl/worksheets/sheet2.xml"))
+      changements <- c(changements, list(c("xl/workbook.xml", "</sheets>", '<sheet name="Notes" sheetId="2" r:id="rId72"/></sheets>'), c(SS, "</sst>", sprintf("<si><t>%s</t></si></sst>", notes)),
+        c("xl/_rels/workbook.xml.rels", "</Relationships>", '<Relationship Id="rId72" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet2.xml"/></Relationships>')))
+    }
+    for (k in changements) {
+      p <- file.path(d, k[1L]); s <- readChar(p, file.size(p), useBytes = TRUE)
+      if (lengths(regmatches(s, gregexpr(k[2L], s, fixed = TRUE))) != 1L) pv_refuser("changement non pose : ", k[2L])
+      writeBin(charToRaw(sub(k[2L], k[3L], s, fixed = TRUE)), p)
+    }
+    wd <- setwd(d); on.exit(setwd(wd))
+    if (utils::zip(f, sort(list.files(".", recursive = TRUE, all.files = TRUE), method = "radix"), flags = "-9rXq") != 0L) pv_refuser("commande zip en echec")
+    f
+  }
+  en_reference <- function(x) gsub("\n", "&#10;", gsub("\t", "&#9;", x, fixed = TRUE), fixed = TRUE)
+  PART <- "xlsxwriter-defaut_series_temoin.xlsx"; LIGNE <- "openpyxl_series_temoin.xlsx"; TRI <- "xlsxwriter-defaut_triangle_temoin.xlsx"
+  # Deux fichiers par texte : references, et caracteres en clair (cas "clair").
+  paire <- function(objet, source, changements, notes = NULL, lu = TRUE) lapply(list(reference = en_reference, clair = identity), function(f)
+    list(type = if (identical(f, identity)) "clair" else "admis", voie = "classeur", objet = objet, lu_apres = lu,
+         fichiers = forger(source, lapply(changements, function(k) c(k[1:2], f(k[3L]))), if (!is.null(notes)) f(notes))))
+  partage <- function(de, vers) list(c(SS, sprintf("<si><t>%s</t></si>", de), vers))
+  refuse <- function(vers, cite) list(type = "refuse", voie = "classeur", objet = "series", cite = cite, fichiers = forger(PART, partage("debut blanc", sprintf("<si><t>%s</t></si>", vers))))
+  existant <- function(f, objet) list(type = "sain", voie = "classeur", objet = objet, fichiers = f)
+  corpus <- sort(list.files(don("classeurs"), "\\.xlsx$", recursive = TRUE), method = "radix")
+  CORPUS <- stats::setNames(lapply(corpus, function(n) existant(don("classeurs", n), if (grepl("triangle", n)) "triangle" else "series")), sprintf("`%s`", corpus))
+  PAIRES <- list(
+    "note de deux lignes, forme \u00e9crite par LibreOffice" = paire("series", PART, partage("debut blanc", "<si><t xml:space=\"preserve\">deux\nlignes</t></si>")),
+    "note \u00e0 tabulation" = paire("series", PART, partage("debut blanc", "<si><t>a\tb</t></si>")),
+    "note de deux lignes, dans une autre feuille" = paire("series", PART, list(), "deux\nlignes"),
+    "triangle, note de deux lignes dans une autre feuille" = paire("triangle", TRI, list(), "deux\nlignes"),
+    "note en texte enrichi" = paire("series", PART, partage("debut blanc", "<si><r><rPr><b/></rPr><t>deux</t></r><r><rPr><i/></rPr><t xml:space=\"preserve\">\nlignes</t></r></si>")),
+    "note en cha\u00eene en ligne" = paire("series", LIGNE, list(c(FE, "<is><t>debut blanc</t></is>", "<is><t>deux\nlignes</t></is>"))),
+    "note, r\u00e9sultat d'une formule" = paire("series", LIGNE, list(c(FE, "<c r=\"D2\" t=\"inlineStr\"><is><t>debut blanc</t></is></c>", "<c r=\"D2\" t=\"str\"><f>A1</f><v>deux\nlignes</v></c>"))),
+    "titre de la colonne note sur deux lignes" = paire("series", PART, partage("note", "<si><t>note\ninterne</t></si>")),
+    "titre xt suivi d'un saut de ligne" = paire("series", PART, partage("xt", "<si><t>xt\n</t></si>")),
+    "valeur 104,2 en texte, suivie d'une tabulation" = paire("series", PART, list(c(FE, "<c r=\"B2\"><v>104.2</v></c>", "<c r=\"B2\" t=\"s\"><v>4</v></c>"), partage("debut blanc", "<si><t>104.2\t</t></si>")[[1L]])),
+    "titre xt coup\u00e9 par un saut de ligne" = paire("series", PART, partage("xt", "<si><t>x\nt</t></si>"), lu = FALSE),
+    "valeur 104,2 coup\u00e9e par un saut de ligne" = paire("series", PART, list(c(FE, "<c r=\"B2\"><v>104.2</v></c>", "<c r=\"B2\" t=\"s\"><v>4</v></c>"), partage("debut blanc", "<si><t>10\n4.2</t></si>")[[1L]]), lu = FALSE))
+  ADMIS <- names(PAIRES); clair_de <- function(n) paste0(n, ", en clair")
+  CAS <- c(stats::setNames(lapply(PAIRES, `[[`, "reference"), ADMIS), stats::setNames(lapply(PAIRES, `[[`, "clair"), clair_de(ADMIS)), list(
+    "retour chariot, `&#13;`" = refuse("a&#13;b", "chaine no 4 : &#13;"),
+    "`&#13;` et `&#10;` c\u00f4te \u00e0 c\u00f4te" = refuse("a&#13;&#10;b", "chaine no 4 : &#13;"),
+    "s\u00e9parateur de ligne Unicode, `&#8232;`" = refuse("a&#8232;b", "chaine no 4 : &#8232;"),
+    "marque d'ordre des octets, `&#xFEFF;`" = refuse("&#xFEFF;ab", "chaine no 4 : &#xFEFF;"),
+    "chiffre, `&#48;`" = refuse("1&#48;4.2", "chaine no 4 : &#48;"),
+    "export Excel des s\u00e9ries" = existant(exporte(utils::read.csv(don("donnees_ln.csv")), "e_series.xlsx"), "series"),
+    "export Excel du triangle" = existant(exporte(utils::read.csv(don("triangle_mw.csv")), "e_tri.xlsx"), "triangle"),
+    "export Excel du trap\u00e8ze" = existant(exporte(utils::read.csv(don("triangle_mw_trapeze.csv")), "e_tra.xlsx"), "triangle")), CORPUS)
+
+  noms <- names(CAS)
+  if (anyDuplicated(noms)) pv_refuser("cas en double")
+  plan <- expand.grid(cas = noms, moteur = c("avant", "apres"), stringsAsFactors = FALSE)
+  cles <- paste(plan$moteur, plan$cas)
+  r <- executer_tout(stats::setNames(seq_along(cles), cles), function(i)
+    suppressWarnings(essayer(if (plan$moteur[i] == "avant") AVANT else APRES, CAS[[plan$cas[i]]])))
+  A <- function(n) r[[paste("avant", n)]]; P <- function(n) r[[paste("apres", n)]]
+  REGLE <- "sous forme de reference numerique ("
+  # Attribut du nom de la feuille lue (#720) retire : seul ecart de #720 ici.
+  nu <- function(e) { if (!is.null(e$tableau)) attr(e$tableau, "feuille_lue") <- NULL; e }
+  par_regle <- function(e, cite = "") !isTRUE(e$lu) && isTRUE(e$motive) && grepl(paste0(REGLE, cite), e$motif, fixed = TRUE)
+  # Fichier a references, refuse avant, lu apres comme le meme fichier en clair.
+  juger_admis <- function(a, b, clair, lu) {
+    e <- motifs("non refuse avant par la regle des references" = !par_regle(a), "lecture refusee apres" = !isTRUE(b$lu))
+    if (length(e)) return(e)
+    motifs("tableau ou resultat presque vide" = presque_vide(b) || presque_vide(clair), "tableau autre qu'en clair" = !identical(b$tableau, clair$tableau),
+           "resultat ou motif autre qu'en clair" = !identical(b[c("resultat", "T", "sigma", "motif", "avert")], clair[c("resultat", "T", "sigma", "motif", "avert")]),
+           "sigma_USP rendu ou refus, autre que declare" = !identical(is.finite(b$sigma), lu))
+  }
+  juger_refus_garde <- function(a, b, cite) motifs("non refuse avant par la regle des references" = !par_regle(a),
+    "non refuse apres pour la reference declaree" = !par_regle(b, paste0(cite, ")")))
+  du_type <- function(t) setdiff(noms[vapply(CAS, `[[`, "", "type") == t], names(CORPUS))
+  releve <- function(ns, juge) unlist(lapply(ns, function(n) relever(n, juge(n))))
+  SAINS <- du_type("sain"); CLAIRS <- du_type("clair"); REFUSES <- du_type("refuse")
+  sain <- function(n) juger_sain(nu(A(n)), nu(P(n)))
+  admis <- function(n) juger_admis(A(n), P(n), P(clair_de(n)), CAS[[n]]$lu_apres)
+  garde <- function(n) juger_refus_garde(A(n), P(n), CAS[[n]]$cite)
+  avec_sigma <- function(ns) sum(vapply(ns, function(n) is.finite(P(n)$sigma), NA))
+  blocs <- list(
+    "classeurs du corpus : tableau, r\u00e9sultat et motif identiques au bit" = list(n = length(CORPUS), attendu = 38L, echecs = releve(names(CORPUS), sain)),
+    "dont classeurs \u00e0 \u03c3_USP rendu" = list(n = avec_sigma(names(CORPUS)), attendu = 36L, echecs = NULL),
+    "exports de l'outil : identiques au bit, \u03c3_USP rendu" = list(n = avec_sigma(SAINS), attendu = 3L, echecs = releve(SAINS, sain)),
+    "caract\u00e8re en clair : identique au bit avant et apr\u00e8s" = list(n = length(CLAIRS), attendu = 12L, echecs = releve(CLAIRS, sain)),
+    "r\u00e9f\u00e9rence : refus\u00e9 avant, m\u00eame lecture et m\u00eame r\u00e9sultat qu'en clair apr\u00e8s" = list(n = length(ADMIS), attendu = 12L, echecs = releve(ADMIS, admis)),
+    "dont \u03c3_USP rendu apr\u00e8s" = list(n = avec_sigma(ADMIS), attendu = 10L, echecs = NULL),
+    "autres r\u00e9f\u00e9rences : refus\u00e9es avant et apr\u00e8s, au m\u00eame constat" = list(n = length(REFUSES), attendu = 5L, echecs = releve(REFUSES, garde)))
+
+  n0 <- SAINS[1L]; na <- ADMIS[1L]; nc <- clair_de(na); coupe <- ADMIS[11L]; nr <- REFUSES[1L]
+  decale <- function(e) modifier(e, "sigma", e$sigma * (1 + 2 * .Machine$double.eps))
+  vide <- function(e) modifier(e, "tableau", e$tableau[0L, ])
+  negatifs <- list(
+    "r\u00e9f\u00e9rence jug\u00e9e comme un fichier sain" = neg("lecture refusee avant", juger_sain(A(na), P(na))),
+    "refus gard\u00e9, jug\u00e9 comme admis" = neg("lecture refusee apres", juger_admis(A(nr), P(nr), P(nc), TRUE)),
+    "fichier sain refus\u00e9 apr\u00e8s" = neg("lecture refusee apres", juger_sain(A(n0), P(nr))),
+    "fichiers sains sans ligne" = neg("tableau ou resultat presque vide", juger_sain(vide(A(n0)), vide(P(n0)))),
+    "une cellule d'un fichier sain lue autrement" = neg("tableaux lus differents", juger_sain(A(n0), modifier(P(n0), list("tableau", "xt", 7L), 121.29))),
+    "\u03c3_USP d'un fichier sain d\u00e9cal\u00e9 de deux \u00e9carts machine" = neg("resultats ou motifs differents", juger_sain(A(n0), decale(P(n0)))),
+    "fichier en clair jug\u00e9 comme refus\u00e9 avant" = neg("non refuse avant par la regle des references", juger_admis(A(nc), P(nc), P(nc), TRUE)),
+    "tableaux sans ligne" = neg("tableau ou resultat presque vide", juger_admis(A(na), vide(P(na)), vide(P(nc)), TRUE)),
+    "saut de ligne lu comme une espace" = neg("tableau autre qu'en clair", juger_admis(A(na), modifier(P(na), list("tableau", "note", 1L), "deux lignes"), P(nc), TRUE)),
+    "\u03c3_USP d\u00e9cal\u00e9 de deux \u00e9carts machine" = neg("resultat ou motif autre qu'en clair", juger_admis(A(na), decale(P(na)), P(nc), TRUE)),
+    "titre coup\u00e9 d\u00e9clar\u00e9 \u00e0 \u03c3_USP rendu" = neg("sigma_USP rendu ou refus, autre que declare", juger_admis(A(coupe), P(coupe), P(clair_de(coupe)), TRUE)),
+    "r\u00e9f\u00e9rence admise jug\u00e9e comme refus gard\u00e9" = neg("non refuse apres pour la reference declaree", juger_refus_garde(A(na), P(na), "chaine no 4 : &#10;")),
+    "refus pour une autre r\u00e9f\u00e9rence" = neg("non refuse apres pour la reference declaree", juger_refus_garde(A(nr), P(REFUSES[3L]), CAS[[nr]]$cite)),
+    "refus d'avant remplac\u00e9 par une lecture" = neg("non refuse avant par la regle des references", juger_refus_garde(A(nc), P(nr), CAS[[nr]]$cite)))
+  temoins <- list(juger_sain(A(n0), P(n0)), admis(na), admis(coupe), garde(nr))
+
+  resultat <- function(e) if (is.finite(e$sigma)) cel(e$sigma, 10) else "refus\u00e9"
+  Tn <- function(e) if (is.na(e$T)) "\u2014" else e$T
+  cite <- function(e) sub("^.*reference numerique \\((.*)\\) ; l'outil.*$", "\\1", e$motif)
+  table_sains <- function(ns) c(
+    entete("Fichier", "T ou triangle", "\u03c3_USP avant", "\u03c3_USP apr\u00e8s", "Tableau, r\u00e9sultat et motif identiques"),
+    vapply(ns, function(n) ligne_md(n, Tn(P(n)), resultat(A(n)), resultat(P(n)), oui(!length(sain(n)))), ""), "")
+  lues <- ADMIS[vapply(ADMIS, function(n) CAS[[n]]$lu_apres, NA)]; coupes <- setdiff(ADMIS, lues)
+  lignes <- c(
+    "## Ce qui change",
+    "",
+    "Dans le texte d'une cellule, un saut de ligne ou une tabulation peut \u00eatre \u00e9crit en clair, ou par un code : `&#10;`, `&#9;`. LibreOffice \u00e9crit le code (mesur\u00e9 \u00e0 l'audit, N4-5). L'outil refusait ce code partout : une seule note de deux lignes, m\u00eame dans une autre feuille, faisait refuser tout le classeur, et le r\u00e9enregistrer n'y changeait rien. Le code est maintenant lu comme le caract\u00e8re en clair, d\u00e9j\u00e0 admis.",
+    "",
+    "**Des classeurs refus\u00e9s deviennent lus (paragraphe 1). Aucun classeur d\u00e9j\u00e0 lu ne change de r\u00e9sultat (paragraphes 4 \u00e0 6).** Un titre ou une valeur coup\u00e9s par un saut de ligne restent refus\u00e9s, comme en clair (paragraphe 2). Toutes les autres \u00e9critures par code qui \u00e9taient refus\u00e9es le restent (paragraphe 3).",
+    "",
+    "Les effets de #717 \u00e0 #720 ne se m\u00ealent pas \u00e0 celui-ci : chaque fichier des paragraphes 1 \u00e0 3 \u00e9tait refus\u00e9 par la r\u00e8gle modifi\u00e9e ici (contr\u00f4l\u00e9). Seul le nom de la feuille lue, ajout\u00e9 par #720 aux classeurs de plusieurs feuilles, est retir\u00e9 avant la comparaison du paragraphe 4.",
+    "",
+    "## 1. Refus\u00e9s avant, lus apr\u00e8s", "",
+    entete("Texte \u00e9crit par code", "Code cit\u00e9 par le refus d'avant", "\u03c3_USP avant", "T ou triangle", "\u03c3_USP apr\u00e8s", "\u03c3_USP, m\u00eame texte en clair", "Tableau et r\u00e9sultat identiques au texte en clair"),
+    vapply(lues, function(n) ligne_md(n, sprintf("`%s`", cite(A(n))), resultat(A(n)), Tn(P(n)), resultat(P(n)), resultat(P(clair_de(n))), oui(!length(admis(n)))), ""), "",
+    "## 2. Refus\u00e9s avant, toujours refus\u00e9s, comme en clair", "",
+    entete("Texte \u00e9crit par code", "Motif apr\u00e8s, le m\u00eame qu'en clair"),
+    vapply(coupes, function(n) ligne_md(n, P(n)$motif), ""), "",
+    "## 3. Autres codes : toujours refus\u00e9s", "",
+    entete("Note \u00e9crite par code", "Code cit\u00e9 avant", "Code cit\u00e9 apr\u00e8s"),
+    vapply(REFUSES, function(n) ligne_md(n, sprintf("`%s`", cite(A(n))), sprintf("`%s`", cite(P(n)))), ""), "",
+    "La fin du motif change : LibreOffice \u00e9crit lui-m\u00eame `&#13;` pour un retour chariot, et r\u00e9enregistrer ne le retire pas (essai \u00e0 la main, LibreOffice 24.2, hors de ce relev\u00e9). Texte complet au paragraphe 7.", "",
+    "## 4. M\u00eames textes en clair : inchang\u00e9s", "", table_sains(CLAIRS),
+    "## 5. Exports de l'outil", "", table_sains(SAINS),
+    "## 6. Classeurs du d\u00e9p\u00f4t (`tests/donnees/classeurs/`)", "", table_sains(names(CORPUS)),
+    sprintf("Les %d classeurs refus\u00e9s le sont avant comme apr\u00e8s, au m\u00eame motif.", length(CORPUS) - avec_sigma(names(CORPUS))), "",
+    "## 7. Texte complet du motif", "", "**Avant**", "", A(nr)$motif, "", "**Apr\u00e8s**", "", P(nr)$motif, "")
+  list(lignes = lignes, blocs = blocs, temoins = temoins, negatifs = negatifs,
+       parametres = sprintf("s\u00e9ries : primes, segment II-1, donn\u00e9es brutes ; triangles : r\u00e9serve n\u00b0 2, segment II-1 ; B = %d ; graine %d ; alpha = 0,10 ; date de r\u00e9f\u00e9rence %s",
+                            B_MESURE, GRAINE, OT$DATE_REFERENCE_TESTS),
+       jugements = list(juger_sain, juger_admis, juger_refus_garde))
+}
+
 # --- Sections ----------------------------------------------------------------------
 SECTIONS <- list(
   "717" = list(titre = "lecture d'un CSV, refus d'un fichier dont les lignes ne se lisent pas une \u00e0 une (issue #717)",
@@ -1050,7 +1212,10 @@ SECTIONS <- list(
                md5_app = "d39c79ca9dec8d34c7c622912589f25c", executer = section_719),
   "720" = list(titre = "classeur dont la feuille \u00e0 lire est masqu\u00e9e (issue #720)",
                avant = "a3d7f5c2018d88f8b867fe9a156c9213467c9008", md5 = "72cb92b59a10ca68718f6bebde8f2174",
-               md5_app = "d39c79ca9dec8d34c7c622912589f25c", executer = section_720))
+               md5_app = "d39c79ca9dec8d34c7c622912589f25c", executer = section_720),
+  "721" = list(titre = "classeur, saut de ligne et tabulation \u00e9crits par r\u00e9f\u00e9rence num\u00e9rique (issue #721)",
+               avant = "a3d7f5c2018d88f8b867fe9a156c9213467c9008", md5 = "72cb92b59a10ca68718f6bebde8f2174",
+               md5_app = "d39c79ca9dec8d34c7c622912589f25c", executer = section_721))
 if (is.null(ISSUE) || !ISSUE %in% names(SECTIONS))
   pv_refuser("--issue obligatoire, parmi : ", paste(names(SECTIONS), collapse = ", "))
 SECTION <- SECTIONS[[ISSUE]]
