@@ -1014,7 +1014,7 @@ dans \code{\$avertissements}, vide pour un refus ou sans l'un ni l'autre (§\ref
 lu par le lecteur interne, seul lecteur de classeur de l'outil, écrit en R de base sans appel à
 un paquet facultatif (\code{openxlsx} n'est pas appelé, même installé), dans la première feuille
 de calcul du classeur, dans l'ordre de \code{xl/workbook.xml}
-(feuilles de graphique placées avant passées), par la cible que
+(feuilles de graphique placées avant passées, refus si cette feuille est masquée), par la cible que
 les relations du classeur donnent à cette feuille (et non par le nom de son fichier)~; archive
 extraite une seule fois (\code{utils::unzip()}), dans un dossier temporaire supprimé à la sortie, sans
 tirage aléatoire (§\ref{sec:graines}), après refus d'une archive dont une entrée a un chemin qui
@@ -1027,7 +1027,7 @@ d'admission \code{.xlsx\_admettre()}~: archive incomplète ou altérée, partie 
 chaînes partagées ailleurs qu'en
 \code{xl/sharedStrings.xml} ou en plusieurs exemplaires, partie lue en UTF-8 invalide, balisage
 (commentaire, section CDATA, déclaration de type de document, instruction de traitement),
-désignation de la feuille lue par le classeur et ses relations,
+désignation de la feuille lue par le classeur et ses relations, feuille à lire masquée,
 structure du bloc des données et segment de cellule, référence et attributs de cellule, limites,
 unicité et ordre des cellules, type et contenu de cellule, références numériques de caractère,
 forme et structure de la table des chaînes partagées, indice de chaîne absente de la table,
@@ -1053,7 +1053,8 @@ rendue numérique que si toutes ses cellules à valeur sont des cellules nombre,
 «~\code{FALSE}~») ou d'erreur, ou une cellule nombre de forme refusée, laisse la colonne en
 caractères, interprétée en aval (§\ref{sec:controles})~; une colonne booléenne, rendue en
 caractères, est refusée en aval avec la position de ses cellules renseignées si elle porte $t$,
-\code{xt}, \code{yt} ou une colonne du triangle (\code{.en\_numerique()}, mesuré) \\
+\code{xt}, \code{yt} ou une colonne du triangle (\code{.en\_numerique()}, mesuré)~; nom de la
+feuille lue en attribut \code{feuille\_lue} du tableau si le classeur a plusieurs feuilles \\
 \code{.xlsx\_texte()},\newline \code{.xml\_fins\_de\_ligne()},\newline \code{.xml\_decoder()},\newline \code{.xml\_textes()},\newline
 \code{.xlsx\_paires()},\newline \code{.xlsx\_attribut()},\newline \code{.xlsx\_balises()},\newline
 \code{.xlsx\_chemin\_sort()},\newline \code{.xlsx\_cellules()}
@@ -1094,7 +1095,8 @@ la cellule \\
 feuille~; valeurs de \code{<v>}~; XML de la feuille, nombre de chaînes de la table, cellules~;
 XML de la feuille, \code{partagees} (table des chaînes partagées), cellules~; texte du refus~;
 noms d'en-tête & fichier, rang et chemin dans l'archive (segments «~\code{./}~» retirés) de la première feuille de calcul (relation de type
-\code{worksheet} ou, sans type, cible sous \code{worksheets/}~; feuilles de graphique passées),
+\code{worksheet} ou, sans type, cible sous \code{worksheets/}~; feuilles de graphique passées), et
+son nom si le classeur en a plusieurs, refus si elle est masquée,
 \code{xl/workbook.xml} et ses relations étant d'abord soumis aux règles d'encodage et de
 balisage puis au contrôle de la désignation, avant le choix de la feuille et, pour la feuille
 retenue, avant celui de sa cible, erreur «~\code{Classeur illisible : aucune
@@ -5350,7 +5352,8 @@ contraire affiché tel que le moteur l'écrit, à l'import comme au démarrage, 
 journal~; à l'import, tout refus (fichier illisible, refus motivé du lecteur, motifs de
 recevabilité du moteur, dimension hors borne) a une seule forme, «~\code{Import du fichier <nom>
 (<EXT>) refuse ; donnees courantes conservees. Motif :}~» suivi du message fixe, du texte du
-moteur ou des motifs (\code{<EXT>}~: extension en capitales, XLSX, XLSM ou CSV), et une seule notification («~\code{Import refuse ; donnees courantes conservees :
+moteur ou des motifs (\code{<nom>}~: nom du fichier, suivi, pour un classeur
+lu qui a plusieurs feuilles, de celui de la feuille lue, comme dans le statut d'un import abouti~; \code{<EXT>}~: extension en capitales, XLSX, XLSM ou CSV), et une seule notification («~\code{Import refuse ; donnees courantes conservees :
 voir le statut d'import.}~»), les données courantes n'étant pas modifiées~; l'interprétation d'un tableau lu reste au moteur
 (\code{engine\_lire\_donnees\_csv()}, \code{engine\_lire\_triangle()})~: le CSV est lu en texte par \code{engine\_lire\_csv()},
 sans conversion des cellules ni colonne prise pour noms de ligne, lignes vides et en-têtes vides gardés, cellule «~\code{NA}~» gardée
@@ -5791,7 +5794,11 @@ colonnes vides et sans conversion de la cellule texte «~\code{NA}~», et pour u
 CSV en gardant ses lignes vides. Un classeur est lu dans sa première
 feuille de calcul, dans l'ordre que le classeur lui-même donne à ses feuilles, les feuilles de
 graphique placées avant étant passées, et non dans le premier
-fichier de feuille par ordre alphabétique.
+fichier de feuille par ordre alphabétique. Si cette feuille est masquée, le classeur est refusé
+(règle «~Désignation de la feuille lue~»)~; une autre feuille masquée est sans effet. Limite~: un
+brouillon \emph{visible} placé en tête est lu à la place des données, l'outil ne pouvant l'en
+distinguer (mesuré)~; quand le classeur a plusieurs feuilles, le lecteur rend donc le nom de celle
+qu'il a lue (attribut \code{feuille\_lue}), que l'application affiche dans le statut d'import.
 
 \emph{Contrat de forme du classeur.} Un classeur est lu par le seul lecteur interne de l'outil,
 écrit en R de base dans \code{R/engine.R}~; aucun paquet facultatif n'est appelé pour le lire,
@@ -5810,7 +5817,8 @@ liraient juste l'un et l'autre, et qu'aucun écrivain mesuré ne produit (hypoth
 pour Excel et LibreOffice). Il refuse en outre des formes qu'un outil d'écriture de
 classeur produit~: une cellule en erreur de calcul (\code{t="e"}), qu'\code{openxlsx::write.xlsx()}
 écrit pour une valeur manquante (\code{keepNA = TRUE}) ou infinie (mesuré, ci-dessous) et
-qu'un tableur écrit pour une formule en erreur (non vérifié sur un classeur de tableur)~; un
+qu'un tableur écrit pour une formule en erreur (non vérifié sur un classeur de tableur)~; une
+première feuille de calcul masquée~; un
 texte qui porte
 «~\code{ t=}~» après la dernière cellule (en-tête ou pied de page)~; une feuille dont les
 cellules à valeur, comptées depuis A1, couvrent un rectangle de plus de $10^6$~cellules~; ces
@@ -5902,7 +5910,7 @@ que lit \code{openxlsx}, d'un caractère autre qu'une espace, «~\code{/}~» ou 
 n'admet une relation que si son nom est suivi de l'un de ces trois caractères~: placée en
 première relation, ou suivie d'une autre balise de cette forme, une telle balise le fait boucler
 sans fin (source lue et mesuré, version~4.2.5.2), et le processus~R ne rend pas la main (arrêté sans
-réponse au bout de 20~s, et de 90~s pour une tabulation ou une fin de ligne, mesuré), alors que le lecteur interne lit le classeur juste~; placée après une relation ordinaire, elle est passée sans message par \code{openxlsx} (source lue)~: une relation qui n'est pas celle de la feuille lue, écrite ainsi, est lue juste par le lecteur interne comme par \code{openxlsx} et refusée parce que le contrat est fermé, et la relation de la feuille lue, écrite ainsi, fait arrêter \code{openxlsx} sur une erreur de~R (mesuré). La forme
+réponse au bout de 20~s, et de 90~s pour une tabulation ou une fin de ligne, mesuré)~; le lecteur interne, sans ce refus, lirait juste une première relation dont le nom est suivi d'une tabulation ou d'une fin de ligne, mais ignorerait celle qui est écrite \code{<RelationshipX}, ou dont une fin de ligne coupe le nom suivi d'une tabulation, et lirait sans message la feuille suivante (mesuré, contrôle neutralisé)~; placée après une relation ordinaire, elle est passée sans message par \code{openxlsx} (source lue)~: une relation qui n'est pas celle de la feuille lue, écrite ainsi, est lue juste par le lecteur interne comme par \code{openxlsx} et refusée parce que le contrat est fermé, et la relation de la feuille lue, écrite ainsi, fait arrêter \code{openxlsx} sur une erreur de~R (mesuré). La forme
 \code{<Relationship} suivie d'une fin de ligne puis d'une espace (un attribut par ligne) reste
 admise, lue juste par l'un et l'autre (mesuré). Le lecteur interne lit l'attribut \code{r:id="}\ldots\code{"}
 de la balise \code{<sheet>} de la feuille, puis la relation dont l'attribut
@@ -5932,7 +5940,17 @@ l'autre, est refusée parce que le contrat est fermé (mesuré). Quand \code{ope
 pas d'identifiant au rang de la feuille lue, ou pas le texte de sa relation (classeur à une
 feuille dont l'attribut \code{r:id}, ou l'attribut d'identifiant de sa relation, est entre
 apostrophes ou à blancs), il s'arrête sur une erreur de~R (mesuré)~: ce cas n'est pas refusé,
-le lecteur interne lisant le classeur juste (ci-dessous, «~Lecteur unique et ses limites~»). Enfin, avant le choix de la cible, la relation de la feuille lue est
+le lecteur interne lisant le classeur juste (ci-dessous, «~Lecteur unique et ses limites~»). La feuille retenue doit ensuite être visible~: si sa balise
+porte \code{state="hidden"} ou \code{state="veryHidden"}, le classeur est refusé par un
+motif qui nomme la feuille et dit comment la remplacer ou l'afficher
+(\code{TEXTE\_REFUS\_}\allowbreak\code{FEUILLE\_MASQUEE}). Sans ce refus, une ancienne version des
+données, masquée en tête du classeur, serait calculée sans message à la place de la feuille que
+l'utilisateur voit (jeu de contrôle, première valeur de \code{xt} de la feuille masquée portée à
+$904{,}2$~: $\sigma_{\mathrm{USP}} = 0{,}4757$ au lieu de $0{,}1115$, mesuré)~; un classeur dont
+les données voulues sont dans cette feuille masquée est refusé aussi, et se lit une fois la feuille
+affichée. Un attribut \code{state} répété, préfixé, ou d'une valeur autre que \code{visible} et les
+deux précédentes, casse comprise, est refusé par \code{TEXTE\_REFUS\_RELATIONS}~: LibreOffice~24.2
+masque ainsi une feuille où \code{hidden} est écrit avec une majuscule (mesuré). Enfin, avant le choix de la cible, la relation de la feuille lue est
 refusée si son attribut \code{Target="}\ldots\code{"} est répété ou préfixé (\code{x:Target="}\ldots\code{"}), si un texte
 \code{Target=} y figure ailleurs qu'au début de cet attribut (valeur d'un autre attribut, nom
 d'attribut qui finit par ce texte, tel \code{xTarget="}\ldots\code{"}, contenu de l'élément), ou si la cible que lit
@@ -23089,7 +23107,8 @@ ligne normalisées par \code{.xml\_fins\_de\_ligne()},
 balisage par \code{.xlsx\_controler\_}\allowbreak\code{balisage()}, désignation de la feuille
 par \code{.xlsx\_controler\_}\allowbreak\code{balises\_relation()},
 \code{.xlsx\_controler\_}\allowbreak\code{relations()} et
-\code{.xlsx\_controler\_}\allowbreak\code{designation()}, bloc des données par
+\code{.xlsx\_controler\_}\allowbreak\code{designation()}, feuille masquée par
+\code{.xlsx\_fichier\_}\allowbreak\code{feuille()}, bloc des données par
 \code{.xlsx\_controler\_}\allowbreak\code{structure()}, cellules par
 \code{.xlsx\_controler\_}\allowbreak\code{cellules()},
 \code{.xlsx\_controler\_}\allowbreak\code{attributs()},
