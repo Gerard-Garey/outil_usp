@@ -181,8 +181,8 @@ sans attribut de position `r` ou une balise de cellule de forme non reconnue
 (#487). Les refus motivés du classeur et du fichier CSV sont des erreurs de classe
 `usp_refus_lecture`
 (`inherits(e, "usp_refus_lecture")`), dont le message s'adresse à
-l'utilisateur et que l'application affiche tel quel ; une archive illisible
-ou sans feuille, ou un CSV vide, lève une erreur ordinaire.
+l'utilisateur et que l'application affiche tel quel ; un fichier qui n'est pas
+une archive ZIP, un classeur sans feuille ou un CSV vide lève une erreur ordinaire.
 
 `charger_moteur()` (`R/charger_moteur.R`, ADR 0016) charge le moteur dans un
 environnement dédié dont la chaîne de résolution ne voit que le moteur, les
