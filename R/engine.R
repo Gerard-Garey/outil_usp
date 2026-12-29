@@ -10208,7 +10208,8 @@ engine_ecrire_csv <- function(df, chemin) {
 # soit tous les refus du contrat ferme du lecteur de classeur (#574), regles
 # R0 a R12 de .xlsx_admettre() (liste et ordre : son commentaire d'en-tete ;
 # detail des refus : le \label{sec:controles} de
-# docs/latex/doc_tests_usp.tex) : table des chaines partagees ailleurs
+# docs/latex/doc_tests_usp.tex) : archive incomplete ou alteree, partie
+# presente deux fois (R0, #719) ; table des chaines partagees ailleurs
 # qu'en xl/sharedStrings.xml ou en plusieurs exemplaires (R0, #572) ;
 # partie lue qui n'est pas du texte UTF-8 valide (R1) ; commentaire,
 # section CDATA, instruction de traitement ou declaration de type de
@@ -10233,7 +10234,7 @@ engine_ecrire_csv <- function(df, chemin) {
 # d'engine_lire_donnees_csv() et d'engine_lire_triangle(), sauf quand la ligne 1
 # n'a aucun separateur (engine_lire_csv(), qui leve aussi par .refus_lecture()
 # ses refus d'un CSV aux lignes non lisibles une a une, #717). Les refus
-# d'archive illisible ou dont une entree
+# d'un fichier qui n'est pas une archive ZIP, d'une archive dont une entree
 # sort du dossier de lecture, et de feuille introuvable ("Classeur illisible :
 # aucune feuille trouvee."), restent des erreurs ordinaires : ils signalent un
 # fichier qui n'est pas un classeur valide, ce que dit mieux le message fixe
@@ -12292,6 +12293,148 @@ XML_CODES_REFERENCE_BLANCS <- c(9:13, 0x1680, 0x2000:0x2006, 0x2008:0x200A, 0x20
   gsub("[[:space:]]+", " ", nm)
 }
 
+# --- Integrite de l'archive d'un classeur (#719) -----------------------------
+# utils::unzip() ne compare le contenu extrait ni a la somme de controle
+# (CRC-32) ni a la taille inscrites dans l'archive : un octet altere changeait
+# une valeur lue, sans message (mesure, R 4.3.3 : 104.2 lu 904.2). Le
+# repertoire central est donc lu ici, et chaque partie lue par le moteur est
+# comparee a ce qu'il en dit. Une alteration d'une partie non lue (styles,
+# theme...) n'est pas cherchee.
+
+# Refus d'un classeur altere ; %s : ce qui a ete constate.
+TEXTE_REFUS_ALTERE <- "Classeur illisible : %s ; le fichier est incomplet ou altere (copie ou telechargement interrompu, par exemple), et une valeur pourrait etre fausse ou manquante. Reprendre une copie intacte du fichier ; ne pas enregistrer de nouveau celui-ci sans verifier chaque valeur."
+.refus_altere <- function(constat) .refus_lecture(sprintf(TEXTE_REFUS_ALTERE, constat))
+
+# Table du CRC-32 du format ZIP (polynome 0xEDB88320) : effet d'un octet sur
+# l'etat, en quatre vecteurs raw, octet de poids faible d'abord. Etat tenu en
+# octets, non en entiers : 0x80000000 est NA pour un entier de R.
+CRC32_TABLE <- local({
+  bas <- 0:255; haut <- integer(256)
+  for (k in 1:8) {
+    un <- bas %% 2L
+    bas <- bitwXor(bas %/% 2L + haut %% 2L * 32768L, un * 0x8320L)
+    haut <- bitwXor(haut %/% 2L, un * 0xEDB8L)
+  }
+  lapply(list(bas %% 256L, bas %/% 256L, haut %% 256L, haut %/% 256L), as.raw)
+})
+
+# CRC-32 d'un vecteur raw, en quatre octets, poids faible d'abord (ordre du
+# repertoire central). Les octets sont ranges en blocs de longueur l, avances
+# ensemble (l tours vectorises, non un tour par octet), puis les etats des
+# blocs sont enchaines : l'etat etant lineaire, "avancer de l octets nuls" se
+# lit dans une table (avance), calculee par la meme boucle. Les quatre octets
+# poses en tete menent l'etat nul a l'etat initial de la norme (0xFFFFFFFF) ;
+# les octets nuls de remplissage, avant eux, laissent l'etat nul.
+.crc32 <- function(o) {
+  pas <- function(e, b) {
+    i <- as.integer(xor(e[[1L]], b)) + 1L
+    list(xor(e[[2L]], CRC32_TABLE[[1L]][i]), xor(e[[3L]], CRC32_TABLE[[2L]][i]),
+         xor(e[[4L]], CRC32_TABLE[[3L]][i]), CRC32_TABLE[[4L]][i])
+  }
+  o <- c(as.raw(c(0x62, 0xF5, 0x26, 0x92)), o)
+  l <- ceiling(sqrt(length(o)))
+  m <- matrix(c(raw(-length(o) %% l), o), nrow = l)
+  etats <- rep(list(raw(ncol(m))), 4L)
+  avance <- lapply(0:3, function(k) replace(raw(1024L), k * 256L + 1:256, as.raw(0:255)))
+  for (i in seq_len(l)) {
+    etats <- pas(etats, m[i, ])
+    avance <- pas(avance, raw(1024L))
+  }
+  etats <- do.call(cbind, etats); avance <- do.call(cbind, avance)
+  e <- raw(4L)
+  for (k in seq_len(nrow(etats))) {
+    a <- avance[as.integer(e) + c(1L, 257L, 513L, 769L), ]
+    e <- xor(xor(xor(a[1L, ], a[2L, ]), xor(a[3L, ], a[4L, ])), etats[k, ])
+  }
+  xor(e, as.raw(0xFF))
+}
+
+# Cle de comparaison d'un nom de partie (vecteur raw) : casse des lettres
+# ASCII, "\" pour "/", barres doublees et segments "./" sans effet, comme sur
+# un systeme de fichiers qui confond ces noms. Texte ASCII (les autres octets
+# en <xx>), donc independant de la locale.
+.xlsx_cle_partie <- function(o) {
+  i <- as.integer(o)
+  x <- paste(ifelse(i < 32L | i > 126L, sprintf("<%02x>", i), rawToChar(o, multiple = TRUE)),
+             collapse = "")
+  x <- chartr("ABCDEFGHIJKLMNOPQRSTUVWXYZ\\", "abcdefghijklmnopqrstuvwxyz/", x)
+  gsub("(^|/)(\\./)+", "\\1", gsub("/+", "/", x))
+}
+
+# Repertoire central d'une archive ZIP : list(cle, taille, crc), une entree par
+# partie (cle : .xlsx_cle_partie() ; taille : octets decompresses ; crc :
+# matrice raw a quatre lignes). NULL si le fichier n'est pas une archive ZIP ;
+# refus motive si c'en est une dont la fin manque ou dont le repertoire ne se
+# lit pas en entier.
+# L'archive est situee comme par utils::unzip() : derniere signature de fin du
+# fichier (commentaire ou octets ajoutes admis), repertoire place juste avant
+# elle (octets places avant l'archive admis), fin au format ZIP64 si elle y est.
+# Les en-tetes locaux ne sont pas lus : quand un descripteur de donnees suit la
+# partie (bit 3), leur somme et leur taille peuvent valoir 0. Chaque tour des
+# deux boucles avance d'au moins 46 et 4 octets, dans des bornes verifiees.
+.xlsx_repertoire <- function(chemin) {
+  o <- tryCatch(suppressWarnings(readBin(chemin, "raw", file.size(chemin))),
+                error = function(e) NULL)
+  if (length(o) < 4L) return(NULL)
+  nb <- function(p, k) sum(as.integer(o[p + seq_len(k) - 1]) * 256^(seq_len(k) - 1))
+  signe <- function(p, a, b) identical(o[p + 0:3], as.raw(c(0x50, 0x4B, a, b)))
+  fin <- grepRaw(as.raw(c(0x50, 0x4B, 5, 6)), o, offset = max(1, length(o) - 65556),
+                 fixed = TRUE, all = TRUE)
+  fin <- fin[fin + 21 <= length(o)]
+  if (!length(fin)) {
+    if (signe(1, 3, 4)) .refus_altere("la fin de l'archive manque")
+    return(NULL)
+  }
+  fin <- max(fin)
+  n <- nb(fin + 10, 2); taille <- nb(fin + 12, 4)
+  if (fin > 20 && signe(fin - 20, 6, 7)) {
+    p <- nb(fin - 12, 8) + 1
+    if (p + 55 < fin && signe(p, 6, 6)) { fin <- p; n <- nb(p + 32, 8); taille <- nb(p + 40, 8) }
+  }
+  illisible <- "le repertoire de l'archive ne se lit pas en entier"
+  p <- fin - taille
+  if (p < 1 || n * 46 > taille) .refus_altere(illisible)
+  r <- list(cle = character(n), taille = numeric(n), crc = matrix(raw(4 * n), nrow = 4L))
+  for (i in seq_len(n)) {
+    if (p + 46 > fin || !signe(p, 1, 2)) .refus_altere(illisible)
+    nom <- nb(p + 28, 2); extra <- p + 46 + nom; fin_extra <- extra + nb(p + 30, 2)
+    suivant <- fin_extra + nb(p + 32, 2)
+    if (suivant > fin) .refus_altere(illisible)
+    r$cle[i] <- .xlsx_cle_partie(o[p + 45 + seq_len(nom)])
+    r$crc[, i] <- o[p + 16:19]
+    r$taille[i] <- nb(p + 24, 4)
+    if (r$taille[i] == 0xFFFFFFFF) {                 # ZIP64 : champ 0x0001
+      while (extra + 12 <= fin_extra) {
+        if (nb(extra, 2) == 1) { r$taille[i] <- nb(extra + 4, 8); break }
+        extra <- extra + 4 + nb(extra + 2, 2)
+      }
+    }
+    p <- suivant
+  }
+  if (p != fin) .refus_altere(illisible)
+  r
+}
+
+# Une partie extraite dans le dossier d est celle que decrit le repertoire
+# central (.xlsx_repertoire()) : extraite, inscrite sous ce nom, de meme taille et de
+# meme CRC-32. Une partie absente du dossier et du repertoire n'est pas jugee ici.
+.xlsx_controler_integrite <- function(d, partie, central) {
+  f <- file.path(d, partie); extraite <- utils::file_test("-f", f)
+  k <- match(.xlsx_cle_partie(charToRaw(partie)), central$cle)
+  if (is.na(k) && !extraite) return(invisible(NULL))
+  constat <- if (!extraite) "n'a pas pu etre extraite de l'archive"
+    else if (is.na(k)) "n'est pas inscrite sous son nom au repertoire de l'archive"
+    else {
+      o <- readBin(f, "raw", file.size(f))
+      if (length(o) != central$taille[k])
+        sprintf("compte %.0f octet(s), et non %.0f comme l'archive l'indique", length(o), central$taille[k])
+      else if (!identical(.crc32(o), central$crc[, k]))
+        "n'a pas la somme de controle (CRC-32) inscrite dans l'archive"
+    }
+  if (!is.null(constat)) .refus_altere(sprintf("la partie %s %s", .echapper_texte(partie), constat))
+  invisible(NULL)
+}
+
 # Controle unique d'admission du contrat ferme du lecteur de classeur (#574 ;
 # avis amont d'actuary du 15/11/2026, S1, par. 1 ; decision D-S1-1), fait
 # avant l'assemblage du tableau par engine_lire_xlsx() (seul lecteur depuis
@@ -12306,9 +12449,12 @@ XML_CODES_REFERENCE_BLANCS <- c(9:13, 0x1680, 0x2000:0x2006, 0x2008:0x200A, 0x20
 # (.xlsx_controler_balises_relation(), #595) et celui des relations
 # (.xlsx_controler_relations() et .xlsx_controler_designation(), decision
 # D-S1-37, etendue par #595 a l'attribut Type et a la cible), avant le
-# choix de la feuille lue et de sa cible. Regles posees : R0 (archive : entrees qui
-# sortent du dossier, table des chaines partagees ailleurs qu'en
-# xl/sharedStrings.xml ou en plusieurs exemplaires), R1 (UTF-8 valide, sans
+# choix de la feuille lue et de sa cible. Regles posees : R0 (archive :
+# repertoire lisible, .xlsx_repertoire() ; entrees qui sortent du dossier ;
+# table des chaines partagees ailleurs qu'en xl/sharedStrings.xml ou en
+# plusieurs exemplaires ; partie presente deux fois, a la casse pres ; taille et
+# CRC-32 de chaque partie lue, avant toute autre regle sur elle,
+# .xlsx_controler_integrite(), #719), R1 (UTF-8 valide, sans
 # octet nul : .xlsx_texte(), qui normalise ensuite les fins de ligne de la
 # partie, .xml_fins_de_ligne(), #602), R2 (sections de balisage :
 # .xlsx_controler_balisage()), R3 (structure du bloc des donnees, refus
@@ -12333,10 +12479,13 @@ XML_CODES_REFERENCE_BLANCS <- c(9:13, 0x1680, 0x2000:0x2006, 0x2008:0x200A, 0x20
 .xlsx_admettre <- function(chemin, d, entete = TRUE) {
   # R0, archive. Extraction : aucune entree d'archive absolue ou remontant
   # ("..", separateur / ou \) n'est ecrite (zip slip) ; une archive illisible
-  # est refusee comme un classeur sans feuille.
+  # est refusee par un motif propre (#719), et un fichier qui n'est pas une
+  # archive ZIP comme un classeur sans feuille.
+  central <- .xlsx_repertoire(chemin)
+  if (is.null(central)) stop("Classeur illisible : aucune feuille trouvee.")
   noms <- tryCatch(suppressWarnings(utils::unzip(chemin, list = TRUE)$Name),
                    error = function(e) NULL)
-  if (is.null(noms)) stop("Classeur illisible : aucune feuille trouvee.")
+  if (is.null(noms)) .refus_altere("l'archive ne s'ouvre pas")
   if (any(.xlsx_chemin_sort(noms)))
     stop("Classeur illisible : l'archive contient une entree dont le chemin sort du dossier de lecture (chemin absolu ou \"..\").")
   # Table des chaines partagees ailleurs qu'en xl/sharedStrings.xml, ou en
@@ -12356,7 +12505,21 @@ XML_CODES_REFERENCE_BLANCS <- c(9:13, 0x1680, 0x2000:0x2006, 0x2008:0x200A, 0x20
   ss <- grepl("sharedStrings.xml$", noms)
   if (sum(ss) > 1L || any(noms[ss] != "xl/sharedStrings.xml"))
     .refus_lecture("Classeur illisible : l'archive contient une table des chaines partagees (fichier dont le nom finit par sharedStrings.xml) ailleurs qu'en xl/sharedStrings.xml, ou en contient plusieurs ; l'outil ne lit pas cette forme de facon sure (une valeur pourrait etre mal lue). Enregistrer de nouveau le classeur depuis un tableur.")
-  utils::unzip(chemin, exdir = d)
+  # Partie presente deux fois, ou sous deux noms qui ne different que par la
+  # casse (#719) : utils::unzip() ecrit l'une sur l'autre, la derniere etant lue
+  # (mesure : 999 au lieu de 104.2) ; deux casses, de meme sur un systeme de
+  # fichiers qui les confond (raisonnement, Windows non mesure). Les entrees de
+  # dossier ("xl/") ne comptent pas.
+  doublon <- central$cle[duplicated(central$cle) & !endsWith(central$cle, "/")]
+  if (length(doublon))
+    .refus_lecture(sprintf("Classeur illisible : l'archive contient deux fois la partie %.100s (meme nom, a la casse pres) ; rien ne dit laquelle porte les bonnes valeurs. Enregistrer de nouveau le classeur depuis un tableur, puis verifier les valeurs.", doublon[1L]))
+  # Extraction arretee par R a la premiere partie en defaut, avec un
+  # avertissement (mesure) : .xlsx_controler_integrite() le dit pour une partie lue
+  complete <- TRUE
+  withCallingHandlers(utils::unzip(chemin, exdir = d),
+                      warning = function(w) { complete <<- FALSE; invokeRestart("muffleWarning") })
+  for (partie in c("xl/workbook.xml", "xl/_rels/workbook.xml.rels", "xl/sharedStrings.xml"))
+    .xlsx_controler_integrite(d, partie, central)
   # R1 (#574) : xl/workbook.xml et xl/_rels/workbook.xml.rels, controles par
   # .xlsx_texte() avant leur lecture par .xlsx_fichier_feuille() ; puis la
   # feuille lue et la table des chaines partagees, si presente (lue par le
@@ -12366,7 +12529,11 @@ XML_CODES_REFERENCE_BLANCS <- c(9:13, 0x1680, 0x2000:0x2006, 0x2008:0x200A, 0x20
   # D-S1-36), suivies du controle de la forme des balises <Relationship>
   # et de celui des relations (decision D-S1-37, #595) ; R1 de
   # la feuille et de la table, puis leur R2, ensuite.
-  feuille <- .xlsx_fichier_feuille(d)
+  feuille <- tryCatch(.xlsx_fichier_feuille(d), error = function(e) {
+    if (complete || inherits(e, "usp_refus_lecture")) stop(e)
+    .refus_altere("l'archive n'a pas pu etre extraite en entier, et la feuille a lire manque")
+  })
+  .xlsx_controler_integrite(d, feuille$partie, central)
   xml <- .xlsx_texte(d, feuille$partie)
   fs <- file.path(d, "xl", "sharedStrings.xml")
   sx <- if (file.exists(fs)) .xlsx_texte(d, "xl/sharedStrings.xml")
@@ -12535,8 +12702,8 @@ XML_CODES_REFERENCE_BLANCS <- c(9:13, 0x1680, 0x2000:0x2006, 0x2008:0x200A, 0x20
 # (#557), ceux d'une table qui porte une balise <rPh .../> auto-fermante
 # ou une chaine formee de plusieurs <t> directs (#572) et celui d'une archive
 # dont la table des chaines partagees n'est pas le seul xl/sharedStrings.xml
-# (#572) sont des erreurs de
-# classe "usp_refus_lecture" (.refus_lecture()), dont l'application affiche
+# (#572), avec ceux d'une archive alteree ou a partie en double (#719), sont
+# des erreurs de classe "usp_refus_lecture" (.refus_lecture()), dont l'application affiche
 # le texte ; les autres refus (archive, feuille) sont
 # des erreurs ordinaires. Les
 # blancs de la ligne d'en-tete sont mis en forme par .xlsx_blancs_entete(),

@@ -1,6 +1,6 @@
 ###############################################################################
 #  tests/tableau_lecture_fichiers.R  --  TABLEAUX AVANT / APRES DE LA BRANCHE
-#  C2-3 (lecture des fichiers) : une section par issue (#717, #718 ; #719 a
+#  C2-3 (lecture des fichiers) : une section par issue (#717 a #719 ; #720 et
 #  #721 a venir)
 #
 #  OUTIL HORS CI, sur le modele de tests/tableau_p_values_et_lois.R : ni
@@ -59,6 +59,13 @@
 #    refuse_apres : refuse apres par le motif des en-tetes, ou par celui de la
 #      colonne d'annees sous un autre en-tete que i (regle = "annees") ; etat
 #      d'avant declare et controle comme au #717.
+#
+#  Section #719 (integrite de l'archive d'un classeur), voie "classeur" :
+#    sain : corpus, exports de l'outil, formes d'archive legitimes ; identical() ;
+#    refuse_apres : comme au #717, motif de #719. Classeurs alteres par
+#      remplacement d'octets dans une archive non compressee (commande zip) ;
+#    bits : chaque bit du flux compresse d'une feuille, change seul, lu par les
+#      deux moteurs.
 #
 #  Ajouter une section : un element de SECTIONS nomme par le numero de l'issue,
 #  liste(titre, avant, md5, md5_app, executer) ; md5_app NULL si le moteur
@@ -227,6 +234,18 @@ juger_sain <- function(a, b) {
   motifs("tableaux lus differents" = !identical(a$tableau, b$tableau),
          "resultats ou motifs differents" = !identical(a[c("resultat", "T", "sigma", "motif")], b[c("resultat", "T", "sigma", "motif")]))
 }
+# Jugement d'un fichier refuse a la lecture apres. ref : essai d'apres du
+# fichier sans la faute.
+juger_refuse_apres <- function(a, b, ref, avant, motif) {
+  e <- motifs("fichier sans la faute sans sigma_USP" = !is.finite(ref$sigma))
+  if (length(e)) return(e)
+  etat <- if (!is.finite(a$sigma)) "refuse" else if (identical(a$sigma, ref$sigma)) "juste" else "faux"
+  e <- motifs("etat d'avant autre que declare" = !identical(etat, avant),
+              "lu apres" = isTRUE(b$lu))
+  if (isTRUE(b$lu)) return(e)
+  c(e, motifs("refus sans la classe usp_refus_lecture" = !isTRUE(b$motive),
+              "motif de refus inattendu" = !grepl(motif, b$motif, fixed = TRUE)))
+}
 
 # --- Section #717 : lecture d'un CSV --------------------------------------------------
 section_717 <- function(AVANT, APRES) {
@@ -345,17 +364,6 @@ section_717 <- function(AVANT, APRES) {
     "vecteurs, m\u00eames valeurs, point d\u00e9cimal" = vec("sain",
       c("x", 104, 102, 109, 115, 118, 121.28, "132.40", 131.22), c("y", 69, 77, 83, 95, 89, 70.22, 78.89, 117.37)))
 
-  # ref : essai d'apres du fichier sans la faute.
-  juger_refuse_apres <- function(a, b, ref, avant, motif) {
-    e <- motifs("fichier sans la faute sans sigma_USP" = !is.finite(ref$sigma))
-    if (length(e)) return(e)
-    etat <- if (!is.finite(a$sigma)) "refuse" else if (identical(a$sigma, ref$sigma)) "juste" else "faux"
-    e <- motifs("etat d'avant autre que declare" = !identical(etat, avant),
-                "lu apres" = isTRUE(b$lu))
-    if (isTRUE(b$lu)) return(e)
-    c(e, motifs("refus sans la classe usp_refus_lecture" = !isTRUE(b$motive),
-                "motif de refus inattendu" = !grepl(motif, b$motif, fixed = TRUE)))
-  }
   juger_corrige <- function(a, b, ref) motifs(
     "sigma_USP d'avant absent ou deja juste" = !is.finite(a$sigma) || identical(a$sigma, ref$sigma),
     "sigma_USP d'apres faux" = !is.finite(b$sigma) || !identical(b$sigma, ref$sigma))
@@ -667,6 +675,204 @@ section_718 <- function(AVANT, APRES) {
        jugements = list(juger_sain, juger_avert, juger_refus))
 }
 
+# --- Section #719 : somme de controle et taille des parties d'un classeur ----------------
+section_719 <- function(AVANT, APRES) {
+  don <- function(...) file.path(RACINE, "tests", "donnees", ...)
+  octets <- function(f) readBin(f, "raw", file.size(f))
+  n_f <- 0L
+  poser <- function(o) { n_f <<- n_f + 1L; f <- file.path(DOSSIER, sprintf("a%02d.xlsx", n_f)); writeBin(o, f); f }
+  cas <- function(type, o, ...) list(type = type, voie = "classeur", objet = "series", fichiers = poser(o), ...)
+  # Contenu d'un classeur, plus des fichiers, remis en archive par la commande zip :
+  # sans compression (-0) sauf mention, une alteration se posant alors en clair.
+  archiver <- function(source, options = "-0rXq", ajout = list()) {
+    n_f <<- n_f + 1L; f <- file.path(DOSSIER, sprintf("z%02d.xlsx", n_f)); d <- file.path(DOSSIER, sprintf("d%02d", n_f))
+    utils::unzip(source, exdir = d)
+    for (n in names(ajout)) { dir.create(dirname(file.path(d, n)), showWarnings = FALSE); writeBin(ajout[[n]], file.path(d, n)) }
+    wd <- setwd(d); on.exit(setwd(wd))
+    if (utils::zip(f, sort(list.files(".", recursive = TRUE, all.files = TRUE), method = "radix"), flags = options) != 0L) pv_refuser("commande zip en echec")
+    octets(f)
+  }
+  # Remplace de par vers (raw ou texte, meme longueur) a ses n occurrences.
+  remplacer <- function(o, de, vers, n = 1L) {
+    if (is.character(de)) de <- charToRaw(de)
+    if (is.character(vers)) vers <- charToRaw(vers)
+    k <- grepRaw(de, o, fixed = TRUE, all = TRUE)
+    if (length(k) != n || length(de) != length(vers)) pv_refuser("alteration non posee : ", length(k), " occurrence(s) pour ", n)
+    for (p in k) o[p - 1L + seq_along(vers)] <- vers
+    o
+  }
+  # Position, dans le repertoire central, de l'entree d'une partie.
+  entree <- function(o, partie) {
+    k <- grepRaw(charToRaw(partie), o, fixed = TRUE, all = TRUE) - 46L
+    k <- k[vapply(k, function(p) p > 0L && identical(o[p + 0:3], as.raw(c(0x50, 0x4b, 1, 2))), NA)]
+    if (length(k) != 1L) pv_refuser("entree introuvable : ", partie); k
+  }
+  exporte <- function(d, nom) { f <- file.path(DOSSIER, nom); AVANT$moteur$engine_ecrire_xlsx(d, f); f }
+  LN <- utils::read.csv(don("donnees_ln.csv")); dix_sept <- LN; dix_sept$xt <- LN$xt / 3; dix_sept$yt <- LN$yt / 3
+  f_ln <- exporte(LN, "e_series.xlsx"); f_ss <- don("classeurs", "poste-windows", "xlsxwriter-defaut_series_temoin.xlsx")
+  FE <- "xl/worksheets/sheet1.xml"
+  NU <- archiver(f_ln); FLUX <- archiver(f_ln, "-0rXq -fd"); NU_SS <- archiver(f_ss)
+  feuille <- function(o) { d <- tempfile("f", DOSSIER); f <- poser(o); utils::unzip(f, FE, exdir = d); octets(file.path(d, FE)) }
+  AUTRE <- remplacer(feuille(NU), "<v>104.2</v>", "<v>904.2</v>")
+  double <- function(ajoute, vers, contenu) remplacer(archiver(f_ln, ajout = stats::setNames(list(contenu), ajoute)), ajoute, vers, 2L)
+  existant <- function(f, objet) list(type = "sain", voie = "classeur", objet = objet, fichiers = f)
+  corpus <- sort(list.files(don("classeurs"), "\\.xlsx$", recursive = TRUE), method = "radix")
+  CORPUS <- stats::setNames(lapply(corpus, function(n) existant(don("classeurs", n), if (grepl("triangle", n)) "triangle" else "series")), sprintf("`%s`", corpus))
+  ref <- "export Excel des s\u00e9ries"; ref_ss <- "`poste-windows/xlsxwriter-defaut_series_temoin.xlsx`"
+
+  # Chaque bit du flux compresse de la feuille, change tour a tour : etat de la
+  # lecture par chaque moteur. Rend un cas dont une valeur lue est fausse.
+  o9 <- archiver(f_ln, "-9rXq"); k <- entree(o9, FE)
+  nb <- function(p, n) sum(as.integer(o9[p + seq_len(n) - 1L]) * 256^(seq_len(n) - 1L))
+  local_ <- nb(k + 42L, 4L) + 1L; flux <- local_ + 30L + nb(local_ + 26L, 2L) + nb(local_ + 28L, 2L) - 1L + seq_len(nb(k + 20L, 4L))
+  juste <- AVANT$moteur$engine_lire_xlsx(f_ln)
+  bit <- function(p, b) { o9[p] <- xor(o9[p], as.raw(2^b)); o9 }
+  etats <- executer_tout(stats::setNames(flux, flux), function(p) lapply(list(avant = AVANT, apres = APRES), function(L) vapply(0:7, function(b) {
+    f <- tempfile("b", DOSSIER); on.exit(unlink(f)); writeBin(bit(p, b), f)
+    z <- tryCatch(suppressWarnings(L$moteur$engine_lire_xlsx(f)), error = identity)
+    if (inherits(z, "usp_refus_lecture")) "refuse, motif" else if (inherits(z, "error")) "refuse, erreur" else
+      if (identical(z, juste)) "juste" else if (is.numeric(z$xt) && is.numeric(z$yt) && isTRUE(AVANT$moteur$engine_lire_donnees_csv(z)$ok)) "faux, accepte" else "faux"
+  }, "")))
+  e_avant <- unlist(lapply(etats, `[[`, "avant")); e_apres <- unlist(lapply(etats, `[[`, "apres"))
+  k1 <- which(e_avant == "faux, accepte")[1L] - 1L
+  if (is.na(k1)) pv_refuser("aucun bit change ne fausse une valeur")
+
+  MOT <- function(constat) sprintf("Classeur illisible : %s ; le fichier est incomplet ou altere", constat)
+  SOMME <- function(p) MOT(sprintf("la partie %s n'a pas la somme de controle (CRC-32) inscrite dans l'archive", p))
+  DEUX <- function(p) sprintf("l'archive contient deux fois la partie %s (meme nom, a la casse pres)", p)
+  crc <- NU[entree(NU, FE) + 16:19]; t_f <- entree(FLUX, FE) + 24L
+  CAS <- c(list(
+    "export Excel des s\u00e9ries" = existant(f_ln, "series"),
+    "export Excel des s\u00e9ries, 17 chiffres" = existant(exporte(dix_sept, "e_17.xlsx"), "series"),
+    "export Excel du triangle" = existant(exporte(utils::read.csv(don("triangle_mw.csv")), "e_tri.xlsx"), "triangle"),
+    "export Excel du trap\u00e8ze" = existant(exporte(utils::read.csv(don("triangle_mw_trapeze.csv")), "e_tra.xlsx"), "triangle"),
+    "archive sans compression" = cas("sain", NU),
+    "archive \u00e9crite au fil de l'eau (somme et taille apr\u00e8s chaque partie)" = cas("sain", archiver(f_ln, "-9rXq -fd")),
+    "archive au format ZIP64" = cas("sain", archiver(f_ln, "-9rXq -fz")),
+    "archive avec commentaire" = cas("sain", c(utils::head(NU, -2L), as.raw(c(5, 0)), charToRaw("texte"))),
+    "octet chang\u00e9 dans les styles, partie non lue" = cas("sain", remplacer(NU_SS, "<fonts count=\"1\"", "<fonts count=\"9\"")),
+    # Lus avec une valeur fausse.
+    "feuille, un octet : 104,2 devenu 904,2" = cas("refuse_apres", remplacer(NU, "<v>104.2</v>", "<v>904.2</v>"), avant = "faux", motif = SOMME(FE), sans_faute = ref),
+    "feuille compress\u00e9e, un seul bit chang\u00e9" = cas("refuse_apres", bit(flux[k1 %/% 8L + 1L], k1 %% 8L), avant = "faux", motif = SOMME(FE), sans_faute = ref),
+    "table des textes, deux octets : titres xt et yt \u00e9chang\u00e9s" = cas("refuse_apres",
+      remplacer(NU_SS, "<si><t>xt</t></si><si><t>yt</t></si>", "<si><t>yt</t></si><si><t>xt</t></si>"), avant = "faux", motif = SOMME("xl/sharedStrings.xml"), sans_faute = ref_ss),
+    "feuille pr\u00e9sente deux fois, la seconde fausse" = cas("refuse_apres", double("xl/worksheets/sheet2.xml", FE, AUTRE), avant = "faux", motif = DEUX(FE), sans_faute = ref),
+    # Lus justement.
+    "somme inscrite fausse, contenu sain" = cas("refuse_apres", remplacer(NU, crc, rev(crc), 2L), avant = "juste", motif = SOMME(FE), sans_faute = ref),
+    "taille inscrite trop grande d'un octet, contenu sain" = cas("refuse_apres", local({ o <- FLUX; o[t_f] <- as.raw(as.integer(o[t_f]) + 1L); o }),
+      avant = "juste", motif = "octet(s), et non ", sans_faute = ref),
+    "deux parties `sheet1.xml` et `Sheet1.xml`, la seconde fausse" = cas("refuse_apres", double("xl/worksheets/Sheet2.xml", "xl/worksheets/Sheet1.xml", AUTRE),
+      avant = "juste", motif = DEUX(FE), sans_faute = ref),
+    "partie non lue pr\u00e9sente deux fois" = cas("refuse_apres", remplacer(archiver(f_ln, ajout = list("docProps/ap1.xml" = charToRaw("<a/>"), "docProps/ap2.xml" = charToRaw("<b/>"))),
+      "docProps/ap2.xml", "docProps/ap1.xml", 2L), avant = "juste", motif = DEUX("docprops/ap1.xml"), sans_faute = ref),
+    # Deja refuses.
+    "fichier coup\u00e9 \u00e0 la moiti\u00e9" = cas("refuse_apres", utils::head(NU, length(NU) %/% 2L), avant = "refuse", motif = MOT("la fin de l'archive manque"), sans_faute = ref),
+    "r\u00e9pertoire de l'archive, un octet" = cas("refuse_apres", local({ o <- NU; o[entree(o, FE)] <- as.raw(0); o }), avant = "refuse",
+      motif = MOT("le repertoire de l'archive ne se lit pas en entier"), sans_faute = ref)),
+    CORPUS)
+
+  noms <- names(CAS)
+  if (anyDuplicated(noms)) pv_refuser("cas en double")
+  plan <- expand.grid(cas = noms, moteur = c("avant", "apres"), stringsAsFactors = FALSE)
+  cles <- paste(plan$moteur, plan$cas)
+  r <- executer_tout(stats::setNames(seq_along(cles), cles), function(i)
+    suppressWarnings(essayer(if (plan$moteur[i] == "avant") AVANT else APRES, CAS[[plan$cas[i]]])))
+  A <- function(n) r[[paste("avant", n)]]; P <- function(n) r[[paste("apres", n)]]
+  du_type <- function(t) setdiff(noms[vapply(CAS, `[[`, "", "type") == t], names(CORPUS))
+  releve <- function(ns, juge) unlist(lapply(ns, function(n) relever(n, juge(n))))
+  SAINS <- du_type("sain"); REFUSES <- du_type("refuse_apres"); etat <- vapply(CAS[REFUSES], `[[`, "", "avant")
+  sain <- function(n) juger_sain(A(n), P(n))
+  refus <- function(n) { k <- CAS[[n]]; juger_refuse_apres(A(n), P(n), P(k$sans_faute), k$avant, k$motif) }
+  avec_sigma <- function(ns) sum(vapply(ns, function(n) is.finite(P(n)$sigma), NA))
+  juger_bits <- function(a, b) motifs("etats de lecture absents" = !length(a) || length(a) != length(b),
+    "aucune lecture fausse avant" = !any(a == "faux, accepte"), "contenu altere lu apres" = any(grepl("^faux", b)),
+    "refus sans motif apres" = any(b == "refuse, erreur"))
+  blocs <- list(
+    "classeurs du corpus : tableau, r\u00e9sultat et motif identiques au bit" = list(n = length(CORPUS), attendu = 38L, echecs = releve(names(CORPUS), sain)),
+    "dont classeurs \u00e0 \u03c3_USP rendu" = list(n = avec_sigma(names(CORPUS)), attendu = 36L, echecs = NULL),
+    "exports de l'outil et formes d'archive l\u00e9gitimes : identiques au bit, \u03c3_USP rendu" = list(n = avec_sigma(SAINS), attendu = 9L, echecs = releve(SAINS, sain)),
+    "lus faux avant : refus\u00e9s apr\u00e8s" = list(n = sum(etat == "faux"), attendu = 4L, echecs = releve(REFUSES[etat == "faux"], refus)),
+    "lus justement avant : refus\u00e9s apr\u00e8s" = list(n = sum(etat == "juste"), attendu = 4L, echecs = releve(REFUSES[etat == "juste"], refus)),
+    "d\u00e9j\u00e0 refus\u00e9s : refus\u00e9s apr\u00e8s" = list(n = sum(etat == "refuse"), attendu = 2L, echecs = releve(REFUSES[etat == "refuse"], refus)),
+    "bits du flux compress\u00e9 de la feuille chang\u00e9s un \u00e0 un" = list(n = length(e_apres), attendu = 8L * length(flux), echecs = relever("bits", juger_bits(e_avant, e_apres))))
+
+  n0 <- ref; nf <- REFUSES[1L]; kf <- CAS[[nf]]; rf <- P(kf$sans_faute)
+  refuse_apres <- function(a = A(nf), b = P(nf), ref = rf, avant = kf$avant, motif = kf$motif) juger_refuse_apres(a, b, ref, avant, motif)
+  negatifs <- list(
+    "fichier refus\u00e9 apr\u00e8s, jug\u00e9 comme sain" = neg("lecture refusee apres", juger_sain(A(nf), P(nf))),
+    "refus d'avant jug\u00e9 comme sain" = neg("lecture refusee avant", juger_sain(P(nf), P(n0))),
+    "tableaux sans ligne" = neg("tableau ou resultat presque vide",
+      juger_sain(modifier(A(n0), "tableau", A(n0)$tableau[0L, ]), modifier(P(n0), "tableau", P(n0)$tableau[0L, ]))),
+    "une cellule lue autrement" = neg("tableaux lus differents", juger_sain(A(n0), modifier(P(n0), list("tableau", "xt", 7L), 121.29))),
+    "\u03c3_USP d\u00e9cal\u00e9 de deux \u00e9carts machine" = neg("resultats ou motifs differents",
+      juger_sain(A(n0), modifier(P(n0), "sigma", P(n0)$sigma * (1 + 2 * .Machine$double.eps)))),
+    "fichier \u00e0 refuser, lu apr\u00e8s comme avant" = neg("lu apres", refuse_apres(b = A(nf))),
+    "lecture fausse d\u00e9clar\u00e9e juste" = neg("etat d'avant autre que declare", refuse_apres(avant = "juste")),
+    "refus rendu par une erreur ordinaire" = neg("refus sans la classe usp_refus_lecture", refuse_apres(b = modifier(P(nf), "motive", FALSE))),
+    "refus au motif d'une autre faute" = neg("motif de refus inattendu", refuse_apres(b = P("fichier coup\u00e9 \u00e0 la moiti\u00e9"))),
+    "r\u00e9f\u00e9rence sans \u03c3_USP" = neg("fichier sans la faute sans sigma_USP", refuse_apres(ref = P(nf))),
+    "bits : \u00e9tats d'avant des deux c\u00f4t\u00e9s" = neg(c("contenu altere lu apres", if (any(e_avant == "refuse, erreur")) "refus sans motif apres"), juger_bits(e_avant, e_avant)),
+    "bits : un refus sans motif propre" = neg("refus sans motif apres", juger_bits(e_avant, replace(e_apres, 1L, "refuse, erreur"))),
+    "bits : \u00e9tats d'apr\u00e8s des deux c\u00f4t\u00e9s" = neg("aucune lecture fausse avant", juger_bits(e_apres, e_apres)),
+    "bits : un \u00e9tat manquant" = neg("etats de lecture absents", juger_bits(e_avant, e_apres[-1L])))
+  temoins <- list(juger_sain(A(n0), P(n0)), refuse_apres(), juger_bits(e_avant, e_apres))
+
+  # Duree : mediane, hors des processus paralleles.
+  plus_gros <- corpus[which.max(file.size(don("classeurs", corpus)))]
+  duree <- function(f, k) stats::median(vapply(seq_len(k), function(i) system.time(f())[["elapsed"]], 0))
+  un_mo <- as.raw((seq_len(2^20) * 7919) %/% 13 %% 256)
+  ms <- function(x) sprintf("%.0f ms", 1000 * x)
+  lire_gros <- function(L) duree(function() L$moteur$engine_lire_xlsx(don("classeurs", plus_gros)), 21L)
+
+  resultat <- function(e) if (is.finite(e$sigma)) cel(e$sigma, 10) else "refus\u00e9"
+  Tn <- function(e) if (is.na(e$T)) "\u2014" else e$T
+  court <- function(e) sub(" ; .*$", "", e$motif)
+  table_refus <- function(ns) c(
+    entete("Fichier", "T avant", "\u03c3_USP avant", "\u03c3_USP sans la faute", "Apr\u00e8s", "Motif rendu apr\u00e8s (d\u00e9but)"),
+    vapply(ns, function(n) ligne_md(n, Tn(A(n)), resultat(A(n)), cel(P(CAS[[n]]$sans_faute)$sigma, 10), resultat(P(n)), court(P(n))), ""), "")
+  table_sains <- function(ns) c(
+    entete("Fichier", "T ou triangle", "\u03c3_USP avant", "\u03c3_USP apr\u00e8s", "Tableau, r\u00e9sultat et motif identiques"),
+    vapply(ns, function(n) ligne_md(n, Tn(P(n)), resultat(A(n)), resultat(P(n)), oui(!length(sain(n)))), ""), "")
+  compte <- function(e, m) sum(e %in% m)
+  complets <- c(nf, "feuille pr\u00e9sente deux fois, la seconde fausse")
+  lignes <- c(
+    "## Ce qui change",
+    "",
+    "Un classeur `.xlsx` est une archive ZIP, qui porte la taille et une somme de contr\u00f4le (CRC-32) de chacune de ses parties. Le moteur ne les v\u00e9rifiait pas : un fichier ab\u00eem\u00e9 pouvait \u00eatre lu avec une valeur chang\u00e9e, sans message (paragraphe 1). Elles sont maintenant v\u00e9rifi\u00e9es pour chaque partie lue, et un \u00e9cart fait refuser le classeur. Une archive qui porte deux fois la m\u00eame partie est refus\u00e9e aussi.",
+    "",
+    "**Un point \u00e0 regarder** : un classeur dont les valeurs sont intactes, mais dont l'archive est fausse ou ambigu\u00eb, est refus\u00e9 aussi (paragraphe 2). Aucun des 38 classeurs du d\u00e9p\u00f4t ni aucun export de l'outil n'est dans ce cas (paragraphes 4 et 5).",
+    "",
+    "Les effets de #717 (lecture d'un CSV) et de #718 (titres d'un triangle) ne se m\u00ealent pas \u00e0 celui-ci : tous les fichiers essay\u00e9s sont des classeurs, et chaque refus nouveau est rendu \u00e0 la lecture, par un motif propre \u00e0 #719 (contr\u00f4l\u00e9).",
+    "",
+    "## 1. Lus avec une valeur fausse avant, refus\u00e9s apr\u00e8s", "", table_refus(REFUSES[etat == "faux"]),
+    sprintf("Essai complet : chacun des %d bits du flux compress\u00e9 de la feuille de l'export des s\u00e9ries, chang\u00e9 seul.", length(e_avant)), "",
+    entete("Lecture", "Avant", "Apr\u00e8s"),
+    ligne_md("tableau juste", compte(e_avant, "juste"), compte(e_apres, "juste")),
+    ligne_md("**tableau faux, accept\u00e9 par l'outil sans message**", compte(e_avant, "faux, accepte"), compte(e_apres, "faux, accepte")),
+    ligne_md("tableau faux, refus\u00e9 ensuite", compte(e_avant, "faux"), compte(e_apres, "faux")),
+    ligne_md("classeur refus\u00e9 \u00e0 la lecture", compte(e_avant, c("refuse, motif", "refuse, erreur")), compte(e_apres, c("refuse, motif", "refuse, erreur"))), "",
+    sprintf("%d alt\u00e9rations sans effet sur les valeurs, lues justement avant, sont donc refus\u00e9es aussi : le contenu extrait n'est plus celui que l'archive d\u00e9crit.", sum(e_avant == "juste" & e_apres != "juste")), "",
+    "## 2. Lus justement avant, refus\u00e9s apr\u00e8s", "", table_refus(REFUSES[etat == "juste"]),
+    "Deux noms qui ne diff\u00e8rent que par la casse : sous Linux, deux fichiers distincts, et la bonne feuille \u00e9tait lue ; sous Windows, qui les confond, la seconde l'emporterait (raisonnement, non mesur\u00e9).", "",
+    "## 3. D\u00e9j\u00e0 refus\u00e9s : le motif seul change", "",
+    entete("Fichier", "Motif avant", "Motif apr\u00e8s (d\u00e9but)"),
+    vapply(REFUSES[etat == "refuse"], function(n) ligne_md(n, A(n)$motif, court(P(n))), ""), "",
+    "## 4. Exports de l'outil et formes d'archive l\u00e9gitimes", "", table_sains(SAINS),
+    "La derni\u00e8re ligne montre la port\u00e9e du contr\u00f4le : une alt\u00e9ration d'une partie que l'outil ne lit pas n'est pas cherch\u00e9e.", "",
+    "## 5. Classeurs du d\u00e9p\u00f4t (`tests/donnees/classeurs/`)", "", table_sains(names(CORPUS)),
+    sprintf("Les %d classeurs refus\u00e9s le sont avant comme apr\u00e8s, au m\u00eame motif.", length(CORPUS) - avec_sigma(names(CORPUS))), "",
+    "## 6. Textes complets des motifs", "",
+    unlist(lapply(complets, function(n) c(sprintf("**%s**", n), "", P(n)$motif, ""))),
+    "## 7. Dur\u00e9e", "",
+    entete("Mesure (m\u00e9diane)", "Avant", "Apr\u00e8s"),
+    ligne_md(sprintf("lecture du plus gros classeur du d\u00e9p\u00f4t, `%s` (%d octets), 21 fois", plus_gros, file.size(don("classeurs", plus_gros))), ms(lire_gros(AVANT)), ms(lire_gros(APRES))),
+    ligne_md("somme de contr\u00f4le de 1 Mo d\u00e9compress\u00e9, 5 fois", "\u2014", ms(duree(function() APRES$moteur$.crc32(un_mo), 5L))), "")
+  list(lignes = lignes, blocs = blocs, temoins = temoins, negatifs = negatifs,
+       parametres = sprintf("s\u00e9ries : primes, segment II-1, donn\u00e9es brutes ; triangles : r\u00e9serve n\u00b0 2, segment II-1 ; B = %d ; graine %d ; alpha = 0,10 ; date de r\u00e9f\u00e9rence %s",
+                            B_MESURE, GRAINE, OT$DATE_REFERENCE_TESTS),
+       jugements = list(juger_sain, juger_refuse_apres, juger_bits))
+}
+
 # --- Sections ----------------------------------------------------------------------
 SECTIONS <- list(
   "717" = list(titre = "lecture d'un CSV, refus d'un fichier dont les lignes ne se lisent pas une \u00e0 une (issue #717)",
@@ -674,7 +880,10 @@ SECTIONS <- list(
                executer = section_717),
   "718" = list(titre = "triangle, refus d'un fichier sans ligne d'en-t\u00eate (issue #718)",
                avant = "a3d7f5c2018d88f8b867fe9a156c9213467c9008", md5 = "72cb92b59a10ca68718f6bebde8f2174",
-               md5_app = "d39c79ca9dec8d34c7c622912589f25c", executer = section_718))
+               md5_app = "d39c79ca9dec8d34c7c622912589f25c", executer = section_718),
+  "719" = list(titre = "classeur alt\u00e9r\u00e9, somme de contr\u00f4le et taille des parties lues (issue #719)",
+               avant = "a3d7f5c2018d88f8b867fe9a156c9213467c9008", md5 = "72cb92b59a10ca68718f6bebde8f2174",
+               md5_app = "d39c79ca9dec8d34c7c622912589f25c", executer = section_719))
 if (is.null(ISSUE) || !ISSUE %in% names(SECTIONS))
   pv_refuser("--issue obligatoire, parmi : ", paste(names(SECTIONS), collapse = ", "))
 SECTION <- SECTIONS[[ISSUE]]
