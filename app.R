@@ -1729,11 +1729,14 @@ server <- function(input, output, session) {
     # Fichier illisible : message fixe, message R au journal (issue #94) ;
     # refus motive du moteur : son texte, comme motif (#522, #556).
     lu <- lire_tableau(fi$datapath, ext %in% c("xlsx", "xlsm"), nom = fi$name)
+    # Classeur de plusieurs feuilles : le moteur rend le nom de la feuille lue,
+    # deja entre guillemets ; joint au nom du fichier dans tout statut (#720).
+    nom <- paste(c(fi$name, attr(lu$df, "feuille_lue")), collapse = ", feuille ")
     # Refus d'import, quatre branches, une seule restitution (#556) : statut
     # (texte_refus_import()) et notification unique ; donnees courantes
     # jamais touchees.
     refuser_import <- function(motifs) {
-      statut_import(list(ok = FALSE, msg = texte_refus_import(fi$name, ext, motifs)))
+      statut_import(list(ok = FALSE, msg = texte_refus_import(nom, ext, motifs)))
       showNotification(NOTIFICATION_REFUS_IMPORT, type = "error", duration = 8)
     }
     if (!is.null(lu$erreur)) {
@@ -1766,7 +1769,7 @@ server <- function(input, output, session) {
       # (#518). Credibilite et repere I + 1 < 10 : apercu validation_live, au
       # segment choisi.
       statut_import(list(ok = TRUE, msg = sprintf("Triangle %d x %d importe depuis %s (%s).",
-                                                  nrow(m), ncol(m), fi$name, toupper(ext)),
+                                                  nrow(m), ncol(m), nom, toupper(ext)),
                          avertissements = v$avertissements_lecture))
       if (length(v$avertissements_lecture)) {
         showNotification("Triangle importe, avec des avertissements : voir le statut d'import.",
@@ -1809,14 +1812,14 @@ server <- function(input, output, session) {
       if (!v$ok) {
         statut_import(list(ok = FALSE, msg = paste(
           sprintf("%d annees importees depuis %s (%s), mais les donnees ne passent pas",
-                  r$n, fi$name, toupper(ext)),
+                  r$n, nom, toupper(ext)),
           "les controles de validite du moteur :", paste(v$erreurs, collapse = " ")),
           avertissements = r$avertissements_lecture))
         showNotification("Donnees importees, mais non valides : voir le statut d'import.",
                          type = "warning", duration = 8); return()
       }
       statut_import(list(ok = TRUE, msg = sprintf("%d annees importees depuis %s (%s).",
-                                                  r$n, fi$name, toupper(ext)),
+                                                  r$n, nom, toupper(ext)),
                          avertissements = r$avertissements_lecture))
     }
     showNotification("Donnees importees.", type = "message")

@@ -548,6 +548,49 @@ testServer(app, {
   a("import CSV de series valide (colonne de fin sans en-tete) : 6 annees importees, valeurs lues par le moteur (#483)",
     isTRUE(statut_import()$ok) && identical(donnees(), data.frame(t = 1:6, xt = as.numeric(100:105),
                                                                   yt = as.numeric(60:65))))
+  # Feuille lue nommee des que le classeur en a plusieurs, feuille masquee
+  # refusee (#720). Seconde feuille ajoutee par sa balise et sa relation seules :
+  # elle n'est pas lue.
+  if (xlsx_dispo) {
+    classeur720 <- function(d, feuille, etat = NULL) {
+      f <- tempfile(fileext = ".xlsx"); engine_ecrire_xlsx(d, f, feuille)
+      if (is.null(etat)) return(data.frame(name = basename(f), datapath = f))
+      x <- tempfile("x720_"); on.exit(unlink(x, recursive = TRUE)); utils::unzip(f, exdir = x)
+      changer <- function(p, de, vers) { p <- file.path(x, p); s <- paste(readLines(p, warn = FALSE), collapse = "\n")
+        if (!grepl(de, s, fixed = TRUE)) stop("changement non pose"); writeLines(sub(de, vers, s, fixed = TRUE), p, useBytes = TRUE) }
+      changer("xl/workbook.xml", "<sheet ", sprintf('<sheet state="%s" ', etat))
+      changer("xl/workbook.xml", "</sheets>", '<sheet name="Autre" sheetId="2" state="hidden" r:id="rId72"/></sheets>')
+      changer("xl/_rels/workbook.xml.rels", "</Relationships>", '<Relationship Id="rId72" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet2.xml"/></Relationships>')
+      unlink(f); od <- setwd(x); on.exit(setwd(od), add = TRUE, after = FALSE); n <- list.files(".", all.files = TRUE, no.. = TRUE)
+      if (requireNamespace("zip", quietly = TRUE)) zip::zipr(f, n, include_directories = FALSE) else utils::zip(f, n, flags = "-r9Xq")
+      data.frame(name = basename(f), datapath = f)
+    }
+    s720 <- data.frame(t = 1:6, xt = 100:105, yt = 60:65)
+    statut720 <- function(d) { suppressMessages(session$setInputs(fichier_import = d)); statut_import() }
+    d <- classeur720(s720, "A<b>&B", "visible"); st <- statut720(d); h <- as.character(output$import_statut$html)
+    a("import d'un classeur de deux feuilles : feuille lue nommee dans le statut, nom echappe en HTML (#720)",
+      isTRUE(st$ok) && identical(st$msg, sprintf('6 annees importees depuis %s, feuille "A<b>&B" (XLSX).', d$name)) &&
+        grepl('feuille "A&lt;b&gt;&amp;B" (XLSX).', h, fixed = TRUE) && !grepl("<b>", h, fixed = TRUE))
+    d <- classeur720(s720, "Seule")
+    a("import d'un classeur d'une feuille : statut inchange, sans nom de feuille (#720)",
+      identical(statut720(d)$msg, sprintf("6 annees importees depuis %s (XLSX).", d$name)))
+    d <- classeur720(transform(s720, yt = c(-1, 61:65)), "Pertes", "visible"); st <- statut720(d)
+    a("import de donnees non valides d'un classeur de deux feuilles : feuille lue nommee (#720)",
+      identical(st$ok, FALSE) && startsWith(st$msg, sprintf('6 annees importees depuis %s, feuille "Pertes" (XLSX), mais', d$name)))
+    d0 <- donnees(); d <- classeur720(data.frame(note = "x"), "Notes", "visible"); st <- statut720(d)
+    a("import refuse, premiere feuille sans les colonnes : feuille lue nommee, series courantes gardees (#720)",
+      identical(st$ok, FALSE) && startsWith(st$msg, sprintf('Import du fichier %s, feuille "Notes" (XLSX) refuse ;', d$name)) && identical(donnees(), d0))
+    d <- classeur720(s720, "Ancien", "hidden"); st <- statut720(d)
+    a("import d'un classeur a premiere feuille masquee : refus, motif du moteur tel quel, series courantes gardees (#720)",
+      identical(st$ok, FALSE) && identical(donnees(), d0) &&
+        identical(st$msg, paste0(sprintf("Import du fichier %s (XLSX) refuse ; donnees courantes conservees. Motif : ", d$name),
+                                 sprintf(TEXTE_REFUS_FEUILLE_MASQUEE, '"Ancien"', "hidden"))))
+    session$setInputs(methode = "reserve2")
+    tri720 <- setNames(as.data.frame(ea$triangle_defaut(6)), paste0("j", 0:5))
+    d <- classeur720(tri720, "Triangle", "visible")
+    a("import d'un triangle d'un classeur de deux feuilles : feuille lue nommee (#720)",
+      identical(statut720(d)$msg, sprintf('Triangle 6 x 6 importe depuis %s, feuille "Triangle" (XLSX).', d$name)))
+  } else for (k in 1:6) a(sprintf("feuille lue nommee, feuille masquee refusee (#720), %d : saute (aucun ecrivain xlsx)", k), TRUE)
 })
 )---"
   # Avertissements de lecture du moteur restitues a l'import d'un triangle
@@ -1570,8 +1613,8 @@ liaison_auto <- TRUE
                         setwd(.ici)
                       })
   .lignes <- grep("^ASSERT\t", .sortie, value = TRUE)
-  verifier("processus Shiny (partie 2 sur 2) : 161 assertions rendues", length(.lignes) == 161L)
-  if (length(.lignes) != 161L) cat(utils::tail(.sortie, 10), sep = "\n")
+  verifier("processus Shiny (partie 2 sur 2) : 167 assertions rendues", length(.lignes) == 167L)
+  if (length(.lignes) != 167L) cat(utils::tail(.sortie, 10), sep = "\n")
   for (.l in strsplit(.lignes, "\t", fixed = TRUE))
     verifier(paste("Application :", .l[2]), identical(.l[3], "TRUE"))
   # Scenarios du processus fils que leur libelle seul dit sautes : sa sortie
