@@ -45,7 +45,7 @@
 \newcommand{\annee}{2026}
 % Date d'établissement du document, figée au jour où la version est établie
 % (seule la page de garde s'y ancre) ; ne se recalcule pas.
-\newcommand{\datedoc}{28~décembre 2026}
+\newcommand{\datedoc}{29~décembre 2026}
 \newcommand{\versiondoc}{5.8}
 % Date de la dernière consultation consignée des sources dont le document
 % constate l'état (introduction de la partie III, sec:biblio), distincte de
@@ -4499,6 +4499,20 @@ calcul des statistiques n'en est pas modifié. Limite~: la tolérance étant abs
 valeurs d'une statistique dont la loi simulée serait resserrée à l'échelle de $10^{-12}$ (famille
 $\alpha$ sur un triangle presque sans aléa) seraient confondues, et sa p-value augmentée.
 
+\emph{Ex \ae quo et p-value de Monte-Carlo des tests de rang.} Avec des ex \ae quo dans $r_t$, la
+p-value de Monte-Carlo de Mann--Kendall et de Spearman ratio contre volume, retenue quand la ligne est
+un test, compare une statistique observée avec ex \ae quo à des statistiques simulées sans, les
+réplications étant tirées d'une loi continue~: c'est une approximation. À $T = 8$, elle laisse le taux
+de rejet au seuil $0{,}10$ proche de ce seuil ou en dessous~: sous des ordres équiprobables
+($\hat\pi_t$ constant), avec une paire, deux paires ou un triplet d'ex \ae quo, il va de $0{,}073$ à
+$0{,}103$ pour Mann--Kendall et de $0{,}101$ à $0{,}108$ pour Spearman, contre $0{,}061$ et $0{,}096$ sans
+ex \ae quo (énumération exacte des $8!$ ordres, hors moteur, sans l'erreur de Monte-Carlo). Ce constat ne
+se transpose pas à un autre $T$~: à $T = 13$, deux paires donnent $0{,}127$ pour Mann--Kendall, contre
+$0{,}100$ sans ex \ae quo (calcul exact sur la loi de $S$). Pour les suites, avec une paire d'ex \ae quo à la
+médiane, la même comparaison donnerait à $T = 8$ un taux de $0{,}20$, contre $0{,}057$ sans ex \ae quo
+(même énumération)~: la p-value de Monte-Carlo n'y est pas calculée (section~\ref{sec:h4}, règle
+commune), non plus que pour Cox--Stuart quand une différence est nulle.
+
 \emph{Valeur de la tolérance.} Elle est une convention de l'outil, fixée au-dessus du bruit d'arrondi, qui est de l'ordre de la
 précision machine ($2{,}2\cdot 10^{-16}$ en relatif pour $y_t/x_t$), et en dessous de l'écart
 entre deux valeurs distinctes issues de saisies d'au plus \emph{cinq} chiffres significatifs.
@@ -4516,7 +4530,7 @@ $2{,}0\cdot 10^{-12}$, n'est déclaré ex \ae quo qu'au plancher~1). Une telle f
 chiffres significatifs à tout ordre de grandeur, et n'a
 d'autre effet que celui d'un ex \ae quo ordinaire, propre à chaque test (fiche
 correspondante)~: pour Spearman, Mann--Kendall et Smirnov, non-attribution de la p-value exacte,
-la p-value de Monte-Carlo étant retenue~; pour Cox--Stuart, statistique de Monte-Carlo non
+la p-value de Monte-Carlo restant calculée~; pour Cox--Stuart, statistique de Monte-Carlo non
 définie et p-value exacte binomiale sur les $m$ différences non nulles~; pour les suites, statistique
 de Monte-Carlo non définie si l'égalité est à la médiane, la p-value exacte conditionnelle à
 $(n_1, n_2)$ restant attribuée à $\hat\pi_t$ constant, et aucun effet si elle est ailleurs
@@ -13820,7 +13834,7 @@ comparés après aplatissement à la tolérance d'ex \ae quo (\code{.signes\_med
 $u_t$ au plancher $\max_t|r_t|$ et $z_t$ au plancher~1~: même à
 $\hat\pi_t$ exactement constant, ces deux traitements peuvent séparer un signe de $u$ de celui de
 $z$. Hors des deux conditions, seule
-la p-value de Monte-Carlo est calculée~; la ligne est à $\hat\pi_t$ constant un diagnostic de la
+la p-value de Monte-Carlo peut être calculée~; la ligne est à $\hat\pi_t$ constant un diagnostic de la
 règle~R15 (fiche~\ref{fiche:suites-ratios-bruts}). Sur le jeu de contrôle ($\hat\delta = 1$)~:
 p-value exacte $52/70 = 0{,}743$ retenue sur $z_t$, \code{OK} (\code{p\_mc} $= 0{,}762$). Deux
 limites~: dans la bande de tolérance, l'équiprobabilité ne vaut qu'à un écart d'ordre
@@ -14530,8 +14544,9 @@ p-value de Monte-Carlo (ci-dessous)~; à $\hat\pi_t$ variable, la mention de ré
 \code{MENTION\_PI\_VARIABLE\_TEST} dit que la p-value de Monte-Carlo tient lieu de loi exacte, et,
 quand cette p-value manque, sa variante \code{MENTION\_PI\_VARIABLE\_TEST\_SANS\_MC} s'en tient à
 l'absence de loi exacte, le motif Monte-Carlo en tête disant l'indisponibilité, la ligne étant
-alors un test sans p-value retenue, ou inopérant (ci-dessus~; vérifié par
-\code{tests/unitaires/test\_regimes\_p\_exactes.R}). \emph{Aucune phrase d'\code{usp\_tests()} ne déclare la p-value
+alors un test sans p-value retenue (vérifié par
+\code{tests/unitaires/test\_regimes\_p\_exactes.R}) ou inopérant (ci-dessus~; vérifié par
+\code{tests/unitaires/test\_ex\_aequo.R}). \emph{Aucune phrase d'\code{usp\_tests()} ne déclare la p-value
 retenue}~: la règle~R1 peut basculer la ligne en test inopérant, où \code{add()} ne retient aucune
 p-value~; la p-value retenue, s'il en est une, se lit dans \code{nature\_p} et \code{p\_retenue}.
 Mesuré à $\alpha = 0{,}05$~: sur le jeu de contrôle, diagnostic de la règle~R15 (\code{inoperant}
@@ -14546,7 +14561,8 @@ constant qu'à \code{TOL\_DELTA\_BORD} près~; quand un seul côté de la média
 dit «~\code{un seul cote de la mediane represente : loi de R non definie, test non applicable}~»
 (quand $Z$ est définie, la p-value exacte existe sous la double condition). Il ne cite pas la p-value de
 Monte-Carlo~; quand elle manque, le motif Monte-Carlo en tête du commentaire et la phrase de la
-règle~R15 disent seuls l'absence de p-value retenue (même fichier de tests). Sous la double condition, la p-value de
+règle~R15 disent seuls l'absence de p-value retenue
+(\code{tests/unitaires/test\_regimes\_p\_exactes.R}). Sous la double condition, la p-value de
 Monte-Carlo, quand elle existe, estime la même quantité que la p-value exacte, à l'erreur de
 Monte-Carlo près. La
 condition, ses deux motifs et les deux limites (bande de tolérance, régime estimé) sont détaillés à
@@ -20381,7 +20397,9 @@ triangle de contrôle $8 \times 8$ ($B = 999$, graines 1 à 10, chaque réplicat
 observée, sans script versionné)~: la p de famille de M3 change dans environ un cas sur cinq, d'au plus
 $0{,}04$, sans que le taux de rejet change aux seuils $0{,}10$ et $0{,}05$. Taux et puissances non remesurés. En
 méthode lognormale, la même épreuve sur les réplications des références \code{premium} et
-\code{premium\_interieur} ne change la p-value d'aucune statistique.
+\code{premium\_interieur} ($T = 8$) ne change la p-value d'aucune statistique~; sur un jeu simulé à
+chacun des $T = 9$, $10$, $11$, $14$ et $15$, elle ne change que celle de Smirnov, à $T = 9$, $11$ et $15$
+seulement~; cette ligne est un diagnostic, qui n'est membre d'aucune famille.
 \emph{Composition} (tableau T-F2)~: les lignes C., G. et M4 sont absentes de tous les jeux et
 triangles (au plus un membre)~; les autres lignes sont présentes dans tous, sans texte T-3b, avec
 un $B$ effectif de famille de 999 dans tous les triangles~; $k$ varie avec le régime du jeu simulé
