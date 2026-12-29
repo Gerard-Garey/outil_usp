@@ -10788,13 +10788,16 @@ TEXTE_REFUS_RELATIONS <- "Classeur illisible : la partie %s du classeur designe 
 
 # Texte du refus d'une balise <Relationship> de forme non reconnue dans
 # xl/_rels/workbook.xml.rels (#595, decision D-S1-39 du mainteneur ; texte
-# d'actuary de l'etape 1 de S4) : positions (rangs des balises).
-TEXTE_REFUS_BALISE_RELATION <- "Classeur illisible : la partie xl/_rels/workbook.xml.rels du classeur porte une balise <Relationship> de forme non reconnue (%s : caractere autre qu'une espace, \"/\" ou \">\" apres le nom de la balise, par exemple une tabulation, ou une fin de ligne suivie directement d'un attribut) ; l'outil ne lit pas cette forme de facon sure (selon la place de la balise, la lecture pourrait ignorer cette relation, ou ne jamais se terminer et figer l'application). Enregistrer de nouveau le classeur depuis un tableur."
+# d'actuary de l'etape 1 de S4, sauf la consequence citee, celle du lecteur
+# interne, #736) : positions (rangs des balises).
+TEXTE_REFUS_BALISE_RELATION <- "Classeur illisible : la partie xl/_rels/workbook.xml.rels du classeur porte une balise <Relationship> de forme non reconnue (%s : caractere autre qu'une espace, \"/\" ou \">\" apres le nom de la balise, par exemple une tabulation, ou une fin de ligne suivie directement d'un attribut) ; l'outil ne lit pas cette forme de facon sure (la lecture pourrait ignorer cette relation, et lire une autre feuille). Enregistrer de nouveau le classeur depuis un tableur."
 
 # Controle de la forme des balises <Relationship> de
 # xl/_rels/workbook.xml.rels (#595, decision D-S1-39 du mainteneur), fait
 # par .xlsx_fichier_feuille() apres R1 et R2 des relations, avant leur
-# decoupage en balises et avant tout appel d'openxlsx. openxlsx 4.2.5.2
+# decoupage en balises. Sans lui, le lecteur interne ignore une premiere
+# relation ecrite <Relation<LF>ship<TAB>Id= et lit la feuille suivante (999 au
+# lieu de 104.2, mesure). Regle nee d'openxlsx, retire (#604) : openxlsx 4.2.5.2
 # (getChildlessNode(), load_workbook.cpp, source lue) cherche le texte
 # "<Relationship" dans les relations collees (readLines() puis
 # paste(collapse = "") : fins de ligne retirees) et n'admet un noeud que si
@@ -11150,8 +11153,7 @@ TEXTE_REFUS_BALISE_RELATION <- "Classeur illisible : la partie xl/_rels/workbook
 # les formes ou openxlsx designerait une autre relation ou une autre cible
 # que le lecteur interne (cible et attribut Type : #595), precede du
 # controle de la forme des balises <Relationship>
-# (.xlsx_controler_balises_relation(), #595), qui refuse celles qui
-# feraient boucler openxlsx sans fin.
+# (.xlsx_controler_balises_relation(), #595).
 .xlsx_fichier_feuille <- function(d) {
   refus <- function() stop("Classeur illisible : aucune feuille trouvee.")
   # Regle R1 (#574) : chaque partie controlee en octets par .xlsx_texte()
@@ -11174,8 +11176,7 @@ TEXTE_REFUS_BALISE_RELATION <- "Classeur illisible : la partie xl/_rels/workbook
   .xlsx_controler_balisage(wb, "xl/workbook.xml")
   .xlsx_controler_balisage(rels, "xl/_rels/workbook.xml.rels")
   # #595 (decision D-S1-39) : forme des balises <Relationship>, avant leur
-  # decoupage et avant tout appel d'openxlsx, qui pourrait ne pas rendre la
-  # main (.xlsx_controler_balises_relation()).
+  # decoupage (.xlsx_controler_balises_relation()).
   .xlsx_controler_balises_relation(rels)
   feuilles <- .xlsx_balises(wb, "sheet")
   if (!length(feuilles)) refus()
@@ -12210,7 +12211,7 @@ XML_CODES_REFERENCE_BLANCS <- c(9:13, 0x1680, 0x2000:0x2006, 0x2008:0x200A, 0x20
   if (!any(hors)) return(invisible(NULL))
   cite <- brut[hors]
   ref <- cc$ref[s][hors]
-  .refus_lecture(sprintf("Classeur illisible : cellule renvoyant a une chaine partagee absente de la table (%s ; la table xl/sharedStrings.xml en compte %d) dans la feuille lue ; l'outil ne lit pas cette forme de facon sure (la lecture pourrait arreter l'application). Enregistrer de nouveau le classeur depuis un tableur.",
+  .refus_lecture(sprintf("Classeur illisible : cellule renvoyant a une chaine partagee absente de la table (%s ; la table xl/sharedStrings.xml en compte %d) dans la feuille lue ; l'outil ne lit pas cette forme de facon sure (la cellule serait lue comme vide). Enregistrer de nouveau le classeur depuis un tableur.",
                          .xlsx_cinq(seq_along(cite), function(i) paste0(ref[i], " : indice ", .xlsx_citer(cite[i]))),
                          as.integer(n)))
 }
@@ -12651,9 +12652,8 @@ CRC32_TABLE <- local({
     partagees <- .xlsx_controler_partagees(sx)
   }
   # Regle R10 (#575) : indice de chaine partagee dans les bornes de la table,
-  # avant le controle de la ligne 1 et avant tout appel a openxlsx, qui lit
-  # hors bornes (arret du processus R ou erreur R brute, mesure). Nombre de
-  # chaines : celui de la regle R9 (une par balise <si>).
+  # avant le controle de la ligne 1 ; sans elle, la cellule serait lue NA
+  # (mesure). Nombre de chaines : celui de la regle R9 (une par balise <si>).
   .xlsx_controler_indices_partages(xml, length(partagees), cc)
   # R11 (#574) : etendue des cellules a valeur
   .xlsx_controler_etendue(cc)

@@ -2258,7 +2258,7 @@ if (nzchar(Sys.which("zip"))) {
   # seul lecteur. Succes si et seulement si : code 0,
   # CLASSE=usp_refus_lecture et message attendu (l'indice negatif recoit le
   # texte de R8, #574, evaluee avant R10).
-  texte575 <- function(pos, n) sprintf("Classeur illisible : cellule renvoyant a une chaine partagee absente de la table (%s ; la table xl/sharedStrings.xml en compte %d) dans la feuille lue ; l'outil ne lit pas cette forme de facon sure (la lecture pourrait arreter l'application). Enregistrer de nouveau le classeur depuis un tableur.", pos, n)
+  texte575 <- function(pos, n) sprintf("Classeur illisible : cellule renvoyant a une chaine partagee absente de la table (%s ; la table xl/sharedStrings.xml en compte %d) dans la feuille lue ; l'outil ne lit pas cette forme de facon sure (la cellule serait lue comme vide). Enregistrer de nouveau le classeur depuis un tableur.", pos, n)
   fils575 <- tempfile("fils575_", fileext = ".R")
   writeLines(c(
     "a <- commandArgs(TRUE)",
@@ -2737,7 +2737,7 @@ if (nzchar(Sys.which("zip"))) {
   # Refus, meme texte ; <Relationship<CR><LF><espace> et
   # la forme "un attribut par ligne" (fin de ligne puis espace apres le nom
   # de la balise), lues juste par les deux chemins, sont des temoins.
-  texte595b <- function(pos) sprintf("Classeur illisible : la partie xl/_rels/workbook.xml.rels du classeur porte une balise <Relationship> de forme non reconnue (balise(s) <Relationship> %s : caractere autre qu'une espace, \"/\" ou \">\" apres le nom de la balise, par exemple une tabulation, ou une fin de ligne suivie directement d'un attribut) ; l'outil ne lit pas cette forme de facon sure (selon la place de la balise, la lecture pourrait ignorer cette relation, ou ne jamais se terminer et figer l'application). Enregistrer de nouveau le classeur depuis un tableur.", pos)
+  texte595b <- function(pos) sprintf("Classeur illisible : la partie xl/_rels/workbook.xml.rels du classeur porte une balise <Relationship> de forme non reconnue (balise(s) <Relationship> %s : caractere autre qu'une espace, \"/\" ou \">\" apres le nom de la balise, par exemple une tabulation, ou une fin de ligne suivie directement d'un attribut) ; l'outil ne lit pas cette forme de facon sure (la lecture pourrait ignorer cette relation, et lire une autre feuille). Enregistrer de nouveau le classeur depuis un tableur.", pos)
   lien595 <- "balise <Relationship> 1, relation de la feuille lue : "
   t1_595 <- 'Target="worksheets/sheet1.xml"'
   cible595 <- function(par) retoucher574(deux574h(), rl574, t1_595, charToRaw(par))
