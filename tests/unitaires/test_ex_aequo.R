@@ -168,14 +168,19 @@ verifier("Suites (z et r) : la paire a la mediane ecartee, n1 = n2 = 3 (Runsr : 
              identical(b$type, "diagnostic") && is.finite(b$p_min) && identical(a$p_min, b$p_min) &&
              grepl("regle R15", b$detail, fixed = TRUE)
          })
-verifier("Catalogue Monte-Carlo : memes statistiques observees que usp_tests() (SpearVol, SpearTps, MK, Smirnov, Runs, Runsr)",
+# Depuis #713, la paire etant a la mediane, les suites du catalogue (Runs et
+# Runsr) ne sont pas definies, comme Cox-Stuart ; le Z des lignes reste celui
+# de test_runs().
+verifier("Catalogue Monte-Carlo : memes statistiques observees que usp_tests() (SpearVol, SpearTps, MK, Smirnov) ; Runs et Runsr non definies, Z des lignes calcule (#713)",
          {
            so <- res_ea$bootstrap$stats_obs
            identical(unname(so$SpearVol), lig_ea("Independance ratio S/P vs volume")$stat) &&
              identical(unname(so$SpearTps), lig_ea("Correlation ratio S/P vs temps")$stat) &&
              identical(unname(so$MK), lig_ea("Tendance monotone du ratio S/P")$stat) &&
              identical(unname(so$Smirnov), lig_ea("Egalite des lois petits vs gros volumes (2 ech.)")$stat) &&
-             identical(unname(so$Runs), lig_ea("Test des suites (aleatoire des signes)")$stat) &&
+             is.na(so$Runs) && is.na(so$Runsr) &&
+             is.finite(lig_ea("Test des suites (aleatoire des signes)")$stat) &&
+             is.finite(lig_ea("Test des suites sur ratios bruts")$stat) &&
              is.na(so$CoxStuart)
          })
 
@@ -419,6 +424,169 @@ verifier("#187 : d = 1e-14, Runs et Runsr coherents (tous deux INFO, meme statis
              is.finite(a$runsr$statistique) &&
              !grepl("un signe au moins differe", cm, fixed = TRUE)
          })
+
+## --- 9. Test des suites : ex aequo a la mediane (#713) ------------------------
+# Sans ex aequo, n1 + n2 = 2 floor(n / 2). Une egalite qui touche la mediane
+# baisse n1 + n2 : la statistique Monte-Carlo n'est pas definie, avec son
+# motif ; ailleurs, la p Monte-Carlo est gardee. Attendus ecrits en dur.
+MOTIF713 <- "statistique observee non definie : ex aequo a la mediane"
+# Liste : v, Z de test_runs(), Z Monte-Carlo, motif. Z = (R - E) / sqrt(V) aux
+# effectifs (n1, n2) : (4, 4), E = 5, V = 12/7 ; (4, 3), E = 31/7, V = 68/49 ;
+# (3, 3), E = 4, V = 6/5 ; (2, 2), E = 3, V = 2/3.
+CAS713 <- list(
+  "n pair, sans ex aequo"              = list(c(1, 8, 2, 7, 3, 6, 4, 5), 3 / sqrt(12 / 7), 3 / sqrt(12 / 7), NA),
+  "n pair, egalite loin de la mediane" = list(c(1, 8, 1, 7, 3, 6, 4, 5), 3 / sqrt(12 / 7), 3 / sqrt(12 / 7), NA),
+  "n impair, une valeur a la mediane"  = list(c(1, 2, 3, 4, 5), -1 / sqrt(2 / 3), -1 / sqrt(2 / 3), NA),
+  "n impair, egalite a la mediane"     = list(c(1, 9, 2, 5, 5, 8, 3, 7, 6), 11 / sqrt(68), NA, MOTIF713),
+  "n pair, egalite a la mediane"       = list(c(1, 8, 2, 7, 4, 6, 3, 4), 1 / sqrt(6 / 5), NA, MOTIF713),
+  "egalite a la tolerance"             = list(c(1, 8, 2, 7, 4, 6, 3, 4 + 1e-13), 1 / sqrt(6 / 5), NA, MOTIF713),
+  "n1 = n2 = 1, Z non defini"          = list(c(1, 2, 2, 2, 3), NA, NA, NA),
+  "un seul cote, Z non defini"         = list(c(1, 1, 1, 1, 2), NA, NA, NA),
+  "vecteur vide, Z non defini"         = list(numeric(0), NA, NA, NA))
+for (n713 in names(CAS713))
+  verifier(sprintf("#713 .runs_stat_mc() et .runs_motif_mc(), %s", n713),
+           {
+             k <- CAS713[[n713]]
+             meme <- function(a, b) length(a) == 1L && if (is.na(b)) is.na(a) else isTRUE(proche(a, b, rel = 1e-12))
+             meme(test_runs(k[[1]])$stat, k[[2]]) && meme(.runs_stat_mc(k[[1]]), k[[3]]) &&
+               identical(.runs_motif_mc(k[[1]]), as.character(k[[4]]))
+           })
+
+calcul713 <- function(x, r) run_engine(xt = x, yt = x * r, methode = "premium", segment = 1, annexe = "II",
+                                       nature_donnees = "brutes", B = B_MIN_USAGE, seed = 20260831,
+                                       date_reference = DATE_REFERENCE_TESTS)
+ligne713 <- function(t, cle) {
+  l <- Filter(function(l) identical(l$mc_nom, cle), t)
+  if (length(l) != 1L) stop("ligne introuvable ou multiple : ", cle)
+  l[[1]]
+}
+# Cle dans la p de famille de H4 (prefixe "E.") et nombre de tests de la p globale.
+conjoint713 <- function(res) {
+  l <- Filter(function(l) identical(l$fonction, "engine_p_famille"), res$tests)
+  h4 <- Filter(function(k) startsWith(k$famille, "E."), l)[[1]]$detail
+  list(h4 = sub(".*mc_nom\\) : \\[([^]]*)\\].*", "\\1", h4),
+       n_globale = Filter(function(k) startsWith(k$famille, "LC."), l)[[1]]$estim)
+}
+# Jeu du rapport d'audit : annees 3 et 7 au ratio 0,70, rangs 4 et 5 ; delta
+# estime interieur. L'ancien catalogue comparait Z = 2/sqrt(6/5) (n1 = n2 = 3)
+# a des Z simules a n1 = n2 = 4, p Monte-Carlo 0,066 a B = 999, ALERTE.
+x713 <- c(50, 80, 120, 200, 300, 150, 90, 60)
+r713 <- c(0.52, 0.80, 0.70, 0.66, 0.83, 0.62, 0.70, 0.93)
+res713 <- calcul713(x713, r713)
+verifier("#713 jeu du rapport : suites sur ratios bruts INFO, test inoperant (p_min 0,2), Z garde, p Monte-Carlo absente avec son motif",
+         {
+           l <- ligne713(res713$tests, "Runsr")
+           isTRUE(res713$ok) && isTRUE(proche(l$stat, 2 / sqrt(6 / 5), rel = 1e-12)) &&
+             is.na(l$p_exacte) && is.na(l$p_mc) && is.na(l$err_mc) && is.na(l$p_retenue) &&
+             isTRUE(proche(l$p_min, 0.2, rel = 1e-12)) && identical(l$type, "diagnostic") &&
+             identical(l$inoperant, TRUE) && identical(l$verdict, "INFO") &&
+             identical(unname(res713$bootstrap$motif_mc[["Runsr"]]), MOTIF713) &&
+             identical(l$detail, paste(
+               "TEST INOPERANT au seuil alpha = 0.1 : p-value minimale atteignable = 0.2000 (n1 = 3, n2 = 3),",
+               "aucun verdict. Monte-Carlo indisponible : statistique observee non definie : ex aequo a la mediane.",
+               "pi_t variable (delta < 1, volumes non constants) : les residus z ne sont pas echangeables ni les",
+               "ratios r_t identiquement distribues, la loi exacte de la statistique ne s'applique donc pas.",
+               "Un ECHEC ou une ALERTE signale un regroupement ou une alternance des signes du ratio S/P centre,",
+               "lu sans passer par le modele ajuste. A lire avec la ligne homologue \"Test des suites (aleatoire",
+               "des signes)\", dont la statistique differe en general a pi_t variable."))
+         })
+verifier("#713 jeu du rapport : suites sur z (sans ex aequo) inchangees ; Runsr hors de la p de famille de H4 et de la p globale (21 tests)",
+         {
+           l <- ligne713(res713$tests, "Runs"); k <- conjoint713(res713)
+           is.finite(l$p_mc) && identical(l$p_retenue, l$p_mc) && identical(l$verdict, "OK") &&
+             identical(k$h4, "DW, LB2, Runs, DWr") && identical(k$n_globale, 21)
+         })
+verifier("#713 egalite loin de la mediane (rangs 6 et 7) : p Monte-Carlo gardee, sans motif, 22 tests dans la p globale",
+         {
+           res <- calcul713(x713, c(0.52, 0.80, 0.70, 0.66, 0.83, 0.62, 0.74, 0.83))
+           l <- ligne713(res$tests, "Runsr"); k <- conjoint713(res)
+           engine_ex_aequo(res$donnees$yt / res$donnees$xt) && is.finite(l$p_mc) &&
+             identical(l$p_retenue, l$p_mc) && identical(l$type, "test") && identical(l$verdict, "OK") &&
+             is.na(res$bootstrap$motif_mc[["Runsr"]]) && !grepl("ex aequo", l$detail, fixed = TRUE) &&
+             identical(k$h4, "DW, LB2, Runs, DWr, Runsr") && identical(k$n_globale, 22)
+         })
+# pi_t constant, T = 12, deux annees au ratio median : n1 = n2 = 5, R = 10,
+# p exacte 2 x 2 / C(10, 5) = 4/252.
+res713c <- calcul713(rep(100, 12), c(0.55, 0.80, 0.60, 0.83, 0.62, 0.70, 0.86, 0.64, 0.90, 0.70, 0.66, 0.95))
+verifier("#713 pi_t constant : p exacte 4/252 toujours retenue (ECHEC) sur la ligne z, calculee sur Runsr (diagnostic R15), p Monte-Carlo absente des deux",
+         {
+           a <- ligne713(res713c$tests, "Runs"); b <- ligne713(res713c$tests, "Runsr")
+           isTRUE(proche(a$p_exacte, 4 / 252, rel = 1e-12)) && identical(a$p_retenue, a$p_exacte) &&
+             identical(a$nature_p, "exacte") && identical(a$verdict, "ECHEC") && is.na(a$p_mc) &&
+             isTRUE(proche(b$p_exacte, 4 / 252, rel = 1e-12)) && identical(b$stat, a$stat) &&
+             identical(b$type, "diagnostic") && identical(b$inoperant, FALSE) && identical(b$verdict, "INFO") &&
+             is.na(b$p_mc) && is.na(b$p_retenue) &&
+             startsWith(b$detail, "Monte-Carlo indisponible : statistique observee non definie : ex aequo a la mediane. ") &&
+             grepl("statistique et p exacte identiques a celles de la ligne homologue", b$detail, fixed = TRUE) &&
+             grepl("Diagnostic (regle R15)", b$detail, fixed = TRUE) &&
+             identical(unname(res713c$bootstrap$motif_mc[c("Runs", "Runsr")]), rep(MOTIF713, 2)) &&
+             identical(conjoint713(res713c)$h4, "DW, LB2")
+         })
+# pi_t variable, T = 12 (reserve R1 d'actuary) : p_min = 4/252 sous alpha, la
+# ligne reste un test, sans p ni verdict. L'ancien catalogue rendait ECHEC.
+verifier("#713 T = 12, pi_t variable : l'ECHEC des suites sur ratios bruts devient INFO, aucune p, test non inoperant (p_min = 4/252)",
+         {
+           res <- calcul713(c(50, 80, 120, 200, 300, 150, 90, 60, 240, 110, 70, 180),
+                            c(0.55, 0.80, 0.60, 0.83, 0.62, 0.70, 0.86, 0.64, 0.90, 0.70, 0.66, 0.95))
+           l <- ligne713(res$tests, "Runsr"); k <- conjoint713(res)
+           res$ajustement$delta > 0.8 && res$ajustement$delta < 0.9 &&
+             isTRUE(proche(l$stat, 4 / sqrt(20 / 9), rel = 1e-12)) && isTRUE(proche(l$p_min, 4 / 252, rel = 1e-12)) &&
+             is.na(l$p_exacte) && is.na(l$p_mc) && is.na(l$p_retenue) && identical(l$type, "test") &&
+             identical(l$inoperant, FALSE) && identical(l$verdict, "INFO") &&
+             startsWith(l$detail, paste0("Monte-Carlo indisponible : ", MOTIF713, ", aucune p-value disponible sur ces ",
+                                         "donnees : aucun verdict. ")) &&
+             identical(k$h4, "DW, LB2, Runs, DWr") && identical(k$n_globale, 22)
+         })
+# Ligne sur z a pi_t variable : deux annees de meme ratio et de meme volume
+# (annees 3 et 7) ont le meme residu, a la mediane des residus aussi.
+verifier("#713 deux annees identiques a la mediane, pi_t variable : suites sur z en diagnostic, p non simulee non retenue, motif en tete ; Runs et Runsr hors de la p de famille de H4",
+         {
+           res <- calcul713(c(50, 80, 120, 200, 300, 150, 120, 60), r713)
+           l <- ligne713(res$tests, "Runs"); k <- conjoint713(res)
+           res$ajustement$delta > 0.1 && res$ajustement$delta < 0.15 &&
+             isTRUE(proche(l$stat, 2 / sqrt(6 / 5), rel = 1e-12)) && is.finite(l$p_asymptotique) &&
+             is.na(l$p_mc) && is.na(l$p_retenue) && identical(l$type, "diagnostic") &&
+             identical(l$verdict, "INFO") &&
+             identical(ligne713(res$tests, "Runsr")$verdict, "INFO") &&
+             startsWith(l$detail, paste("Monte-Carlo indisponible : statistique observee non definie : ex aequo a la",
+                                        "mediane, p non simulee (loi du champ loi) non retenue.")) &&
+             identical(k$h4, "DW, LB2, DWr") && identical(k$n_globale, 20)
+         })
+# Merz-Wuthrich : annee source recopiee sur l'annee cible (deux premiers
+# cumuls, facteurs suivants de la cible gardes) : deux residus egaux au bit.
+tri713 <- local({
+  t0 <- unname(as.matrix(utils::read.csv(file.path(.dossier187, "..", "donnees", "triangle_mw.csv"))[-1L]))
+  function(source, cible) {
+    t <- t0; t[cible, 1:2] <- t0[source, 1:2]
+    t[cible, 3:8] <- t0[cible, 3:8] / t0[cible, 2] * t0[source, 2]
+    t
+  }
+})
+mw713 <- function(source, cible) run_engine(methode = "reserve2", triangle = tri713(source, cible), segment = 1,
+                                            annexe = "II", B = B_MIN_USAGE, seed = 20260831,
+                                            date_reference = DATE_REFERENCE_TESTS)
+verifier("#713 Merz-Wuthrich, 27 residus dont deux a la mediane (n1 + n2 = 25) : p Monte-Carlo absente avec son motif, diagnostic garde",
+         {
+           res <- mw713(1L, 2L); l <- ligne713(res$tests, "Runs"); re <- mw_residus(res$ajustement)$residu
+           length(re) == 27L && sum(.runs_effectifs(re)) == 25L && is.finite(l$stat) && is.na(l$p_mc) &&
+             identical(l$type, "diagnostic") && identical(l$verdict, "INFO") &&
+             identical(unname(res$bootstrap$motif_mc[["Runs"]]), MOTIF713) &&
+             startsWith(l$detail, paste0("Monte-Carlo indisponible : ", MOTIF713, ". Detecte un regroupement"))
+         })
+verifier("#713 Merz-Wuthrich, deux residus egaux loin de la mediane (n1 + n2 = 26) : p Monte-Carlo gardee",
+         {
+           res <- mw713(1L, 3L); l <- ligne713(res$tests, "Runs"); re <- mw_residus(res$ajustement)$residu
+           engine_ex_aequo(re) && sum(.runs_effectifs(re)) == 26L && is.finite(l$p_mc) &&
+             is.na(res$bootstrap$motif_mc[["Runs"]]) && !grepl("Monte-Carlo indisponible", l$detail, fixed = TRUE)
+         })
+verifier("#713 Merz-Wuthrich : non definie a l'observe seul, une replication a ex aequo a la mediane garde son Z",
+         {
+           aj <- mw_ajuster(tri713(1L, 2L))
+           obs <- .mw_stats(aj)[["Runs"]]; rep <- .mw_stats(aj, replique = TRUE)[["Runs"]]
+           is.na(obs) && identical(rep, test_runs(mw_residus(aj)$residu)$stat) && is.finite(rep)
+         })
+verifier_detail(res713, "#713 (jeu du rapport)")
+verifier_detail(res713c, "#713 (pi_t constant, T = 12)")
 
 # #514 (A3, S8) : texte propre en deux phrases au plus et 400 caracteres au
 # plus, motifs ex aequo compris.

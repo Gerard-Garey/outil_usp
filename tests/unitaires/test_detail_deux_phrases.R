@@ -7,7 +7,7 @@
 #  specification-actuary.md, par. 8) et decisions du mainteneur du 09/11/2026
 #  (Q-1 a Q-8 ; docs/revues/20261109-detail-deux-phrases.md). Le texte propre
 #  d'une ligne (detail prive des mentions conditionnelles M1 a M22, dont les
-#  mentions de regime M17 a M22 et M21b, #48) compte au plus PHRASES_MAX = 2 phrases
+#  mentions de regime M17 a M22, M21b et M21c) compte au plus PHRASES_MAX = 2 phrases
 #  (regle (P)) et PLAFOND_TEXTE_PROPRE = 400 caracteres. Outils
 #  (compter_phrases(), MENTIONS, texte_propre(), verifier_detail()) dans
 #  outils_unitaires.R, partages avec les fichiers qui appellent
@@ -161,8 +161,9 @@ REGIME514 <- c(M17a = MENTION_PI_VARIABLE_TEST, M17a_sans_mc = MENTION_PI_VARIAB
                M19 = MENTION_H3_PI_VARIABLE, M20a = MENTION_DELTA_BORNE_1,
                M20b = MENTION_VOLUMES_CONSTANTS, M21 = MENTION_EDGEWORTH,
                M21b = MENTION_BARTELS_HORS_ENUMERATION,
+               M21c = MENTION_MK_HORS_LOI_EXACTE,
                M22 = MENTION_PERMUTATIONS_ALEATOIRES)
-verifier("A1 mentions de regime M17 a M22 et M21b : une phrase chacune, reconnues en entier, ASCII",
+verifier("A1 mentions de regime M17 a M22, M21b et M21c : une phrase chacune, reconnues en entier, ASCII",
          all(vapply(names(REGIME514), function(k)
            identical(compter_phrases(REGIME514[[k]]), 1L) &&
              .rx_entier(MENTIONS[[k]], REGIME514[[k]]) && !grepl("[^ -~]", REGIME514[[k]]),

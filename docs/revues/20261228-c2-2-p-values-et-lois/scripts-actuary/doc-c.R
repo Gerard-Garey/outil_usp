@@ -1,0 +1,10 @@
+setwd("/tmp/claude-0/s/784234532199/scratchpad/wtdoc"); source("R/charger_moteur.R"); charger_moteur()
+g<-function(n,x,r){z<-suppressWarnings(run_engine(xt=x,yt=x*r,methode="premium",segment=1,annexe="II",nature_donnees="brutes",B=199,date_reference="2026-12-31"))
+ cat("\n##",n,"delta",z$fit$delta,"\n"); for(l in z$tests) if(isTRUE(l$mc_nom%in%c("Runs","Runsr","CoxStuart","MK"))) cat(sprintf("%-9s %-11s %-6s inop=%s ex=%s as=%s mc=%s pmin=%s ret=%s\n   LOI %s\n   %s\n",l$mc_nom,l$type,l$verdict,l$inoperant,format(l$p_exacte),format(l$p_asymptotique),format(l$p_mc),format(l$p_min),format(l$p_retenue),l$loi,l$detail))}
+x9<-c(50,80,120,200,300,150,90,60,240); r9<-c(.52,.80,.70,.70,.83,.62,.70001,.93,.60)
+g("T9 pi var ea mediane u",x9,r9)
+x10<-c(x9,110); r10<-c(.52,.80,.70,.70,.83,.62,.64,.93,.60,.90)
+g("T10 pi var",x10,r10)
+g("T10 cst",rep(100,10),r10)
+set.seed(3); x50<-exp(rnorm(50,5,.6)); g("T50 var",x50,.7*exp(rnorm(50,0,1.2/sqrt(x50))))
+g("T13 cst",rep(100,13),c(r10,.71,.66,.77))

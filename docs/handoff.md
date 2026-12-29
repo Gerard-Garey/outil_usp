@@ -1,46 +1,47 @@
-# Handoff — claude/filet-de-tests (28 décembre 2026, fin de branche)
+# Handoff — claude/p-values-et-lois (29 décembre 2026, fin de branche)
 
-> *Rédigé par la session principale (IA).* État mesuré : tête `a3ea582d` ; CI verte sur cette tête (trois lots unitaires, reproductibilité, concordance stricte, témoin openxlsx, compilation ; « PDF à jour » sauté : PR en brouillon ; lot 3 relancé une fois, runner bloqué sur l'installation de R avant tout test). Batteries complètes lancées aussi en session par `audit` sur `bd6136f2`, vertes ; depuis, hors `docs/`, seuls des fichiers de `tests/unitaires/` ont changé, tous relancés. `R/engine.R` identique à celui de `main`, md5 `1cf8d7af89edaeca9d6810890488e8f4`. PR #739.
+> *Rédigé par la session principale (IA).* État mesuré : tête `1a905a1b` ; CI de cette tête verte (29/12/2026) ; `R/engine.R` md5 `72cb92b59a10ca68718f6bebde8f2174`, inchangé depuis `ab9661df`. Batteries complètes par `audit` à `3346e271` : 5 763 assertions, 0 échec, 1 échec attendu (#735), références au seuil 0. Concordance stricte et contrôle des fiches verts sur le `.tex` final (`3e544991`). PR #740.
 
 ## 1. Suite prévue
 
-1. **Fusion de la PR #739 par le mainteneur.** Cinq minutes après : vérifier que #707 à #711 sont fermées ; #735 et #736 doivent rester ouvertes.
-2. **C2-2**, `claude/p-values-et-lois`, quatrième des neuf branches du plan de correction : #716, #715, #712, #713, #714, et le mineur 3 m-4 de #736. Première action : ouverture par `architect` (routine), PR en brouillon. Première branche du plan qui change des résultats : trois visas du mainteneur, en une séance (#712, #713, #714) ; #715 : tableau validé par `actuary`.
+C2-2 est terminée. La fusion de #740 revient au mainteneur. Ensuite :
+
+1. **Cinq minutes après la fusion** : vérifier que #712, #713, #714, #715 et #716 sont fermées ; #736 reste ouverte. Consigner la fusion au § 6 de la feuille de route.
+2. **#741** : selon la réponse du mainteneur (§ 3), correctif rapide avant C2-3.
+3. **C2-3**, `claude/lecture-des-fichiers` (#717 à #721, `Refs` #736) : ouverture sur accord du mainteneur ; cinq visas à prévoir. Plan : `docs/revues/20261226-revue-version-4.0.0-2/architect-4-plan-etendu.md`.
 
 ## 2. En cours, et pourquoi
 
-Rien d'engagé sur C2-1. À savoir pour la suite :
+Rien d'engagé. À savoir pour la suite :
 
-- **#677, relance au gel** : relever les md5 de `tests/outils_tests.R` et de `tests/taux_franchissement_reperes.R` sur le SHA de la relance, sans recopier la spécification. Ils ont changé dans `7f3d1cc8` par des commentaires seuls ; aucun contrôle exécuté ne compare ces valeurs (`audit`).
-- **`docs/latex/CONVENTIONS.md`, § 5** : `controle_doc_nd.R --bloquant` rend aussi le code 2 pour une fiche de la partie III sans étendue lisible et pour un journal vide ou coupé (`c670d36e`). Phrase à compléter par `docwriter`, en C3 avec les autres textes.
-- **`tests/tableau_levee_mw04.R` exige un historique complet** : dans un clone superficiel, comme celui d'une session cloud neuve, il refuse en code 1 (`git fetch --unshallow`).
-- **L'échec attendu de CV-33** (#735) figure au bilan unitaire ; c'est normal jusqu'à la correction du profil en γ, où il faudra retirer la marque.
+- **#677** : la relance complète reste due au gel. Sa spécification (`actuary-677-specification.md`) cite d'anciens md5 du moteur et de `tests/calibration_mc_t8.R`, avec un ordre d'arrêt en cas d'écart (relevé de `coder`, supposé, non revérifié) : à mettre à jour avant.
+- **Fiche `fiche:suites-wald-wolfowitz`** : 10 489 caractères sur 10 500. Tout ajout de plus de 11 caractères la met en violation.
+- **`fk_recalcul()`** : son écriture indépendante du moteur est voulue ; y appeler `engine_aplatir_ex_aequo()` ôterait son sens au contrôle K-F3.
+- **`tests/tableau_p_values_et_lois.R --issue 713`** : `CONTROLES ECHEC` au moteur final est attendu ; l'en-tête du script dit comment rejouer la section.
+- **Reste de C2-1** : phrase de `docs/latex/CONVENTIONS.md`, § 5, à compléter en C3 (code 2 de `controle_doc_nd.R --bloquant`) ; les scripts de tableau exigent un historique complet (`git fetch --unshallow`).
+- **Avis de l'ACPR** : HTTP 403 depuis la session les 28 et 29/12 ; dernier relevé le 27/12. À relire à la prochaine veille.
 
 ## 3. En attente du mainteneur
 
-Sans effet sur la fusion de #739. Détail des deux premiers : PR #739, « Points à soumettre au mainteneur ».
-
-1. **#612, trois p-values** changées sur les trapèzes d'essai 8 × 5 et 8 × 7, sans trace trouvée qu'elles aient été montrées au visa. σ_USP et verdicts inchangés. À décider : simple mention, ou avis d'`actuary`.
-2. **`tests/couverture_ic_sigma_mw_imbrique_t8.R --niveau M1`** s'arrête sur son contrôle des plages de graines (constat d'`audit`, non relancé par la session). À décider : issue, ou mineur écarté.
-3. **#678**, accord sur trois ajouts à son texte : (a) au gel, juger le relevé Windows dans un clone complet, sans `--references` et sans avertissement ; (b) la batterie unitaire fait partie du relevé jugé ; (c) lancer `Rscript tests/unitaires/test_garde_etiquettes.R` depuis Git Bash au poste.
-4. **Exception (d) de la règle 9** (au gel, `docwriter` déplace la date des sources) : confirmation expresse.
-5. **Place du chantier d'archivage** de la feuille de route et de `CONTEXT.md`. `architect` recommande : après la revue `-3` et l'étiquette 4.1.0, dans une branche à part.
-6. **#673** : « Fiches d'agents » à rendre obligatoire sur `main`, puis `.github/ruleset-main.json` à mettre à jour.
-7. **Réglages de sécurité** marqués « à vérifier » au README, non lisibles depuis une session cloud.
-8. **Branches à supprimer** : `claude/regeneration-670` et `claude/sauvegarde-677`, toutes deux présentes (`git ls-remote`).
+1. **Fusionner #740** (commit de fusion).
+2. **Place de #741** : `architect` propose un correctif rapide entre cette fusion et l'ouverture de C2-3 ; à défaut, avec #676, après l'étiquette.
+3. **Ouverture de C2-3.**
+4. **Branches à supprimer** (refusé à la session) : `claude/regeneration-670` et `claude/sauvegarde-677` ; `claude/regeneration-712` une fois #740 fusionnée.
+5. **#673** : « Fiches d'agents » obligatoire sur `main`, puis `.github/ruleset-main.json`.
+6. **Réglages de sécurité** marqués « à vérifier » au README, non lisibles depuis une session cloud.
 
 Aucune issue proposée.
 
 ## 4. Renvois
 
-- PR #739 : périmètre, SHA par issue, audits, mineurs écartés, bilans du journal.
-- Revue finale et relecture : `docs/revues/20261228-c2-1-filet-de-tests/`.
-- Feuille de route : 97e point ; tableau des branches et des visas au § 3, fiche « Plan de correction, seconde revue de la version 4.0.0 ».
-- Plan de C2-2 : `docs/revues/20261226-revue-version-4.0.0-2/architect-4-plan-etendu.md`, § 2.5 et § « Branche C2-2 ».
-- Handoff précédent : `5038e4c5`, entièrement repris ici ou fait.
+- PR #740 : résultats et visas, revue finale, reprises du document, textes dictés, mineurs écartés. Veille : commentaires 8165758389 et 8181266030.
+- Pièces : `docs/revues/20261228-c2-2-p-values-et-lois/README.md`.
+- Feuille de route : centième point (§ 1) ; § 4, lignes E-28/12 et E-29/12.
+- Correction du script de tableau : `9bf0f1bd`. Document : `ff38d4dc` à `8fd54697`, puis `3e544991`. PDF : `1a905a1b`.
 
 ## 5. Skills, agents et workflows suggérés
 
-- Session neuve : sonde des fiches (`docs/agents/routage.md`, § 2), abonnement à la PR en cours.
-- C2-2 (circuit 1) : `actuary-approfondi`, `coder-approfondi` en `high`, `audit`, `app-review` pour l'aide de saisie, `docwriter` en `high`, puis PDF ; skill `verifier-reproductibilite` pour les tableaux et le point d'arrêt du visa.
-- Toute correction de la PR #739 après ce handoff : revue sur son diff, puis handoff réécrit (`docs/agents/handoff.md`, « Sortir du brouillon »).
+- Session neuve : sonde des fiches (`docs/agents/routage.md`, § 2).
+- `architect` (routine) pour consigner la fusion et ouvrir C2-3, premier commit `docs:` de la branche.
+- #741 : `coder`, puis `audit`.
+- C2-3 change des lectures en refus, ou l'inverse : skill `verifier-reproductibilite` et point d'arrêt du visa avant tout commit de code.

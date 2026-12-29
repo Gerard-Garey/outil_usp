@@ -1323,7 +1323,10 @@ fk_etats_ok <- function(x) all(vapply(x$f, function(z) z$etat %in% c("L", "N", "
 # par fk_membres()), par une ecriture INDEPENDANTE d'engine_p_famille() et de
 # .engine_minp_rangs() : pour chaque membre, items 0 (observe) a n
 # (replications completes), N = n + 1, comptes entiers par findInterval() sur
-# la colonne triee (c- = #{<= v}, c+ = N - #{< v}, sans rank()) ; numerateur
+# la colonne triee (c- = #{<= v + tol}, c+ = N - #{< v - tol}, sans rank()),
+# tol = 1e-12 max(1, |v|) : tolerance de l'ex aequo du moteur (#712), ecrite
+# en dur, sans TOL_EX_AEQUO ni engine_aplatir_ex_aequo(), pour que le
+# controle ne partage pas le code qu'il controle ; numerateur
 # c+ (haut), c- (bas) ou min(2 min(c+, c-), N) (deux) ; m = minimum par item
 # (pmin) ; p = #{m <= m(0)} / N, m_obs = m(0) / N, err_mc = sqrt(p (1 - p) /
 # n). Comparaison identical() aux champs p_mc, stat, err_mc et estim de la
@@ -1351,8 +1354,9 @@ fk_recalcul <- function(lignes, boot, catalogue, fam) {
       A <- rbind(vapply(m, function(c) as.numeric(boot$stats_obs[[c]]), 1), unname(X))
       cpt <- lapply(seq_along(m), function(j) {
         v <- A[, j]; tri <- sort(v)
-        bas <- findInterval(v, tri)
-        haut <- N - findInterval(v, tri, left.open = TRUE)
+        tol <- 1e-12 * pmax(1, abs(v))
+        bas <- findInterval(v + tol, tri)
+        haut <- N - findInterval(v - tol, tri, left.open = TRUE)
         switch(catalogue[[m[j]]]$queue, haut = haut, bas = bas, deux = pmin(2L * pmin(haut, bas), N))
       })
       mm <- do.call(pmin, cpt)

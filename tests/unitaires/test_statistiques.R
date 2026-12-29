@@ -307,7 +307,8 @@ verifier("Suites (#486) : cas regulier inchange (stat, p et R de .runs_z()), cau
                       s <- sign(v - stats::median(v)); s <- s[s != 0]
                       R <- 1 + sum(diff(s) != 0); Z <- .runs_z(R, ne[["n1"]], ne[["n2"]])
                       identical(a, list(stat = Z, p = .p_borne(2 * (1 - stats::pnorm(abs(Z)))),
-                                        runs = R, cause = NA_character_))
+                                        runs = R, cause = NA_character_,
+                                        ex_aequo_mediane = FALSE))   # champ de #713
                     }, logical(1))))
 # Scenario lognormal de l'issue : T = 5, trois ratios S/P egaux a la mediane.
 x_486 <- c(100, 130, 90, 160, 120)

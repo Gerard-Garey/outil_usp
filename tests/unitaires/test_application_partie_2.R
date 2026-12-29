@@ -1169,6 +1169,12 @@ a("app.R nomme les trois constantes du moteur et ne recopie ni exigences ni defi
                "EXIGENCES_DONNEES_PEREQUATION"), grepl, logical(1), x = code634, fixed = TRUE)) &&
     !grepl("effets du systeme de perequation", code634, fixed = TRUE) &&
     !grepl("engagements y sont soumis", code634, fixed = TRUE))
+# Aide de la marge du test d'equivalence : loi approchee dans les deux cas,
+# comme le champ loi du moteur ; l'aide d'avant annoncait un test exact.
+a("aide de la marge du test d'equivalence : loi approchee dans les deux cas, aucun test exact annonce (#716)",
+  grepl("Loi de Student approchee dans les deux cas (poids estimes), y compris pour une marge fixee a priori. Une marge en fraction de la perte moyenne depend en outre des donnees.",
+        texte634(ui634), fixed = TRUE) &&
+    !grepl("test exact", texte634(ui634), fixed = TRUE))
 lib634 <- "Activite soumise a un systeme de perequation (art. 149)"
 txt634 <- function(r) { d <- engine_parametre_standard(r); d$texte[d$grandeur == lib634] }
 saisie634 <- c(setNames(as.list(ea$DONNEES_DEFAUT$xt), paste0("x_", 1:8)),
@@ -1546,8 +1552,8 @@ liaison_auto <- TRUE
                         setwd(.ici)
                       })
   .lignes <- grep("^ASSERT\t", .sortie, value = TRUE)
-  verifier("processus Shiny (partie 2 sur 2) : 157 assertions rendues", length(.lignes) == 157L)
-  if (length(.lignes) != 157L) cat(utils::tail(.sortie, 10), sep = "\n")
+  verifier("processus Shiny (partie 2 sur 2) : 158 assertions rendues", length(.lignes) == 158L)
+  if (length(.lignes) != 158L) cat(utils::tail(.sortie, 10), sep = "\n")
   for (.l in strsplit(.lignes, "\t", fixed = TRUE))
     verifier(paste("Application :", .l[2]), identical(.l[3], "TRUE"))
   # Scenarios du processus fils que leur libelle seul dit sautes : sa sortie

@@ -400,7 +400,9 @@ local({
     # du moteur par defaut (replique = FALSE).
     MinP4      = .mc_entree(function(e) mw_test_cellule_aberrante(e$aj, e$figes$degeneres)$stat, "bas"),
     DW         = .mc_entree(function(e) stat_dw(e$r), "deux"),
-    Runs       = .mc_entree(function(e) test_runs(e$r)$stat, "deux"),
+    # Statistique des suites non definie avec des ex aequo a la mediane (#713) :
+    # fonction commune du moteur, evaluee comme observee, comme MinP4.
+    Runs       = .mc_entree(function(e) .runs_stat_mc(e$r), "deux"),
     # Statistique PenteIntra remplacee par #307 (pente relative, decision
     # Q-D1-Fj-3) : fonction commune du moteur, .mw_pente_relative().
     PenteIntra = .mc_entree(function(e) .mw_pente_relative(e$res)[["t"]], "deux"),

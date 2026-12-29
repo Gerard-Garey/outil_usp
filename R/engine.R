@@ -380,9 +380,11 @@ TOLERANCE_CONFORME_SIGMA <- 1e-12
 # SEULE definition de l'ex aequo du moteur. Deux valeurs a et b sont ex aequo si
 #     |a - b| <= TOL_EX_AEQUO * max(plancher, |a|, |b|),
 # en trois regimes :
-#   - plancher = 1 (defaut, celui de engine_p_mc()) pour z_t et les residus
-#     de Mack : absolu a 1e-12 pour ces grandeurs d'ordre 1 (a z_t voisin de
-#     0, une tolerance purement relative serait denuee de sens) ;
+#   - plancher = 1 (defaut) pour z_t et les residus de Mack, et pour la
+#     statistique observee avec ses simulations (engine_p_mc() et
+#     .engine_minp_rangs(), #712) : absolu a 1e-12 pour ces grandeurs d'ordre
+#     1 (a z_t voisin de 0, une tolerance purement relative serait denuee de
+#     sens) ;
 #   - plancher = 0 pour les volumes x_t (.usp_aplatir_volumes(), #110) et les
 #     ratios r_t (.usp_aplatir_ratios(), #187) : tolerance purement relative,
 #     invariante d'unite ;
@@ -442,10 +444,12 @@ TOLERANCE_CONFORME_SIGMA <- 1e-12
 # Aplatissement INTERNE aux tests de rang et de signe : chaque point d'entree
 # aplatit ses propres arguments ; ni les donnees, ni usp_noyau(), ni les
 # autres statistiques (AD, SW, DW, Grubbs, regressions auxiliaires...) ne
-# sont aplaties. Apres aplatissement, deux valeurs sont ex aequo si et
-# seulement si elles sont egales au bit pres : anyDuplicated(), table(),
-# d != 0, sign(z - median(z)), cor.test() et ks.test() suivent alors tous la
-# meme definition.
+# sont aplaties dans leur calcul ; seul le comptage de la p Monte-Carlo
+# aplatit les valeurs de toute statistique du catalogue (#712). Apres
+# aplatissement, deux valeurs sont ex aequo si et seulement si elles sont
+# egales au bit pres : anyDuplicated(), table(), d != 0,
+# sign(z - median(z)), cor.test() et ks.test() suivent alors tous la meme
+# definition.
 TOL_EX_AEQUO <- 1e-12
 # Aplatit les ex aequo a la tolerance : la relation est fermee par chainage des
 # valeurs triees adjacentes (groupes = plages maximales dont chaque ecart
@@ -3328,22 +3332,47 @@ dw_puissance_ar1 <- function(T, rho, alpha) {
 #   n1 = 0 ou n2 = 0 : un seul cote de la mediane, loi de R non definie ;
 #   n1 = n2 = 1 : V = 2 n1 n2 (2 n1 n2 - n) / (n^2 (n - 1)) = 0 (R = 2 pour
 #   les deux arrangements), garde posee avant .runs_z(), qui rendrait 0/0.
-# Le catalogue Monte-Carlo (Runs, Runsr) ne lit que $stat.
+# ex_aequo_mediane (#713) : TRUE si des valeurs a la mediane sont ecartees par
+# egalite. Sans ex aequo, une seule valeur au plus est a la mediane (n impair)
+# et n1 + n2 = 2 floor(n / 2), n = length(z) ; une egalite loin de la mediane
+# laisse cette egalite vraie.
+# Le catalogue Monte-Carlo (Runs, Runsr) ne lit $stat que par .runs_stat_mc().
 test_runs <- function(z, plancher = 1) {
   z <- engine_aplatir_ex_aequo(z, plancher = plancher)
   s <- sign(z - stats::median(z)); s <- s[s != 0]
   n1 <- sum(s > 0); n2 <- sum(s < 0)
+  ea <- n1 + n2 < 2 * floor(length(z) / 2)
   if (n1 == 0 || n2 == 0)
     return(list(stat = NA_real_, p = NA_real_, runs = NA,
-                cause = "un seul cote de la mediane represente : loi de R non definie"))
+                cause = "un seul cote de la mediane represente : loi de R non definie",
+                ex_aequo_mediane = ea))
   R <- 1 + sum(diff(s) != 0)
   if (n1 == 1 && n2 == 1)
     return(list(stat = NA_real_, p = NA_real_, runs = R,
                 cause = paste("une seule valeur de chaque cote de la mediane (n1 = n2 = 1) :",
-                              "R = 2 pour tout arrangement, loi de R degeneree (variance nulle)")))
+                              "R = 2 pour tout arrangement, loi de R degeneree (variance nulle)"),
+                ex_aequo_mediane = ea))
   Z <- .runs_z(R, n1, n2)
   list(stat = Z, p = .p_borne(2 * (1 - stats::pnorm(abs(Z)))), runs = R,
-       cause = NA_character_)
+       cause = NA_character_, ex_aequo_mediane = ea)
+}
+# Statistique Monte-Carlo des suites (entrees Runs et Runsr d'USP_CATALOGUE_MC,
+# Runs de MW_CATALOGUE_MC) : le Z de test_runs(), NA avec des ex aequo a la
+# mediane (#713, decision du mainteneur ; meme regle que Cox-Stuart, #85). Le Z
+# observe, aux effectifs (n1, n2) reduits, n'a alors plus le support des Z
+# simules, tires d'une loi continue par la methode lognormale. Le Z de la
+# ligne, sa p exacte et sa p_min, conditionnels a (n1, n2), restent ceux de
+# test_runs(), runs_p_exacte() et runs_p_min().
+.runs_stat_mc <- function(z, plancher = 1) {
+  ru <- test_runs(z, plancher = plancher)
+  if (ru$ex_aequo_mediane) NA_real_ else ru$stat
+}
+# Champ non_definie de ces entrees : ex aequo a la mediane si Z existe ; sinon
+# NA, et le motif reste MOTIF_MC_OBS_NON_FINIE (un seul cote de la mediane,
+# n1 = n2 = 1).
+.runs_motif_mc <- function(z, plancher = 1) {
+  ru <- test_runs(z, plancher = plancher)
+  if (ru$ex_aequo_mediane && is.finite(ru$stat)) MOTIF_MC_RUNS_EX_AEQUO else NA_character_
 }
 # Z centre reduit du nombre de suites R aux effectifs (n1, n2), moments de
 # Wald & Wolfowitz ; partage par test_runs() et .runs_extremes() (#125), pour
@@ -3383,8 +3412,15 @@ test_cox_stuart <- function(v, plancher = 1) {
 # permutation de n elements est prod_{k=1}^{n} (1 + q + ... + q^{k-1})
 # (Kendall & Gibbons, 1990, Rank Correlation Methods, 5e ed., ch. 4-5).
 # Avec S = n(n-1)/2 - 2*inv, on en deduit la loi exacte de S sous H0.
+# Domaine : 2 <= n <= T_MAX_LOI_MK = 49 (#714, decision du mainteneur), celui
+# ou stats::cor.test(method = "kendall") rend par defaut une p exacte (moins
+# de 50 paires, sans ex aequo), temoin de tests/unitaires/test_lois_exactes.R.
+# Le produit n'additionne que des entiers positifs, sans soustraction : au-dela
+# de 2^53 (n >= 20) les effectifs sont arrondis, sans perte de precision
+# relative ; le plus grand est inferieur a 49! = 6,1e62. NULL hors du domaine.
+T_MAX_LOI_MK <- 49L
 .mk_loi_exacte <- function(n) {
-  if (n < 2 || n > 12) return(NULL)          # au-dela : cout combinatoire inutile
+  if (n < 2 || n > T_MAX_LOI_MK) return(NULL)
   poly <- 1
   for (k in 2:n) poly <- .poly_mult(poly, rep(1, k))
   inv <- 0:(length(poly) - 1)
@@ -3396,7 +3432,8 @@ test_cox_stuart <- function(v, plancher = 1) {
   r
 }
 
-# p-value bilaterale exacte du test de Mann-Kendall (sans ex aequo).
+# p-value bilaterale exacte du test de Mann-Kendall (sans ex aequo, n <=
+# T_MAX_LOI_MK ; NA sinon).
 # Ex aequo a la tolerance TOL_EX_AEQUO (#112) : v aplati en tete.
 mk_p_exacte <- function(v, plancher = 1) {
   v <- engine_aplatir_ex_aequo(v, plancher = plancher)
@@ -4687,9 +4724,10 @@ usp_simuler <- function(fit) {
 # `non_definie` : NULL, ou une fonction du contexte observe rendant le motif
 # (chaine) pour lequel la statistique n'est pas definie sur ces donnees, ou
 # NA_character_ ; lue seulement si la statistique observee n'est pas finie,
-# elle remplace alors le motif generique MOTIF_MC_OBS_NON_FINIE (deux cas :
-# Cox-Stuart avec ex aequo, #85 ; cellule a influence non bornee de l'entree
-# MinP4 de Merz-Wuthrich, #300, option (iii)). La p exacte eventuelle de la
+# elle remplace alors le motif generique MOTIF_MC_OBS_NON_FINIE (trois cas :
+# Cox-Stuart avec ex aequo, #85 ; suites avec ex aequo a la mediane, #713 ;
+# cellule a influence non bornee de l'entree MinP4 de Merz-Wuthrich, #300,
+# option (iii)). La p exacte eventuelle de la
 # ligne n'en est pas affectee.
 # `extremes` (#125 ; ADR 0003 annote le 12/10/2026, point 5 ; D1-7) : NULL,
 # ou une fonction du contexte observe rendant c(bas, haut), numerique de
@@ -4885,7 +4923,8 @@ USP_CATALOGUE_MC <- list(
   # ligne portmanteau au retard 2 conservee ; poids relatifs de rho_2^2 a
   # rho_1^2 de 1 (Box-Pierce) contre (T - 1)/(T - 2), soit 7/6 a T = 8
   # (Ljung-Box). La proximite des deux puissances a T = 8 n'est pas mesuree.
-  Runs   = .mc_entree(function(e) test_runs(e$z)$stat, "deux",
+  Runs   = .mc_entree(function(e) .runs_stat_mc(e$z), "deux",
+                      non_definie = function(e) .runs_motif_mc(e$z),
                       extremes = function(e) .runs_extremes(e$z)),
   MK     = .mc_entree(function(e) test_mann_kendall(e$r, plancher = 0)$stat, "deux",
                       extremes = function(e) .mk_extremes(e$r)),
@@ -4946,7 +4985,8 @@ USP_CATALOGUE_MC <- list(
   # rho_1^2 / (T - 1) est fonction de |rho_1| et, a T = 8, rejette surtout
   # vers rho < 0 (mesures de la decision Q-D1-Fh-9).
   Runsr  = .mc_entree(function(e)
-    test_runs(e$u, plancher = .usp_plancher_u(e$r))$stat, "deux",
+    .runs_stat_mc(e$u, plancher = .usp_plancher_u(e$r)), "deux",
+    non_definie = function(e) .runs_motif_mc(e$u, plancher = .usp_plancher_u(e$r)),
     extremes = function(e) .runs_extremes(e$u, plancher = .usp_plancher_u(e$r))),
   supFr  = .mc_entree(function(e) stat_supF(e$u), "haut"),
   CUSUMr = .mc_entree(function(e) stat_cusum(e$u), "haut"),
@@ -5008,6 +5048,12 @@ USP_CATALOGUE_MC <- list(
 # p_mc = (1 + #{sim >= obs}) / (B_eff + 1) en queue haute, symetrique en queue
 # basse, 2 * min des deux en bilateral. NA si aucune simulation finie ou si la
 # valeur observee n'est pas finie.
+# Egalites (#712) : l'observee et les simulations finies sont aplaties
+# ensemble par engine_aplatir_ex_aequo() (TOL_EX_AEQUO, plancher 1) avant le
+# comptage. Deux valeurs theoriquement egales d'une statistique discrete
+# peuvent differer au dernier bit selon le chemin de calcul ; une comparaison
+# exacte perdrait ces egalites et rendrait p_mc trop petite.
+# .engine_minp_rangs() fait le meme geste.
 # err_mc : ecart-type de Monte-Carlo de p_mc, en 1/sqrt(B), a distinguer
 # strictement de l'erreur d'approximation liee a T (issue #40) :
 #   - queue haute ou basse : sqrt(p (1 - p) / B_eff), ecart-type binomial
@@ -5074,6 +5120,10 @@ B_MIN_DEGENERESCENCE <- 50
 MOTIF_MC_REPLIC_INSUFFISANTES <- sprintf(
   "replications finies insuffisantes (B_effectif < B_MIN_DEGENERESCENCE = %d)",
   B_MIN_DEGENERESCENCE)
+# Suites, valeurs a la mediane ecartees de l'observe (#713, .runs_motif_mc()) :
+# motif non degenere, comme celui de Cox-Stuart ("... : ex aequo", #85) ; la p
+# exacte eventuelle de la ligne reste retenue.
+MOTIF_MC_RUNS_EX_AEQUO    <- "statistique observee non definie : ex aequo a la mediane"
 MOTIF_MC_DISPERSION_NULLE <- "loi simulee de dispersion nulle"
 MOTIF_MC_CONDITION        <- "statistique degeneree sur ces donnees (condition du catalogue)"
 MOTIF_MC_ATOME_HORS_OBS   <- "loi simulee ponctuelle, statistique observee hors de l'atome"
@@ -5191,12 +5241,15 @@ engine_p_mc <- function(sim, obs, queue, extremes = NULL) {
            else if (ponctuelle && abs(obs - s[1]) <= tol) MOTIF_MC_DISPERSION_NULLE
            else if (ponctuelle) MOTIF_MC_ATOME_HORS_OBS
            else NA_character_
-  p <- if (!is.na(motif)) NA_real_ else
+  p <- if (!is.na(motif)) NA_real_ else {
+    v <- engine_aplatir_ex_aequo(c(obs, s))   # egalites a la tolerance (#712)
+    o <- v[[1L]]; sa <- v[-1L]
     switch(queue,
-           haut = (1 + sum(s >= obs)) / (length(s) + 1),
-           bas  = (1 + sum(s <= obs)) / (length(s) + 1),
-           deux = 2 * min((1 + sum(s >= obs)) / (length(s) + 1),
-                          (1 + sum(s <= obs)) / (length(s) + 1)))
+           haut = (1 + sum(sa >= o)) / (length(s) + 1),
+           bas  = (1 + sum(sa <= o)) / (length(s) + 1),
+           deux = 2 * min((1 + sum(sa >= o)) / (length(s) + 1),
+                          (1 + sum(sa <= o)) / (length(s) + 1)))
+  }
   p <- pmin(p, 1)
   k <- if (queue == "deux") 2 else 1
   p_min_mc <- NA_real_
@@ -5209,9 +5262,9 @@ engine_p_mc <- function(sim, obs, queue, extremes = NULL) {
                        bas  = (1 + n_b) / (length(s) + 1),
                        deux = min(1, 2 * (1 + min(n_h, n_b)) / (length(s) + 1)))
     # La statistique observee appartient au support : sa p est atteinte et
-    # borne le plancher. Garde contre l'ecart entre le comptage tolerant aux
-    # extremites (arrondi de l'extremite calculee) et le comptage exact de
-    # p_mc (constat C2 d'audit, #125) : p_mc >= p_min_mc par construction.
+    # borne le plancher : p_mc >= p_min_mc par construction (constat C2
+    # d'audit, #125). Les deux comptages sont tolerants (#712), l'un centre
+    # sur l'extremite calculee, l'autre sur l'observee : la garde reste.
     p_min_mc <- if (is.finite(p_min_mc)) min(p_min_mc, p) else NA_real_
   }
   list(p_mc = p, err_mc = sqrt(p * (k - p) / pmax(B_eff, 1)), B_effectif = B_eff,
@@ -5388,6 +5441,10 @@ MENTION_PERMUTATIONS_ALEATOIRES <- sprintf(paste(
 MENTION_BARTELS_HORS_ENUMERATION <- sprintf(paste(
   "T > %d : la loi de permutation de RVN n'est plus calculee, la p exacte n'est",
   "donc pas attribuee."), T_MAX_ENUM_PERMUTATION)
+# M21c : test de Mann-Kendall a T > T_MAX_LOI_MK (#714).
+MENTION_MK_HORS_LOI_EXACTE <- sprintf(paste(
+  "T > %d : la loi exacte de S n'est calculee par l'outil que jusqu'a T = %d, aucune p",
+  "exacte n'est donc attribuee."), T_MAX_LOI_MK, T_MAX_LOI_MK)
 
 # Jonction de deux textes de detail (#264) : fonction unique, appelee par
 # add() (regle R1, restitution d'effectifs, plancher Monte-Carlo, phrase de
@@ -6021,7 +6078,9 @@ PHRASE_FAMILLE_B_EFF_INSUFFISANT <- sprintf(paste(
 # au catalogue. Items 0 (observe) a n (replications), N = n + 1. Pour chaque
 # colonne j et item i, numerateur entier
 #   c+ = #{i' : S_j(i') >= S_j(i)}, c- = #{i' : S_j(i') <= S_j(i)} (l'item
-#   compris) ; a = c+ (haut), c- (bas), min(2 min(c+, c-), N) (deux),
+#   compris), sur la colonne aplatie, observe compris, par
+#   engine_aplatir_ex_aequo() comme dans engine_p_mc() (#712) ;
+#   a = c+ (haut), c- (bas), min(2 min(c+, c-), N) (deux),
 # p_j(i) = a / N. Pour l'observe, a / N est la p_mc d'engine_p_mc() au bit
 # pres (meme formule ; le facteur 2 est exact en virgule flottante) quand
 # les n lignes sont les B_eff replications finies de la colonne. m(i) =
@@ -6041,7 +6100,7 @@ PHRASE_FAMILLE_B_EFF_INSUFFISANT <- sprintf(paste(
   if (!all(is.finite(A)))
     stop(".engine_minp_rangs() : statistiques non finies (observe ou replications)")
   num <- matrix(vapply(seq_len(k), function(j) {
-    v <- A[, j]
+    v <- engine_aplatir_ex_aequo(A[, j])   # comme engine_p_mc() (#712)
     up <- as.integer(rank(-v, ties.method = "max"))
     dn <- as.integer(rank(v, ties.method = "max"))
     switch(queues[[j]], haut = up, bas = dn, deux = pmin(2L * pmin(up, dn), N))
@@ -6485,6 +6544,12 @@ usp_ajuster_contraint <- function(x, y, delta0, gamma_depart) {
 # ou de l'autre -> replication ecartee (n_echec). n_refit_pire compte les
 # replications ou le reajustement libre est plus mauvais que le contraint
 # de plus de TOL_OPTIMUM (attendu 0). p_mc par engine_p_mc(), queue haute.
+# Volumes constants (usp_regime()$volumes_constants, #715, avis d'actuary) :
+# delta n'y est pas identifie, LR et LR* finis sont rendus exactement nuls,
+# comme a volumes rigoureusement egaux (LR* tous nuls, motif
+# MOTIF_MC_DISPERSION_NULLE, aucune p Monte-Carlo). Sans cette regle, un LR
+# d'environ 1e-6, effet d'un ecart de volumes inferieur a la tolerance,
+# passait TOL_OPTIMUM dans la bande.
 # p_asymptotique : melange 1/2 chi2(0) + 1/2 chi2(1) (Chernoff, 1954 ; Self
 # et Liang, 1987), POUR MEMOIRE (.p_melange_chernoff()).
 # Aucune p-value retenue ni verdict (lignes de diagnostic de usp_tests()).
@@ -6503,6 +6568,7 @@ MOTIF_LR_DELTA_ECHEC <- paste(
   "aucun bootstrap restreint.")
 usp_lr_delta <- function(fit, B = 999, seed = 20260831) {
   x <- fit$x; y <- fit$y
+  vol_cst <- isTRUE(usp_regime(fit$delta, x)$volumes_constants)
   borne_en_echec <- function(d0) {
     mc <- engine_p_mc(numeric(0), NA_real_, "haut")
     list(delta0 = d0, gamma_contraint = NA_real_, beta_contraint = NA_real_,
@@ -6521,7 +6587,7 @@ usp_lr_delta <- function(fit, B = 999, seed = 20260831) {
     obj_c <- fit_c$obj
     lr <- max(0, obj_c - fit$obj_min)
     if (!is.finite(lr)) return(borne_en_echec(d0))
-    if (lr < TOL_OPTIMUM) lr <- 0
+    if (vol_cst || lr < TOL_OPTIMUM) lr <- 0
     p_as <- .p_melange_chernoff(lr)
     lr_b <- rep(NA_real_, B); n_pire <- 0L; n_echec <- 0L
     engine_sous_graine(seed, {
@@ -6539,7 +6605,7 @@ usp_lr_delta <- function(fit, B = 999, seed = 20260831) {
         if (!is.finite(dif)) { n_echec <- n_echec + 1L; next }
         if (-dif > TOL_OPTIMUM) n_pire <- n_pire + 1L
         l <- max(0, dif)
-        lr_b[b] <- if (l < TOL_OPTIMUM) 0 else l
+        lr_b[b] <- if (vol_cst || l < TOL_OPTIMUM) 0 else l
       }
     })
     lr_boot <- lr_b[is.finite(lr_b)]
@@ -6805,7 +6871,8 @@ usp_tests <- function(fit, boot, alpha = 0.10,
   # dans la bande de tolerance, p exacte finie : M18, quel que soit le type. A
   # pi_t exactement constant, p exacte finie, hors diagnostic : M20b si les
   # volumes sont constants, M20a sinon (delta = 1). Sinon "" (p exacte non
-  # attribuee a pi_t constant : ex aequo, T > 9). mc : cle de la statistique
+  # attribuee a pi_t constant : ex aequo, T > 9, T > T_MAX_LOI_MK pour
+  # Mann-Kendall). mc : cle de la statistique
   # Monte-Carlo de la ligne ; si sa p Monte-Carlo n'est pas finie, M17a est
   # remplacee par sa variante sans la proposition sur la p Monte-Carlo.
   mention_bande <- if (isTRUE(pi_constant) && !isTRUE(regime$pi_constant_exact))
@@ -6853,7 +6920,14 @@ usp_tests <- function(fit, boot, alpha = 0.10,
   # Priorite des motifs non applicables : une ligne dont la statistique
   # observee n'est pas finie (MOTIF_MC_OBS_NON_FINIE) garde son type "test",
   # et add() la rend non applicable ; aucun diagnostic n'y est pose.
-  stat_definie <- function(nm) .engine_stat_definie(boot, nm)
+  # stats_obs : statistiques observees des LIGNES, celles du bootstrap sauf
+  # Runsr avec des ex aequo a la mediane de u (#713) : seule sa statistique
+  # Monte-Carlo n'est alors pas definie (.runs_stat_mc()) ; le Z de la ligne,
+  # sa p exacte et sa p_min le sont (la ligne sur z lit deja test_runs()).
+  stats_obs <- boot$stats_obs
+  ru_u <- test_runs(u, plancher = .usp_plancher_u(r))
+  if (ru_u$ex_aequo_mediane && is.finite(ru_u$stat)) stats_obs$Runsr <- ru_u$stat
+  stat_definie <- function(nm) .engine_stat_definie(boot, nm, stat = stats_obs[[nm]])
   # Enveloppe unique des diagnostics poses par usp_tests() (#358, qui
   # remplace type_decision(), detail_decision(), detail_decision_299(),
   # type_r15() et detail_r15()). regle : condition propre au diagnostic, TRUE
@@ -7084,8 +7158,10 @@ usp_tests <- function(fit, boot, alpha = 0.10,
         # (p_plancher < alpha, ligne de type test) et branche "non remplie"
         # (regle R14, diagnostic) : textes de #514 ci-dessous.
         "calcule" = local({
+          # Marge theta ecrite telle que saisie, a six chiffres significatifs
+          # (#716) : %g, et non %.0f, qui ecrivait "12 %" pour 12,5 %.
           txt_delta <- if (isTRUE(tost$marge_a_priori)) "marge fixee a priori"
-                       else sprintf("%.0f %% de la moyenne de y", 100 * theta_equiv)
+                       else sprintf("%g %% de la moyenne de y", 100 * theta_equiv)
           # #514 (specification finale d'actuary, U2) : phrase 1, lecture ;
           # phrase 2, ligne liee. rho, p_bas et p_haut ne sont plus imprimes
           # (fiche du .tex ; p_bas et p_haut recalculables par
@@ -7402,21 +7478,30 @@ usp_tests <- function(fit, boot, alpha = 0.10,
         if (ex_aequo(r_ea)) paste0(eff_rangs(r_ea), ".") else ""))
   mk <- test_mann_kendall(r, plancher = 0)
   p_mk <- p_ex_si_pi_constant(mk_p_exacte(r, plancher = 0))
+  # Champ loi (#714) : "loi exacte" seulement quand la p exacte est attribuee
+  # (pi_t constant, sans ex aequo, T <= T_MAX_LOI_MK) ; sinon, chaque condition
+  # qui manque est nommee.
+  loi_mk <- if (is.finite(p_mk)) "loi exacte de S (distribution mahonienne)" else {
+    cond <- c(if (!isTRUE(pi_constant)) "a pi_t constant", if (ex_aequo(r_ea)) "sans ex aequo")
+    paste0("loi de S (distribution mahonienne)",
+           if (length(cond)) paste0(", exacte ", paste(cond, collapse = " et "), " seulement"),
+           if (T > T_MAX_LOI_MK) sprintf(", calculee jusqu'a T = %d seulement", T_MAX_LOI_MK),
+           if (!isTRUE(pi_constant)) " (regle R7)")
+  }
   add(fam, "Tendance monotone du ratio S/P",
       fonction = "test_mann_kendall",
       "Mann (1945) ; loi exacte : Kendall & Gibbons (1990), ch. 4-5",
       H0 = "absence de tendance monotone (r_t i.i.d.)", H1 = "tendance monotone",
       stat_nom = "Z", stat = mk$stat,
-      loi = loi_r7("loi exacte de S (distribution mahonienne)",
-                   "loi de S (distribution mahonienne)"),
+      loi = loi_mk,
       estim_nom = "S de Kendall", estim = mk$S,
       p_ex = p_mk, p_as = mk$p, mc_nom = "MK",
       p_min = pmin_rangs(r_ea), effectifs = eff_rangs(r_ea),
       # Texte de #514 (specification finale d'actuary, U10).
-      detail = detail_r7(paste(
+      detail = detail_r7(joindre(if (T > T_MAX_LOI_MK) MENTION_MK_HORS_LOI_EXACTE else "", paste(
         "Un ECHEC ou une ALERTE signale une derive monotone du ratio S/P dans le temps,",
         "contraire a la constance de beta. A lire avec \"Tendance par signes du ratio",
-        "S/P\" et \"Correlation ratio S/P vs temps\", qui visent la meme alternative."),
+        "S/P\" et \"Correlation ratio S/P vs temps\", qui visent la meme alternative.")),
         p_mk, mc = "MK"))
   cx <- test_cox_stuart(r, plancher = 0)
   p_cx <- p_ex_si_pi_constant(cx$p)
@@ -8294,7 +8379,7 @@ usp_tests <- function(fit, boot, alpha = 0.10,
   plancher_u <- .usp_plancher_u(r)
   # Statistique Runsr non definie (#486) : ni p exacte ni p_min, comme a
   # n1 = 0 ou n2 = 0 sur u (a n1 = n2 = 1, la loi ponctuelle R = 2 rendrait 1).
-  p_ex_r <- if (is.finite(boot$stats_obs$Runsr))
+  p_ex_r <- if (is.finite(stats_obs$Runsr))
     usp_runsr_p_exacte(z, u, pi_constant, plancher_u) else NA_real_
   # #128 : la mention "statistique et p exacte (doublement) egales" du
   # regime 1 n'est ecrite que hors motif de degenerescence de la
@@ -8309,7 +8394,7 @@ usp_tests <- function(fit, boot, alpha = 0.10,
   # phrase txt_r15 est jointe par detail_diag(). Le detail des r_t i.i.d.,
   # de l'estimation par p_mc et de l'aplatissement des ex aequo est dans la
   # fiche.
-  detail_runsr <- if (!is.finite(boot$stats_obs$Runsr)) {
+  detail_runsr <- if (!is.finite(stats_obs$Runsr)) {
     # Runsr non finie : ligne non applicable, detail_runsr n'est pas lu ; la
     # garde precede l'assertion ci-dessous, qui ne vaut que pour Runsr finie
     # (detail_runsr est evalue ici, avant le choix du type de la ligne, #532).
@@ -8366,9 +8451,9 @@ usp_tests <- function(fit, boot, alpha = 0.10,
       "Test des suites sur ratios bruts", "Wald & Wolfowitz (1940)",
       base = "r", H0 = "arrangement aleatoire des signes du ratio centre",
       H1 = "arrangement non aleatoire",
-      stat_nom = "Z", stat = boot$stats_obs$Runsr,
+      stat_nom = "Z", stat = stats_obs$Runsr,
       # Ligne non applicable : aucune loi de reference (#533, Q-C).
-      loi = if (!is.finite(boot$stats_obs$Runsr)) NA_character_
+      loi = if (!is.finite(stats_obs$Runsr)) NA_character_
       else if (is.finite(p_ex_r))
         "loi combinatoire EXACTE de R (pi_t constant : r_t i.i.d., signes identiques a ceux de z_t)"
       else loi_ind,
@@ -8379,21 +8464,21 @@ usp_tests <- function(fit, boot, alpha = 0.10,
       # gaussiens : ni Imhof ni loi normale).
       p_ex = p_ex_r, mc_nom = "Runsr",
       # Regle R15 (#303) a pi_t constant ; non applicable prioritaire.
-      type = if (is.finite(boot$stats_obs$Runsr)) type_diag("Runsr", pi_constant) else "non applicable",
-      p_min = if (is.finite(boot$stats_obs$Runsr)) runs_p_min(eff_u[["n1"]], eff_u[["n2"]]) else NA_real_,
+      type = if (is.finite(stats_obs$Runsr)) type_diag("Runsr", pi_constant) else "non applicable",
+      p_min = if (is.finite(stats_obs$Runsr)) runs_p_min(eff_u[["n1"]], eff_u[["n2"]]) else NA_real_,
       effectifs = sprintf("n1 = %d, n2 = %d", eff_u[["n1"]], eff_u[["n2"]]),
-      detail = if (is.finite(boot$stats_obs$Runsr))
+      detail = if (is.finite(stats_obs$Runsr))
         detail_diag("Runsr", detail_runsr, phrase = txt_r15("Test des suites (aleatoire des signes)"),
                     regle = pi_constant) else
         # Motif choisi par la cause rendue par test_runs() sur u, au
-        # plancher de Runsr au catalogue (#486), un seul appel. Cause NA
-        # (boot$stats_obs$Runsr non finie, test_runs() definie : objet
+        # plancher de Runsr au catalogue (#486 ; ru_u, un seul appel). Cause NA
+        # (stats_obs$Runsr non finie, test_runs() definie : objet
         # bootstrap incoherent, atteint seulement par un bootstrap fictif) :
         # repli neutre sur le motif Monte-Carlo lu au bootstrap
         # s'il vaut MOTIF_MC_OBS_NON_FINIE, au gabarit d'add() ; tout autre
         # motif ou motif absent : assertion de programmation (revue finale de #486).
         local({
-          cause_u <- test_runs(u, plancher = plancher_u)$cause
+          cause_u <- ru_u$cause
           if (!is.na(cause_u)) return(paste0(cause_u, ", test non applicable"))
           motif_u <- motif_mc_lu("Runsr")
           if (!identical(motif_u, MOTIF_MC_OBS_NON_FINIE))
@@ -8584,14 +8669,17 @@ usp_tests <- function(fit, boot, alpha = 0.10,
     # #514 (specification finale d'actuary, G4 et G5) : phrase 1, lecture,
     # avec la mention du bord ou des volumes constants (ici) entre
     # parentheses ; phrase 2, lignes liees. Chernoff est dans la fiche.
-    txt_lr <- function(mc, ici)
+    # #715 : "LR = 0" n'est ecrit que si le LR rendu vaut 0 ; LR > 0 sans p
+    # Monte-Carlo : texte neutre.
+    txt_lr <- function(mc, lr, ici)
       sprintf(paste("Aucun verdict : le LR dit si les donnees distinguent la borne de",
                     "l'optimum (%s%s), non si le modele est adequat. A lire avec",
                     "\"Position de delta dans [0,1]\" et \"Heteroscedasticite vs volume -",
                     "Breusch-Pagan studentise (Koenker)\"."),
               if (mc) paste("p_mc elevee : borne aussi defendable que delta estime, p_mc",
                             "faible : moins compatible")
-              else "LR = 0 : borne atteinte par l'estimation",
+              else if (lr == 0) "LR = 0 : borne aussi vraisemblable que delta estime"
+              else "LR > 0 sans p Monte-Carlo : ecart a la borne non juge",
               ici)
     loi_lr <- paste("sous H0 : loi simulee par bootstrap parametrique restreint (modele",
                     "contraint delta = delta0, B replications) ; asymptotique : melange",
@@ -8640,7 +8728,7 @@ usp_tests <- function(fit, boot, alpha = 0.10,
           stat_nom = li$stat_nom, stat = b$lr, loi = loi_lr,
           estim_nom = "sigma(delta0, gamma~)", estim = b$sigma_contraint,
           p_as = b$p_asymptotique, p_mc_ext = b$p_mc, err_mc_ext = b$err_mc,
-          detail = paste(c(pref, txt_lr(is.finite(b$p_mc), ici)), collapse = " "))
+          detail = paste(c(pref, txt_lr(is.finite(b$p_mc), b$lr, ici)), collapse = " "))
     }
   }
   # Lecture conjointe (#297, specification D1-Fk, par. 4.3) : lignes de
@@ -12955,7 +13043,11 @@ engine_surface_objectif <- function(fit, n_delta = 45, n_gamma = 45,
                                                fit$xbar), numeric(1))
   list(delta = gd, gamma = gg, objectif = M,
        delta_opt = fit$delta, gamma_opt = fit$gamma, objectif_opt = fit$obj_min,
-       au_bord = isTRUE(fit$delta_au_bord),
+       # NA a volumes constants (usp_regime(), #715) : delta n'y est pas
+       # identifie, "au bord" est sans objet, comme sur la ligne "Position de
+       # delta dans [0,1]". L'affichage lit ce champ.
+       au_bord = if (isTRUE(usp_regime(fit$delta, fit$x)$volumes_constants)) NA
+                 else isTRUE(fit$delta_au_bord),
        # Amplitude relative de l'objectif le long de delta, a gamma optimal :
        # mesure quantitative de la platitude (identifiabilite de delta).
        amplitude_delta = diff(range(coupe)),
@@ -17296,7 +17388,16 @@ MW_CATALOGUE_MC <- list(
                             .mw_motif_cellule_non_bornee(mw_test_cellule_aberrante(e$aj, e$figes$degeneres,
                                                                                    degeneres_aj = e$degeneres_aj))),
   DW         = .mc_entree(function(e) stat_dw(e$r), "deux"),
-  Runs       = .mc_entree(function(e) test_runs(e$r)$stat, "deux",
+  # Suites : une seule suite de signes, residus de toutes les colonnes empiles
+  # dans l'ordre de parcours du triangle, une seule mediane (aucun groupe) ; la
+  # condition de .runs_stat_mc() porte donc sur n = length(e$r), nombre de
+  # residus de Mack retenus (#713). A l'observe seul : une replication qui tire
+  # le meme residu pour deux annees de meme cumul peut avoir un ex aequo a la
+  # mediane ; elle garde son Z, comme avant #713, sans perte de B effectif.
+  Runs       = .mc_entree(function(e)
+                            if (isTRUE(e$replique)) test_runs(e$r)$stat else .runs_stat_mc(e$r),
+                          "deux",
+                          non_definie = function(e) .runs_motif_mc(e$r),
                           extremes = function(e) .runs_extremes(e$r)),
   # Regression auxiliaire testant la proportionnalite sur l'ensemble du
   # triangle. L'EFFET DE COLONNE EST INDISPENSABLE : le facteur f_j decroit
@@ -17345,8 +17446,9 @@ MW_CATALOGUE_MC <- list(
 # NULL : calcules sur aj). replique : FALSE (defaut), evaluation d'un
 # triangle comme observe ; TRUE, evaluation d'une REPLICATION, passe par la
 # seule boucle de mw_bootstrap() : le contexte porte alors replique = TRUE, lu
-# par la seule entree MinP4 (cellule a influence non bornee : p_ij = 0 en
-# replication, statistique non definie a l'observe ; #300, option (iii)).
+# par les entrees MinP4 (cellule a influence non bornee : p_ij = 0 en
+# replication, statistique non definie a l'observe ; #300, option (iii)) et
+# Runs (ex aequo a la mediane : non definie a l'observe seul, #713).
 # Avec replique = FALSE, le contexte est celui de .mw_contexte_mc(), sans cet
 # element, comme le contexte observe de mw_bootstrap().
 .mw_stats <- function(aj, figes = NULL, replique = FALSE, combn = NULL) {

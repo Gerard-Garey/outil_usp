@@ -364,6 +364,55 @@ verifier("T = 10, ex aequo dans r : Spearman x2 -> p_exacte et p_min NA, detail 
                 else grepl("ex aequo dans r", l$detail, fixed = TRUE))
            }, logical(1))))
 
+## --- 7b. Mann-Kendall : loi exacte jusqu'a T = 49 (#714) ----------------------
+# Ligne a T = n, ratios donnes, delta force : 1 (pi_t constant) ou 0,5 ;
+# objet bootstrap fictif, p Monte-Carlo a 0,5.
+mk714 <- function(r, d = 1) {
+  x <- 100 + 7 * seq_along(r); f <- fit_force(x, x * r, d)
+  ligne(suppressWarnings(usp_tests(f, boot_fictif(f), methode = "premium")), NOM[["MK"]])
+}
+# Ratios sans ex aequo, S = n (n - 1) / 2 - 2 (n - 1) : le plus petit en fin.
+r714 <- function(n) 0.6 + 0.005 * c(seq_len(n - 1), 0)
+TXT714 <- paste("Un ECHEC ou une ALERTE signale une derive monotone du ratio S/P dans le temps,",
+                "contraire a la constance de beta. A lire avec \"Tendance par signes du ratio S/P\"",
+                "et \"Correlation ratio S/P vs temps\", qui visent la meme alternative.")
+M21C714 <- paste("T > 49 : la loi exacte de S n'est calculee par l'outil que jusqu'a T = 49, aucune p exacte",
+                 "n'est donc attribuee.")
+verifier("#714 MK a pi_t constant, sans ex aequo, T = 8, 12, 13, 15, 20 et 49 : p exacte retenue, loi dite exacte, p_min = 2/T!, mention de regime en tete",
+         all(vapply(c(8, 12, 13, 15, 20, 49), function(n) {
+           l <- mk714(r714(n))
+           is.finite(l$p_exacte) && identical(l$p_retenue, l$p_exacte) && identical(l$nature_p, "exacte") &&
+             identical(l$loi, "loi exacte de S (distribution mahonienne)") && is.na(l$p_min_mc) &&
+             isTRUE(proche(l$p_min, 2 / factorial(n), rel = 1e-12)) &&
+             identical(l$detail, paste(MENTION_DELTA_BORNE_1, TXT714))
+         }, NA)))
+verifier("#714 MK a T = 50, pi_t constant : p Monte-Carlo retenue, loi non dite exacte, raison en tete du commentaire",
+         {
+           l <- mk714(r714(50))
+           is.na(l$p_exacte) && identical(l$nature_p, NAT_MC) &&
+             identical(l$loi, "loi de S (distribution mahonienne), calculee jusqu'a T = 49 seulement") &&
+             identical(l$detail, paste(M21C714, TXT714))
+         })
+r_ea714 <- function(n) { r <- r714(n); r[2] <- r[1]; r }
+verifier("#714 MK avec ex aequo a pi_t constant, T = 8 et 13 : p Monte-Carlo retenue, loi 'exacte sans ex aequo seulement', raison dans le commentaire",
+         all(vapply(c(8, 13), function(n) {
+           l <- mk714(r_ea714(n))
+           is.na(l$p_exacte) && is.na(l$p_min) && identical(l$nature_p, NAT_MC) &&
+             identical(l$loi, "loi de S (distribution mahonienne), exacte sans ex aequo seulement") &&
+             identical(l$detail, paste0(TXT714, " T = ", n, ", ", MOTIF_EA_R))
+         }, NA)))
+verifier("#714 MK a pi_t variable : libelle inchange sans ex aequo jusqu'a T = 49 ; ex aequo et T > 49 nommes",
+         {
+           lib <- function(r) mk714(r, d = 0.5)$loi
+           identical(lib(r714(13)), "loi de S (distribution mahonienne), exacte a pi_t constant seulement (regle R7)") &&
+             identical(lib(r_ea714(13)),
+                       "loi de S (distribution mahonienne), exacte a pi_t constant et sans ex aequo seulement (regle R7)") &&
+             identical(lib(r714(50)),
+                       paste("loi de S (distribution mahonienne), exacte a pi_t constant seulement,",
+                             "calculee jusqu'a T = 49 seulement (regle R7)")) &&
+             startsWith(mk714(r714(50), d = 0.5)$detail, paste(MENTION_PI_VARIABLE_TEST, M21C714))
+         })
+
 ## --- 8. add() seul : restitution du motif de l'absence de p_min -------------
 reg <- engine_registre_tests(boot_fictif(fit), USP_CATALOGUE_MC, 0.10, NAT_MC)
 reg$add("F", "a", "r", fonction = "usp_tests", detail = "base.", p_as = 0.5, p_min = NA_real_, effectifs = "motif X")

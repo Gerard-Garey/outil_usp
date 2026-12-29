@@ -294,6 +294,8 @@ MENTIONS <- local({
     M21 = rx_fixe(MENTION_EDGEWORTH),
     # Test de Bartels a T > T_MAX_ENUM_PERMUTATION (#48).
     M21b = rx_fixe(MENTION_BARTELS_HORS_ENUMERATION),
+    # Test de Mann-Kendall a T > T_MAX_LOI_MK (#714).
+    M21c = rx_fixe(MENTION_MK_HORS_LOI_EXACTE),
     M22 = rx_fixe(MENTION_PERMUTATIONS_ALEATOIRES),
     # Mention M6 d'un trapeze I > J (#567, texte (t2)) : gabarits du moteur,
     # %d -> \d+ (facteurs, degres de liberte), %s -> .rx_num (estimateur

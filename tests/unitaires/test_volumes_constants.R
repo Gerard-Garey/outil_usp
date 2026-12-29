@@ -218,6 +218,19 @@ verifier("Volumes exactement constants : sigma_USP = 0,1261524 (premium) et 0,12
              identical(noms_hors297(r1$tests), noms_ref)
          })
 
+# plots_data$surface$au_bord (#715, mineur 3 m-4) : NA a volumes constants,
+# exactement ou dans la bande (delta non identifie, comme sur la ligne
+# "Position de delta") ; TRUE au bord et FALSE a delta interieur sinon.
+verifier("plots_data$surface$au_bord : NA dans la bande et a volumes exactement constants, TRUE a delta = 1, FALSE a delta interieur (#715)",
+         {
+           lu <- vapply(res_bande, function(r) r$plots_data$surface$au_bord, NA)
+           fi <- usp_ajuster(c(50, 80, 120, 200, 300, 150, 90, 60),
+                             c(29.92, 56.9, 101.25, 123.06, 207.23, 105.91, 68.59, 40.05))
+           length(lu) == length(dans_bande) && all(is.na(lu)) &&
+             identical(res_var$plots_data$surface$au_bord, TRUE) &&
+             identical(engine_surface_objectif(fi, 3, 3)$au_bord, FALSE)
+         })
+
 ## --- 4. Hors de la bande : lignes calculees ------------------------------------
 # Formes de reference calculees ici, independamment du moteur (issue #110) :
 # forme standard de RESET (f = beta_hat x, regresseurs f^2, f^3) et de White

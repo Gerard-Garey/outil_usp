@@ -1341,9 +1341,11 @@ PREFIXE_R14 <- "EQUIVALENCE NON DEMONTRABLE AVEC CES DONNEES"
 # d'actuary, U2 : phrase 1, lecture ; phrase 2, ligne liee). rho, p_bas et
 # p_haut ne sont plus imprimes (fiche du .tex ; recalculables par
 # test_tost_intercept()) : l'argument rho est garde pour la lisibilite des
-# appels, sans effet sur le texte. pi garde pour la meme raison.
-avant165 <- function(x, y, theta = 0.10, delta_abs = NULL, pi = fit$pi, rho = NULL) {
-  txt_delta <- if (is.null(delta_abs)) sprintf("%.0f %% de la moyenne de y", 100 * theta)
+# appels, sans effet sur le texte. pi garde pour la meme raison. marge : marge
+# relative attendue, ecrite en dur par l'appel et non recalculee avec le format
+# du moteur (#716).
+avant165 <- function(x, y, marge = "10 %", delta_abs = NULL, pi = fit$pi, rho = NULL) {
+  txt_delta <- if (is.null(delta_abs)) paste(marge, "de la moyenne de y")
                else "marge fixee a priori"
   sprintf(paste("Un OK (rejet de H0) prouve la proportionnalite pratique, |a| < Delta",
                 "(Delta = %s), une ALERTE ou un ECHEC n'etablit ni l'equivalence ni",
@@ -1393,7 +1395,7 @@ verifier("TOST (#165), marge fixee a priori delta_equiv = 150 (rho = 0.52 < 1) :
 verifier("TOST (#165), marge estimee theta_equiv = 1,5 (rho = 0.61 < 1) : 'remplie', verdict OK",
          {
            l <- tost165(fit, theta_equiv = 1.5)
-           identical(l$detail, avant165(x, y, theta = 1.5, rho = "0.61")) &&
+           identical(l$detail, avant165(x, y, marge = "150 %", rho = "0.61")) &&
              identical(l$verdict, "OK") && identical(l$type, "test")
          })
 verifier("TOST (#298), marge fixee a priori delta_equiv = 50 (alpha <= p_plancher < 0,30, rho = 1.55) : diagnostic R14 sans 'ALERTE inatteignable' (ALERTE avant #298)",
@@ -1488,6 +1490,36 @@ verifier("TOST (#298, critere (b)) : J2 a alpha = 0,10, ligne inchangee (test, A
                                          "(poids estimes), marge estimee sur les donnees")) &&
              identical(l$sens, "rejeter") && identical(l$inoperant, FALSE) &&
              identical(l$detail, avant165(xi, yi, pi = fi$pi, rho = sprintf("%.2f", rho)))
+         })
+# #716 : marge relative ecrite telle que saisie. Attendus ecrits en dur, texte
+# entier compris ; J2 a alpha = 0,25, pour que les cinq marges donnent un test
+# (a alpha = 0,10, 7 % releve de la regle R14, dont le texte ne cite pas la
+# marge). ecarts716() rend les marges mal ecrites par la fonction de tests f.
+MARGES716 <- c("10 %" = 0.10, "7 %" = 0.07, "12.5 %" = 0.125, "9.5 %" = 0.095, "29 %" = 0.29)
+ecarts716 <- function(f) {
+  fi <- usp_ajuster(c(50, 80, 120, 200, 300, 150, 90, 60),
+                    c(29.92, 56.9, 101.25, 123.06, 207.23, 105.91, 68.59, 40.05))
+  juste <- vapply(names(MARGES716), function(m) {
+    l <- ligne(f(fi, boot_fictif(fi), alpha = 0.25, methode = "premium",
+                 theta_equiv = MARGES716[[m]]), NOM_TOST165)
+    if (!identical(l$type, "test")) stop("ligne TOST non testee a la marge ", m)
+    identical(l$detail,
+              paste0("Un OK (rejet de H0) prouve la proportionnalite pratique, |a| < Delta (Delta = ", m,
+                     " de la moyenne de y), une ALERTE ou un ECHEC n'etablit ni l'equivalence ni un ecart",
+                     " a la proportionnalite. A lire avec \"Nullite de la constante (proportionnalite stricte)\"."))
+  }, logical(1))
+  names(MARGES716)[!juste]
+}
+verifier("TOST (#716) : marges de 10, 7, 12,5, 9,5 et 29 % ecrites telles que saisies",
+         identical(ecarts716(usp_tests), character(0)))
+# Cas negatif : le format d'avant #716 (%.0f), remis dans une copie de
+# usp_tests(), est signale aux deux marges non entieres.
+verifier("TOST (#716), cas negatif : le format %.0f d'avant est signale a 12,5 et 9,5 %",
+         {
+           src <- deparse(usp_tests)
+           anc <- sub("%g %% de la moyenne de y", "%.0f %% de la moyenne de y", src, fixed = TRUE)
+           f <- eval(parse(text = anc)); environment(f) <- environment(usp_tests)
+           sum(anc != src) == 1L && identical(ecarts716(f), c("12.5 %", "9.5 %"))
          })
 verifier("TOST (#165, #298 critere (f)), branches non calculees inchangees : marge invalide et volumes constants non applicables, sans phrase de condition ni de la regle R14",
          {

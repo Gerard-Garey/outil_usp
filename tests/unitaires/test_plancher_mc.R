@@ -17,6 +17,9 @@
 #      marge.
 #  Oracles U125-6 et U125-7 : mesures M2 de la specification (comptes aux
 #  extremites des 999 replications retenues).
+#  Egalites a la tolerance entre l'observee et ses simulations (#712), a la
+#  suite de U125-1 et en fin de fichier : engine_p_mc(), Smirnov a T = 11,
+#  coin 7 x 7 du triangle de controle, enumeration a T = 8.
 ###############################################################################
 
 if (!exists("verifier", mode = "function")) {
@@ -82,15 +85,32 @@ verifier("U125-1 p_mc >= p_min_mc >= granularite pour toute valeur observee du s
                               engine_p_mc(s, 3, q, c(0, 6))$p_min_mc)), logical(1)))
          })
 
-# Garde du constat C2 d'audit : l'extremite calculee peut differer de la
-# statistique observee par un arrondi ; le comptage tolerant aux extremites
-# compterait alors plus de replications que le comptage exact de p_mc. La
+# Garde du constat C2 d'audit : les deux comptages sont tolerants (#712), mais
+# l'un est centre sur l'extremite calculee, l'autre sur l'observee. La
 # statistique observee appartenant au support, p_min_mc = min(formule, p_mc).
-verifier("U125-1 garde C2 : sim = 979 x 0 et 20 x (1 - 1e-15), obs = 1, extremes c(NA, 1) -> p_min_mc = p_mc = 0,001 (formule seule : 21/1000)",
+verifier("#712 : sim = 979 x 0 et 20 x (1 - 1e-15), obs = 1, extremes c(NA, 1) -> p_mc = p_min_mc = 21/1000 (0,001 au comptage exact)",
          {
            r <- engine_p_mc(c(rep(0, 979), rep(1 - 1e-15, 20)), 1, "haut", c(NA, 1))
+           identical(r$p_mc, 0.021) && identical(r$p_min_mc, 0.021)
+         })
+verifier("U125-1 garde C2 : simulations a 8e-13 sous l'extremite 1, observee a 5e-13 au-dessus -> p_min_mc = p_mc = 0,001 (formule seule : 21/1000)",
+         {
+           r <- engine_p_mc(c(rep(0, 979), rep(1 - 8e-13, 20)), 1 + 5e-13, "haut", c(NA, 1))
            identical(r$p_mc, 0.001) && identical(r$p_min_mc, 0.001)
          })
+# Egalites perturbees au dernier bit (#712) : 100 simulations, 30 a -1, 10
+# autour de 0,3, 60 a 1 ; 0.1 + 0.2 differe de 0.3 d'un bit. p a la main, sur
+# 101 : haut 1 + 10 + 60 = 71 ; bas 1 + 30 + 10 = 41 ; deux 2 x 41 = 82.
+verifier("#712 engine_p_mc() : egalites au dernier bit comptees dans les trois sens (71, 41 et 82 sur 101), que l'observee soit la plus grande ou la plus petite",
+         {
+           s <- function(v) c(rep(-1, 30), rep(v, 10), rep(1, 60))
+           p <- function(v, o) vapply(c("haut", "bas", "deux"), function(q) engine_p_mc(s(v), o, q)$p_mc, 0,
+                                      USE.NAMES = FALSE)
+           0.1 + 0.2 > 0.3 && identical(p(0.3, 0.1 + 0.2), c(71, 41, 82) / 101) &&
+             identical(p(0.1 + 0.2, 0.3), c(71, 41, 82) / 101)
+         })
+verifier("#712 engine_p_mc() : hors de la tolerance (ecart 1e-9), aucune egalite ajoutee",
+         identical(engine_p_mc(c(rep(-1, 30), rep(0.3, 10), rep(1, 60)), 0.3 + 1e-9, "haut")$p_mc, 61 / 101))
 
 ## --- U125-10 : refus d'extremes mal forme ----------------------------------------
 verifier("U125-10 .mc_entree(extremes = non-fonction) et engine_p_mc(extremes de longueur 1) refuses",
@@ -601,5 +621,72 @@ verifier("#278 objet des ensembles figes : element NULL, NA, caractere, logique,
 verifier_detail(res_pi, "premium_interieur (R1, branche Monte-Carlo)")
 verifier_detail(mw_tests(a125, b125, alpha = unname(b125$p_min_mc[["HomogF"]])),
                 "Merz-Wuthrich, HomogF inoperant (ex aequo enumeres)")
+
+## --- #712 : egalites entre l'observee et ses simulations sur des calculs complets ----
+ligne712 <- function(r, cle) Filter(function(l) identical(l$mc_nom, cle), r$tests)[[1L]]
+# Comptage independant : egalites jugees a 1e-9, loin au-dessus de l'arrondi
+# et loin sous l'ecart entre deux valeurs distinctes de ces statistiques.
+ecart712 <- function(b, cle) b$stats_boot[, cle] - b$stats_obs[[cle]]
+# Coin 7 x 7 du triangle de controle, graine 12, B = 999, alpha = 0,10 :
+# correlation entre annees de developpement, statistique 6,4/9. Cinq
+# simulations valent l'observee ; 24 au moins aussi grandes, egalites
+# comprises : p = 2 (1 + 24)/1000. Le comptage exact au bit rendait 0,042, ECHEC.
+coin712 <- .tri125[1:7, 1:7]; coin712[row(coin712) + col(coin712) > 8] <- NA
+res712 <- run_engine(methode = "reserve2", triangle = coin712, segment = 1, annexe = "II",
+                     B = 999, seed = 12, date_reference = DATE_REFERENCE_TESTS)
+verifier("#712 coin 7 x 7, graine 12 : cinq egalites, p de la correlation entre annees de developpement = 0,050, ALERTE",
+         {
+           l <- ligne712(res712, "CorrDev"); d <- ecart712(res712$bootstrap, "CorrDev")
+           isTRUE(proche(l$stat, 6.4 / 9, rel = 1e-12)) && sum(abs(d) < 1e-9) == 5L && sum(d > -1e-9) == 24L &&
+             identical(l$p_mc, 0.05) && identical(l$p_retenue, 0.05) && identical(l$verdict, "ALERTE")
+         })
+# Smirnov a T = 11 (5 contre 6), delta estime a 1, B = 99 : D = 13/30, qui a
+# deux ecritures flottantes selon la partition. p = (1 + 57)/100 ; le comptage
+# exact au bit rendait 0,51. Loi de permutation : 273/462 = 0,591.
+x712 <- c(100, 140, 90, 180, 120, 220, 160, 250, 200, 280, 240)
+y712 <- c(69.15, 116.91, 57.92, 134.37, 85.29, 126.85, 107.54, 191.02, 131.96, 164.97, 178.26)
+verifier("#712 Smirnov a T = 11 : D = 13/30, p Monte-Carlo = 0,58",
+         {
+           b <- usp_bootstrap(usp_ajuster(x712, y712), B = 99)
+           d <- ecart712(b, "Smirnov")
+           isTRUE(proche(b$stats_obs$Smirnov, 13 / 30, rel = 1e-12)) && sum(d > -1e-9) == 57L &&
+             identical(b$p_mc[["Smirnov"]], 0.58)
+         })
+
+## --- #712 : a T = 8, aucune egalite perdue dans la branche lognormale -------------
+# Valeurs flottantes rendues par le catalogue sur les 40 320 ordres de T = 8
+# valeurs distinctes : leur nombre est celui des valeurs theoriques (une seule
+# ecriture par valeur) et le plus petit ecart est tres au-dessus de
+# TOL_EX_AEQUO. L'arrondi n'y fait donc perdre aucune egalite, et la tolerance
+# n'en cree aucune. Smirnov : 4 contre 4 (volumes distincts). Runsr n'est pas
+# repris : meme test_runs() que Runs, sur u au lieu de z.
+e712 <- local({
+  x <- c(50, 80, 120, 200, 300, 150, 90, 60)
+  .usp_contexte_mc(x, x * c(0.52, 0.80, 0.70, 0.66, 0.83, 0.62, 0.74, 0.93),
+                   c(-1, 0.5, 0.2, 1.1, -0.3, 0.8, -0.7, 0.1), rep(1, 8))
+})
+enum712 <- function(cle) {
+  f <- USP_CATALOGUE_MC[[cle]]$calc; e <- e712; r <- e$r; z <- e$z
+  unique(vapply(seq_len(nrow(P8)), function(i) {
+    e$r <- r[P8[i, ]]; e$z <- z[P8[i, ]]
+    f(e)
+  }, 0))
+}
+ATTENDU712 <- list(                 # nombre de valeurs, plus petit ecart
+  Smirnov   = c(4, 0.25),
+  Runs      = c(7, 0.763763),       # 1 / sqrt(12/7)
+  MK        = c(29, 0.123718),      # S de 0 a 2 : (2 - 1) / sqrt(196/3)
+  SpearVol  = c(85, 2), SpearTps = c(85, 2),
+  CoxStuart = c(3, 1),
+  Bartels   = c(147, 1 / 42))
+for (k712 in names(ATTENDU712))
+  verifier(sprintf("#712 T = 8, 40 320 ordres, %s : %g valeurs flottantes, ecart minimal %.3g, aucune egalite perdue",
+                   k712, ATTENDU712[[k712]][1], ATTENDU712[[k712]][2]),
+           {
+             v <- enum712(k712)
+             nrow(P8) == 40320L && length(v) == ATTENDU712[[k712]][1] &&
+               length(unique(engine_aplatir_ex_aequo(v))) == length(v) &&
+               isTRUE(proche(min(diff(sort(v))), ATTENDU712[[k712]][2], rel = 1e-5))
+           })
 
 fin_fichier()

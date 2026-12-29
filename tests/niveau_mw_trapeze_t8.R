@@ -1352,7 +1352,7 @@ cellule <- function(p, a, ref) {
   x
 }
 m_rejet_oracle <- function(S0, queue, a) {
-  S <- sort(S0[is.finite(S0)]); N <- length(S)
+  S <- sort(engine_aplatir_ex_aequo(S0[is.finite(S0)])); N <- length(S)   # ex aequo comme engine_p_mc() (#712)
   if (!N || N < B_MIN_DEGENERESCENCE || diff(range(S)) <= TOL_DISPERSION_MC * max(1, abs(S[1]))) return(NA_real_)
   v <- unique(S)
   n_le <- findInterval(v, S)
@@ -1363,7 +1363,7 @@ m_rejet_oracle <- function(S0, queue, a) {
   sum(cnt[p < a])
 }
 atome_cheval <- function(S0, queue, a, n_tot = sum(is.finite(S0))) {
-  S <- S0[is.finite(S0)]; N <- length(S)
+  S <- engine_aplatir_ex_aequo(S0[is.finite(S0)]); N <- length(S)   # ex aequo comme engine_p_mc() (#712)
   vide <- data.frame(cote = character(0), valeur = numeric(0), masse = numeric(0), avant = numeric(0), avec = numeric(0),
                      decision = character(0), credit = numeric(0), stringsAsFactors = FALSE)
   if (!N) return(vide)
