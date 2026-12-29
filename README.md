@@ -138,28 +138,26 @@ Les textes produits par le moteur (`detail` et motifs des tests, détail des con
     res$parametre_final$sigma_usp
     engine_table_tests(res)
 
-    # lecture d'un fichier CSV, comme le fait l'application (#483, #518) :
-    # refus d'une ligne plus longue que l'en-tete, aucun nom de ligne
-    lire_csv <- function(f) {
-      nc <- utils::count.fields(f, sep = ",", quote = "\"",
-                                comment.char = "", blank.lines.skip = FALSE)
-      if (any(nc > nc[!is.na(nc)][1L], na.rm = TRUE))
-        stop("une ligne compte plus de valeurs que l'en-tete")
-      utils::read.csv(f, colClasses = "character", blank.lines.skip = FALSE,
-                      check.names = FALSE, na.strings = character(0),
-                      row.names = NULL)
-    }
-    lu <- engine_lire_donnees_csv(lire_csv("usp_donnees_LN.csv"))
-    lu_tri <- engine_lire_triangle(lire_csv("usp_donnees_MW.csv"))
+    # lecture d'un fichier CSV par la fonction qu'emploie l'application (#717)
+    lu <- engine_lire_donnees_csv(engine_lire_csv("usp_donnees_LN.csv"))
+    lu_tri <- engine_lire_triangle(engine_lire_csv("usp_donnees_MW.csv"))
 
 `engine_lire_donnees_csv()` et `engine_lire_triangle()` attendent un tableau lu
-comme le fait l'application (ci-dessus) ou par `engine_lire_xlsx()` : lignes
-vides gardées, en-têtes tels quels, cellule « NA » gardée comme chaîne, et, pour
+par `engine_lire_csv()` ou par `engine_lire_xlsx()` : lignes vides
+gardées, en-têtes tels quels, cellule « NA » gardée comme chaîne, et, pour
 un CSV, cellules en texte (`engine_lire_xlsx()` rend en nombres une colonne
 dont toutes les cellules sont des nombres, en texte une colonne qui porte une
-cellule texte). Avec les réglages par défaut de `read.csv`, les nombres sont convertis
-avant le moteur, les lignes vides sont retirées sans message et une colonne vide
-sans en-tête est nommée par `read.csv` (« X », « X.1 »…) : elle est alors prise
+cellule texte).
+
+`engine_lire_csv()` refuse un fichier dont les lignes ne se lisent pas une à
+une, par une erreur de classe `usp_refus_lecture` : octet nul, nombre impair de
+guillemets doubles, cellule entre guillemets étendue sur plusieurs lignes, ligne
+qui n'a pas autant de valeurs que l'en-tête, plus longue ou plus courte, ligne 1
+vide (#717). Une note de deux lignes se met dans un classeur `.xlsx`. Ne pas lire
+le fichier par `read.csv` : un guillemet isolé y fait disparaître des années sans
+message, et, avec ses réglages par défaut, les nombres sont convertis
+avant le moteur, les lignes vides sont retirées et une colonne vide
+sans en-tête est nommée (« X », « X.1 »…) : elle est alors prise
 pour une colonne qui porte un en-tête et refusée dans un triangle ; à l'inverse,
 un en-tête numérique « k » devient « Xk » et, placé en k-ième colonne, est pris
 pour un en-tête absent.
@@ -174,16 +172,17 @@ suffisent, sinon 17), comme l'export de l'application (#488) :
 L'en-tête du tableau est en ligne 1 : une ligne 1 qui ne porte que des
 séparateurs ou des blancs (cellules absentes, vides ou faites de blancs ;
 l'espace insécable n'est pas un blanc) est refusée, pour un CSV par un motif
-d'`erreurs` d'`engine_lire_donnees_csv()` et d'`engine_lire_triangle()`, pour
+d'`erreurs` d'`engine_lire_donnees_csv()` et d'`engine_lire_triangle()`
+(par `engine_lire_csv()`, au même texte, si elle n'a aucun séparateur), pour
 un classeur par une erreur de classe `usp_refus_lecture` (#522). Avec les
 réglages par défaut de `read.csv`, une ligne 1 `,,` donne les noms « X »,
 « X.1 »… et n'est pas visée. `engine_lire_xlsx()` refuse aussi une cellule
 sans attribut de position `r` ou une balise de cellule de forme non reconnue
-(#487). Ces refus motivés du classeur sont des erreurs de classe
+(#487). Les refus motivés du classeur et du fichier CSV sont des erreurs de classe
 `usp_refus_lecture`
 (`inherits(e, "usp_refus_lecture")`), dont le message s'adresse à
 l'utilisateur et que l'application affiche tel quel ; une archive illisible
-ou sans feuille lève une erreur ordinaire.
+ou sans feuille, ou un CSV vide, lève une erreur ordinaire.
 
 `charger_moteur()` (`R/charger_moteur.R`, ADR 0016) charge le moteur dans un
 environnement dédié dont la chaîne de résolution ne voit que le moteur, les

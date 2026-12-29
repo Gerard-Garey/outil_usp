@@ -17,7 +17,7 @@
 #       paquet zip est simulee en posant requireNamespace() dans
 #       environment(run_engine), jamais dans l'environnement global (ADR
 #       0016) : l'archive passe alors par utils::zip().
-#    3. garantie a la racine (#439) : chacun des 18 points d'entree que
+#    3. garantie a la racine (#439) : chacun des 19 points d'entree que
 #       l'application appelle (app.R, R/display_helpers.R ; pour
 #       engine_valider_declarations(), a partir du commit (d2) de S3, #504) pose
 #       options(OutDec = ".") par .engine_point_decimal() et restaure l'option
@@ -228,7 +228,7 @@ if (nzchar(Sys.which("zip"))) {
 env_moteur439 <- environment(run_engine)
 pe_moteur439 <- get(".engine_point_decimal", envir = env_moteur439)
 
-# Les 18 points d'entree : les fonctions du moteur que app.R et
+# Les 19 points d'entree : les fonctions du moteur que app.R et
 # R/display_helpers.R appellent directement (inventaire de l'etape 1 de K2,
 # 12 + 7 dont 3 communes, plus engine_ecrire_csv(), nee en K2, #488),
 # engine_valider_declarations(), point d'entree depuis le commit (b3) de S3
@@ -238,7 +238,9 @@ pe_moteur439 <- get(".engine_point_decimal", envir = env_moteur439)
 # triangle lit dans le moteur (#567 ; citee par app.R depuis le commit app:
 # C2 de l'etape 6 de S6, point d'entree depuis le commit moteur: C3, decision
 # de la session : elle ne met aucun nombre en texte, mais la garde #439 vaut
-# pour toute fonction du moteur citee par l'application). Les appels
+# pour toute fonction du moteur citee par l'application), et
+# engine_lire_csv(), lecture du CSV passee de l'application au moteur (#717).
+# Les appels
 # directs documentes de fonctions qui n'en sont pas (test_mann_kendall(),
 # dw_p_exacte()...) ne sont pas enveloppes : les decimal.mark y suffisent.
 PE439 <- c("run_engine", "engine_lire_xlsx", "engine_lire_donnees_csv",
@@ -247,7 +249,7 @@ PE439 <- c("run_engine", "engine_lire_xlsx", "engine_lire_donnees_csv",
            "engine_valider_profondeur", "mw_valider_triangle",
            "engine_motif_b_alpha", "engine_table_tests", "engine_derogations",
            "engine_empreinte", "engine_parametre_standard", "engine_regle_verdicts",
-           "engine_valider_declarations", "mw_cellules_observees")
+           "engine_valider_declarations", "mw_cellules_observees", "engine_lire_csv")
 
 # 3a. Garde structurelle : toute fonction du moteur citee par l'application ou
 # par l'affichage est un point d'entree de la liste, et chacun commence par
@@ -265,7 +267,7 @@ citees439 <- intersect(unique(unlist(lapply(
 # qui fait appeler engine_valider_declarations() par app.R : l'egalite est
 # alors setequal(citees439, PE439).
 PE_NON_CITES439 <- character(0)
-verifier("point d'entree : les fonctions du moteur citees par app.R et display_helpers.R sont les 18 attendues",
+verifier("point d'entree : les fonctions du moteur citees par app.R et display_helpers.R sont les 19 attendues",
          all(PE_NON_CITES439 %in% PE439) &&
            setequal(citees439, setdiff(PE439, PE_NON_CITES439)))
 for (nm in PE439) {
@@ -300,7 +302,7 @@ reg_pt <- new.env(); sonde439(reg_pt)
 verifier(".engine_point_decimal() : sous \".\", l'option reste \".\" dedans et a la sortie",
          identical(reg_pt$dedans, ".") && identical(getOption("OutDec"), "."))
 
-# 3c. Restauration de l'option de l'appelant par chacun des 18 points d'entree :
+# 3c. Restauration de l'option de l'appelant par chacun des 19 points d'entree :
 # (i) sortie normale, appel valide sous OutDec = "," ; (ii) sortie sur erreur,
 # appel sans argument (l'erreur d'argument manquant est levee dans le corps, donc
 # apres la pose : .engine_point_decimal() est la premiere instruction, 3a).
@@ -335,8 +337,9 @@ valides439 <- list(
   engine_regle_verdicts = function() engine_regle_verdicts(0.037),
   engine_valider_declarations = function()
     engine_valider_declarations("premium", 1, "II", "nettes", DATE_REFERENCE_TESTS),
-  mw_cellules_observees = function() mw_cellules_observees(tri428))
-verifier("point d'entree : un appel valide prepare pour chacun des 18",
+  mw_cellules_observees = function() mw_cellules_observees(tri428),
+  engine_lire_csv = function() engine_lire_csv(file.path(RACINE, "tests", "donnees", "donnees_ln.csv")))
+verifier("point d'entree : un appel valide prepare pour chacun des 19",
          identical(sort(names(valides439)), sort(PE439)))
 # La restitution seule serait vraie d'une fonction qui ne touche pas a l'option :
 # .engine_point_decimal() est donc remplace, dans l'environnement du moteur
@@ -396,7 +399,7 @@ verifier("point d'entree : run_engine(reserve1) sous \",\" identique a celui sou
            isTRUE(a$ok) && identical(a, b)
          })
 for (nm in c("engine_empreinte", "engine_parametre_standard", "engine_regle_verdicts",
-             "engine_lire_donnees_csv", "engine_lire_triangle", "engine_ecrire_csv")) {
+             "engine_lire_donnees_csv", "engine_lire_triangle", "engine_lire_csv", "engine_ecrire_csv")) {
   if (nm == "engine_ecrire_csv") {
     # Octets du fichier ecrit, sous chaque option
     ecrit <- function(od) { f <- tempfile(fileext = ".csv"); on.exit(unlink(f))

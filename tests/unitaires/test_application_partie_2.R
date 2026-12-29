@@ -598,18 +598,18 @@ testServer(app, {
     })
   t1 <- triangle()
   session$setInputs(fichier_import = depot(c("j0,j1,j2", "1,300,960,1560", "1,310,980,", "1,320,,")))
-  a("import d'un triangle dont les lignes ont plus de champs que l'en-tete : refuse, message fixe du CSV (plus de 'duplicate row.names'), triangle courant garde (#518)",
+  a("import d'un triangle dont les lignes ont plus de champs que l'en-tete : refuse au motif du moteur (plus de 'duplicate row.names'), triangle courant garde (#518)",
     identical(statut_import()$ok, FALSE) && identical(triangle(), t1) &&
-      grepl(ea$MESSAGE_ILLISIBLE[["csv"]], statut_import()$msg, fixed = TRUE) &&
+      grepl("Motif : Fichier CSV illisible : la ligne 1 du fichier compte 3 valeur(s)", statut_import()$msg, fixed = TRUE) &&
       !grepl("duplicate", statut_import()$msg, fixed = TRUE))
 })
 testServer(app, {
   do.call(session$setInputs, c(base, list(reinit = 1)))
   d0 <- donnees()
   session$setInputs(fichier_import = depot(c("xt,yt", paste(2015:2022, 100:107, 60:67, sep = ","))))
-  a("import de series 'xt,yt' dont les lignes portent une colonne d'annees de plus : refuse, message fixe du CSV, series courantes gardees, aucune colonne ignoree en silence (#518)",
+  a("import de series 'xt,yt' dont les lignes portent une colonne d'annees de plus : refuse au motif du moteur, series courantes gardees, aucune colonne ignoree en silence (#518)",
     identical(statut_import()$ok, FALSE) && identical(donnees(), d0) &&
-      grepl(ea$MESSAGE_ILLISIBLE[["csv"]], statut_import()$msg, fixed = TRUE))
+      grepl("Motif : Fichier CSV illisible : la ligne 1 du fichier compte 2 valeur(s)", statut_import()$msg, fixed = TRUE))
   session$setInputs(fichier_import = depot(c("xt,yt,annee", paste(100:107, 60:67, 2015:2022, sep = ","))))
   a("import de series avec une colonne en surnombre NOMMEE : importee, colonne ignoree par nom (convention du moteur), 8 annees (#518)",
     isTRUE(statut_import()$ok) && identical(donnees(), data.frame(t = 1:8, xt = as.numeric(100:107),
@@ -693,11 +693,18 @@ testServer(app, {
   do.call(session$setInputs, c(base, list(reinit = 1)))
   d0 <- donnees(); t0 <- triangle()
   notifs556 <<- list()
-  dr <- dep556(c("xt,yt", "100,60,1", "101,61"))
+  dr <- dep556(character(0))
   suppressMessages(session$setInputs(fichier_import = dr))
-  a("import illisible (CSV a ligne plus longue que l'en-tete) : statut \"Import du fichier ... refuse ; donnees courantes conservees. Motif : <MESSAGE_ILLISIBLE>\", notification unique error de 8 s, series gardees (#556)",
+  a("import illisible (CSV vide) : statut \"Import du fichier ... refuse ; donnees courantes conservees. Motif : <MESSAGE_ILLISIBLE>\", notification unique error de 8 s, series gardees (#556)",
     identical(statut_import()$ok, FALSE) &&
       identical(statut_import()$msg, paste0(ent556(dr, "CSV"), ea$MESSAGE_ILLISIBLE[["csv"]])) &&
+      une_notif556() && identical(donnees(), d0) && identical(triangle(), t0))
+  notifs556 <<- list()
+  dg <- dep556(c("t,xt,yt,note", paste(1:8, 100:107, 60:67, c(rep("a", 4L), "5\" tuyau", "a", "a", "a"), sep = ",")))
+  suppressMessages(session$setInputs(fichier_import = dg))
+  a("import d'un CSV a guillemet isole en ligne 6 : meme forme, motif d'engine_lire_csv() tel quel, notification unique, series gardees (#717)",
+    identical(statut_import()$msg, paste0(ent556(dg, "CSV"), tryCatch(engine_lire_csv(dg$datapath), usp_refus_lecture = conditionMessage))) &&
+      grepl("nombre impair de guillemets doubles (ligne(s) 6 du fichier)", statut_import()$msg, fixed = TRUE) &&
       une_notif556() && identical(donnees(), d0) && identical(triangle(), t0))
   notifs556 <<- list()
   dx <- dep556("pas un classeur", ".xlsx")
@@ -1552,8 +1559,8 @@ liaison_auto <- TRUE
                         setwd(.ici)
                       })
   .lignes <- grep("^ASSERT\t", .sortie, value = TRUE)
-  verifier("processus Shiny (partie 2 sur 2) : 158 assertions rendues", length(.lignes) == 158L)
-  if (length(.lignes) != 158L) cat(utils::tail(.sortie, 10), sep = "\n")
+  verifier("processus Shiny (partie 2 sur 2) : 159 assertions rendues", length(.lignes) == 159L)
+  if (length(.lignes) != 159L) cat(utils::tail(.sortie, 10), sep = "\n")
   for (.l in strsplit(.lignes, "\t", fixed = TRUE))
     verifier(paste("Application :", .l[2]), identical(.l[3], "TRUE"))
   # Scenarios du processus fils que leur libelle seul dit sautes : sa sortie
