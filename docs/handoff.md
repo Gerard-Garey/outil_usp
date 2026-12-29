@@ -1,47 +1,53 @@
-# Handoff — claude/p-values-et-lois (29 décembre 2026, fin de branche)
+# Handoff — claude/lecture-des-fichiers (29 décembre 2026, cours de branche)
 
-> *Rédigé par la session principale (IA).* État mesuré : tête `1a905a1b` ; CI de cette tête verte (29/12/2026) ; `R/engine.R` md5 `72cb92b59a10ca68718f6bebde8f2174`, inchangé depuis `ab9661df`. Batteries complètes par `audit` à `3346e271` : 5 763 assertions, 0 échec, 1 échec attendu (#735), références au seuil 0. Concordance stricte et contrôle des fiches verts sur le `.tex` final (`3e544991`). PR #740.
+> *Rédigé par la session principale (IA).* État mesuré : tête `4b9f2f08` ; `R/engine.R` md5 `c78f9223b0dd6fbc1193280cae981c3e`. Batteries complètes en session, sur le même code (`a5e97ce2`) : 5 930 assertions, 5 929 ok, 1 échec attendu (#735) ; `test_reproductibilite.R`, 7 cas à 0 ; `concordance_doc_moteur.R --strict`, 0 écart. CI : verte sur cette tête (29/12/2026, exécution 52574463537). PR #743, en brouillon.
 
 ## 1. Suite prévue
 
-C2-2 est terminée. La fusion de #740 revient au mainteneur. Ensuite :
+C2-3 est à moitié faite : #717, #718 et #719 sont entrées, visées par le mainteneur. Ensuite, dans l'ordre :
 
-1. **Cinq minutes après la fusion** : vérifier que #712, #713, #714, #715 et #716 sont fermées ; #736 reste ouverte. Consigner la fusion au § 6 de la feuille de route.
-2. **#741** : selon la réponse du mainteneur (§ 3), correctif rapide avant C2-3.
-3. **C2-3**, `claude/lecture-des-fichiers` (#717 à #721, `Refs` #736) : ouverture sur accord du mainteneur ; cinq visas à prévoir. Plan : `docs/revues/20261226-revue-version-4.0.0-2/architect-4-plan-etendu.md`.
+1. **#720** (première feuille masquée), puis **#721** (note de deux lignes de LibreOffice) : `coder-approfondi` en `high`, `audit` après chacune, un tableau et un visa propre à chacune.
+2. Mineur 4 m-5 de #736 (deux motifs qui disent que la lecture pourrait « figer » l'application) ; annotation de l'ADR 0020 (#719, #720, #721) et de `CONTEXT.md` (« Refus motivé de lecture », « Lecteur interne de classeur ») par `architect`.
+3. Fin de branche : `docwriter` (`high`), validation par `actuary-approfondi`, revue finale (`audit` en `high`, `app-review` sur Opus avec mesure au navigateur, `actuary-approfondi`, `/code-review`), veille, PDF, handoff.
+
+**Première action** : sonde des fiches, puis #720 sur `claude/regeneration-717`.
 
 ## 2. En cours, et pourquoi
 
-Rien d'engagé. À savoir pour la suite :
+Aucun code n'attend de visa. À savoir pour la suite :
 
-- **#677** : la relance complète reste due au gel. Sa spécification (`actuary-677-specification.md`) cite d'anciens md5 du moteur et de `tests/calibration_mc_t8.R`, avec un ordre d'arrêt en cas d'écart (relevé de `coder`, supposé, non revérifié) : à mettre à jour avant.
-- **Fiche `fiche:suites-wald-wolfowitz`** : 10 489 caractères sur 10 500. Tout ajout de plus de 11 caractères la met en violation.
-- **`fk_recalcul()`** : son écriture indépendante du moteur est voulue ; y appeler `engine_aplatir_ex_aequo()` ôterait son sens au contrôle K-F3.
-- **`tests/tableau_p_values_et_lois.R --issue 713`** : `CONTROLES ECHEC` au moteur final est attendu ; l'en-tête du script dit comment rejouer la section.
-- **Reste de C2-1** : phrase de `docs/latex/CONVENTIONS.md`, § 5, à compléter en C3 (code 2 de `controle_doc_nd.R --bloquant`) ; les scripts de tableau exigent un historique complet (`git fetch --unshallow`).
-- **Avis de l'ACPR** : HTTP 403 depuis la session les 28 et 29/12 ; dernier relevé le 27/12. À relire à la prochaine veille.
+- **`claude/regeneration-717`** (tête `a5e97ce2`) sert aux cinq issues. Son code (`R/`, `app.R`, `tests/`) est identique à celui de la branche de travail : #720 et #721 s'y ajoutent, puis entrent une à une, CI verte entre deux.
+- **Tableaux** : `tests/tableau_lecture_fichiers.R`, une section par issue dans `SECTIONS` ; moteur d'avant `a3d7f5c2`. Relancer 717 à 719 vers un autre fichier : les tableaux visés ne changent plus.
+- **#721 est nécessaire à #717** : le motif de #717 renvoie une note de deux lignes à un classeur, or un classeur de LibreOffice qui en porte une est encore refusé. Si #721 sortait de la branche, ce motif serait à revoir.
+- **Sélectivité** (mainteneur, 29/12/2026 ; feuille de route, § 4) : règle temporaire de fin de travaux. Seul un constat nouveau bloquant ou majeur se corrige, de préférence dans la branche en cours ; un mineur a une ligne dans la PR.
+- **Relecture due** : la phrase d'aide de l'import (`app.R`, dictée par `actuary`) n'a pas été relue en place par une autre consultation ; à joindre à la revue finale. Les deux motifs dictés de #718 l'ont été.
+- **Revue finale** : la correction du motif de la colonne d'années (`520a65f2..6a727fff`) a été relue par `actuary`, pas par `audit`.
+- **Limites à écrire au document**, admises aux visas : fautes de CSV qui se compensent sur une ligne ; ligne 1 sans en-tête non reconnue si ses montants sont en progression arithmétique ou si une cellule n'est pas un nombre ; colonne d'années titrée avec un chiffre ou aux années non consécutives ; triangle carré transposé ; seules les parties lues d'un classeur sont vérifiées. La surface d'impact est dans les messages de commit.
+- **Excel non essayé** : aucun classeur ni CSV enregistré par Excel n'était disponible. Ne pas citer la fiche KB 77295 comme source lue (`actuary-1-avis-717.md`, § 1.1).
+- **Copies pour les agents** : `git clone`, jamais `cp -r` d'un worktree, qui partage l'index (incident du 29/12, `audit-1-issue-717.md`).
 
 ## 3. En attente du mainteneur
 
-1. **Fusionner #740** (commit de fusion).
-2. **Place de #741** : `architect` propose un correctif rapide entre cette fusion et l'ouverture de C2-3 ; à défaut, avec #676, après l'étiquette.
-3. **Ouverture de C2-3.**
-4. **Branches à supprimer** (refusé à la session) : `claude/regeneration-670` et `claude/sauvegarde-677` ; `claude/regeneration-712` une fois #740 fusionnée.
-5. **#673** : « Fiches d'agents » obligatoire sur `main`, puis `.github/ruleset-main.json`.
-6. **Réglages de sécurité** marqués « à vérifier » au README, non lisibles depuis une session cloud.
+1. **Visas de #720 et de #721**, quand leurs tableaux seront prêts.
+2. **Branches à supprimer** (refusé à la session) : `claude/regeneration-670`, `claude/regeneration-712`, `claude/sauvegarde-677`. Garder `claude/regeneration-717` jusqu'à la fusion de #743.
+3. **#673** : « Fiches d'agents » obligatoire sur `main`, puis `.github/ruleset-main.json`.
+4. **Réglages de sécurité** marqués « à vérifier » au README.
+5. Facultatif : un classeur `.xlsx` et un CSV d'un triangle d'au moins 16 années enregistrés par Excel, sans donnée réelle, pour l'essai manquant.
 
 Aucune issue proposée.
 
 ## 4. Renvois
 
-- PR #740 : résultats et visas, revue finale, reprises du document, textes dictés, mineurs écartés. Veille : commentaires 8165758389 et 8181266030.
-- Pièces : `docs/revues/20261228-c2-2-p-values-et-lois/README.md`.
-- Feuille de route : centième point (§ 1) ; § 4, lignes E-28/12 et E-29/12.
-- Correction du script de tableau : `9bf0f1bd`. Document : `ff38d4dc` à `8fd54697`, puis `3e544991`. PDF : `1a905a1b`.
+- PR #743 : résultats et visas, extension de périmètre, textes dictés, mineurs écartés.
+- Pièces : `docs/revues/20261229-c2-3-lecture-des-fichiers/README.md`.
+- Commits : #717, `d5b0e578` et `a2116ea1` ; #718, `1975011d` et `5be84b8a` ; #719, `036e05a8`.
+- Feuille de route : cent-unième et cent-deuxième points (§ 1) ; § 4, lignes E-29/12.
+- Plan : `docs/revues/20261226-revue-version-4.0.0-2/architect-4-plan-etendu.md`, § 2.6 ; spécifications, `audit-4-lecture-ecriture.md` (N4-4, N4-5) et `actuary-6-questions-audit.md` (§ 5), même dossier.
+- #742 (correctif rapide de #741) fusionnée le 29/12/2026.
 
 ## 5. Skills, agents et workflows suggérés
 
 - Session neuve : sonde des fiches (`docs/agents/routage.md`, § 2).
-- `architect` (routine) pour consigner la fusion et ouvrir C2-3, premier commit `docs:` de la branche.
-- #741 : `coder`, puis `audit`.
-- C2-3 change des lectures en refus, ou l'inverse : skill `verifier-reproductibilite` et point d'arrêt du visa avant tout commit de code.
+- #720 et #721 : `coder-approfondi` (`high`), `audit`, skill `verifier-reproductibilite`, arrêt au visa avant tout commit du code sur la branche de travail.
+- Document : `docwriter`, puis skill `compiler-doc`.
+- S'abonner à la PR #743 (demande du mainteneur).
