@@ -10216,7 +10216,7 @@ engine_ecrire_csv <- function(df, chemin) {
 # document dans la feuille, la table, xl/workbook.xml ou
 # xl/_rels/workbook.xml.rels (R2, D-S1-36) ; designation de la feuille lue
 # (D-S1-37 ; balise <Relationship> de forme non reconnue, attribut Type et
-# cible, #595) ; structure du bloc des donnees
+# cible, #595) ; feuille a lire masquee (#720) ; structure du bloc des donnees
 # (R3 : balise <c de forme non reconnue, #487, balises <sheetData> en
 # surnombre ou toutes fermantes, D-S1-35, balise non prevue ou mal
 # imbriquee, segment de cellule lu par openxlsx, <t> d'une chaine en ligne
@@ -11134,14 +11134,20 @@ TEXTE_REFUS_BALISE_RELATION <- "Classeur illisible : la partie xl/_rels/workbook
   invisible(NULL)
 }
 
+# Texte du refus d'une feuille a lire masquee (#720) : nom de la feuille, puis
+# valeur de son attribut state.
+TEXTE_REFUS_FEUILLE_MASQUEE <- "Classeur refuse : la premiere feuille de calcul, %s, est masquee (state=\"%s\"). L'outil lit toujours la premiere feuille de calcul : ses donnees serviraient au calcul a la place de celles des feuilles visibles. Si les donnees voulues sont dans une autre feuille, placer celle-ci en premier ou supprimer la feuille masquee ; si elles sont dans la feuille masquee, l'afficher et verifier ses valeurs. Si le tableur ne propose pas ces commandes, copier les donnees voulues dans un nouveau classeur."
+
 # Fichier XML de la premiere feuille de calcul du classeur, dans l'ordre de
 # xl/workbook.xml (balises <sheet>, prefixees ou non), par la cible que
 # xl/_rels/workbook.xml.rels donne a son r:id : le nom du fichier
 # (sheet2.xml, sheet10.xml...) ne dit rien de l'ordre des feuilles (#487).
 # Feuille de calcul : relation dont l'attribut Type finit par "/worksheet"
 # (a defaut d'attribut Type, cible sous "worksheets/") ; une feuille de
-# graphique (chartsheet) placee avant est passee. Renvoie list(fichier,
-# rang, partie) : partie est le chemin de la feuille dans l'archive
+# graphique (chartsheet) placee avant est passee. Feuille retenue masquee :
+# refus (#720) ; une autre feuille masquee est sans effet. Renvoie list(fichier,
+# rang, partie, nom) : nom, cite entre guillemets, est NULL si le classeur n'a
+# qu'une balise <sheet> ; partie est le chemin de la feuille dans l'archive
 # (xl/worksheets/sheet1.xml), cite par les refus R1 et R2 (#574) ; rang est
 # la position de la feuille parmi les balises <sheet>,
 # l'indice que openxlsx::read.xlsx(sheet =) attend (mesure, openxlsx 4.2.9 :
@@ -11201,6 +11207,21 @@ TEXTE_REFUS_BALISE_RELATION <- "Classeur illisible : la partie xl/_rels/workbook
   # meme facon par openxlsx (.xlsx_controler_designation()), avant le choix
   # de la cible.
   .xlsx_controler_designation(wb, rels, liens, rang, lien, ids_liens[lien])
+  # Feuille retenue masquee (#720) : attribut state, "visible" s'il est absent,
+  # lu sur la balise entiere (.xlsx_balises() la coupe au premier ">", admis en
+  # XML dans un nom de feuille). Attribut repete ou prefixe, valeur autre que
+  # visible, hidden et veryHidden : refus de designation, comme pour Type.
+  entieres <- regmatches(wb, gregexpr(XML_MOTIF_BALISE, wb, perl = TRUE))[[1]]
+  entieres <- grep(paste0("^<", XML_PREFIXE_NOM, "sheet[ \t\r\n]"), entieres, value = TRUE)
+  noms <- sub("[[:space:]]*=.*$", "", .xlsx_paires(entieres[rang]))
+  noms <- noms[sub("^.*:", "", noms) == "state"]
+  etat <- if (length(noms)) .xlsx_attribut(entieres[rang], "state") else "visible"
+  if (length(entieres) != length(feuilles) || !(length(noms) == 0L || identical(noms, "state")) ||
+      !etat %in% c("visible", "hidden", "veryHidden"))
+    .refus_lecture(sprintf(TEXTE_REFUS_RELATIONS, "xl/workbook.xml",
+                           sprintf("balise <sheet> %d de la feuille lue : attribut state repete, prefixe, illisible ou de valeur non prevue", rang)))
+  nom <- .echapper_texte(substr(.xlsx_attribut(entieres[rang], "name", local = FALSE), 1L, 100L), guillemets = TRUE)
+  if (etat != "visible") .refus_lecture(sprintf(TEXTE_REFUS_FEUILLE_MASQUEE, nom, etat))
   # une cible qui sort du classeur n'est pas suivie (.xlsx_chemin_sort(), meme
   # regle que pour les entrees de l'archive, apres retrait du seul "/" initial
   # d'un nom de partie absolu) ; puis, resolue, la cible doit rester sous d.
@@ -11218,7 +11239,7 @@ TEXTE_REFUS_BALISE_RELATION <- "Classeur illisible : la partie xl/_rels/workbook
   # "xl/worksheets/sheet1.xml", et non "xl/./worksheets/sheet1.xml").
   partie <- cible
   repeat { p2 <- gsub("(^|/)\\./", "\\1", partie); if (identical(p2, partie)) break; partie <- p2 }
-  list(fichier = f, rang = rang, partie = partie)
+  list(fichier = f, rang = rang, partie = partie, nom = if (length(feuilles) > 1L) nom)
 }
 
 # Numero de colonne (A = 1) de lettres de colonne en majuscules, vectorise ;
@@ -12450,7 +12471,8 @@ CRC32_TABLE <- local({
 # (.xlsx_controler_balises_relation(), #595) et celui des relations
 # (.xlsx_controler_relations() et .xlsx_controler_designation(), decision
 # D-S1-37, etendue par #595 a l'attribut Type et a la cible), avant le
-# choix de la feuille lue et de sa cible. Regles posees : R0 (archive :
+# choix de la feuille lue et de sa cible ; feuille lue masquee : refus (#720).
+# Regles posees : R0 (archive :
 # repertoire lisible, .xlsx_repertoire() ; entrees qui sortent du dossier ;
 # table des chaines partagees ailleurs qu'en xl/sharedStrings.xml ou en
 # plusieurs exemplaires ; partie presente deux fois, a la casse pres ; taille et
@@ -12472,11 +12494,11 @@ CRC32_TABLE <- local({
 # generale et references numeriques, .xlsx_controler_partagees()), R10
 # (.xlsx_controler_indices_partages(), #575), R11
 # (.xlsx_controler_etendue()) et R12 (.xlsx_controler_ligne_entete(), si
-# entete). Rend list(rang, xml, partagees, cellules) : rang de
+# entete). Rend list(rang, xml, partagees, cellules, nom) : rang de
 # la feuille lue (qui servait a l'appel d'openxlsx retire par #604, garde
 # dans le retour), XML de la feuille, chaines de la table et cellules
 # admises (.xlsx_cellules(), decoupage de R3), d'ou engine_lire_xlsx()
-# assemble le tableau.
+# assemble le tableau, et nom de la feuille lue si le classeur en a plusieurs.
 .xlsx_admettre <- function(chemin, d, entete = TRUE) {
   # R0, archive. Extraction : aucune entree d'archive absolue ou remontant
   # ("..", separateur / ou \) n'est ecrite (zip slip) ; une archive illisible
@@ -12659,7 +12681,7 @@ CRC32_TABLE <- local({
   .xlsx_controler_etendue(cc)
   # R12 : ligne 1 sans valeur (#522)
   if (entete) .xlsx_controler_ligne_entete(xml, partagees, cc)
-  list(rang = feuille$rang, xml = xml, partagees = partagees, cellules = cc)
+  list(rang = feuille$rang, xml = xml, partagees = partagees, cellules = cc, nom = feuille$nom)
 }
 
 # Lit la premiere feuille (premiere du classeur, dans l'ordre de
@@ -12688,7 +12710,10 @@ CRC32_TABLE <- local({
 # inventaire-ecarts.md, par. 2) : un assouplissement s'instruit contre la
 # source et sur le lecteur interne, non contre la seule comparaison a
 # openxlsx. openxlsx ne sert plus que de temoin dans les tests (tests/).
-# Aucune ligne ni colonne vide n'est retiree ici sans message, et une
+# Classeur de plusieurs feuilles : le nom de la feuille lue, cite entre
+# guillemets et echappe (.echapper_texte()), est l'attribut "feuille_lue" du
+# data.frame, que l'application affiche (#720) ; une seule feuille : aucun
+# attribut. Aucune ligne ni colonne vide n'est retiree ici sans message, et une
 # cellule texte "NA" reste une chaine. La regle des lignes et colonnes vides
 # est posee par l'interpretation du tableau, .retirer_lignes_colonnes_vides()
 # (#483). Une cellule sans attribut r est refusee avant la lecture
@@ -12904,7 +12929,7 @@ engine_lire_xlsx <- function(chemin, entete = TRUE) {
   # R d'allocation, mesure ; openxlsx l'ignorait aussi).
   cc <- adm$cellules
   a_val <- !is.na(cc$v) | cc$is
-  if (!any(a_val)) return(data.frame())
+  if (!any(a_val)) return(structure(data.frame(), feuille_lue = adm$nom))
   ref <- cc$ref[a_val]
   col <- .xlsx_colonnes(sub("[0-9]+$", "", ref))
   lig <- as.integer(sub("^[A-Z]+", "", ref))
@@ -12963,6 +12988,7 @@ engine_lire_xlsx <- function(chemin, entete = TRUE) {
     num <- .cellules_en_nombre(df[[j]])
     if (all(is.na(num) == is.na(df[[j]]))) df[[j]] <- num
   }
+  attr(df, "feuille_lue") <- adm$nom
   df
 }
 

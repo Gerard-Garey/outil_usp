@@ -2860,6 +2860,55 @@ if (nzchar(Sys.which("zip"))) {
                        lu = "11.5"))
              if (all(vapply(res595t, isTRUE, NA))) TRUE else paste(unlist(res595t[!vapply(res595t, isTRUE, NA)]), collapse = " // ") })
   unlink(fils595)
+  # Feuille a lire masquee (#720, decision du mainteneur) : avant, ses donnees
+  # etaient calculees a la place de celles de la feuille visible, sans message.
+  # deux720 : deux feuilles, D (11.5) puis E (999) ; par remplace, dans
+  # xl/workbook.xml, les attributs de la balise <sheet> de D ou de E.
+  deux720 <- function(par, motif = 'name="D" sheetId="1" r:id="rId11"') retoucher574(deux574h(), wb574, motif, charToRaw(enc2utf8(par)))
+  brut720 <- function(f) { on.exit(unlink(f)); tryCatch(engine_lire_xlsx(f), error = identity) }
+  masquee720 <- function(f, nom, etat) {
+    r <- brut720(f)
+    inherits(r, "usp_refus_lecture") && identical(conditionMessage(r), sprintf(TEXTE_REFUS_FEUILLE_MASQUEE, nom, etat))
+  }
+  verifier("xlsx (#720) : premiere feuille state=\"hidden\" ou \"veryHidden\" (avant : lue sans message) : refus motive, feuille et etat cites",
+           masquee720(deux720('name="D" sheetId="1" state="hidden" r:id="rId11"'), "\"D\"", "hidden") &&
+             masquee720(deux720('name="D" sheetId="1" state="veryHidden" r:id="rId11"'), "\"D\"", "veryHidden"))
+  verifier("xlsx (#720) : ecritures XML du meme etat (state en tete ou en fin, apostrophes, blancs autour de =, tabulation, reference &#104;, feuille seule prefixee <x:sheet>) : meme refus",
+           all(vapply(list('state="hidden" name="D" sheetId="1" r:id="rId11"', 'name="D" sheetId="1" r:id="rId11" state="hidden"',
+                           "name=\"D\" sheetId=\"1\" state='hidden' r:id=\"rId11\"", 'name="D" sheetId="1" state = "hidden" r:id="rId11"',
+                           'name="D" sheetId="1"\tstate="hidden" r:id="rId11"', 'name="D" sheetId="1" state="&#104;idden" r:id="rId11"'),
+                      function(p) masquee720(deux720(p), "\"D\"", "hidden"), NA)) &&
+             masquee720(retoucher574(feuille575(ser574(), NULL), wb574, "<sheet name=\"D\"", charToRaw("<x:sheet state=\"hidden\" name=\"D\"")), "\"D\"", "hidden"))
+  verifier("xlsx (#720) : nom de la feuille masquee cite en clair (entites, reference numerique, accent), guillemet et tabulation echappes, 100 caracteres au plus ; \">\" en clair dans un nom place avant state",
+           masquee720(deux720('name="R&amp;D &lt;2024&gt; &#233;t\u00e9" sheetId="1" state="hidden" r:id="rId11"'), "\"R&D <2024> \u00e9t\u00e9\"", "hidden") &&
+             masquee720(deux720('name="a&quot;b&#9;c" sheetId="1" state="hidden" r:id="rId11"'), "\"a\\\"b\\tc\"", "hidden") &&
+             masquee720(deux720(sprintf('name="%s" sheetId="1" state="hidden" r:id="rId11"', strrep("n", 101))), sprintf("\"%s\"", strrep("n", 100)), "hidden") &&
+             masquee720(deux720('sheetId="1" r:id="rId11" name="a>b" state="hidden"'), "\"a>b\"", "hidden"))
+  verifier("xlsx (#720) : attribut state de valeur non prevue (Hidden, vide, blanc en tete), repete ou prefixe : refus de designation",
+           all(vapply(list('state="Hidden"', 'state=""', 'state=" hidden"', 'state="visible" state="hidden"', 'x:state="hidden"', 'state="visible" x:state="hidden"'),
+                      function(p) rb574(deux720(paste('name="D" sheetId="1" r:id="rId11"', p)),
+                                        texte574h(wb574, "balise <sheet> 1 de la feuille lue : attribut state repete, prefixe, illisible ou de valeur non prevue")), NA)))
+  ref720 <- brut720(feuille575(ser574(), NULL))
+  lue720 <- function(f, nom) { r <- brut720(f); identical(attr(r, "feuille_lue"), nom) && { attr(r, "feuille_lue") <- NULL; identical(r, ref720) } }
+  E720 <- 'name="E" sheetId="2" r:id="rId12"'
+  verifier("xlsx (#720) : classeurs admis, tableau identical() a celui d'un classeur d'une feuille : autre feuille hidden, veryHidden ou de state non prevu, state=\"visible\" explicite, texte state=\"hidden\" dans le nom ; feuille lue nommee des que le classeur en a plusieurs, sinon aucun attribut",
+           is.data.frame(ref720) && identical(as.numeric(ref720$xt), 11.5) && is.null(attr(ref720, "feuille_lue")) &&
+             lue720(deux574h(), "\"D\"") &&
+             all(vapply(c("hidden", "veryHidden", "autre"), function(e) lue720(deux720(sprintf('%s state="%s"', E720, e), E720), "\"D\""), NA)) &&
+             lue720(deux720('name="D" sheetId="1" state="visible" r:id="rId11"'), "\"D\"") &&
+             lue720(deux720("name='x state=\"hidden\"' sheetId=\"1\" r:id=\"rId11\""), "\"x state=\\\"hidden\\\"\"") &&
+             lue720(deux720('name="Donn\u00e9es &lt;2024&gt;" sheetId="1" r:id="rId11"'), "\"Donn\u00e9es <2024>\"") &&
+             lue720(retoucher574(feuille575(ser574(), NULL), wb574, 'name="D"', charToRaw('name="D" state="visible"')), NULL))
+  g720 <- function(etat) brut720(brut487(wb487(sprintf('<sheet name="G" sheetId="1" state="%s" r:id="rId1"/><sheet name="D" sheetId="3" r:id="rId2"/>', etat)),
+    rels487(paste0(lien487("rId2", "worksheets/sheet1.xml"), lien487("rId1", "chartsheets/sheet1.xml", "chartsheet"))), list("xl/worksheets/sheet1.xml" = NULL, "xl/chartsheets/sheet1.xml" = cs487)))
+  verifier("xlsx (#720) : feuille de graphique masquee avant la feuille de calcul, visible : sans effet, feuille de calcul lue et nommee",
+           identical(g720("hidden"), g720("visible")) && identical(attr(g720("hidden"), "feuille_lue"), "\"D\"") && identical(as.numeric(g720("hidden")$xt), c(1, 3)))
+  verifier("xlsx (#720) : le nom de la feuille lue ne change pas l'interpretation (series et triangle) ; premiere feuille vide d'un classeur de deux feuilles : tableau vide, feuille nommee",
+           { s <- ser483; t <- tri483; attr(s, "feuille_lue") <- attr(t, "feuille_lue") <- "\"D\""
+             f <- classeur487(list(list(nom = "Vide", fichier = "sheet1.xml", xml = ""), list(nom = "E", fichier = "sheet2.xml", xml = ser574())))
+             v <- engine_lire_xlsx(f, entete = FALSE); unlink(f)
+             isTRUE(ref_ser$ok) && isTRUE(ref_tri$ok) && identical(engine_lire_donnees_csv(s), ref_ser) && identical(engine_lire_triangle(t), ref_tri) &&
+               identical(dim(v), c(0L, 0L)) && identical(attr(v, "feuille_lue"), "\"Vide\"") })
   verifier("xlsx (#574, R3) : <x:c>, <v> dans l'<extLst> d'une cellule avant son <v> (avant : 9 lu par les deux chemins ; refus du segment), </v >, texte dans <is> hors de <t>, <is/>, \"<\" hors balise, texte dans <row> : refus R3, position citee",
            rb574(feuille575(ser574('<x:c r="B2"><x:v>11.5</x:v></x:c>'), NULL), texte574r3("balise <x:c>, apres la cellule A2")) &&
              rb574(feuille575(ser574('<c r="B2"><extLst><ext uri="u"><v>9</v></ext></extLst><v>11.5</v></c>'), NULL),

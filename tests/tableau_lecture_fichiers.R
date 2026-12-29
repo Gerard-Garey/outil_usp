@@ -1,7 +1,7 @@
 ###############################################################################
 #  tests/tableau_lecture_fichiers.R  --  TABLEAUX AVANT / APRES DE LA BRANCHE
-#  C2-3 (lecture des fichiers) : une section par issue (#717 a #719 ; #720 et
-#  #721 a venir)
+#  C2-3 (lecture des fichiers) : une section par issue (#717 a #720 ; #721 a
+#  venir)
 #
 #  OUTIL HORS CI, sur le modele de tests/tableau_p_values_et_lois.R : ni
 #  batterie de tests, ni generateur de references ; lance ni par la CI, ni par
@@ -66,6 +66,12 @@
 #      remplacement d'octets dans une archive non compressee (commande zip) ;
 #    bits : chaque bit du flux compresse d'une feuille, change seul, lu par les
 #      deux moteurs.
+#
+#  Section #720 (feuille a lire masquee), voie "classeur" :
+#    sain : corpus, exports de l'outil, classeur d'une feuille ; identical() ;
+#    nomme : plusieurs feuilles, la premiere feuille de calcul visible ; de
+#      meme, a l'attribut "feuille_lue" du tableau pres ;
+#    refuse_apres : comme au #717, motif de #720.
 #
 #  Ajouter une section : un element de SECTIONS nomme par le numero de l'issue,
 #  liste(titre, avant, md5, md5_app, executer) ; md5_app NULL si le moteur
@@ -873,6 +879,164 @@ section_719 <- function(AVANT, APRES) {
        jugements = list(juger_sain, juger_refuse_apres, juger_bits))
 }
 
+# --- Section #720 : feuille a lire masquee -----------------------------------------------
+section_720 <- function(AVANT, APRES) {
+  don <- function(...) file.path(RACINE, "tests", "donnees", ...)
+  n_f <- 0L
+  exporte <- function(d, nom) { f <- file.path(DOSSIER, nom); AVANT$moteur$engine_ecrire_xlsx(d, f); f }
+  LN <- utils::read.csv(don("donnees_ln.csv")); TRI <- utils::read.csv(don("triangle_mw.csv"))
+  # Seconde serie (brouillon) : premiere valeur de xt remplacee, autres egales.
+  ANCIEN <- LN; ANCIEN$xt[1L] <- 904.2; TRI_ANCIEN <- TRI; TRI_ANCIEN[1L, "j1"] <- 1962.71
+  TYPE <- "http://schemas.openxmlformats.org/officeDocument/2006/relationships/"
+  # Classeur de plusieurs feuilles : liste de list(nom, etat (NULL : attribut
+  # absent), donnees (NULL : feuille de graphique)), chaque feuille ecrite par
+  # l'ecrivain d'avant, puis remises ensemble par la commande zip.
+  classeur <- function(feuilles) {
+    n_f <<- n_f + 1L; f <- file.path(DOSSIER, sprintf("m%02d.xlsx", n_f)); d <- file.path(DOSSIER, sprintf("dm%02d", n_f))
+    utils::unzip(exporte(LN, "gabarit.xlsx"), exdir = d)
+    remplacer <- function(p, motif, par) { p <- file.path(d, p); s <- paste(readLines(p, warn = FALSE, encoding = "UTF-8"), collapse = "\n")
+      if (lengths(regmatches(s, gregexpr(motif, s))) != 1L) pv_refuser("classeur non construit : ", motif)
+      m <- regexpr(motif, s); regmatches(s, m) <- par; writeLines(enc2utf8(s), p, useBytes = TRUE) }
+    liens <- balises <- ""
+    for (i in seq_along(feuilles)) {
+      fe <- feuilles[[i]]; graphique <- is.null(fe$donnees); cible <- sprintf(if (graphique) "chartsheets/c%d.xml" else "worksheets/f%d.xml", i)
+      dir.create(dirname(file.path(d, "xl", cible)), showWarnings = FALSE)
+      if (graphique) writeLines('<chartsheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"/>', file.path(d, "xl", cible)) else {
+        x <- tempfile("x", DOSSIER); utils::unzip(exporte(fe$donnees, "une.xlsx"), "xl/worksheets/sheet1.xml", exdir = x)
+        file.copy(file.path(x, "xl/worksheets/sheet1.xml"), file.path(d, "xl", cible)) }
+      balises <- paste0(balises, sprintf('<sheet name="%s" sheetId="%d"%s r:id="rId5%d"/>', fe$nom, i, if (is.null(fe$etat)) "" else sprintf(' state="%s"', fe$etat), i))
+      liens <- paste0(liens, sprintf('<Relationship Id="rId5%d" Type="%s%s" Target="%s"/>', i, TYPE, if (graphique) "chartsheet" else "worksheet", cible))
+    }
+    remplacer("xl/workbook.xml", "<sheet [^>]*>", balises)
+    remplacer("xl/_rels/workbook.xml.rels", "</Relationships>", paste0(liens, "</Relationships>"))
+    wd <- setwd(d); on.exit(setwd(wd))
+    if (utils::zip(f, sort(list.files(".", recursive = TRUE, all.files = TRUE), method = "radix"), flags = "-9rXq") != 0L) pv_refuser("commande zip en echec")
+    f
+  }
+  fe <- function(nom, donnees, etat = NULL) list(nom = nom, etat = etat, donnees = donnees)
+  cas <- function(type, objet, feuilles, ...) list(type = type, voie = "classeur", objet = objet, fichiers = classeur(feuilles), ...)
+  existant <- function(f, objet) list(type = "sain", voie = "classeur", objet = objet, fichiers = f)
+  corpus <- sort(list.files(don("classeurs"), "\\.xlsx$", recursive = TRUE), method = "radix")
+  CORPUS <- stats::setNames(lapply(corpus, function(n) existant(don("classeurs", n), if (grepl("triangle", n)) "triangle" else "series")), sprintf("`%s`", corpus))
+  MASQUEE <- function(nom, etat) sprintf("Classeur refuse : la premiere feuille de calcul, \"%s\", est masquee (state=\"%s\").", nom, etat)
+  ref <- "export Excel des s\u00e9ries"; ref_tri <- "export Excel du triangle"
+  CAS <- c(list(
+    "export Excel des s\u00e9ries" = existant(exporte(LN, "e_series.xlsx"), "series"),
+    "export Excel du triangle" = existant(exporte(TRI, "e_tri.xlsx"), "triangle"),
+    "export Excel du trap\u00e8ze" = existant(exporte(utils::read.csv(don("triangle_mw_trapeze.csv")), "e_tra.xlsx"), "triangle"),
+    "une feuille, `visible` \u00e9crit" = cas("sain", "series", list(fe("Donnees", LN, "visible"))),
+    # Autre feuille que la premiere : sans effet.
+    "donn\u00e9es, puis brouillon visible" = cas("nomme", "series", list(fe("Donnees", LN), fe("Ancien", ANCIEN)), nom = "Donnees"),
+    "les deux `visible` \u00e9crits" = cas("nomme", "series", list(fe("Donnees", LN, "visible"), fe("Ancien", ANCIEN, "visible")), nom = "Donnees"),
+    "donn\u00e9es, puis brouillon `hidden`" = cas("nomme", "series", list(fe("Donnees", LN), fe("Ancien", ANCIEN, "hidden")), nom = "Donnees"),
+    "donn\u00e9es, puis brouillon `veryHidden`" = cas("nomme", "series", list(fe("Donnees", LN), fe("Ancien", ANCIEN, "veryHidden")), nom = "Donnees"),
+    "graphique `hidden`, puis donn\u00e9es" = cas("nomme", "series", list(fe("Graphique", NULL, "hidden"), fe("Donnees", LN)), nom = "Donnees"),
+    "triangle, puis brouillon `hidden`" = cas("nomme", "triangle", list(fe("Triangle", TRI), fe("Ancien", TRI_ANCIEN, "hidden")), nom = "Triangle"),
+    "brouillon visible, puis donn\u00e9es" = cas("nomme", "series", list(fe("Ancien", ANCIEN), fe("Donnees", LN)), nom = "Ancien"),
+    # Premiere feuille masquee.
+    "brouillon `hidden`, puis donn\u00e9es" = cas("refuse_apres", "series", list(fe("Ancien", ANCIEN, "hidden"), fe("Donnees", LN)),
+      avant = "faux", motif = MASQUEE("Ancien", "hidden"), sans_faute = ref),
+    "brouillon `veryHidden`, puis donn\u00e9es" = cas("refuse_apres", "series", list(fe("Ancien", ANCIEN, "veryHidden"), fe("Donnees", LN)),
+      avant = "faux", motif = MASQUEE("Ancien", "veryHidden"), sans_faute = ref),
+    "brouillon de triangle `hidden`, puis triangle" = cas("refuse_apres", "triangle", list(fe("Ancien", TRI_ANCIEN, "hidden"), fe("Triangle", TRI)),
+      avant = "faux", motif = MASQUEE("Ancien", "hidden"), sans_faute = ref_tri),
+    "donn\u00e9es `hidden`, puis feuille de notes" = cas("refuse_apres", "series", list(fe("Donnees", LN, "hidden"), fe("Notes", data.frame(note = "a"))),
+      avant = "juste", motif = MASQUEE("Donnees", "hidden"), sans_faute = ref),
+    "donn\u00e9es, `state` de valeur inconnue (`Hidden`)" = cas("refuse_apres", "series", list(fe("Donnees", LN, "Hidden"), fe("Ancien", ANCIEN)),
+      avant = "juste", motif = "attribut state repete, prefixe, illisible ou de valeur non prevue", sans_faute = ref),
+    "feuille de notes `hidden`, puis donn\u00e9es" = cas("refuse_apres", "series", list(fe("Notes", data.frame(note = "a"), "hidden"), fe("Donnees", LN)),
+      avant = "refuse", motif = MASQUEE("Notes", "hidden"), sans_faute = ref)),
+    CORPUS)
+
+  noms <- names(CAS)
+  if (anyDuplicated(noms)) pv_refuser("cas en double")
+  plan <- expand.grid(cas = noms, moteur = c("avant", "apres"), stringsAsFactors = FALSE)
+  cles <- paste(plan$moteur, plan$cas)
+  r <- executer_tout(stats::setNames(seq_along(cles), cles), function(i)
+    suppressWarnings(essayer(if (plan$moteur[i] == "avant") AVANT else APRES, CAS[[plan$cas[i]]])))
+  A <- function(n) r[[paste("avant", n)]]; P <- function(n) r[[paste("apres", n)]]
+  # Classeur de plusieurs feuilles : seul ecart admis, le nom de la feuille lue,
+  # porte par l'attribut "feuille_lue" du tableau d'apres.
+  juger_nomme <- function(a, b, nom) {
+    lue <- attr(b$tableau, "feuille_lue"); if (!is.null(b$tableau)) attr(b$tableau, "feuille_lue") <- NULL
+    c(juger_sain(a, b), motifs("feuille lue autre que declaree" = !identical(lue, sprintf("\"%s\"", nom))))
+  }
+  du_type <- function(t) setdiff(noms[vapply(CAS, `[[`, "", "type") == t], names(CORPUS))
+  releve <- function(ns, juge) unlist(lapply(ns, function(n) relever(n, juge(n))))
+  SAINS <- du_type("sain"); NOMMES <- du_type("nomme"); REFUSES <- du_type("refuse_apres"); etat <- vapply(CAS[REFUSES], `[[`, "", "avant")
+  sain <- function(n) juger_sain(A(n), P(n))
+  nomme <- function(n) juger_nomme(A(n), P(n), CAS[[n]]$nom)
+  refus <- function(n) { k <- CAS[[n]]; juger_refuse_apres(A(n), P(n), P(k$sans_faute), k$avant, k$motif) }
+  avec_sigma <- function(ns) sum(vapply(ns, function(n) is.finite(P(n)$sigma), NA))
+  blocs <- list(
+    "classeurs du corpus : tableau, r\u00e9sultat et motif identiques au bit" = list(n = length(CORPUS), attendu = 38L, echecs = releve(names(CORPUS), sain)),
+    "dont classeurs \u00e0 \u03c3_USP rendu" = list(n = avec_sigma(names(CORPUS)), attendu = 36L, echecs = NULL),
+    "classeurs d'une feuille visible : identiques au bit, \u03c3_USP rendu" = list(n = avec_sigma(SAINS), attendu = 4L, echecs = releve(SAINS, sain)),
+    "premi\u00e8re feuille visible, plusieurs feuilles : identiques au bit, feuille nomm\u00e9e, \u03c3_USP rendu" = list(n = avec_sigma(NOMMES), attendu = 7L, echecs = releve(NOMMES, nomme)),
+    "lus faux avant : refus\u00e9s apr\u00e8s" = list(n = sum(etat == "faux"), attendu = 3L, echecs = releve(REFUSES[etat == "faux"], refus)),
+    "lus justement avant : refus\u00e9s apr\u00e8s" = list(n = sum(etat == "juste"), attendu = 2L, echecs = releve(REFUSES[etat == "juste"], refus)),
+    "d\u00e9j\u00e0 refus\u00e9 : refus\u00e9 apr\u00e8s" = list(n = sum(etat == "refuse"), attendu = 1L, echecs = releve(REFUSES[etat == "refuse"], refus)))
+
+  n0 <- ref; nn <- NOMMES[1L]; nf <- REFUSES[1L]; kf <- CAS[[nf]]; rf <- P(kf$sans_faute)
+  refuse_apres <- function(a = A(nf), b = P(nf), ref = rf, avant = kf$avant, motif = kf$motif) juger_refuse_apres(a, b, ref, avant, motif)
+  negatifs <- list(
+    "fichier refus\u00e9 apr\u00e8s, jug\u00e9 comme sain" = neg("lecture refusee apres", juger_sain(A(nf), P(nf))),
+    "refus d'avant jug\u00e9 comme sain" = neg("lecture refusee avant", juger_sain(P(nf), P(n0))),
+    "tableaux sans ligne" = neg("tableau ou resultat presque vide",
+      juger_sain(modifier(A(n0), "tableau", A(n0)$tableau[0L, ]), modifier(P(n0), "tableau", P(n0)$tableau[0L, ]))),
+    "nom de la feuille lue jug\u00e9 comme un \u00e9cart de tableau" = neg("tableaux lus differents", juger_sain(A(nn), P(nn))),
+    "brouillon lu \u00e0 la place des donn\u00e9es" = neg(c("tableaux lus differents", "resultats ou motifs differents", "feuille lue autre que declaree"),
+      juger_nomme(A(nn), P("brouillon visible, puis donn\u00e9es"), "Donnees")),
+    "feuille lue non nomm\u00e9e" = neg("feuille lue autre que declaree", juger_nomme(A(nn), A(nn), "Donnees")),
+    "\u03c3_USP d\u00e9cal\u00e9 de deux \u00e9carts machine" = neg("resultats ou motifs differents",
+      juger_sain(A(n0), modifier(P(n0), "sigma", P(n0)$sigma * (1 + 2 * .Machine$double.eps)))),
+    "fichier \u00e0 refuser, lu apr\u00e8s comme avant" = neg("lu apres", refuse_apres(b = A(nf))),
+    "lecture fausse d\u00e9clar\u00e9e juste" = neg("etat d'avant autre que declare", refuse_apres(avant = "juste")),
+    "refus rendu par une erreur ordinaire" = neg("refus sans la classe usp_refus_lecture", refuse_apres(b = modifier(P(nf), "motive", FALSE))),
+    "refus d'un autre \u00e9tat (`veryHidden`)" = neg("motif de refus inattendu", refuse_apres(b = P(REFUSES[2L]))),
+    "r\u00e9f\u00e9rence sans \u03c3_USP" = neg("fichier sans la faute sans sigma_USP", refuse_apres(ref = P(nf))))
+  temoins <- list(juger_sain(A(n0), P(n0)), nomme(nn), refuse_apres())
+
+  resultat <- function(e) if (is.finite(e$sigma)) cel(e$sigma, 10) else "refus\u00e9"
+  Tn <- function(e) if (is.na(e$T)) "\u2014" else e$T
+  court <- function(e) sub("\\. .*$", "", e$motif)
+  table_refus <- function(ns) c(
+    entete("Feuilles du classeur, dans l'ordre", "T ou triangle avant", "\u03c3_USP avant", "\u03c3_USP des donn\u00e9es voulues", "Apr\u00e8s", "Motif rendu apr\u00e8s (d\u00e9but)"),
+    vapply(ns, function(n) ligne_md(n, Tn(A(n)), resultat(A(n)), cel(P(CAS[[n]]$sans_faute)$sigma, 10), resultat(P(n)), court(P(n))), ""), "")
+  table_sains <- function(ns) c(
+    entete("Fichier", "T ou triangle", "\u03c3_USP avant", "\u03c3_USP apr\u00e8s", "Tableau, r\u00e9sultat et motif identiques"),
+    vapply(ns, function(n) ligne_md(n, Tn(P(n)), resultat(A(n)), resultat(P(n)), oui(!length(sain(n)))), ""), "")
+  lignes <- c(
+    "## Ce qui change",
+    "",
+    "L'outil lit la premi\u00e8re feuille de calcul du classeur. Si elle \u00e9tait masqu\u00e9e, il en calculait les donn\u00e9es sans le dire, alors que l'utilisateur en voyait une autre (paragraphe 1). Ce classeur est maintenant refus\u00e9 ; le motif nomme la feuille masqu\u00e9e et dit quoi faire. Une feuille masqu\u00e9e qui n'est pas la premi\u00e8re reste sans effet (paragraphe 4).",
+    "",
+    "**Un point \u00e0 regarder** : un classeur dont les bonnes donn\u00e9es sont elles-m\u00eames dans la premi\u00e8re feuille, masqu\u00e9e, est refus\u00e9 aussi (paragraphe 2).",
+    "",
+    "La r\u00e8gle ne change pas pour une premi\u00e8re feuille visible : un brouillon plac\u00e9 en t\u00eate est toujours lu (derni\u00e8re ligne du paragraphe 4). D\u00e8s que le classeur a plusieurs feuilles, le message d'import nomme maintenant celle qui est lue ; seuls les refus de la lecture elle-m\u00eame, motif de #720 except\u00e9, ne la nomment pas.",
+    "",
+    "Les effets de #717, #718 et #719 ne se m\u00ealent pas \u00e0 celui-ci : tous les fichiers essay\u00e9s sont des classeurs, et chaque refus nouveau est rendu \u00e0 la lecture, par un motif propre \u00e0 #720 (contr\u00f4l\u00e9).",
+    "",
+    "## 1. Lus avec une valeur fausse avant, refus\u00e9s apr\u00e8s", "",
+    "Dans le brouillon des s\u00e9ries, la premi\u00e8re valeur de xt est 904,2 au lieu de 104,2 ; dans celui du triangle, la premi\u00e8re valeur de j1 est 1962,71.", "",
+    table_refus(REFUSES[etat == "faux"]),
+    "## 2. Lus justement avant, refus\u00e9s apr\u00e8s", "", table_refus(REFUSES[etat == "juste"]),
+    "## 3. D\u00e9j\u00e0 refus\u00e9 : le motif seul change", "",
+    entete("Feuilles du classeur, dans l'ordre", "Motif avant", "Motif apr\u00e8s (d\u00e9but)"),
+    vapply(REFUSES[etat == "refuse"], function(n) ligne_md(n, A(n)$motif, court(P(n))), ""), "",
+    "## 4. Plusieurs feuilles, la premi\u00e8re visible : m\u00eame r\u00e9sultat, feuille nomm\u00e9e", "",
+    entete("Feuilles du classeur, dans l'ordre", "T ou triangle", "\u03c3_USP avant", "\u03c3_USP apr\u00e8s", "Feuille nomm\u00e9e \u00e0 l'import", "Tableau, r\u00e9sultat et motif identiques"),
+    vapply(NOMMES, function(n) ligne_md(n, Tn(P(n)), resultat(A(n)), resultat(P(n)), attr(P(n)$tableau, "feuille_lue"), oui(!length(nomme(n)))), ""), "",
+    "## 5. Exports de l'outil et classeur d'une feuille", "", table_sains(SAINS),
+    "## 6. Classeurs du d\u00e9p\u00f4t (`tests/donnees/classeurs/`)", "", table_sains(names(CORPUS)),
+    sprintf("Les %d classeurs refus\u00e9s le sont avant comme apr\u00e8s, au m\u00eame motif.", length(CORPUS) - avec_sigma(names(CORPUS))), "",
+    "## 7. Texte complet du motif", "", P(nf)$motif, "")
+  list(lignes = lignes, blocs = blocs, temoins = temoins, negatifs = negatifs,
+       parametres = sprintf("s\u00e9ries : primes, segment II-1, donn\u00e9es brutes ; triangles : r\u00e9serve n\u00b0 2, segment II-1 ; B = %d ; graine %d ; alpha = 0,10 ; date de r\u00e9f\u00e9rence %s",
+                            B_MESURE, GRAINE, OT$DATE_REFERENCE_TESTS),
+       jugements = list(juger_sain, juger_nomme, juger_refuse_apres))
+}
+
 # --- Sections ----------------------------------------------------------------------
 SECTIONS <- list(
   "717" = list(titre = "lecture d'un CSV, refus d'un fichier dont les lignes ne se lisent pas une \u00e0 une (issue #717)",
@@ -883,7 +1047,10 @@ SECTIONS <- list(
                md5_app = "d39c79ca9dec8d34c7c622912589f25c", executer = section_718),
   "719" = list(titre = "classeur alt\u00e9r\u00e9, somme de contr\u00f4le et taille des parties lues (issue #719)",
                avant = "a3d7f5c2018d88f8b867fe9a156c9213467c9008", md5 = "72cb92b59a10ca68718f6bebde8f2174",
-               md5_app = "d39c79ca9dec8d34c7c622912589f25c", executer = section_719))
+               md5_app = "d39c79ca9dec8d34c7c622912589f25c", executer = section_719),
+  "720" = list(titre = "classeur dont la feuille \u00e0 lire est masqu\u00e9e (issue #720)",
+               avant = "a3d7f5c2018d88f8b867fe9a156c9213467c9008", md5 = "72cb92b59a10ca68718f6bebde8f2174",
+               md5_app = "d39c79ca9dec8d34c7c622912589f25c", executer = section_720))
 if (is.null(ISSUE) || !ISSUE %in% names(SECTIONS))
   pv_refuser("--issue obligatoire, parmi : ", paste(names(SECTIONS), collapse = ", "))
 SECTION <- SECTIONS[[ISSUE]]
