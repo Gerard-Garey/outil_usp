@@ -12,7 +12,16 @@
 | `actuary-4-relecture-motifs-718.md` | second regard sur les textes dictés : motif de la colonne d'années à corriger (triangle transposé), texte dicté |
 | `actuary-5-relecture-motif-annees.md` | relecture du motif corrigé (`6a727fff`) par une autre consultation : accepté sans réserve |
 | `audit-3-issue-719.md` | #719 : audit léger, conforme avec réserves, six mineurs |
-| `scripts-actuary/`, `scripts-audit/` | scripts des mesures citées, tels qu'exécutés (préfixes `718-` et `719-` : complément de #718 et #719) |
+| `tableau-720.md`, `tableau-721.md` | tableaux visés par le mainteneur le 29/12/2026, entrés tels quels (commits visés : `a5e713b5`, `a9a5e74c`) |
+| `audit-5-issue-720.md` | #720 et mineur 4 m-5 : audit léger, conforme, six mineurs |
+| `actuary-6-avis-720.md` | #720 : motif validé ; phrase d'aide de l'import (#718) à corriger, texte dicté |
+| `audit-6-issue-721.md` | #721 : audit léger, conforme, trois mineurs |
+| `actuary-7-avis-721.md` | #721 : tableau à viser ; `&#13;` écrit par LibreOffice et openpyxl, refus à reconfirmer ; phrase d'aide relue en place et validée |
+| `audit-7-revue-finale.md` | revue finale complète, conforme avec réserves : batteries vertes ; un majeur antérieur, hors diff (H-2, colonne en plus dans un trapèze) |
+| `app-review-1-revue-finale.md` | revue finale de l'interface, avec mesure au navigateur : conforme, cinq mineurs |
+| `actuary-8-validation-document.md` | validation du diff du document : une réserve (R-1, feuille sans relation) |
+| `actuary-9-avis-colonne-en-plus.md` | H-2 : majeur confirmé, règle et motif proposés |
+| `scripts-actuary/`, `scripts-audit/`, `scripts-app-review/`, `scripts-docwriter/` | scripts des mesures citées, tels qu'exécutés (préfixes `718-` à `721-` : issue concernée ; `revue-` : revue finale ; `h2-` : colonne en plus) |
 
 Les rapports sont versés tels que rendus. Leurs chemins `/tmp/…` sont ceux du conteneur de la session ; les scripts en lisent aussi et ne se relancent pas sans adaptation.
 

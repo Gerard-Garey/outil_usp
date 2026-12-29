@@ -1,0 +1,8 @@
+src<-readLines("t1.R"); i<-grep("^ess\\(\"temoin",src); j<-grep("^for \\(f in|^ cat\\(sprintf\\(\"%-22s",src)
+eval(parse(text=src[setdiff(seq_len(i-1),j)]))
+ess("< dans une valeur",S('name="D" sheetId="1" foo="a<b"'))
+rel<-file.path(d0,"xl/_rels/workbook.xml.rels"); y<-paste(readLines(rel,warn=FALSE),collapse=""); cat(y,"\n")
+k<-regmatches(y,gregexpr("<Relationship [^>]*>",y))[[1]]; k1<-grep('Id="rId1"',k,value=TRUE)
+writeLines(sub(k1,sub("/worksheet\"","/chartsheet\"",k1),y,fixed=TRUE),rel)
+ess("graph visible, donnees hidden",S('name="G" sheetId="1" state="visible"','name="E" sheetId="2" state="hidden"'))
+ess("graph hidden, donnees visible",S('name="G" sheetId="1" state="hidden"','name="E" sheetId="2" state="visible"'))
