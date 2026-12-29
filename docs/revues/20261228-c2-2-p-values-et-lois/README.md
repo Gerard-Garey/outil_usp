@@ -1,4 +1,4 @@
-# C2-2, p-values et lois : pièces (28/12/2026, PR #740)
+# C2-2, p-values et lois : pièces (28 et 29/12/2026, PR #740)
 
 | Pièce | Contenu |
 |---|---|
@@ -14,7 +14,13 @@
 | `actuary-7-avis-612.md` | hors C2-2, à la demande du mainteneur : avis rétrospectif sur les p-values changées par #612, validé ; quatre p et non trois |
 | `actuary-8-validation-document.md` | validation du diff du document et second regard sur les textes dictés : validé sous huit réserves, posées dans `8fd54697` |
 | `actuary-9-relecture-reserves.md` | relecture en place des huit réserves : acceptées, une réserve mineure ouverte (fiche des suites sur ratios bruts, renvoi de preuve) |
-| `scripts-actuary/` | scripts des mesures citées par les avis sur #712 (`ana.R`, `scan2.R`, `m3b.R`), sur #713 et #714 (préfixe `713-`), sur #612 (préfixe `612-`) et sur le document (préfixes `doc-` et `doc9-`), tels qu'exécutés |
+| `audit-7-revue-finale.md` | revue finale complète (règle 10) : conforme avec réserves ; un majeur (SHA d'avant de `tests/tableau_p_values_et_lois.R`), deux mineurs |
+| `actuary-10-revue-finale.md` | revue finale, volet fond : validé avec réserves ; quatre réserves sur le document (R1 à R4), textes dictés |
+| `app-review-1-revue-finale.md` | revue finale, volet interface, avec la mesure au navigateur : conforme |
+| `audit-8-relecture-corrections.md` | relecture de la correction du script de tableau (`9bf0f1bd`) : conforme, une réserve sur un commentaire, reprise avant le commit |
+| `actuary-11-relecture-r1-r4.md` | relecture en place de R1 à R4 : quatre retouches dictées (C1 à C4), posées par une seconde reprise autorisée par le mainteneur le 29/12/2026 |
+| `actuary-12-relecture-c1-c4.md` | relecture en place de C1 à C4 : validé sans réserve |
+| `scripts-actuary/` | scripts des mesures citées par les avis sur #712 (`ana.R`, `scan2.R`, `m3b.R`), sur #713 et #714 (préfixe `713-`), sur #612 (préfixe `612-`) et sur le document (préfixes `doc-` et `doc9-`), et ceux de la revue finale (préfixes `doc10-` et `doc11-`), tels qu'exécutés |
 
 Les rapports sont versés tels que rendus. Leurs chemins `/tmp/…` sont ceux du conteneur de la session, disparu depuis ; les scripts versés en lisent aussi et ne se relancent pas sans adaptation.
 
