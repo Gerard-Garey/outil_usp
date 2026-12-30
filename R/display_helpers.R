@@ -3255,7 +3255,9 @@ note_surface <- function(pd) {
 # Lecture des bandes a 90 % des graphiques dispersion-niveau (onglet H2) et
 # QQ-plot (onglet H3), partagee par app.R et rapport_html() (#730 ; textes
 # d'actuary, docs/revues/20261230-c2-5-graphiques-et-rapport/
-# actuary-1-textes-686-730.md, partie B, repris mot pour mot). Rang du texte :
+# actuary-1-textes-686-730.md, partie B, et actuary-3-texte-1-dispersion-niveau.md,
+# repris mot pour mot ; ADR 0014 : pas de taux mesure pour la dispersion-niveau).
+# Rang du texte :
 # 1, sous "V3b", bande simultanee conditionnelle tracee ; 2, sous "V3b", elle
 # manque ; 3, sous "V1", bande simultanee tracee ; 4, sous "V1", bande
 # ponctuelle seule. Le choix ne lit ni delta_estime ni le regime : "V1" couvre
@@ -3263,7 +3265,7 @@ note_surface <- function(pd) {
 # tracees sont lues par les fonctions des graphiques.
 .TEXTES_BANDES <- list(
   spread = c(
-    "Dispersion-niveau : delta estim&eacute; est int&eacute;rieur, la bande &agrave; lire est la bande simultan&eacute;e en tirets, qui a la m&ecirc;me loi de r&eacute;f&eacute;rence que les p-values Monte-Carlo. Seule la courbe liss&eacute;e s'y compare, non les points. Si elle en sort, c'est un &eacute;cart, que des donn&eacute;es simul&eacute;es sous le mod&egrave;le ajust&eacute;, &agrave; delta int&eacute;rieur, produisent aussi dans environ un cas sur dix ; si elle y reste, cela ne prouve pas l'ad&eacute;quation. Les autres bandes (aplats et pointill&eacute;s) ne se lisent pas seules.",
+    "Dispersion-niveau : delta estim&eacute; est int&eacute;rieur, la bande &agrave; lire est la bande simultan&eacute;e en tirets, qui a la m&ecirc;me loi de r&eacute;f&eacute;rence que les p-values Monte-Carlo. Seule la courbe liss&eacute;e s'y compare, non les points. Si elle en sort, c'est un &eacute;cart, que la bande est construite pour limiter &agrave; un cas sur dix au plus sur des donn&eacute;es simul&eacute;es sous le mod&egrave;le ajust&eacute;, &agrave; delta int&eacute;rieur ; si elle y reste, cela ne prouve pas l'ad&eacute;quation. Les autres bandes (aplats et pointill&eacute;s) ne se lisent pas seules.",
     "Dispersion-niveau : delta estim&eacute; est int&eacute;rieur, mais la bande simultan&eacute;e en tirets n'a pas pu &ecirc;tre calcul&eacute;e (motif sous le titre du graphique) : aucune sortie ne se lit sur ce graphique, et les bandes en aplat ne la remplacent pas.",
     "Dispersion-niveau : la bande &agrave; lire est la bande simultan&eacute;e (aplat le plus clair). Seule la courbe liss&eacute;e s'y compare, non les points. Une courbe qui y reste ne prouve pas l'ad&eacute;quation ; une sortie de la seule bande ponctuelle n'est pas un signal.",
     "Dispersion-niveau : la bande simultan&eacute;e n'a pas pu &ecirc;tre calcul&eacute;e (motif sous le titre du graphique) : aucune sortie ne se lit sur ce graphique, et la bande ponctuelle ne la remplace pas."),

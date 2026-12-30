@@ -4211,7 +4211,8 @@ T730 <- list(
   spread = c(
     paste0(DN, "la bande \u00e0 lire est la bande simultan\u00e9e en tirets", MC,
            "Seule la courbe liss\u00e9e s'y compare, non les points. Si elle en sort, c'est un \u00e9cart, ",
-           SIM, "si elle y reste, ", AUTRES),
+           "que la bande est construite pour limiter \u00e0 un cas sur dix au plus sur des donn\u00e9es ",
+           "simul\u00e9es sous le mod\u00e8le ajust\u00e9, \u00e0 delta int\u00e9rieur ; si elle y reste, ", AUTRES),
     paste0(DN, "mais la bande simultan\u00e9e en tirets", NC, "les bandes en aplat ne la remplacent pas."),
     paste0("Dispersion-niveau : la bande \u00e0 lire est la bande simultan\u00e9e (aplat le plus clair). ",
            "Seule la courbe liss\u00e9e s'y compare, non les points. Une courbe qui y reste ne prouve pas ",
