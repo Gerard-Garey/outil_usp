@@ -2798,8 +2798,12 @@ plot_mw_regressions <- function(pd, max_panneaux = MAX_PANNEAUX_REGRESSIONS) {
     }
     return(invisible())
   }
+  # Rangees et colonnes de subplot(), qui deduit le nombre de colonnes du
+  # nombre de rangees : 2 x 2 a quatre panneaux, non trois colonnes.
+  n_rangees <- ceiling(length(L) / 3)
+  n_colonnes <- ceiling(length(L) / n_rangees)
   # Titres d'axes aux seuls panneaux du bord : C(i,j+1) dans la colonne de
-  # gauche, C(i,j) sous le dernier panneau de chacune des trois colonnes.
+  # gauche, C(i,j) sous le dernier panneau de chaque colonne.
   ps <- lapply(seq_along(L), function(k) {
     e <- L[[k]]
     w <- .fenetre_regression(e$C0, e$C1)
@@ -2819,15 +2823,15 @@ plot_mw_regressions <- function(pd, max_panneaux = MAX_PANNEAUX_REGRESSIONS) {
     # debordait sur les graduations dans les colonnes centrale et de droite.
     plotly::layout(p,
       xaxis = list(range = w$x, gridcolor = "#EEEEEE", zeroline = FALSE,
-                   title = if (k + 3L > length(L)) "C(i,j)" else ""),
+                   title = if (k + n_colonnes > length(L)) "C(i,j)" else ""),
       yaxis = list(range = w$y, gridcolor = "#EEEEEE", zeroline = FALSE,
-                   title = if (k %% 3L == 1L) "C(i,j+1)" else ""),
+                   title = if ((k - 1L) %% n_colonnes == 0L) "C(i,j+1)" else ""),
       annotations = list(list(text = sprintf("j = %d  (n = %d)", e$j, e$n),
         showarrow = FALSE, xref = "paper", yref = "paper", x = 0.02, y = 0.97,
         xanchor = "left", yanchor = "top",
         font = list(size = 11, color = COUL$pt))))
   })
-  p <- plotly::subplot(ps, nrows = ceiling(length(ps) / 3), margin = 0.045,
+  p <- plotly::subplot(ps, nrows = n_rangees, margin = 0.045,
                        titleX = TRUE, titleY = TRUE)
   # Titre sur deux lignes, le complement en <sup> : sur une ligne, il debordait
   # des deux cotes a 330 px de large (#500).

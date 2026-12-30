@@ -4170,6 +4170,23 @@ if (requireNamespace("plotly", quietly = TRUE) && requireNamespace("htmltools", 
                all(vapply(L$annotations, function(a) identical(a$xanchor, "left") &&
                             identical(a$yanchor, "top"), NA))
            })
+  # De un a neuf panneaux (quatre : 2 x 2 ; 5, 7 et 8 : derniere rangee
+  # incomplete) : la place de chaque panneau est lue dans les domaines de ses
+  # axes, sans supposer le nombre de colonnes ni la numerotation des axes.
+  titres_en_place <- function(n) {
+    b <- suppressWarnings(plotly::plotly_build(plot_mw_regressions(pd729, max_panneaux = n)))$x
+    P <- do.call(rbind, lapply(Filter(function(t) identical(t$mode, "markers"), b$data), function(t) {
+      ax <- b$layout[[sub("^x", "xaxis", t$xaxis)]]; ay <- b$layout[[sub("^y", "yaxis", t$yaxis)]]
+      titre <- function(a) paste0("", if (is.list(a$title)) a$title$text else a$title)
+      data.frame(gauche = ax$domain[1], bas = ay$domain[1], tx = titre(ax), ty = titre(ay))
+    }))
+    bas_colonne <- stats::ave(P$bas, round(P$gauche, 6), FUN = min)
+    nrow(P) == n &&
+      identical(P$ty, ifelse(P$gauche < min(P$gauche) + 1e-6, "C(i,j+1)", "")) &&
+      identical(P$tx, ifelse(P$bas < bas_colonne + 1e-6, "C(i,j)", ""))
+  }
+  verifier("Regressions, plotly, 1 a 9 panneaux : C(i,j+1) sur chaque panneau de la colonne de gauche, C(i,j) sous le dernier panneau de chaque colonne, par leur position (#729, #736)",
+           identical(Filter(function(n) !titres_en_place(n), 1:9), integer(0)))
 }
 
 ## --- Lecture des bandes a 90 % (issue #730) ---------------------------------
