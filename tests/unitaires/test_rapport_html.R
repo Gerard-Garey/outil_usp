@@ -142,15 +142,15 @@ verifier("Empreintes : resultat refuse (ok = FALSE), donnees NA, empreinte md5 d
 tb <- engine_table_tests(res_ln)
 s <- selection_defaut(tb)
 # Selection personnalisee, comme dans l'onglet Personnalisation : un test
-# principal retire ; pour un test decline en deux bases, la ligne z_t passe
-# sur la base "r" (elle est donc exclue) et la ligne "ratios bruts" est
-# cochee avec la base "r" (elle est donc retenue).
+# principal retire ; pour un test calcule aussi sur les ratios bruts, la ligne
+# z_t decochee (elle est donc exclue) et la ligne "ratios bruts", decochee par
+# defaut, cochee (elle est donc retenue) : deux lignes, deux cases (#724).
 i_retire <- which(tb$variante == "principale" & tb$base == "commun")[1]
 s$garde[i_retire] <- FALSE
 i_z <- which(tb$base == "z" & tb$variante == "principale")[1]
 nom_r <- tb$test[tb$base == "r" & startsWith(tb$test, tb$test[i_z])][1]
 i_r <- match(nom_r, tb$test)
-s$base[c(i_z, i_r)] <- "r"
+s$garde[i_z] <- FALSE
 s$garde[i_r] <- TRUE
 retenu <- filtrer_selection(tb, s)
 
@@ -212,10 +212,10 @@ verifier("Rapport : annexe = une ligne par test exclu, avec son verdict et sa p 
            grepl(badge_verdict(tb$verdict[k]), l, fixed = TRUE) &&
              grepl(paste0("<td>", fmt_p(tb$p_retenue[k]), "</td>"), l, fixed = TRUE)
          }, logical(1))))
-verifier("Rapport : motifs d'exclusion (test retire ; autre base retenue)",
+verifier("Rapport : motifs d'exclusion (test retire ; ligne z_t decochee, ligne ratios cochee ; aucun motif de base, #724)",
          grepl("test non conserv\u00e9", ligne_de(annexe, tb$test[i_retire]), fixed = TRUE) &&
-         grepl("base retenue pour ce test : ratios bruts", ligne_de(annexe, tb$test[i_z]),
-               fixed = TRUE) &&
+         grepl("test non conserv\u00e9", ligne_de(annexe, tb$test[i_z]), fixed = TRUE) &&
+         compte(h, "base retenue pour ce test") == 0 &&
          length(ligne_de(principal, nom_r)) == 2)   # synthese et detail
 verifier("Rapport : empreintes des donnees, du resultat et du code presentes",
          all(vapply(c(e1$donnees, e1$resultat, idt$md5_engine),
@@ -375,6 +375,25 @@ verifier("Rapport : selection NULL = selection par defaut",
            r <- rapport_html(res_ln, NULL, f, interactif = FALSE, identite = idt)
            r$n_retenus == sum(filtrer_selection(tb, selection_defaut(tb)))
          })
+# Selection par defaut et "Tout conserver" (#724) : une case par ligne. Les
+# lignes sur ratios bruts sont des variantes principales, decochees par defaut ;
+# toutes cochees, les 54 lignes sont retenues et restituees.
+i_ratios <- which(tb$base == "r" & tb$variante == "principale")
+verifier("selection_defaut() : les lignes sur ratios bruts (variantes principales, il y en a) sont decochees, 47 lignes retenues sur 54 (#724)",
+         length(i_ratios) == 5L && !any(selection_defaut(tb)$garde[i_ratios]) &&
+           nrow(tb) == 54L && sum(filtrer_selection(tb, selection_defaut(tb))) == 47L)
+s_tout <- selection_defaut(tb); s_tout$garde <- TRUE
+f_tout <- tempfile(fileext = ".html")
+# Un meme libelle peut porter plusieurs lignes (une par famille : p de famille) :
+# chaque libelle doit avoir deux fois (synthese, detail) son nombre de lignes.
+r_tout <- rapport_html(res_ln, s_tout, f_tout, interactif = FALSE, identite = idt)
+h_tout <- lire(f_tout)
+p_tout <- entre(h_tout, "<section id='section-tests-retenus'>", "</section>")
+verifier("Rapport : toutes les cases cochees = 54 lignes retenues et 54 rendues (synthese et detail), aucune en annexe (#724)",
+         sum(filtrer_selection(tb, s_tout)) == 54L && r_tout$n_retenus == 54L &&
+           all(vapply(unique(tb$test), function(n) length(ligne_de(p_tout, n)) == 2L * sum(tb$test == n),
+                      logical(1))) &&
+           grepl("Aucun test exclu : toutes les lignes calcul\u00e9es sont restitu\u00e9es.", h_tout, fixed = TRUE))
 verifier("Rapport : refus explicite sur un resultat refuse ou une selection d'un autre resultat",
          leve_erreur(rapport_html(run_engine(xt = xt[1:4], yt = yt[1:4], methode = "premium",
                                              segment = 1, B = 99, nature_donnees = "brutes",

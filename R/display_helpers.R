@@ -234,9 +234,10 @@ cles_groupes <- function() unname(vapply(GROUPES, function(g) g$cle, character(1
 # La selection est un data.frame aligne ligne a ligne sur engine_table_tests() :
 #   cle   = cle stable de la ligne, cle_ligne_test() (famille, test, base ;
 #           controle d'alignement et report d'un calcul a l'autre, #380),
-#   garde = TRUE si l'utilisateur conserve le test dans la restitution,
-#   base  = base de residus choisie ("z" ou "r"), "commun" pour les tests a
-#           base unique.
+#   garde = TRUE si l'utilisateur conserve le test dans la restitution.
+# La base de residus est une propriete de la ligne, lue dans la table des tests
+# (tb$base), non un choix : un test calcule aussi sur les ratios bruts y a une
+# ligne a part, avec sa propre case (ADR 0009, point 5, annote le 30/12/2026).
 # Elle ne modifie aucun calcul : le moteur a produit toutes les lignes, la
 # selection ne fait que choisir celles qui sont affichees.
 
@@ -248,7 +249,7 @@ cles_groupes <- function() unname(vapply(GROUPES, function(g) g$cle, character(1
 # simple concatenation de champs de engine_table_tests().
 cle_ligne_test <- function(tb) paste(tb$famille, tb$test, tb$base, sep = " | ")
 
-# Identifiant d'une entree du panneau de personnalisation (case ou radio) :
+# Identifiant d'une entree du panneau de personnalisation (case a cocher) :
 # prefixe, numero du calcul et cle de ligne codee en hexadecimal (point de
 # code de chaque caractere, utf8ToInt(), sur six chiffres : largeur fixe,
 # faute de quoi des codes accoles de largeurs differentes se confondent :
@@ -261,36 +262,37 @@ id_entree_test <- function(prefixe, cle, version)
                                  paste(sprintf("%06x", utf8ToInt(k)), collapse = "")),
          character(1), USE.NAMES = FALSE)
 
-# Selection par defaut : variantes principales uniquement, base "z" pour les
-# tests disponibles dans les deux bases. C'est le parametrage retenu tant que
-# l'utilisateur n'a rien modifie.
+# Selection par defaut : variantes principales uniquement, hors lignes sur
+# ratios bruts (base "r"). C'est le parametrage retenu tant que l'utilisateur
+# n'a rien modifie.
 selection_defaut <- function(tb) {
   data.frame(
     cle = cle_ligne_test(tb),
     garde = tb$variante == "principale" & tb$base %in% c("commun", "z"),
-    base = ifelse(tb$base == "commun", "commun", "z"),
     stringsAsFactors = FALSE)
 }
 
 # Selection d'un calcul reportee sur la table du calcul suivant (#380, decision
 # du mainteneur du 27/10/2026) : une ligne qui existe encore (meme cle) garde
-# sa case et sa base, une ligne nouvelle prend son defaut. NULL (aucune
+# sa case, une ligne nouvelle prend son defaut. NULL (aucune
 # personnalisation) reste NULL.
 selection_reportee <- function(s, tb) {
   if (is.null(s)) return(NULL)
   nouv <- selection_defaut(tb)
   i <- match(nouv$cle, s$cle); ok <- !is.na(i)
   nouv$garde[ok] <- s$garde[i[ok]]
-  nouv$base[ok] <- s$base[i[ok]]
   nouv
 }
 
-# Regle unique definissant un "test retenu" : conserve par l'utilisateur ET
-# calcule sur la base de residus choisie pour ce test (ou a base unique).
-# Renvoie le vecteur logique des lignes de tb retenues ; sa negation designe
-# les tests exclus. Utilisee par l'onglet Tests et par le rapport fige.
+# Regle unique definissant un "test retenu" : une ligne dont la case est
+# cochee. Une table vide, ou une selection dont les cles ne sont pas, dans
+# l'ordre, celles de tb (selection d'un autre resultat), est refusee. Renvoie le
+# vecteur logique des lignes de tb retenues ; sa negation designe les tests
+# exclus. Utilisee par l'onglet Tests et par le rapport fige.
 filtrer_selection <- function(tb, s) {
-  s$garde & (tb$base == "commun" | tb$base == s$base)
+  if (!nrow(tb) || !identical(as.character(s$cle), cle_ligne_test(tb)))
+    stop("filtrer_selection() : la selection ne correspond pas aux tests de ce resultat.")
+  s$garde
 }
 
 badge_verdict <- function(v) {
@@ -3625,7 +3627,7 @@ code { font-size:12px; }
 
 # rapport_html(res, selection, chemin, interactif, identite)
 #   res        objet renvoye par run_engine(), ok = TRUE (sinon erreur)
-#   selection  data.frame de selection (cle, garde, base), aligne sur
+#   selection  data.frame de selection (cle, garde), aligne sur
 #              engine_table_tests(res) ; NULL = selection_defaut()
 #   chemin     fichier HTML a ecrire
 #   interactif TRUE = graphiques plotly si le paquet est installe
@@ -3638,13 +3640,11 @@ rapport_html <- function(res, selection, chemin, interactif = TRUE, identite = N
     stop("rapport_html() : resultat absent ou refuse par le moteur ; aucun rapport a figer.")
   tb <- engine_table_tests(res)
   if (is.null(selection)) selection <- selection_defaut(tb)
-  if (nrow(selection) != nrow(tb) || !identical(as.character(selection$cle), cle_ligne_test(tb)))
-    stop("rapport_html() : la selection ne correspond pas aux tests de ce resultat.")
+  retenu <- filtrer_selection(tb, selection)    # refuse une selection non alignee
   m <- res$metadata; p <- res$parametre_final
   mw <- identical(m$methode, "reserve2")
   empr <- engine_empreinte(res)
   genere <- format(Sys.time(), "%Y-%m-%d %H:%M:%S %Z")
-  retenu <- filtrer_selection(tb, selection)
 
   # --- Mode graphique ---------------------------------------------------------
   png_ok <- isTRUE(capabilities("png"))
@@ -3940,14 +3940,11 @@ rapport_html <- function(res, selection, chemin, interactif = TRUE, identite = N
     ajout("</section>")
 
     # --- 6. Annexe : tests exclus ---------------------------------------------
-    ex <- te[!retenu, , drop = FALSE]; sx <- selection[!retenu, , drop = FALSE]
+    ex <- te[!retenu, , drop = FALSE]
     nom_base <- c(z = "r\u00e9sidus standardis\u00e9s z_t", r = "ratios bruts", commun = "base unique")
-    motif <- ifelse(!sx$garde,
-      ifelse(ex$variante == "secondaire",
-             "variante secondaire non conserv\u00e9e dans la s\u00e9lection",
-             "test non conserv\u00e9 dans la s\u00e9lection"),
-      paste0("calcul\u00e9 sur les ", nom_base[ex$base], " ; base retenue pour ce test : ",
-             nom_base[sx$base]))
+    motif <- ifelse(ex$variante == "secondaire",
+                    "variante secondaire non conserv\u00e9e dans la s\u00e9lection",
+                    "test non conserv\u00e9 dans la s\u00e9lection")
     # Commentaire du moteur (#178, point 2), comme dans la vue Detail de
     # l'onglet Tests ; vide ou colonne absente (objet anterieur) : tiret.
     com_ex <- if (is.null(ex$commentaire)) rep(NA_character_, nrow(ex)) else ex$commentaire

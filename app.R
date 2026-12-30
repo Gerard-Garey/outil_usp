@@ -838,16 +838,21 @@ ui <- fluidPage(
               div(class = "bloc",
                   h4("Selection des tests"),
                   helpText(HTML(paste(
-                    "Chaque test peut &ecirc;tre conserv&eacute; ou retir&eacute; de la",
-                    "restitution. Pour les tests d'ind&eacute;pendance et de",
-                    "stabilit&eacute; de la m&eacute;thode lognormale, la base de",
-                    "r&eacute;sidus est &eacute;galement r&eacute;glable : sur les",
-                    "<i>r&eacute;sidus standardis&eacute;s</i> les p-values exactes et",
-                    "asymptotiques sont valides ; sur les <i>ratios bruts</i> le test",
-                    "ne d&eacute;pend d'aucun ajustement mais seule la p-value de",
-                    "Monte-Carlo y est valide.",
-                    "<br><b>Par d&eacute;faut</b> : variantes secondaires retir&eacute;es,",
-                    "r&eacute;sidus standardis&eacute;s."))),
+                    "Chaque ligne de test peut &ecirc;tre conserv&eacute;e ou retir&eacute;e de la",
+                    "restitution, sans effet sur le calcul.",
+                    "M&eacute;thode lognormale : Durbin-Watson, suites, sup-F, OLS-CUSUM et",
+                    "Grubbs sont aussi calcul&eacute;s sur les <i>ratios bruts</i>, en lignes",
+                    "&agrave; part.",
+                    "Quand &pi;<sub>t</sub> estim&eacute; est constant (&delta; estim&eacute; au",
+                    "bord 1, ou volumes constants), ces lignes sur ratios bruts sont des",
+                    "diagnostics, sans verdict ni p-value retenue : la ligne homologue sur",
+                    "les r&eacute;sidus standardis&eacute;s z<sub>t</sub> fait foi, qu'elle",
+                    "porte ou non un verdict (r&egrave;gle R15).",
+                    "Quand &pi;<sub>t</sub> estim&eacute; varie, le verdict &eacute;ventuel des",
+                    "lignes sur ratios bruts repose sur la p-value de Monte-Carlo.",
+                    "&Agrave; T = 8, les lois asymptotiques sont peu fiables.",
+                    "<br><b>Par d&eacute;faut</b> : variantes secondaires et lignes sur ratios",
+                    "bruts retir&eacute;es."))),
                   fluidRow(
                     column(4, actionButton("sel_defaut", "Retablir la selection par defaut")),
                     column(4, actionButton("sel_tout", "Tout conserver")),
@@ -1353,7 +1358,7 @@ server <- function(input, output, session) {
     }
     if (isTRUE(res$ok)) {
       # Personnalisation gardee ligne par ligne (#380, decision du 27/10/2026) :
-      # une ligne qui existe encore dans ce calcul garde sa case et sa base,
+      # une ligne qui existe encore dans ce calcul garde sa case,
       # une ligne nouvelle prend son defaut ; le numero du calcul change les
       # identifiants du panneau (aucune valeur perimee du navigateur n'est lue).
       tb_res <- engine_table_tests(res)
@@ -2139,20 +2144,16 @@ server <- function(input, output, session) {
   observeEvent(input$sel_tout, poser_garde(TRUE))
   observeEvent(input$sel_rien, poser_garde(FALSE))
 
-  # Le panneau lit les cases a cocher et les boutons radio, et met a jour
-  # l'objet de selection. Aucun recalcul n'est declenche : le moteur a deja
+  # L'observateur lit les cases a cocher du panneau et met a jour l'objet de
+  # selection. Aucun recalcul n'est declenche : le moteur a deja
   # produit toutes les lignes.
   observe({
     tb <- TB(); s <- sel_courante(); modif <- FALSE; v <- version_tests()
     cles <- cle_ligne_test(tb)
-    idg <- id_entree_test("g_test", cles, v); idb <- id_entree_test("b_test", cles, v)
+    idg <- id_entree_test("g_test", cles, v)
     for (k in seq_len(nrow(tb))) {
       vg <- input[[idg[k]]]
       if (!is.null(vg) && !identical(vg, s$garde[k])) { s$garde[k] <- vg; modif <- TRUE }
-      vb <- input[[idb[k]]]
-      if (!is.null(vb) && tb$base[k] != "commun" && !identical(vb, s$base[k])) {
-        s$base[k] <- vb; modif <- TRUE
-      }
     }
     if (modif) selection(s)
   })
@@ -2171,9 +2172,12 @@ server <- function(input, output, session) {
         "Si la methode a change depuis le dernier calcul abouti, les tests qu'il ne",
         "comportait pas reprennent leur selection par defaut.")))
     }
-    tb <- TB(); s <- sel_courante(); v <- version_tests()
+    # La selection est lue par isolate() : une case cochee ou decochee ne
+    # redessine pas le panneau (sinon un second clic pendant le rendu est
+    # efface et le panneau oscille, #724). Il est redessine au calcul et aux
+    # trois boutons, par TB() et version_tests().
+    tb <- TB(); s <- isolate(sel_courante()); v <- version_tests()
     cles <- cle_ligne_test(tb)
-    # Les tests declines en deux bases sont apparies par leur libelle de base.
     blocs <- lapply(cles_groupes(), function(k) {
       idx <- which(vapply(tb$famille, function(f) groupe_de(f)$cle, character(1)) == k)
       if (!length(idx)) return(NULL)
@@ -2182,11 +2186,9 @@ server <- function(input, output, session) {
         etiq <- tb$test[r]
         sec <- if (tb$variante[r] == "secondaire")
           span(style = "color:#B9770E;font-size:11px", " [variante secondaire]") else NULL
-        bas <- if (tb$base[r] != "commun")
-          radioButtons(id_entree_test("b_test", cles[r], v), NULL, inline = TRUE,
-                       choices = c("z_t" = "z", "ratios" = "r"),
-                       selected = s$base[r])
-        else div(style = "color:#AAA;font-size:11px;padding-top:6px", "base unique")
+        # Base de la ligne, rappelee en texte : ce n'est pas un choix.
+        bas <- div(style = "color:#AAA;font-size:11px;padding-top:6px",
+                   c(commun = "base unique", z = "z_t", r = "ratios")[[tb$base[r]]])
         fluidRow(
           column(1, checkboxInput(id_entree_test("g_test", cles[r], v), NULL, value = s$garde[r])),
           column(8, div(style = "padding-top:6px", etiq, sec)),

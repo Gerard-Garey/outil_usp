@@ -79,12 +79,14 @@
 #     avec shiny, rendu_graphique() en base R sous l'option ;
 #   - personnalisation de l'onglet Tests et nouveau calcul (issue #380,
 #     personnalisation gardee ligne par ligne) : cle_ligne_test(),
-#     id_entree_test() et selection_reportee() hors Shiny ; avec shiny,
+#     id_entree_test(), selection_reportee() et filtrer_selection() (#724,
+#     refus d'une table vide ou d'une autre table) hors Shiny ; avec shiny,
 #     scenarios S0 (aucune case touchee), S1 (Pitman decochee en premium puis
 #     reserve no 2, retour en premium) et S2 (relance de meme methode), les
 #     trois boutons de selection (Tout retirer, Tout conserver, Retablir la
 #     selection par defaut) et la personnalisation gardee a travers un calcul
-#     refuse ;
+#     refuse ; une case par ligne sans choix de base et panneau non redessine
+#     par une case (#724) ;
 #   - bandeau des avertissements de validation d'apres calcul (issue #412,
 #     Q-46-4 (a)) : avec shiny, vide avant calcul ; sur tri_deg (reserve no 2),
 #     entierement replie (<details class='com'> sans open), resume "4
@@ -1075,15 +1077,28 @@ verifier("id_entree_test() : prefixe et numero du calcul, reste [0-9a-z_], injec
 verifier("id_entree_test() : codes de largeurs differentes accoles sans collision ('\u03b45' et ';\u0435'), six chiffres hexadecimaux par caractere (#380)",
          !anyDuplicated(.col380) &&
            identical(.col380, c("g_test_1_0003b4000035", "g_test_1_00003b000435")))
-.s380 <- .dh380$selection_defaut(.tb380); .s380$garde[1] <- FALSE; .s380$base[2] <- "r"
+.s380 <- .dh380$selection_defaut(.tb380); .s380$garde[2] <- FALSE; .s380$garde[3] <- TRUE
 .tb380b <- rbind(.tb380[c(2, 3), ], data.frame(famille = "M9. n", test = "T9", base = "commun",
                                                 variante = "principale", stringsAsFactors = FALSE))
 .r380 <- .dh380$selection_reportee(.s380, .tb380b)
 verifier("selection_reportee() : ligne qui subsiste gardee, ligne nouvelle au defaut, ligne disparue ignoree (#380)",
-         identical(.r380$cle, .dh380$cle_ligne_test(.tb380b)) && identical(.r380$garde, c(TRUE, FALSE, TRUE)) &&
-           identical(.r380$base, c("r", "z", "commun")) && is.null(.dh380$selection_reportee(NULL, .tb380b)))
+         identical(.r380$cle, .dh380$cle_ligne_test(.tb380b)) && identical(.r380$garde, c(FALSE, TRUE, TRUE)) &&
+           identical(names(.r380), c("cle", "garde")) && is.null(.dh380$selection_reportee(NULL, .tb380b)))
 verifier("selection_defaut() : cle = cle_ligne_test(), alignement lu par rapport_html() (#380)",
          identical(.dh380$selection_defaut(.tb380)$cle, .dh380$cle_ligne_test(.tb380)))
+# Regle du "test retenu" (#724) : la case seule, quelle que soit la base de la
+# ligne ; refus d'une table vide ou d'une selection non alignee cle a cle.
+.f724 <- function(tb, s) tryCatch(.dh380$filtrer_selection(tb, s), error = conditionMessage)
+.tout724 <- .dh380$selection_defaut(.tb380); .tout724$garde <- TRUE
+.refus724 <- "filtrer_selection() : la selection ne correspond pas aux tests de ce resultat."
+verifier("filtrer_selection() : rend la case de chaque ligne, lignes sur ratios comprises (#724)",
+         identical(.f724(.tb380, .tout724), c(TRUE, TRUE, TRUE)) &&
+           identical(.f724(.tb380, .dh380$selection_defaut(.tb380)), c(TRUE, TRUE, FALSE)))
+verifier("filtrer_selection() : refuse les cles d'une autre table (autre ligne, ordre change, moins de lignes) et une table vide (#724)",
+         identical(.f724(.tb380, .dh380$selection_defaut(.tb380b)), .refus724) &&
+           identical(.f724(.tb380, .tout724[c(2, 1, 3), ]), .refus724) &&
+           identical(.f724(.tb380, .tout724[1:2, ]), .refus724) &&
+           identical(.f724(.tb380[0, ], .tout724[0, ]), .refus724))
 
 ## --- Export CSV des donnees relu par lire_tableau() (issue #488) --------------
 # L'export CSV des donnees (output$dl_donnees) passe par engine_ecrire_csv() ;
@@ -1309,7 +1324,7 @@ rm("showNotification", envir = ea)
   # Personnalisation de l'onglet Tests et nouveau calcul (issue #380, decision
   # du mainteneur du 27/10/2026 : personnalisation gardee ligne par ligne,
   # cle (famille, test, base)). Le navigateur est simule : le panneau rendu
-  # (output$panneau_personnalisation) est relu et ses cases et radios sont
+  # (output$panneau_personnalisation) est relu et ses cases sont
   # renvoyees au serveur ; les entrees du rendu precedent restent dans
   # input, comme dans le navigateur. Mesure avant correction (27/10/2026,
   # testServer, shiny 1.8.0) : S0 et S1 echouent (entrees g_test_k lues par
@@ -1325,14 +1340,9 @@ panneau <- function(output) {
              texte = sub('(?s).*?padding-top:6px">([^<]*).*', "\\1", ch, perl = TRUE),
              stringsAsFactors = FALSE)
 }
-radios <- function(output) {
-  h <- as.character(output$panneau_personnalisation$html)
-  r <- regmatches(h, gregexpr('<input type="radio" name="b_test_[^"]*" value="[zr]" checked="checked"', h))[[1]]
-  setNames(as.list(sub('.*value="([zr])".*', "\\1", r)), sub('.*name="([^"]*)".*', "\\1", r))
-}
 envoyer <- function(session, output) {
   p <- panneau(output)
-  do.call(session$setInputs, c(setNames(as.list(p$garde), p$id), radios(output)))
+  do.call(session$setInputs, setNames(as.list(p$garde), p$id))
   p
 }
 tri380 <- function(session, tr) {
@@ -1410,8 +1420,40 @@ testServer(app, {
   a("S2 : relance de meme methode, la ligne decochee reste decochee (#380)",
     length(l) == 1L && !s$garde[l] && !p2$garde[grep("Pitman", p2$texte)])
   a("S2 : relance de meme methode, les autres lignes restent a leur defaut (#380)",
-    identical(s$garde[-l], def$garde[-l]) && identical(s$base, def$base) &&
+    identical(s$garde[-l], def$garde[-l]) && identical(names(s), c("cle", "garde")) &&
       sum(p2$garde) == sum(def$garde) - 1L)
+})
+# Panneau stable et une case par ligne (#724).
+lignes_rendues <- function(output)
+  length(gregexpr("<tr><td>", as.character(output$tests_par_hypothese$html), fixed = TRUE)[[1]])
+testServer(app, {
+  do.call(session$setInputs, c(base, list(reinit = 1)))
+  do.call(session$setInputs, saisie380)
+  session$setInputs(go = 1)
+  p1 <- envoyer(session, output)
+  h0 <- as.character(output$panneau_personnalisation$html)
+  tb1 <- TB()
+  a("panneau : une case par ligne, aucune entree de base (ni b_test_ ni bouton radio), base rappelee en texte (#724)",
+    nrow(p1) == 54L && !grepl("b_test_", h0, fixed = TRUE) && !grepl('type="radio"', h0, fixed = TRUE) &&
+      identical(vapply(c("base unique", "z_t", "ratios"), function(m)
+        length(regmatches(h0, gregexpr(paste0('padding-top:6px">', m, "</div>"), h0, fixed = TRUE))[[1]]),
+        integer(1), USE.NAMES = FALSE), c(sum(tb1$base == "commun"), sum(tb1$base == "z"), sum(tb1$base == "r"))) &&
+      sum(tb1$base == "r") > 0L)
+  i <- which(p1$garde)[1:2]
+  do.call(session$setInputs, setNames(list(FALSE), p1$id[i[1]]))
+  h1 <- as.character(output$panneau_personnalisation$html)
+  a("panneau : une case decochee change la selection sans changer le HTML du panneau (#724)",
+    !sel_courante()$garde[i[1]] && identical(h1, h0))
+  do.call(session$setInputs, setNames(list(FALSE), p1$id[i[2]]))
+  h2 <- as.character(output$panneau_personnalisation$html)
+  def <- selection_defaut(tb1)
+  a("panneau : deux cases decochees dans deux flushs successifs sont toutes deux decochees, les autres au defaut, panneau inchange (#724)",
+    !any(sel_courante()$garde[i]) && identical(sel_courante()$garde[-i], def$garde[-i]) &&
+      identical(h2, h0) && lignes_rendues(output) == sum(def$garde) - 2L)
+  session$setInputs(sel_tout = 1)
+  a("Tout conserver : 54 cases cochees, 54 lignes retenues et 54 rendues dans l'onglet Tests (#724)",
+    nrow(panneau(output)) == 54L && all(panneau(output)$garde) &&
+      sum(filtrer_selection(TB(), sel_courante())) == 54L && lignes_rendues(output) == 54L)
 })
 # C1 : les trois boutons de l'onglet Personnalisation. Clic, puis relecture du
 # panneau rendu (le navigateur renvoie ses cases). Avant correction, les cases
@@ -1900,8 +1942,8 @@ testServer(app, {
                         setwd(.ici)
                       })
   .lignes <- grep("^ASSERT\t", .sortie, value = TRUE)
-  verifier("processus Shiny (partie 1 sur 2) : 78 assertions rendues", length(.lignes) == 78L)
-  if (length(.lignes) != 78L) cat(utils::tail(.sortie, 10), sep = "\n")
+  verifier("processus Shiny (partie 1 sur 2) : 82 assertions rendues", length(.lignes) == 82L)
+  if (length(.lignes) != 82L) cat(utils::tail(.sortie, 10), sep = "\n")
   for (.l in strsplit(.lignes, "\t", fixed = TRUE))
     verifier(paste("Application :", .l[2]), identical(.l[3], "TRUE"))
   # Scenarios du processus fils que leur libelle seul dit sautes : sa sortie
