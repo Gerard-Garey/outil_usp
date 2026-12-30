@@ -33,7 +33,8 @@
 #  fige ; issue #236) ; regle des verdicts (html_regle_verdicts(), alpha du
 #  resultat) en tete de la section des tests du rapport, absente de la
 #  section des controles, colonne Sens des tableaux de synthese et de detail,
-#  texte_alpha_divergent() (issue #498) ; date de reference du calcul et
+#  texte du resultat perime, entrees comparees et noms des exports (#725) ;
+#  date de reference du calcul et
 #  texte applicable dans l'en-tete, lus dans res$metadata, et lignes des
 #  declarations en section 4 (issue #504, ADR 0019) ; trapeze I > J (#567,
 #  etape 6 de S6) : second point J - 1 du graphique des facteurs (sigma
@@ -142,15 +143,15 @@ verifier("Empreintes : resultat refuse (ok = FALSE), donnees NA, empreinte md5 d
 tb <- engine_table_tests(res_ln)
 s <- selection_defaut(tb)
 # Selection personnalisee, comme dans l'onglet Personnalisation : un test
-# principal retire ; pour un test decline en deux bases, la ligne z_t passe
-# sur la base "r" (elle est donc exclue) et la ligne "ratios bruts" est
-# cochee avec la base "r" (elle est donc retenue).
+# principal retire ; pour un test calcule aussi sur les ratios bruts, la ligne
+# z_t decochee (elle est donc exclue) et la ligne "ratios bruts", decochee par
+# defaut, cochee (elle est donc retenue) : deux lignes, deux cases (#724).
 i_retire <- which(tb$variante == "principale" & tb$base == "commun")[1]
 s$garde[i_retire] <- FALSE
 i_z <- which(tb$base == "z" & tb$variante == "principale")[1]
 nom_r <- tb$test[tb$base == "r" & startsWith(tb$test, tb$test[i_z])][1]
 i_r <- match(nom_r, tb$test)
-s$base[c(i_z, i_r)] <- "r"
+s$garde[i_z] <- FALSE
 s$garde[i_r] <- TRUE
 retenu <- filtrer_selection(tb, s)
 
@@ -212,10 +213,10 @@ verifier("Rapport : annexe = une ligne par test exclu, avec son verdict et sa p 
            grepl(badge_verdict(tb$verdict[k]), l, fixed = TRUE) &&
              grepl(paste0("<td>", fmt_p(tb$p_retenue[k]), "</td>"), l, fixed = TRUE)
          }, logical(1))))
-verifier("Rapport : motifs d'exclusion (test retire ; autre base retenue)",
+verifier("Rapport : motifs d'exclusion (test retire ; ligne z_t decochee, ligne ratios cochee ; aucun motif de base, #724)",
          grepl("test non conserv\u00e9", ligne_de(annexe, tb$test[i_retire]), fixed = TRUE) &&
-         grepl("base retenue pour ce test : ratios bruts", ligne_de(annexe, tb$test[i_z]),
-               fixed = TRUE) &&
+         grepl("test non conserv\u00e9", ligne_de(annexe, tb$test[i_z]), fixed = TRUE) &&
+         compte(h, "base retenue pour ce test") == 0 &&
          length(ligne_de(principal, nom_r)) == 2)   # synthese et detail
 verifier("Rapport : empreintes des donnees, du resultat et du code presentes",
          all(vapply(c(e1$donnees, e1$resultat, idt$md5_engine),
@@ -375,6 +376,25 @@ verifier("Rapport : selection NULL = selection par defaut",
            r <- rapport_html(res_ln, NULL, f, interactif = FALSE, identite = idt)
            r$n_retenus == sum(filtrer_selection(tb, selection_defaut(tb)))
          })
+# Selection par defaut et "Tout conserver" (#724) : une case par ligne. Les
+# lignes sur ratios bruts sont des variantes principales, decochees par defaut ;
+# toutes cochees, les 54 lignes sont retenues et restituees.
+i_ratios <- which(tb$base == "r" & tb$variante == "principale")
+verifier("selection_defaut() : les lignes sur ratios bruts (variantes principales, il y en a) sont decochees, 47 lignes retenues sur 54 (#724)",
+         length(i_ratios) == 5L && !any(selection_defaut(tb)$garde[i_ratios]) &&
+           nrow(tb) == 54L && sum(filtrer_selection(tb, selection_defaut(tb))) == 47L)
+s_tout <- selection_defaut(tb); s_tout$garde <- TRUE
+f_tout <- tempfile(fileext = ".html")
+# Un meme libelle peut porter plusieurs lignes (une par famille : p de famille) :
+# chaque libelle doit avoir deux fois (synthese, detail) son nombre de lignes.
+r_tout <- rapport_html(res_ln, s_tout, f_tout, interactif = FALSE, identite = idt)
+h_tout <- lire(f_tout)
+p_tout <- entre(h_tout, "<section id='section-tests-retenus'>", "</section>")
+verifier("Rapport : toutes les cases cochees = 54 lignes retenues et 54 rendues (synthese et detail), aucune en annexe (#724)",
+         sum(filtrer_selection(tb, s_tout)) == 54L && r_tout$n_retenus == 54L &&
+           all(vapply(unique(tb$test), function(n) length(ligne_de(p_tout, n)) == 2L * sum(tb$test == n),
+                      logical(1))) &&
+           grepl("Aucun test exclu : toutes les lignes calcul\u00e9es sont restitu\u00e9es.", h_tout, fixed = TRUE))
 verifier("Rapport : refus explicite sur un resultat refuse ou une selection d'un autre resultat",
          leve_erreur(rapport_html(run_engine(xt = xt[1:4], yt = yt[1:4], methode = "premium",
                                              segment = 1, B = 99, nature_donnees = "brutes",
@@ -3622,13 +3642,71 @@ verifier("html_regle_verdicts() : alpha present hors du domaine du moteur (0,3 ;
              grepl("alpha", r[[1]]$msg, fixed = TRUE) &&
              identical(essai(0.05)$msg, character(0)) && is.character(essai(0.05)$v)
          }))
-verifier("texte_alpha_divergent() : texte fixe si les deux alpha sont des nombres finis differents, NULL sinon",
-         identical(texte_alpha_divergent(0.1, 0.2),
-                   "α du panneau différent de celui du dernier calcul : relancer les calculs") &&
-         is.null(texte_alpha_divergent(0.1, 0.1)) && is.null(texte_alpha_divergent(0.1, 0.10)) &&
-         is.null(texte_alpha_divergent(0.1, NA)) && is.null(texte_alpha_divergent(0.1, NULL)) &&
-         is.null(texte_alpha_divergent(NULL, 0.2)) && is.null(texte_alpha_divergent(0.1, Inf)) &&
-         is.null(texte_alpha_divergent(0.1, "0,2")))
+## --- Issue #725 : resultat perime et noms des exports ---------------------------
+# Fonctions pures de display_helpers.R ; les scenarios de l'application sont
+# dans test_application_partie_2.R.
+.e725 <- list(methode = "premium", annexe = "II", segment = 1L, xt = c(1, 2), yt = c(3, NA),
+              date_reference = "2025-12-31", reassurance_np = NULL, cdd_qualifiante = NULL,
+              activite_perequation = NULL, sigma_standard = NULL, B = 99, alpha = 0.10,
+              seed = 1, T = 8, nature_donnees = "brutes", theta_equiv = 0.10,
+              delta_equiv = NULL)
+.avec725 <- function(n, v) { l <- .e725; l[n] <- list(v); l }
+verifier("entrees_differentes() : listes egales (NULL compris, entier et double confondus) -> aucune difference, aucun texte (#725)",
+         identical(entrees_differentes(.e725, .e725), character(0)) &&
+           identical(entrees_differentes(.e725, .avec725("B", 99L)), character(0)) &&
+           identical(entrees_differentes(.e725, .avec725("segment", 1)), character(0)) &&
+           identical(entrees_differentes(.e725, rev(.e725)), character(0)) &&
+           is.null(texte_resultat_perime(character(0))))
+verifier("entrees_differentes() : chaque entree differente, prise une a une, est nommee par son libelle ; aucune tolerance (#725)",
+         all(vapply(setdiff(names(.e725), "methode"), function(n)
+           identical(entrees_differentes(.e725, .avec725(n, if (is.character(.e725[[n]])) "autre" else
+                                                            if (is.null(.e725[[n]])) 0.5 else .e725[[n]] + 1)),
+                     unname(LIBELLES_ENTREES[n])), logical(1))) &&
+           identical(entrees_differentes(.e725, .avec725("alpha", 0.10 + 1e-15)), "\u03b1") &&
+           identical(entrees_differentes(.e725, .avec725("alpha", NA_real_)), "\u03b1") &&
+           identical(entrees_differentes(.e725, .avec725("alpha", "0.1")), "\u03b1") &&
+           identical(entrees_differentes(.e725, .avec725("yt", c(3, 4))), "y_t") &&
+           identical(entrees_differentes(.e725, .avec725("sigma_standard", 0.1)), "sigma standard manuel") &&
+           identical(entrees_differentes(.avec725("sigma_standard", 0.1), .e725), "sigma standard manuel"))
+verifier("entrees_differentes() : methode differente -> \"methode\" seule ; plusieurs entrees -> libelles dans l'ordre du calcul (#725)",
+         identical(entrees_differentes(.e725, list(methode = "reserve2", triangle = matrix(1), B = 7)),
+                   "methode") &&
+           identical(entrees_differentes(.e725, modifyList(.e725, list(B = 7, segment = 2L))),
+                     c("segment", "B")))
+verifier("entrees_differentes() : jamais de succes par comparaison vide (liste absente, vide, non nommee, noms repetes) (#725)",
+         all(vapply(list(list(NULL, .e725), list(.e725, NULL), list(NULL, NULL), list(list(), list()),
+                         list(.e725, list()), list(unname(.e725), unname(.e725)),
+                         list(list(1, B = 2), list(1, B = 2)), list(list(B = 1, B = 1), list(B = 1, B = 1)),
+                         list(c(B = 99), c(B = 99))),
+                    function(z) identical(entrees_differentes(z[[1]], z[[2]]), ENTREES_NON_COMPARABLES),
+                    logical(1))))
+verifier("entrees_differentes() : nom absent d'un cote ou valeur de longueur nulle -> signale ; nom sans libelle signale sous son nom (#725)",
+         identical(entrees_differentes(.e725, .e725[names(.e725) != "seed"]), "graine") &&
+           identical(entrees_differentes(.e725[names(.e725) != "delta_equiv"], .e725), "marge Delta") &&
+           identical(entrees_differentes(.avec725("xt", numeric(0)), .avec725("xt", numeric(0))), "x_t") &&
+           identical(entrees_differentes(.avec725("date_reference", character(0)),
+                                         .avec725("date_reference", character(0))), "date de reference") &&
+           identical(entrees_differentes(c(.e725, list(nouveau = 1)), c(.e725, list(nouveau = 2))), "nouveau"))
+verifier("texte_resultat_perime() : texte unique, entrees nommees (#725)",
+         identical(texte_resultat_perime(c("B", "segment")),
+                   paste("Resultat perime : calcule avec d'autres entrees que celles actuellement",
+                         "saisies (B, segment). Relancer les calculs.")))
+local({
+  r <- list(metadata = list(methode = "premium", annexe = "XIV", segment = 3L,
+                            horodatage = as.POSIXct("2026-12-30 14:05:09")))
+  sans <- r; sans$metadata$segment <- NULL
+  na <- r; na$metadata$annexe <- NA_character_
+  sale <- r; sale$metadata[c("methode", "segment")] <- list("a/b c", "3\\x:")
+  verifier("nom_fichier_export() : objet, methode, annexe-segment et horodatage du resultat ; rapport fige au nom inchange ; segment ou annexe absents non mentionnes ; caracteres surs (#725)",
+           identical(nom_fichier_export(r, "tests", "csv"), "usp_tests_premium_XIV-3_20261230_140509.csv") &&
+             identical(nom_fichier_export(r, "calibration", "csv"), "usp_calibration_premium_XIV-3_20261230_140509.csv") &&
+             identical(nom_fichier_export(r, "rapport", "html", avec_segment = FALSE),
+                       sprintf("usp_rapport_%s_%s.html", r$metadata$methode,
+                               format(r$metadata$horodatage, "%Y%m%d_%H%M%S"))) &&
+             identical(nom_fichier_export(sans, "tests", "csv"), "usp_tests_premium_20261230_140509.csv") &&
+             identical(nom_fichier_export(na, "tests", "csv"), "usp_tests_premium_20261230_140509.csv") &&
+             identical(nom_fichier_export(sale, "tests", "csv"), "usp_tests_a-b-c_XIV-3-x-_20261230_140509.csv"))
+})
 
 ## --- Issue #500 : lisibilite des graphiques et des tableaux ---------------------
 # Entiers sans decimales en Synthese (NOMS_ENTIERS, fmt_grandeur()) ; barres de

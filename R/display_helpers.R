@@ -58,6 +58,11 @@ COUL <- list(trait = "#B03A2E", pt = "#00468C", env = "#C8DCFA",
 # Formateur par defaut : reproduit format(x) et cat(x) (digits =
 # getOption("digits")), en virgule decimale.
 .num_fr_defaut <- function(x) .num_fr(x, digits = getOption("digits"))
+# Valeur saisie restituee sans perte, en virgule decimale : 15 chiffres
+# significatifs s'ils se relisent en la meme valeur, sinon 17, qui restituent
+# tout double (regle de .xlsx_nombre(), moteur). x : une valeur, NA admis.
+.num_fr_exact <- function(x)
+  .num_fr(x, if (is.finite(x) && as.double(sprintf("%.15g", x)) != x) "%.17g" else "%.15g")
 
 fmt_nb <- function(v, d = 4) ifelse(is.finite(v), .num_fr(v, paste0("%.", d, "f")), "\u2013")
 # p-value (#323, #479) : quatre decimales a partir de 1e-4, trois chiffres
@@ -229,9 +234,10 @@ cles_groupes <- function() unname(vapply(GROUPES, function(g) g$cle, character(1
 # La selection est un data.frame aligne ligne a ligne sur engine_table_tests() :
 #   cle   = cle stable de la ligne, cle_ligne_test() (famille, test, base ;
 #           controle d'alignement et report d'un calcul a l'autre, #380),
-#   garde = TRUE si l'utilisateur conserve le test dans la restitution,
-#   base  = base de residus choisie ("z" ou "r"), "commun" pour les tests a
-#           base unique.
+#   garde = TRUE si l'utilisateur conserve le test dans la restitution.
+# La base de residus est une propriete de la ligne, lue dans la table des tests
+# (tb$base), non un choix : un test calcule aussi sur les ratios bruts y a une
+# ligne a part, avec sa propre case (ADR 0009, point 5, annote le 30/12/2026).
 # Elle ne modifie aucun calcul : le moteur a produit toutes les lignes, la
 # selection ne fait que choisir celles qui sont affichees.
 
@@ -243,7 +249,7 @@ cles_groupes <- function() unname(vapply(GROUPES, function(g) g$cle, character(1
 # simple concatenation de champs de engine_table_tests().
 cle_ligne_test <- function(tb) paste(tb$famille, tb$test, tb$base, sep = " | ")
 
-# Identifiant d'une entree du panneau de personnalisation (case ou radio) :
+# Identifiant d'une entree du panneau de personnalisation (case a cocher) :
 # prefixe, numero du calcul et cle de ligne codee en hexadecimal (point de
 # code de chaque caractere, utf8ToInt(), sur six chiffres : largeur fixe,
 # faute de quoi des codes accoles de largeurs differentes se confondent :
@@ -256,36 +262,37 @@ id_entree_test <- function(prefixe, cle, version)
                                  paste(sprintf("%06x", utf8ToInt(k)), collapse = "")),
          character(1), USE.NAMES = FALSE)
 
-# Selection par defaut : variantes principales uniquement, base "z" pour les
-# tests disponibles dans les deux bases. C'est le parametrage retenu tant que
-# l'utilisateur n'a rien modifie.
+# Selection par defaut : variantes principales uniquement, hors lignes sur
+# ratios bruts (base "r"). C'est le parametrage retenu tant que l'utilisateur
+# n'a rien modifie.
 selection_defaut <- function(tb) {
   data.frame(
     cle = cle_ligne_test(tb),
     garde = tb$variante == "principale" & tb$base %in% c("commun", "z"),
-    base = ifelse(tb$base == "commun", "commun", "z"),
     stringsAsFactors = FALSE)
 }
 
 # Selection d'un calcul reportee sur la table du calcul suivant (#380, decision
 # du mainteneur du 27/10/2026) : une ligne qui existe encore (meme cle) garde
-# sa case et sa base, une ligne nouvelle prend son defaut. NULL (aucune
+# sa case, une ligne nouvelle prend son defaut. NULL (aucune
 # personnalisation) reste NULL.
 selection_reportee <- function(s, tb) {
   if (is.null(s)) return(NULL)
   nouv <- selection_defaut(tb)
   i <- match(nouv$cle, s$cle); ok <- !is.na(i)
   nouv$garde[ok] <- s$garde[i[ok]]
-  nouv$base[ok] <- s$base[i[ok]]
   nouv
 }
 
-# Regle unique definissant un "test retenu" : conserve par l'utilisateur ET
-# calcule sur la base de residus choisie pour ce test (ou a base unique).
-# Renvoie le vecteur logique des lignes de tb retenues ; sa negation designe
-# les tests exclus. Utilisee par l'onglet Tests et par le rapport fige.
+# Regle unique definissant un "test retenu" : une ligne dont la case est
+# cochee. Une table vide, ou une selection dont les cles ne sont pas, dans
+# l'ordre, celles de tb (selection d'un autre resultat), est refusee. Renvoie le
+# vecteur logique des lignes de tb retenues ; sa negation designe les tests
+# exclus. Utilisee par l'onglet Tests et par le rapport fige.
 filtrer_selection <- function(tb, s) {
-  s$garde & (tb$base == "commun" | tb$base == s$base)
+  if (!nrow(tb) || !identical(as.character(s$cle), cle_ligne_test(tb)))
+    stop("filtrer_selection() : la selection ne correspond pas aux tests de ce resultat.")
+  s$garde
 }
 
 badge_verdict <- function(v) {
@@ -468,16 +475,70 @@ html_repere_profondeur <- function(res) {
          paste(.echap_html(rp), collapse = "<br>"), "</div>")
 }
 
-# Signal du bloc Etat (#498) : l'alpha du panneau differe de celui du dernier
-# calcul, dont dependent les verdicts affiches ; le texte invite a relancer
-# les calculs, sans rien recalculer. NULL : alpha identique, ou l'un des deux
-# n'est pas un nombre fini (champ du panneau vide ou en cours de saisie,
-# resultat sans alpha) : aucune valeur du panneau a comparer.
-texte_alpha_divergent <- function(alpha_resultat, alpha_panneau) {
-  nombre <- function(x) is.numeric(x) && length(x) == 1L && is.finite(x)
-  if (!nombre(alpha_resultat) || !nombre(alpha_panneau) || alpha_panneau == alpha_resultat)
-    return(NULL)
-  "\u03b1 du panneau diff\u00e9rent de celui du dernier calcul : relancer les calculs"
+# Resultat perime (issue #725, qui etend a toute entree le signal d'alpha de
+# #498). Libelles des entrees comparees : le nom est celui de l'argument de
+# run_engine() ; l'application n'en construit aucune autre (entrees_panneau()
+# d'app.R). Un nom absent d'ici serait signale sous son nom d'argument, jamais
+# tu.
+LIBELLES_ENTREES <- c(
+  methode = "methode", annexe = "annexe", segment = "segment", xt = "x_t", yt = "y_t",
+  triangle = "triangle", date_reference = "date de reference",
+  reassurance_np = "reassurance non proportionnelle",
+  cdd_qualifiante = "couverture qualifiante", activite_perequation = "perequation",
+  nature_donnees = "nature des donnees", sigma_standard = "sigma standard manuel",
+  T = "profondeur T", B = "B", alpha = "\u03b1", seed = "graine",
+  theta_equiv = "marge theta", delta_equiv = "marge Delta")
+ENTREES_NON_COMPARABLES <- "entrees non comparables"
+
+# Libelles des entrees du panneau (saisie) qui different de celles du calcul
+# affiche (calcul), listes nommees d'arguments de run_engine() ; character(0)
+# si aucune. Comparaison telle quelle, par identical(), apres la seule
+# conversion entier -> double (le champ du navigateur rend 99 en entier) :
+# aucune tolerance, aucun calcul. Jamais de succes par comparaison vide : liste
+# absente, vide ou non nommee (noms manquants ou repetes) :
+# ENTREES_NON_COMPARABLES ; nom present d'un seul cote, ou valeur de longueur
+# nulle : signale. NULL des deux cotes est une valeur transmise ("non
+# declaree", "non saisi") : egalite. Methode differente : "methode" seule, les
+# autres entrees n'etant pas celles de la meme methode.
+entrees_differentes <- function(calcul, saisie) {
+  nommee <- function(l) is.list(l) && length(l) > 0L && !is.null(names(l)) &&
+    all(!is.na(names(l)) & nzchar(names(l))) && !anyDuplicated(names(l))
+  if (!nommee(calcul) || !nommee(saisie)) return(ENTREES_NON_COMPARABLES)
+  normaliser <- function(v) { if (is.integer(v)) storage.mode(v) <- "double"; v }
+  egale <- function(n) n %in% names(calcul) && n %in% names(saisie) &&
+    (is.null(calcul[[n]]) || length(calcul[[n]]) > 0L) &&
+    identical(normaliser(calcul[[n]]), normaliser(saisie[[n]]))
+  noms <- union(names(calcul), names(saisie))
+  diff <- noms[!vapply(noms, egale, logical(1))]
+  if ("methode" %in% diff) diff <- "methode"
+  lib <- unname(LIBELLES_ENTREES[diff])
+  lib[is.na(lib)] <- diff[is.na(lib)]
+  lib
+}
+
+# Texte unique du signal (bloc Etat et tete des onglets) ; NULL si aucune
+# entree ne differe. Le resultat affiche n'est pas retire.
+texte_resultat_perime <- function(libelles) {
+  if (!length(libelles)) return(NULL)
+  sprintf(paste("Resultat perime : calcule avec d'autres entrees que celles",
+                "actuellement saisies (%s). Relancer les calculs."),
+          paste(libelles, collapse = ", "))
+}
+
+# Nom des fichiers exportes d'un resultat (issue #725), seul assembleur :
+# usp_<objet>_<methode>[_<annexe>-<segment>]_<horodatage>.<extension>, lus dans
+# res$metadata, jamais dans le panneau. Le rapport fige garde son nom, sans
+# segment (avec_segment = FALSE) ; segment ou annexe absents de metadata :
+# aucune mention. Hors lettres, chiffres, "." et "-", un caractere devient "-".
+nom_fichier_export <- function(res, objet, extension, avec_segment = TRUE) {
+  m <- res$metadata
+  sur <- function(x) gsub("[^A-Za-z0-9.-]+", "-", as.character(x))
+  present <- function(x) length(x) == 1L && !is.na(x)
+  segment <- if (avec_segment && present(m[["annexe"]]) && present(m[["segment"]]))
+    sur(paste0(m[["annexe"]], "-", m[["segment"]]))
+  paste0(paste(c("usp", objet, sur(m[["methode"]]), segment,
+                 format(m[["horodatage"]], "%Y%m%d_%H%M%S")), collapse = "_"),
+         ".", extension)
 }
 
 # Commentaire du moteur replie (#178, point 1 ; regle structurelle de #517) :
@@ -3620,7 +3681,7 @@ code { font-size:12px; }
 
 # rapport_html(res, selection, chemin, interactif, identite)
 #   res        objet renvoye par run_engine(), ok = TRUE (sinon erreur)
-#   selection  data.frame de selection (cle, garde, base), aligne sur
+#   selection  data.frame de selection (cle, garde), aligne sur
 #              engine_table_tests(res) ; NULL = selection_defaut()
 #   chemin     fichier HTML a ecrire
 #   interactif TRUE = graphiques plotly si le paquet est installe
@@ -3633,13 +3694,11 @@ rapport_html <- function(res, selection, chemin, interactif = TRUE, identite = N
     stop("rapport_html() : resultat absent ou refuse par le moteur ; aucun rapport a figer.")
   tb <- engine_table_tests(res)
   if (is.null(selection)) selection <- selection_defaut(tb)
-  if (nrow(selection) != nrow(tb) || !identical(as.character(selection$cle), cle_ligne_test(tb)))
-    stop("rapport_html() : la selection ne correspond pas aux tests de ce resultat.")
+  retenu <- filtrer_selection(tb, selection)    # refuse une selection non alignee
   m <- res$metadata; p <- res$parametre_final
   mw <- identical(m$methode, "reserve2")
   empr <- engine_empreinte(res)
   genere <- format(Sys.time(), "%Y-%m-%d %H:%M:%S %Z")
-  retenu <- filtrer_selection(tb, selection)
 
   # --- Mode graphique ---------------------------------------------------------
   png_ok <- isTRUE(capabilities("png"))
@@ -3935,14 +3994,11 @@ rapport_html <- function(res, selection, chemin, interactif = TRUE, identite = N
     ajout("</section>")
 
     # --- 6. Annexe : tests exclus ---------------------------------------------
-    ex <- te[!retenu, , drop = FALSE]; sx <- selection[!retenu, , drop = FALSE]
+    ex <- te[!retenu, , drop = FALSE]
     nom_base <- c(z = "r\u00e9sidus standardis\u00e9s z_t", r = "ratios bruts", commun = "base unique")
-    motif <- ifelse(!sx$garde,
-      ifelse(ex$variante == "secondaire",
-             "variante secondaire non conserv\u00e9e dans la s\u00e9lection",
-             "test non conserv\u00e9 dans la s\u00e9lection"),
-      paste0("calcul\u00e9 sur les ", nom_base[ex$base], " ; base retenue pour ce test : ",
-             nom_base[sx$base]))
+    motif <- ifelse(ex$variante == "secondaire",
+                    "variante secondaire non conserv\u00e9e dans la s\u00e9lection",
+                    "test non conserv\u00e9 dans la s\u00e9lection")
     # Commentaire du moteur (#178, point 2), comme dans la vue Detail de
     # l'onglet Tests ; vide ou colonne absente (objet anterieur) : tiret.
     com_ex <- if (is.null(ex$commentaire)) rep(NA_character_, nrow(ex)) else ex$commentaire

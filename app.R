@@ -117,9 +117,11 @@ FICHIER_MW <- "usp_donnees_MW.csv"     # methode Merz-Wuthrich (reserve 2)
 # Un cinquieme libelle, TITRE_GRILLE_PERIMEE (issue #637), ne vient pas du
 # moteur : le clic est refuse avant toute lecture des donnees, la grille du
 # navigateur n'etant pas encore liee a la derniere version (voir
-# grille_a_jour() dans le serveur).
-# Hors TITRE_GRILLE_PERIMEE (motif MOTIF_GRILLE_PERIMEE, ecrit par
-# l'interface), le motif detaille vient toujours du moteur ; ces libelles ne
+# grille_a_jour() dans le serveur). Un sixieme, TITRE_SEGMENT_PERIME (issue
+# #723), est de meme nature : le segment recu n'est pas de l'annexe du panneau
+# (segment_recevable()).
+# Hors ces deux titres (motifs MOTIF_GRILLE_PERIMEE et MOTIF_SEGMENT_PERIME,
+# ecrits par l'interface), le motif detaille vient toujours du moteur ; ces libelles ne
 # font que le presenter. Une pile d'appels n'est jamais affichee : elle va au journal.
 TITRE_NON_LANCE <- paste("Calcul non lance : les donnees saisies n'ont pas passe",
                          "les controles de validite du moteur.")
@@ -138,8 +140,19 @@ TITRE_GRILLE_PERIMEE <- paste("Calcul non lance : la grille de saisie est en cou
 # (JOURNAL_GRILLE_PERIMEE, ecrit au refus).
 MOTIF_GRILLE_PERIMEE <- "La grille de saisie est en cours de mise a jour ; relancer les calculs."
 JOURNAL_GRILLE_PERIMEE <- paste("Clic refuse : la grille affichee n'a pas encore ete relue apres",
-                                "le dernier import ou la derniere reinitialisation (champ cache",
-                                "de version absent ou different de la version courante)")
+                                "le dernier import, la derniere reinitialisation, le dernier",
+                                "ajout ou retrait de ligne ou le dernier changement de methode",
+                                "(champ cache de version absent ou different de la version",
+                                "courante)")
+
+# Memes textes pour la liste des segments (issue #723). La liste redessinee
+# revient au premier segment de l'annexe : le motif demande de le verifier.
+TITRE_SEGMENT_PERIME <- paste("Calcul non lance : la liste des segments est en cours de",
+                              "mise a jour ; aucun resultat n'est produit.")
+MOTIF_SEGMENT_PERIME <- paste("La liste des segments est en cours de mise a jour ; verifier le",
+                              "segment affiche, puis relancer les calculs.")
+JOURNAL_SEGMENT_PERIME <- paste("Clic refuse : le segment recu n'est pas une cle du catalogue",
+                                "SEGMENTS dans l'annexe du panneau")
 
 # Champ cache de version de la grille (issue #637) : rendu dans la grille de
 # saisie avec la valeur de version_grille(), il est lie par le navigateur dans
@@ -172,9 +185,9 @@ journaliser <- function(contexte, lignes)
 # livrable ne puisse porter un sigma_USP ou des verdicts obtenus sur d'autres
 # donnees que celles actuellement saisies.
 # EXPLICATION_RETRAIT seule pour le refus de grille perimee (issue #637,
-# revue d'app-review, mineur 2) : ni les donnees ni les parametres n'y sont
-# en cause, la consigne de correction serait hors sujet ; le motif dit
-# deja de relancer les calculs.
+# revue d'app-review, mineur 2) et de segment perime (issue #723) : ni les
+# donnees ni les parametres n'y sont en cause, la consigne de correction
+# serait hors sujet ; le motif dit deja de relancer les calculs.
 EXPLICATION_RETRAIT <- paste(
   "Aucun resultat n'est affiche. Le resultat du calcul precedent a ete retire",
   "de l'ecran et des exports, pour qu'aucun livrable ne porte un sigma_USP ou",
@@ -182,6 +195,15 @@ EXPLICATION_RETRAIT <- paste(
 EXPLICATION_REFUS <- paste(
   EXPLICATION_RETRAIT,
   "Corrigez les donnees ou les parametres, puis relancez les calculs.")
+
+# Texte du bloc Etat sans resultat affiche (issue #723) : ref est le dernier
+# refus (dernier_refus()), NULL si aucun calcul n'a ete demande. Memes
+# formules que les notifications.
+texte_etat_sans_resultat <- function(ref) {
+  if (is.null(ref)) return("Aucun calcul lance.")
+  paste(if (identical(ref$titre, TITRE_DEFAUT)) "Defaut de calcul" else "Calcul refuse",
+        ": aucun resultat n'est produit (voir le bandeau).")
+}
 
 DONNEES_DEFAUT <- data.frame(
   t  = 1:8,
@@ -228,8 +250,10 @@ triangle_defaut <- function(T = 8) {
 # engine_lire_donnees_csv(), #569, soit l'information de lignes rangees par
 # t croissante, que la grille t = 1..n ne montre pas), restitues sous le
 # statut par statut_ui() ; vides pour un refus (aucune donnee chargee).
-# Series chargees mais hors des controles de validite : restitues aussi, la
-# grille montrant les lignes deja rangees. Jamais le champ avertissements du
+# Le statut ne dit que la lecture du fichier (issue #726) : des series lues
+# mais hors des controles de validite sont chargees avec un statut de succes,
+# leurs motifs etant ceux de l'apercu validation_live, qui suit la saisie et
+# les declarations, et du clic. Jamais le champ avertissements du
 # triangle, calcule sans segment ni annexe : la credibilite et le repere
 # I + 1 < 10 sont restitues par l'apercu validation_live, au segment choisi.
 statut_fichier <- function(ok, src, texte, avertissements = character(0))
@@ -260,14 +284,20 @@ REFUS_DEMARRAGE <- paste("Aucune donnee n'a ete chargee a sa place : corriger le
 # d'abord (fichier refuse, donnees courantes conservees : series et triangle
 # ne sont jamais touches par un refus), le motif ensuite. Ni la forme du
 # demarrage (statut_fichier(), REFUS_DEMARRAGE : aucune donnee courante n'est
-# conservee, une grille vide est chargee), ni les imports acceptes avec
-# reserve ("Donnees importees, mais non valides", "Triangle importe, avec des
-# avertissements") ne passent par ici. Aucun calcul : mise en forme de textes.
+# conservee, une grille vide est chargee), ni les imports acceptes (dont
+# "Triangle importe, avec des avertissements") ne passent par ici. Aucun
+# calcul : mise en forme de textes.
 texte_refus_import <- function(nom, ext, motifs)
   sprintf("Import du fichier %s (%s) refuse ; donnees courantes conservees. Motif : %s",
           nom, toupper(ext), paste(motifs, collapse = " "))
 NOTIFICATION_REFUS_IMPORT <-
   "Import refuse ; donnees courantes conservees : voir le statut d'import."
+# Notification d'un import de series lues que les controles de validite du
+# moteur refusent au moment de l'import (issue #726) : elle renvoie a l'apercu
+# sans dire les donnees non valides (une declaration manquante suffit), et le
+# statut, lui, ne porte aucun verdict.
+NOTIFICATION_IMPORT_A_CONTROLER <-
+  "Donnees importees : voir les controles de validite au-dessus de la grille."
 
 # Texte de la notification d'echec d'un export (#556). Une erreur de classe
 # usp_refus_ecriture (levee par engine_ecrire_xlsx() : ni paquet zip ni
@@ -351,19 +381,13 @@ charger_ln <- function() {
   rd <- refus_dimension_series(r$n)
   if (length(rd)) return(refus(rd))
   d <- data.frame(t = seq_along(r$xt), xt = r$xt, yt = r$yt)
-  # Donnees lisibles mais hors des controles de validite : chargees pour
-  # etre corrigees dans la grille, avec les motifs du moteur (le calcul reste
-  # bloque par les memes controles au clic).
-  v <- engine_valider_donnees(r$xt, r$yt)
-  # Information de lecture du moteur (lignes rangees par t, #569) : passee
-  # telle quelle, dans les deux branches (donnees chargees).
-  list(valeur = d, statut = if (v$ok)
-    statut_fichier(TRUE, src, sprintf("charge au demarrage (%d annees).", r$n),
-                   r$avertissements_lecture)
-    else statut_fichier(FALSE, src, paste("charge au demarrage, mais les donnees ne passent",
-                                          "pas les controles de validite du moteur :",
-                                          paste(v$erreurs, collapse = " ")),
-                        r$avertissements_lecture))
+  # Donnees lisibles, qu'elles passent ou non les controles de validite :
+  # chargees, pour etre corrigees au besoin dans la grille. Le statut ne porte
+  # aucun verdict (issue #726) : affiche jusqu'a un import ou une
+  # reinitialisation, il contredirait la saisie corrigee. Information de
+  # lecture du moteur (lignes rangees par t, #569) : passee telle quelle.
+  list(valeur = d, statut = statut_fichier(TRUE, src,
+    sprintf("charge au demarrage (%d annees).", r$n), r$avertissements_lecture))
 }
 
 # Triangle : une colonne par annee de developpement, une ligne par annee
@@ -395,8 +419,8 @@ charger_mw <- function() {
 # Bornes du champ T (numericInput "profondeur"), partagees avec la garde de
 # l'apercu apres import (profondeur_attendue_import(), issue #183) : une
 # seule source, pour que la garde ne puisse pas attendre une valeur que le
-# champ refuse. Definies avant charger_mw(), qui les lit au demarrage
-# (refus_dimension_triangle(), issue #212).
+# champ refuse. Definies avant l'appel de charger_mw(), qui les lit au
+# demarrage (refus_dimension_triangle(), issue #212).
 PROFONDEUR_MIN <- 5L
 PROFONDEUR_MAX <- 40L
 
@@ -712,6 +736,9 @@ ui <- fluidPage(
       h3("Parametres propres a l'entreprise — risque de prime et de reserve"),
       uiOutput("bandeau_refus"),
       uiOutput("bandeau_avertissements"),
+      # Resultat perime (issue #725), en tete de tous les onglets, qui portent
+      # tous un element du calcul affiche.
+      uiOutput("bandeau_perime"),
       tabsetPanel(
         id = "onglets", type = "tabs",
 
@@ -770,6 +797,8 @@ ui <- fluidPage(
                              "l'estimation (famille H : condition du premier",
                              "ordre, convergence multi-demarrages) ; un ECHEC y",
                              "est signale sans bloquer le calcul.")),
+              helpText("La table est celle du calcul affiche, non de la saisie en",
+                       "cours : apres une modification, relancer les calculs."),
               tableOutput("tab_controles"))
         ),
 
@@ -816,16 +845,21 @@ ui <- fluidPage(
               div(class = "bloc",
                   h4("Selection des tests"),
                   helpText(HTML(paste(
-                    "Chaque test peut &ecirc;tre conserv&eacute; ou retir&eacute; de la",
-                    "restitution. Pour les tests d'ind&eacute;pendance et de",
-                    "stabilit&eacute; de la m&eacute;thode lognormale, la base de",
-                    "r&eacute;sidus est &eacute;galement r&eacute;glable : sur les",
-                    "<i>r&eacute;sidus standardis&eacute;s</i> les p-values exactes et",
-                    "asymptotiques sont valides ; sur les <i>ratios bruts</i> le test",
-                    "ne d&eacute;pend d'aucun ajustement mais seule la p-value de",
-                    "Monte-Carlo y est valide.",
-                    "<br><b>Par d&eacute;faut</b> : variantes secondaires retir&eacute;es,",
-                    "r&eacute;sidus standardis&eacute;s."))),
+                    "Chaque ligne de test peut &ecirc;tre conserv&eacute;e ou retir&eacute;e de la",
+                    "restitution, sans effet sur le calcul.",
+                    "M&eacute;thode lognormale : Durbin-Watson, suites, sup-F, OLS-CUSUM et",
+                    "Grubbs sont aussi calcul&eacute;s sur les <i>ratios bruts</i>, en lignes",
+                    "&agrave; part.",
+                    "Quand &pi;<sub>t</sub> estim&eacute; est constant (&delta; estim&eacute; au",
+                    "bord 1, ou volumes constants), ces lignes sur ratios bruts sont des",
+                    "diagnostics, sans verdict ni p-value retenue : la ligne homologue sur",
+                    "les r&eacute;sidus standardis&eacute;s z<sub>t</sub> fait foi, qu'elle",
+                    "porte ou non un verdict (r&egrave;gle R15).",
+                    "Quand &pi;<sub>t</sub> estim&eacute; varie, le verdict &eacute;ventuel des",
+                    "lignes sur ratios bruts repose sur la p-value de Monte-Carlo.",
+                    "&Agrave; T = 8, les lois asymptotiques sont peu fiables.",
+                    "<br><b>Par d&eacute;faut</b> : variantes secondaires et lignes sur ratios",
+                    "bruts retir&eacute;es."))),
                   fluidRow(
                     column(4, actionButton("sel_defaut", "Retablir la selection par defaut")),
                     column(4, actionButton("sel_tout", "Tout conserver")),
@@ -1049,23 +1083,20 @@ ui <- fluidPage(
 # choisissent ce qui est transmis au moteur et quand l'apercu s'affiche.
 # ---------------------------------------------------------------------------
 
-# Segment transmis a l'apercu : numero entier si la valeur saisie designe un
-# segment de l'annexe a du catalogue SEGMENTS, NULL sinon (segment non encore
-# choisi, absent de l'annexe courante, valeur inattendue). La valeur est
-# comparee comme chaine aux numeros du catalogue AVANT toute conversion :
-# as.integer() sur une chaine non numerique, ou hors de l'intervalle des
-# entiers, emettait un avertissement R (issue #183, constat 1).
-# Changement de comportement assume : les ecritures non canoniques d'un
-# numero du catalogue ("01", "1.0", "1e3"...), que as.integer() convertissait
-# auparavant, ne designent plus de segment (NULL). Elles sont inatteignables
-# depuis l'interface : selectInput("segment") ne renvoie que les choix
-# as.character(SEGMENTS$segment).
-segment_recevable <- function(s, a) {
-  if (!is.atomic(s) || length(s) != 1L || is.na(s) ||
+# Segment et annexe transmis au moteur : couple lu dans la cle du catalogue
+# (SEGMENTS$cle, "XIV-3") que rend le champ Segment, si l'annexe de la cle est
+# celle du panneau ; NULL sinon (champ non encore recu, cle d'une autre annexe
+# le temps que la liste suive un changement de perimetre, valeur inattendue).
+# Seule lecture de la cle (issue #723) : le numero seul existait dans les deux
+# annexes, et le segment 3 de l'annexe II etait calcule comme celui de
+# l'annexe XIV. La cle est comparee comme chaine au catalogue, sans
+# conversion, donc sans avertissement R (issue #183, constat 1).
+segment_recevable <- function(cle, a) {
+  if (!is.atomic(cle) || length(cle) != 1L || is.na(cle) ||
       !is.atomic(a) || length(a) != 1L || is.na(a)) return(NULL)
-  num <- SEGMENTS$segment[SEGMENTS$annexe == a]
-  i <- match(as.character(s), as.character(num))
-  if (is.na(i)) NULL else as.integer(num[i])
+  i <- match(as.character(cle), SEGMENTS$cle)
+  if (is.na(i) || SEGMENTS$annexe[i] != as.character(a)) return(NULL)
+  list(segment = as.integer(SEGMENTS$segment[i]), annexe = SEGMENTS$annexe[i])
 }
 
 # Methode transmise a engine_valider_declarations() avant le clic (issue
@@ -1185,8 +1216,15 @@ server <- function(input, output, session) {
   donnees   <- reactiveVal(DONNEES_INIT)     # methodes lognormales
   triangle  <- reactiveVal(TRIANGLE_INIT)    # methode Merz-Wuthrich
   resultat  <- reactiveVal(NULL)
+  # Entrees transmises a run_engine() pour le resultat affiche (issue #725),
+  # gardees a cote de lui, jamais dans l'objet ; et texte du signal de
+  # resultat perime, seule source du bloc Etat et de la tete des onglets.
+  entrees_calcul <- reactiveVal(NULL)
+  signal_perime  <- reactiveVal(NULL)
   # Version de la grille de saisie (issue #155, constat c) : incrementee par
-  # "Reinitialiser les donnees" et par un import abouti. Une reactiveVal ne
+  # "Reinitialiser les donnees", par un import abouti, par l'ajout ou le
+  # retrait d'une ligne et par un changement de methode (issue #722, voir ces
+  # observateurs). Une reactiveVal ne
   # se reinvalide pas si la nouvelle valeur est identical() a l'ancienne :
   # sans ce compteur, reinitialiser des donnees qui valent deja le jeu par
   # defaut ne relancait pas le rendu de la grille (mesure par testServer),
@@ -1200,16 +1238,20 @@ server <- function(input, output, session) {
   # Motif du dernier calcul non abouti, remis a NULL des qu'un calcul aboutit.
   dernier_refus <- reactiveVal(NULL)
   est_mw <- reactive(identical(input$methode, "reserve2"))
+  # Famille de donnees de la methode du panneau : "LN" (series, communes a
+  # "premium" et "reserve1") ou "MW" (triangle). Les statuts de demarrage et
+  # d'import sont ranges et affiches par famille (issue #726).
+  famille_donnees <- function() if (est_mw()) "MW" else "LN"
   # Statut du chargement des fichiers d'echange au demarrage (charger_ln(),
-  # charger_mw()), par methode ; efface par une reinitialisation ou un import
-  # reussi de la methode concernee.
+  # charger_mw()), par famille ; efface par une reinitialisation ou un import
+  # reussi de la famille concernee.
   statut_demarrage <- reactiveVal(list(LN = CHARGE_LN$statut, MW = CHARGE_MW$statut))
   effacer_statut_demarrage <- function() {
-    st <- statut_demarrage(); st[if (est_mw()) "MW" else "LN"] <- list(NULL)
+    st <- statut_demarrage(); st[famille_donnees()] <- list(NULL)
     statut_demarrage(st)
   }
   output$statut_demarrage <- renderUI({
-    st <- statut_demarrage()[[if (est_mw()) "MW" else "LN"]]
+    st <- statut_demarrage()[[famille_donnees()]]
     if (is.null(st)) return(NULL)
     statut_ui(st)
   })
@@ -1294,14 +1336,16 @@ server <- function(input, output, session) {
   # Retour anticipe de observeEvent(input$go) : on retire le resultat du
   # calcul precedent (il ne correspond plus aux donnees affichees, et il ne
   # doit plus pouvoir etre exporte) et on enregistre le motif, qui provient du
-  # moteur (sauf MOTIF_GRILLE_PERIMEE, ecrit par l'interface). Aucune regle
+  # moteur (sauf MOTIF_GRILLE_PERIMEE et MOTIF_SEGMENT_PERIME, ecrits par
+  # l'interface). Aucune regle
   # metier ici : l'interface ne fait que restituer.
   # explication : texte place sous les motifs dans le bandeau (EXPLICATION_REFUS
-  # par defaut ; EXPLICATION_RETRAIT pour la grille perimee, issue #637).
+  # par defaut ; EXPLICATION_RETRAIT pour la grille ou le segment perimes, issues
+  # #637 et #723).
   refuser <- function(titre, motifs, explication = EXPLICATION_REFUS) {
     # La selection est gardee (#380, decision du 27/10/2026) : TB() exige un
     # resultat, et selection_reportee() la filtre au calcul suivant.
-    resultat(NULL)
+    resultat(NULL); entrees_calcul(NULL); signal_perime(NULL)
     dernier_refus(list(titre = titre, motifs = as.character(motifs),
                        explication = explication))
   }
@@ -1312,7 +1356,7 @@ server <- function(input, output, session) {
   # ce que le moteur retourne, sans regle metier : erreur R (try-error),
   # ok = FALSE avec validation$erreur_r (defaut de calcul intercepte), ok =
   # FALSE sans (refus). Le message R et la pile ne vont qu'au journal.
-  conserver <- function(res) {
+  conserver <- function(res, entrees = NULL) {
     if (inherits(res, "try-error")) {
       cond <- attr(res, "condition")
       journaliser("Erreur d'usage : run_engine() a leve une erreur R",
@@ -1330,13 +1374,14 @@ server <- function(input, output, session) {
     }
     if (isTRUE(res$ok)) {
       # Personnalisation gardee ligne par ligne (#380, decision du 27/10/2026) :
-      # une ligne qui existe encore dans ce calcul garde sa case et sa base,
+      # une ligne qui existe encore dans ce calcul garde sa case,
       # une ligne nouvelle prend son defaut ; le numero du calcul change les
       # identifiants du panneau (aucune valeur perimee du navigateur n'est lue).
       tb_res <- engine_table_tests(res)
       selection(selection_reportee(selection(), tb_res))
       table_tests_gardee(tb_res)
       version_tests(version_tests() + 1L)
+      entrees_calcul(entrees); signal_perime(NULL)
       resultat(res); dernier_refus(NULL)
       return(TRUE)
     }
@@ -1398,13 +1443,13 @@ server <- function(input, output, session) {
 
   # Liste des segments de l'annexe choisie. Les libelles et les numeros
   # proviennent du catalogue SEGMENTS de engine.R : aucune valeur reglementaire
-  # n'est saisie en dur dans l'interface.
+  # n'est saisie en dur dans l'interface. Valeur des choix : la cle du
+  # catalogue (annexe et numero, "XIV-3"), lue par segment_recevable() (#723).
   output$choix_segment <- renderUI({
     tab <- SEGMENTS[SEGMENTS$annexe == input$annexe, ]
     selectInput("segment",
                 sprintf("Segment (annexe %s)", input$annexe),
-                setNames(as.character(tab$segment),
-                         paste0(tab$segment, " - ", substr(tab$libelle, 1, 40))))
+                setNames(tab$cle, paste0(tab$segment, " - ", tab$libelle)))
   })
 
   # --- Grille de saisie (interface pure) -----------------------------------
@@ -1430,7 +1475,12 @@ server <- function(input, output, session) {
   # fin de grille (la plus recente), retrait de la derniere ligne. Les
   # valeurs saisies sont relues avant le redimensionnement, sans quoi le
   # nouveau rendu de la grille les remplacerait par celles de donnees().
-  # Le retrait d'une ligne renseignee est notifie avec ses valeurs.
+  # Le retrait d'une ligne renseignee est notifie avec ses valeurs, ecrites
+  # sans perte (.num_fr_exact()) : la notification en est la seule trace.
+  # version_grille() est incrementee avec donnees() (issue #722) : Shiny garde
+  # la derniere valeur recue d'un champ retire de l'ecran, et la ligne ajoutee
+  # apres un retrait etait lue avec la valeur retiree tant que le navigateur
+  # n'avait pas renvoye le champ vide.
   saisie_courante <- function() {
     sa <- lire_saisie()
     data.frame(t = seq_along(sa$xt), xt = sa$xt, yt = sa$yt)
@@ -1443,6 +1493,7 @@ server <- function(input, output, session) {
     }
     d <- saisie_courante()
     donnees(rbind(d, data.frame(t = nrow(d) + 1L, xt = NA_real_, yt = NA_real_)))
+    version_grille(version_grille() + 1L)
   })
   observeEvent(input$retirer_annee, {
     if (!grille_a_jour()) {
@@ -1453,16 +1504,17 @@ server <- function(input, output, session) {
     if (!is.na(d$xt[n]) || !is.na(d$yt[n]))
       # Virgule decimale (#236) : les deux valeurs sont separees par " ; ".
       showNotification(sprintf("Ligne t = %d retiree (x_t = %s ; y_t = %s).", n,
-                               .num_fr_defaut(d$xt[n]), .num_fr_defaut(d$yt[n])),
+                               .num_fr_exact(d$xt[n]), .num_fr_exact(d$yt[n])),
                        type = "warning", duration = 8)
     donnees(d[-n, , drop = FALSE])
+    version_grille(version_grille() + 1L)
   })
 
   output$grille_donnees <- renderUI({
     # Dependance au compteur (issue #155, constat c), reportee dans le rendu
-    # (attribut data-version) : chaque reinitialisation ou import produit un
-    # rendu distinct du precedent, dont les champs portent les valeurs de
-    # donnees() ou de triangle().
+    # (attribut data-version) : chaque reinitialisation, import, ajout ou
+    # retrait de ligne produit un rendu distinct du precedent, dont les champs
+    # portent les valeurs de donnees() ou de triangle().
     version <- version_grille()
     if (est_mw()) {
       # Grille de la dimension du triangle courant (#567, etape 6 de S6) :
@@ -1526,13 +1578,14 @@ server <- function(input, output, session) {
   # visible du moteur), jamais une valeur stockee substituee en silence.
   outputOptions(output, "grille_donnees", suspendWhenHidden = FALSE)
 
-  # Version de la grille liee par le navigateur (issue #637). Un import ou
-  # une reinitialisation ecrit triangle() ou donnees() et incremente
-  # version_grille() tout de suite ; les champs de la nouvelle grille ne sont
-  # recus qu'apres son rendu et sa liaison par le navigateur (232 a 304 ms
-  # mesures au navigateur, issue #637). Dans cette fenetre, les champs c_i_j
-  # et x_i / y_i recus sont ceux de la grille precedente. Le champ cache
-  # CHAMP_VERSION_GRILLE, rendu dans la grille avec la valeur de
+  # Version de la grille liee par le navigateur (issue #637). Un import,
+  # une reinitialisation, un ajout ou un retrait de ligne (issue #722) ecrit
+  # triangle() ou donnees() et incremente version_grille() tout de suite, comme
+  # un changement de methode, qui redessine la grille ; les
+  # champs de la nouvelle grille ne sont recus qu'apres son rendu et sa liaison
+  # par le navigateur (232 a 304 ms mesures, issue #637). Dans cette fenetre,
+  # les champs c_i_j et x_i / y_i recus sont ceux de la grille precedente. Le
+  # champ cache CHAMP_VERSION_GRILLE, rendu dans la grille avec la valeur de
   # version_grille() et lie dans le meme lot que ses champs, dit si les champs
   # recus sont ceux de la grille courante. Fonction unique, consultee par
   # tous les lecteurs de la grille : clic de "Relancer les calculs", recopie
@@ -1600,18 +1653,25 @@ server <- function(input, output, session) {
   # (outputOptions de grille_donnees, #636). Import et
   # reinitialisation ecrivent donnees() ou triangle() puis redessinent la
   # grille : ils remplacent toujours la saisie, la recopie ne s'executant
-  # qu'au changement de methode.
+  # qu'au changement de methode. version_grille() est incrementee a chaque
+  # changement, recopie faite ou non (issue #722) : sinon, une grille non liee
+  # (ligne ajoutee, reinitialisation), quittee puis reprise, passait pour a
+  # jour des que la grille de l'autre methode, de meme version, etait liee, et
+  # ses champs perimes entraient dans le calcul.
   methode_grille <- reactiveVal(NULL)   # methode dont la grille est affichee
   observeEvent(input$methode, {
     prec <- methode_grille()
     methode_grille(input$methode)
     if (is.null(prec)) return()
-    # Grille non encore liee apres un import ou une reinitialisation (issue
-    # #637, variante H1) : les champs recus sont ceux de la grille precedente ;
-    # les recopier remettrait triangle() ou donnees() a l'ancien jeu, sans
-    # message. Pas de recopie : la valeur stockee (l'import ou le jeu
-    # reinitialise, que la grille affiche) est gardee.
-    if (!grille_a_jour()) return()
+    # Grille non encore liee apres un import, une reinitialisation (issue
+    # #637, variante H1), un ajout ou un retrait de ligne (#722) : les
+    # champs recus sont ceux de la grille precedente ; les recopier
+    # remettrait triangle() ou donnees() a l'ancien jeu, sans message. Pas
+    # de recopie : la valeur stockee (l'import, le jeu reinitialise ou les
+    # lignes relues par le bouton, que la grille affiche) est gardee.
+    a_jour <- grille_a_jour()
+    version_grille(version_grille() + 1L)
+    if (!a_jour) return()
     if (identical(prec, "reserve2")) {
       triangle(champs_triangle(base = triangle()))
     } else {
@@ -1628,14 +1688,18 @@ server <- function(input, output, session) {
   # Validation en direct : l'appel est fait au moteur, pas reimplemente ici.
   # Segment et annexe transmis comme au clic (issue #131) : l'avertissement
   # de credibilite partielle lit le bareme du segment. Segment non encore
-  # choisi (NULL ou vide au demarrage) ou absent de l'annexe courante (le
+  # choisi (NULL ou vide au demarrage) ou d'une autre annexe (le
   # temps que la liste des segments suive un changement d'annexe) : aucun
   # segment n'est transmis, le moteur lit alors le bareme court par
-  # convention et le dit, au lieu d'un refus transitoire. L'annexe n'est
+  # convention et le dit, au lieu d'un refus transitoire (le clic, lui,
+  # est refuse, #723). L'annexe n'est
   # transmise qu'avec un segment (sans segment, elle ne determine rien).
-  # Garde de la conversion : segment_recevable() (issue #183, constat 1).
-  segment_apercu <- function() segment_recevable(input$segment, input$annexe)
-  annexe_apercu <- function() if (is.null(segment_apercu())) "II" else input$annexe
+  # segment_saisi() : couple (segment, annexe) du panneau, NULL s'il n'est pas
+  # recevable ; seul lecteur d'input$segment pour l'apercu, les declarations
+  # et le clic.
+  segment_saisi <- function() segment_recevable(input$segment, input$annexe)
+  segment_apercu <- function() segment_saisi()$segment
+  annexe_apercu <- function() if (is.null(s <- segment_saisi())) "II" else s$annexe
   # Profondeur attendue apres un import de series (issue #183, constat 3) :
   # posee par l'import a n si n est dans les bornes du champ T
   # (profondeur_attendue_import()), levee au premier evenement du champ T,
@@ -1715,13 +1779,22 @@ server <- function(input, output, session) {
       showNotification(pr$plafonnement, type = "warning", duration = 10)
     if (est_mw()) triangle(jeu_reinitialise(TRUE, T)) else donnees(jeu_reinitialise(FALSE, T))
     version_grille(version_grille() + 1L)
-    statut_import(NULL); effacer_statut_demarrage()
+    poser_statut_import(NULL); effacer_statut_demarrage()
     showNotification(message_reinitialisation(est_mw(), T), type = "message")
   })
 
   # Import. La lecture disque est faite ici (couche interface) ; la validation
   # structurelle revient au moteur.
-  statut_import <- reactiveVal(NULL)
+  # Statut d'import (issue #726) : il dit la seule lecture du fichier, et il
+  # est attache a la famille de donnees de l'import. "premium" et "reserve1"
+  # montrent les memes series : il est affiche sous les deux ; il est masque
+  # sous la reserve no 2 (et inversement pour un triangle), et reparait au
+  # retour. statut_import() : celui de la famille du panneau.
+  statuts_import <- reactiveVal(list(LN = NULL, MW = NULL))
+  statut_import <- reactive(statuts_import()[[famille_donnees()]])
+  poser_statut_import <- function(st) {
+    s <- statuts_import(); s[famille_donnees()] <- list(st); statuts_import(s)
+  }
   observeEvent(input$fichier_import, {
     fi <- input$fichier_import
     # Le format est deduit de l'extension du fichier depose. La lecture est du
@@ -1738,7 +1811,7 @@ server <- function(input, output, session) {
     # (texte_refus_import()) et notification unique ; donnees courantes
     # jamais touchees.
     refuser_import <- function(motifs) {
-      statut_import(list(ok = FALSE, msg = texte_refus_import(nom, ext, motifs)))
+      poser_statut_import(list(ok = FALSE, msg = texte_refus_import(nom, ext, motifs)))
       showNotification(NOTIFICATION_REFUS_IMPORT, type = "error", duration = 8)
     }
     if (!is.null(lu$erreur)) {
@@ -1770,9 +1843,10 @@ server <- function(input, output, session) {
       # sous le statut, tels quels, et seuls a declencher la notification
       # (#518). Credibilite et repere I + 1 < 10 : apercu validation_live, au
       # segment choisi.
-      statut_import(list(ok = TRUE, msg = sprintf("Triangle %d x %d importe depuis %s (%s).",
-                                                  nrow(m), ncol(m), nom, toupper(ext)),
-                         avertissements = v$avertissements_lecture))
+      poser_statut_import(list(ok = TRUE,
+                               msg = sprintf("Triangle %d x %d importe depuis %s (%s).",
+                                             nrow(m), ncol(m), nom, toupper(ext)),
+                               avertissements = v$avertissements_lecture))
       if (length(v$avertissements_lecture)) {
         showNotification("Triangle importe, avec des avertissements : voir le statut d'import.",
                          type = "warning", duration = 8); return()
@@ -1798,31 +1872,24 @@ server <- function(input, output, session) {
       profondeur_import(profondeur_attendue_import(r$n))
       updateNumericInput(session, "profondeur", value = r$n)
       effacer_statut_demarrage()
-      # Meme politique qu'au demarrage (charger_ln()) : des donnees lisibles
-      # mais hors des controles de validite du moteur sont chargees pour etre
-      # corrigees dans la grille, avec les motifs du moteur ; le calcul reste
-      # bloque par les memes controles au clic. Marge courante transmise,
-      # comme dans la validation en direct, avec la methode et la nature
-      # declaree (issue #55).
+      # Meme politique qu'au demarrage (charger_ln()) : des series lisibles sont
+      # chargees meme hors des controles de validite, pour etre corrigees dans
+      # la grille. Statut de lecture seul, sans verdict (issue #726), avec
+      # l'information de lecture du moteur (lignes rangees par t, champ
+      # avertissements_lecture, #569), telle quelle.
+      poser_statut_import(list(ok = TRUE, msg = sprintf("%d annees importees depuis %s (%s).",
+                                                        r$n, nom, toupper(ext)),
+                               avertissements = r$avertissements_lecture))
+      # Les controles de validite ne servent ici qu'a choisir la notification
+      # (marge courante, methode et nature declaree, comme dans l'apercu) : le
+      # calcul reste bloque par les memes controles au clic.
       v <- engine_valider_donnees(r$xt, r$yt, theta_equiv = marge_theta(),
                                   delta_equiv = marge_delta(), methode = input$methode,
                                   nature_donnees = nature_saisie())
-      # Information de lecture du moteur (lignes rangees par t, champ
-      # avertissements_lecture, #569) : restituee sous le statut, telle
-      # quelle, dans les deux branches (donnees chargees), comme au
-      # demarrage ; notification inchangee.
       if (!v$ok) {
-        statut_import(list(ok = FALSE, msg = paste(
-          sprintf("%d annees importees depuis %s (%s), mais les donnees ne passent pas",
-                  r$n, nom, toupper(ext)),
-          "les controles de validite du moteur :", paste(v$erreurs, collapse = " ")),
-          avertissements = r$avertissements_lecture))
-        showNotification("Donnees importees, mais non valides : voir le statut d'import.",
-                         type = "warning", duration = 8); return()
+        showNotification(NOTIFICATION_IMPORT_A_CONTROLER, type = "warning", duration = 8)
+        return()
       }
-      statut_import(list(ok = TRUE, msg = sprintf("%d annees importees depuis %s (%s).",
-                                                  r$n, nom, toupper(ext)),
-                         avertissements = r$avertissements_lecture))
     }
     showNotification("Donnees importees.", type = "message")
   })
@@ -1830,6 +1897,43 @@ server <- function(input, output, session) {
   output$import_statut <- renderUI({
     st <- statut_import(); if (is.null(st)) return(NULL)
     statut_ui(st)
+  })
+
+  # --- Entrees du calcul et resultat perime (issue #725) --------------------
+  # Seule liste des entrees : les noms sont les arguments de run_engine(), et
+  # c'est cette liste, telle quelle, que le clic lui transmet (do.call()) puis
+  # garde. Aucun argument ne s'ajoute a l'appel hors d'ici ; une entree que la
+  # methode n'emploie pas n'y figure pas. Lit la grille (grille_a_jour() et
+  # segment recevable a la charge de l'appelant).
+  entrees_panneau <- function() {
+    sg <- segment_saisi()
+    mw <- est_mw()
+    c(list(methode = input$methode, annexe = sg$annexe, segment = sg$segment),
+      if (mw) list(triangle = lire_triangle()) else lire_saisie(),
+      list(date_reference = date_saisie(),
+           reassurance_np = declaration_saisie("reassurance_np"),
+           cdd_qualifiante = declaration_saisie("cdd_qualifiante"),
+           activite_perequation = declaration_saisie("activite_perequation"),
+           sigma_standard = if (isTRUE(input$sigma_manuel)) input$sigma_std else NULL,
+           B = input$B, alpha = input$alpha, seed = input$seed),
+      if (!mw) list(T = input$profondeur, nature_donnees = nature_saisie(),
+                    theta_equiv = marge_theta(), delta_equiv = marge_delta()))
+  }
+  # Comparaison du panneau au calcul affiche, sans rien recalculer. Tant que la
+  # grille n'est pas liee, que la liste des segments ne suit pas l'annexe ou
+  # que le champ T n'est pas aligne apres un import, le signal precedent est
+  # garde (pas de signal d'un instant).
+  observe({
+    if (is.null(resultat())) return(signal_perime(NULL))
+    if (!grille_a_jour() || is.null(segment_saisi())) return()
+    if (!est_mw() && !profondeur_coherente(input$profondeur, profondeur_import())) return()
+    signal_perime(texte_resultat_perime(
+      entrees_differentes(entrees_calcul(), entrees_panneau())))
+  })
+  output$bandeau_perime <- renderUI({
+    txt <- signal_perime()
+    if (is.null(txt)) return(NULL)
+    div(class = "avert", tags$b(txt))
   })
 
   # --- Declenchement explicite des calculs ---------------------------------
@@ -1847,10 +1951,26 @@ server <- function(input, output, session) {
       showNotification("Calcul non lance : grille en cours de mise a jour, relancer les calculs.",
                        type = "error", duration = 10); return()
     }
+    # Segment d'une autre annexe que celle du panneau, absent ou hors
+    # catalogue (issue #723) : refus motive, aucun appel de run_engine() ;
+    # mesure avant correction (navigateur, II-3 puis annexe XIV) : sigma_USP
+    # de XIV-3 rendu sous un panneau montrant XIV-1.
+    sg <- segment_saisi()
+    if (is.null(sg)) {
+      refuser(TITRE_SEGMENT_PERIME, MOTIF_SEGMENT_PERIME, EXPLICATION_RETRAIT)
+      recu <- function(v) if (is.null(v)) "absent" else paste(deparse(v), collapse = " ")
+      journaliser(JOURNAL_SEGMENT_PERIME,
+                  sprintf("segment recu : %s ; annexe du panneau : %s",
+                          recu(input$segment), recu(input$annexe)))
+      showNotification("Calcul non lance : liste des segments en cours de mise a jour, relancer les calculs.",
+                       type = "error", duration = 10); return()
+    }
+    # Entrees lues une fois (issue #725) : controlees, transmises au moteur et
+    # gardees avec le resultat.
+    e <- entrees_panneau()
     if (est_mw()) {
       # Segment et annexe transmis comme a l'apercu (issue #131).
-      m <- lire_triangle()
-      v <- mw_valider_triangle(m, segment = segment_apercu(), annexe = annexe_apercu())
+      v <- mw_valider_triangle(e$triangle, segment = e$segment, annexe = e$annexe)
       if (!v$ok) {
         # Motifs de la date et des declarations en tete (issue #504).
         refuser(TITRE_NON_LANCE, c(motifs_declarations(), v$erreurs))
@@ -1862,25 +1982,16 @@ server <- function(input, output, session) {
       }
       abouti <- withProgress(message = "Merz-Wuthrich : chain-ladder, MSEP et bootstrap", value = 0.4, {
         # Date de reference et declarations (issues #504 et #634) transmises
-        # telles que collectees (date_saisie(), declaration_saisie()), dans
-        # les deux appels : leur refus par le moteur (ok = FALSE, motifs en tete de
-        # validation$erreurs) est restitue par conserver(), sans regle ici.
-        res <- try(run_engine(methode = "reserve2", triangle = m,
-                              segment = as.integer(input$segment), annexe = input$annexe,
-                              sigma_standard = if (isTRUE(input$sigma_manuel)) input$sigma_std else NULL,
-                              B = input$B, alpha = input$alpha, seed = input$seed,
-                              date_reference = date_saisie(),
-                              reassurance_np = declaration_saisie("reassurance_np"),
-                              cdd_qualifiante = declaration_saisie("cdd_qualifiante"),
-                              activite_perequation = declaration_saisie("activite_perequation")),
-                   silent = TRUE)
+        # telles que collectees (entrees_panneau()) : leur refus par le moteur
+        # (ok = FALSE, motifs en tete de validation$erreurs) est restitue par
+        # conserver(), sans regle ici.
+        res <- try(do.call("run_engine", e), silent = TRUE)
         # Le moteur peut refuser le calcul APRES l'ajustement (reserve
         # chain-ladder totale <= 0, MSEP non finie) : le motif vient de lui,
         # l'interface ne fait que le restituer (conserver()).
-        conserver(res)
+        conserver(res, e)
       })
     } else {
-      sa <- lire_saisie()
       # Controle prealable sur la serie RETENUE a la profondeur T, par la
       # meme fonction du moteur que run_engine() et l'apercu (issue #131) :
       # une annee ancienne ecartee par la profondeur n'est plus controlee
@@ -1889,13 +2000,13 @@ server <- function(input, output, session) {
       # transmis a run_engine(), qui refuse avec le meme motif, et
       # conserver() garde le titre TITRE_REFUSE et l'aide AIDE_T_VIDE,
       # comme avant (issue #94).
-      v <- engine_valider_serie_retenue(sa$xt, sa$yt, T = input$profondeur,
-                                        theta_equiv = marge_theta(),
-                                        delta_equiv = marge_delta(),
-                                        methode = input$methode,
-                                        nature_donnees = nature_saisie(),
-                                        segment = segment_apercu(),
-                                        annexe = annexe_apercu())$validation
+      v <- engine_valider_serie_retenue(e$xt, e$yt, T = e$T,
+                                        theta_equiv = e$theta_equiv,
+                                        delta_equiv = e$delta_equiv,
+                                        methode = e$methode,
+                                        nature_donnees = e$nature_donnees,
+                                        segment = e$segment,
+                                        annexe = e$annexe)$validation
       if (!v$ok && !is.na(v$T)) {
         # Motifs de la date et des declarations en tete (issue #504).
         refuser(TITRE_NON_LANCE, c(motifs_declarations(), v$erreurs))
@@ -1910,23 +2021,12 @@ server <- function(input, output, session) {
       # de delta estime, le flux complementaire de la p-value conditionnelle
       # (#240) peut ajouter des tirages ; aucun calcul ici, la barre ne suit
       # pas l'avancement.
-      abouti <- withProgress(message = "Calculs en cours (bootstrap parametrique)",
-                             detail = paste0("au r\u00e9gime int\u00e9rieur de \u03b4 estim\u00e9, ",
-                                             "des tirages compl\u00e9mentaires peuvent prolonger le calcul"),
+      abouti <- withProgress(message = "Calculs en cours (bootstrap parametrique).",
+                             detail = paste0("Si \u03b4 estim\u00e9 est int\u00e9rieur, des tirages ",
+                                             "compl\u00e9mentaires peuvent prolonger le calcul."),
                              value = 0.4, {
-        res <- try(run_engine(xt = sa$xt, yt = sa$yt, methode = input$methode,
-                              segment = as.integer(input$segment), annexe = input$annexe,
-                              sigma_standard = if (isTRUE(input$sigma_manuel)) input$sigma_std else NULL,
-                              T = input$profondeur, B = input$B, alpha = input$alpha,
-                              seed = input$seed,
-                              theta_equiv = marge_theta(), delta_equiv = marge_delta(),
-                              nature_donnees = nature_saisie(),
-                              date_reference = date_saisie(),
-                              reassurance_np = declaration_saisie("reassurance_np"),
-                              cdd_qualifiante = declaration_saisie("cdd_qualifiante"),
-                              activite_perequation = declaration_saisie("activite_perequation")),
-                   silent = TRUE)
-        conserver(res)
+        res <- try(do.call("run_engine", e), silent = TRUE)
+        conserver(res, e)
       })
     }
     # withProgress() evalue son bloc par eval() : un return() dans ce bloc ne
@@ -2004,7 +2104,8 @@ server <- function(input, output, session) {
 
   output$etat <- renderUI({
     r <- resultat()
-    if (is.null(r)) return(div(style = "color:#7F8C8D", "Aucun calcul lance."))
+    if (is.null(r))
+      return(div(style = "color:#7F8C8D", texte_etat_sans_resultat(dernier_refus())))
     m <- r$metadata
     # Ligne de #240 (Q-A4-12 (B)) : p-values Monte-Carlo conditionnelles au
     # regime interieur de delta estime ou marginales, texte de
@@ -2013,6 +2114,16 @@ server <- function(input, output, session) {
     # objet sans p_mc_regime. Texte echappe par tags.
     lig_mc <- texte_p_mc_regime(r)
     tagList(
+      # Meme texte qu'en tete des onglets (issue #725).
+      if (!is.null(perime <- signal_perime()))
+        div(class = "avert", style = "font-size:12px", perime),
+      # Methode, annexe et segment du resultat affiche (issue #723), lus dans
+      # res$metadata, jamais dans le panneau ; libelle de CHOIX_METHODE.
+      div(HTML(sprintf("<b>Methode</b> = %s", .ou_tiret(m$methode, function(x)
+        .txt(names(CHOIX_METHODE)[match(x, CHOIX_METHODE)]))))),
+      div(HTML(sprintf("<b>Annexe</b> = %s", .ou_tiret(m$annexe)))),
+      div(HTML(sprintf("<b>Segment</b> = %s", .ou_tiret(m[["segment"]], function(x)
+        paste(.txt(x), "-", .ou_tiret(m$libelle_segment)))))),
       # Date de reference du calcul et texte applicable du resultat affiche
       # (issue #504, ADR 0019, point 7), lus dans res$metadata, jamais dans
       # le panneau ; champ absent ou NA : tiret (.ou_tiret(), qui echappe).
@@ -2020,11 +2131,8 @@ server <- function(input, output, session) {
       div(HTML(sprintf("<b>Texte applicable</b> = %s", .ou_tiret(m$texte_applicable)))),
       div(HTML(sprintf("<b>T</b> = %d &nbsp; <b>B</b> = %d", m$T, m$B))),
       # Seuil des verdicts du resultat affiche (#498), lu dans res$metadata,
-      # jamais dans le panneau ; signal, sans recalcul, si le champ alpha du
-      # panneau a change depuis (texte_alpha_divergent(), display_helpers.R).
+      # jamais dans le panneau.
       div(HTML(sprintf("<b>&alpha;</b> = %s", .ou_tiret(m$alpha, .num_fr_defaut)))),
-      if (!is.null(div_alpha <- texte_alpha_divergent(m$alpha, input$alpha)))
-        div(class = "avert", style = "font-size:12px", div_alpha),
       if (!is.null(lig_mc))
         div(style = "font-size:12px", tags$b("P-values Monte-Carlo"), paste(":", lig_mc)),
       div(HTML(sprintf("<b>seed</b> = %s", format(m$seed, scientific = FALSE)))),
@@ -2075,20 +2183,16 @@ server <- function(input, output, session) {
   observeEvent(input$sel_tout, poser_garde(TRUE))
   observeEvent(input$sel_rien, poser_garde(FALSE))
 
-  # Le panneau lit les cases a cocher et les boutons radio, et met a jour
-  # l'objet de selection. Aucun recalcul n'est declenche : le moteur a deja
+  # L'observateur lit les cases a cocher du panneau et met a jour l'objet de
+  # selection. Aucun recalcul n'est declenche : le moteur a deja
   # produit toutes les lignes.
   observe({
     tb <- TB(); s <- sel_courante(); modif <- FALSE; v <- version_tests()
     cles <- cle_ligne_test(tb)
-    idg <- id_entree_test("g_test", cles, v); idb <- id_entree_test("b_test", cles, v)
+    idg <- id_entree_test("g_test", cles, v)
     for (k in seq_len(nrow(tb))) {
       vg <- input[[idg[k]]]
       if (!is.null(vg) && !identical(vg, s$garde[k])) { s$garde[k] <- vg; modif <- TRUE }
-      vb <- input[[idb[k]]]
-      if (!is.null(vb) && tb$base[k] != "commun" && !identical(vb, s$base[k])) {
-        s$base[k] <- vb; modif <- TRUE
-      }
     }
     if (modif) selection(s)
   })
@@ -2107,9 +2211,12 @@ server <- function(input, output, session) {
         "Si la methode a change depuis le dernier calcul abouti, les tests qu'il ne",
         "comportait pas reprennent leur selection par defaut.")))
     }
-    tb <- TB(); s <- sel_courante(); v <- version_tests()
+    # La selection est lue par isolate() : une case cochee ou decochee ne
+    # redessine pas le panneau (sinon un second clic pendant le rendu est
+    # efface et le panneau oscille, #724). Il est redessine au calcul et aux
+    # trois boutons, par TB() et version_tests().
+    tb <- TB(); s <- isolate(sel_courante()); v <- version_tests()
     cles <- cle_ligne_test(tb)
-    # Les tests declines en deux bases sont apparies par leur libelle de base.
     blocs <- lapply(cles_groupes(), function(k) {
       idx <- which(vapply(tb$famille, function(f) groupe_de(f)$cle, character(1)) == k)
       if (!length(idx)) return(NULL)
@@ -2118,11 +2225,9 @@ server <- function(input, output, session) {
         etiq <- tb$test[r]
         sec <- if (tb$variante[r] == "secondaire")
           span(style = "color:#B9770E;font-size:11px", " [variante secondaire]") else NULL
-        bas <- if (tb$base[r] != "commun")
-          radioButtons(id_entree_test("b_test", cles[r], v), NULL, inline = TRUE,
-                       choices = c("z_t" = "z", "ratios" = "r"),
-                       selected = s$base[r])
-        else div(style = "color:#AAA;font-size:11px;padding-top:6px", "base unique")
+        # Base de la ligne, rappelee en texte : ce n'est pas un choix.
+        bas <- div(style = "color:#AAA;font-size:11px;padding-top:6px",
+                   c(commun = "base unique", z = "z_t", r = "ratios")[[tb$base[r]]])
         fluidRow(
           column(1, checkboxInput(id_entree_test("g_test", cles[r], v), NULL, value = s$garde[r])),
           column(8, div(style = "padding-top:6px", etiq, sec)),
@@ -2492,20 +2597,19 @@ server <- function(input, output, session) {
   # Rapport fige : l'objet resultat() et la selection courante sont transmis
   # tels quels ; rapport_html() ne fait que les mettre en forme.
   output$dl_rapport <- downloadHandler(
-    filename = function() sprintf("usp_rapport_%s_%s.html", R()$metadata$methode,
-                                  format(R()$metadata$horodatage, "%Y%m%d_%H%M%S")),
+    filename = function() nom_fichier_export(R(), "rapport", "html", avec_segment = FALSE),
     content = proteger_export("dl_rapport", function(f)
       rapport_html(resultat(), sel_courante(), f,
                    interactif = isTRUE(input$rapport_interactif),
                    identite = IDENTITE_CODE)))
 
   output$dl_tests <- downloadHandler(
-    filename = function() sprintf("usp_tests_T%d_B%d.csv", R()$metadata$T, R()$metadata$B),
+    filename = function() nom_fichier_export(R(), "tests", "csv"),
     content = proteger_export("dl_tests", function(f)
       utils::write.csv(TB(), f, row.names = FALSE, fileEncoding = "UTF-8")))
 
   output$dl_calib <- downloadHandler(
-    filename = function() sprintf("usp_calibration_T%d.csv", R()$metadata$T),
+    filename = function() nom_fichier_export(R(), "calibration", "csv"),
     content = proteger_export("dl_calib", function(f)
       utils::write.csv(R()$calibration, f, row.names = FALSE,
                        fileEncoding = "UTF-8")))

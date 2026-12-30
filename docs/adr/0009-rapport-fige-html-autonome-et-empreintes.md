@@ -85,3 +85,21 @@ Ces valeurs sont relevées par `identite_code()` au chargement par l'application
 **Suites.** Mise en œuvre par #397 (branche Fr, étape 7) ; `docs/exigences.md` § 5.6 amendé par le mainteneur à cette étape ; le `.tex` (l. 370-375 à `49eca73`) est aligné par `docwriter` en fin de branche.
 
 **Réalisation (03/11/2026).** `docs/exigences.md` § 5.6 amendé (`6a75b61`, puis `bb687e0` : seule l'identité du code est relevée hors du moteur) et visé par le mainteneur le 03/11/2026 ; `identite_code()` relève `md5_chargeur` et l'en-tête du rapport figé porte deux lignes distinctes, « Code du moteur (R/engine.R) » et « Chargeur du moteur (R/charger_moteur.R) » (`a839415`, branche Fr). `CONTEXT.md`, « Empreinte », mis à jour.
+
+## Annotation du 30 décembre 2026 — point 5 : une case par ligne, plus de choix de base (CV-42, CV-38, #724)
+
+**Pourquoi le point 5 est rouvert.** Il faisait dépendre un « test retenu » de deux réglages : la case, et la base de résidus choisie « pour ce test ». Or la table des tests porte une ligne par base : la version sur ratios bruts est une autre ligne, avec sa propre case. Le bouton « z_t / ratios » ne passait donc pas de l'une à l'autre. Choisir « ratios » retirait la ligne sur z_t sans montrer son homologue ; « Tout conserver » cochait 54 cases sur 54 et n'affichait que 49 lignes (`docs/revues/20261226-revue-version-4.0.0-2/app-review-1-interface.md`, I-2). Décision du mainteneur du 26/12/2026 (CV-42, solution 1 d'I-2 ; `docs/feuille-de-route.md`, § 4).
+
+**Point 5, modifié.**
+- Un **test retenu** est une ligne dont la case est cochée, sans autre condition. Le bouton de base est supprimé, et la sélection ne porte plus de base.
+- « Tout conserver » restitue toutes les lignes calculées : 54 cases, 54 lignes pour les méthodes lognormales.
+- Le motif d'exclusion « calculé sur … ; base retenue pour ce test : … » disparaît du rapport figé. Restent « test non conservé » et « variante secondaire non conservée ».
+- Dans l'onglet Personnalisation, le panneau lit la sélection sans en dépendre (`isolate()`, CV-38) : cocher une case ne le redessine plus.
+
+**Options écartées.** Apparier les deux lignes d'un même test et ne montrer le bouton que si l'homologue existe : un appariement à tenir pour un choix que deux cases expriment déjà. Garder le bouton et expliquer la manœuvre dans l'aide : le défaut resterait.
+
+**Ce qui reste.**
+- La règle unique `filtrer_selection()`, partagée par l'onglet Tests et le rapport figé, et le refus d'une sélection qui ne s'aligne pas sur `engine_table_tests(res)`.
+- La sélection par défaut : variantes principales, hors lignes sur ratios bruts, dont la case est décochée au départ (47 lignes sur 54 pour les méthodes lognormales, 23 sur 25 pour Merz-Wüthrich). Le rapport figé par défaut est inchangé.
+- L'encadré, les trois comptes et l'annexe des tests exclus, colonne « Base » comprise : la base y est une propriété de la ligne, non un choix.
+- Les points 1 à 4, 6 et 7. Le moteur calcule toutes les lignes ; aucun résultat ne change.

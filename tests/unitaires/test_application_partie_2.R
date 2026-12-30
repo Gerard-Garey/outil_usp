@@ -7,7 +7,8 @@
 #  de S8) pour raccourcir le chemin critique d'un lot de la CI : ce fichier
 #  lance un second processus R, qui rejoue seize des vingt-deux blocs
 #  testServer (#155, #212, #199, #240, #498, #236, #412, #483, #499, #497,
-#  #518, #556, #569, #567, #636, #637) ; les six autres (#212 garde, #236 base,
+#  #518, #556, #569, #567, #636, #637, #722 et #723), puis les blocs de #634, de
+#  #725 et de #726 ; les six autres (#212 garde, #236 base,
 #  #226, #380, #488, #504)
 #  et les assertions hors processus sont dans test_application.R. Chaque bloc
 #  garde son texte et son ordre relatif ; les aides communes de la grille
@@ -303,7 +304,7 @@ testServer(app, {
   # (quatre phrases d'engine_regle_verdicts(), alpha du RESULTAT) ouvre le
   # tableau des tests, jamais celui des controles ; la colonne Sens figure en
   # Synthese et en Detail ; le bloc Etat donne l'alpha du resultat et signale,
-  # sans recalcul, un alpha du panneau different (texte_alpha_divergent()).
+  # sans recalcul, un alpha du panneau different (texte_resultat_perime(), #725).
   .bloc_498 <- r"---(
 ## Regle des verdicts, alpha du resultat et du panneau (issue #498)
 testServer(app, {
@@ -360,24 +361,27 @@ testServer(app, {
     all(vapply(list(h, hd), function(v) all(vapply(sous685, function(x)
       lengths(regmatches(v, gregexpr(paste0(">", x, "</div>"), v, fixed = TRUE))) == 1L,
       logical(1))), logical(1))))
+  perime498 <- paste("Resultat perime : calcule avec d'autres entrees que celles actuellement",
+                     "saisies (\u03b1). Relancer les calculs.")
+  lire498 <- function(x) gsub("&#39;", "'", x, fixed = TRUE)
   a("bloc Etat : alpha du resultat (0,1), aucun signal tant que le panneau est a 0,1 (#498)",
-    grepl("<b>&alpha;</b> = 0,1</div>", et, fixed = TRUE) && !grepl("du panneau", et, fixed = TRUE))
+    grepl("<b>&alpha;</b> = 0,1</div>", et, fixed = TRUE) && !grepl("Resultat perime", et, fixed = TRUE))
   session$setInputs(alpha = 0.2)
   et2 <- as.character(output$etat$html)
   h2 <- as.character(output$tests_par_hypothese$html)
   a("alpha du panneau a 0,2 : signal dans l'Etat, alpha du resultat toujours 0,1, aucun recalcul (#498)",
-    grepl("α du panneau différent de celui du dernier calcul : relancer les calculs", et2, fixed = TRUE) &&
+    grepl(perime498, lire498(et2), fixed = TRUE) &&
       grepl("<b>&alpha;</b> = 0,1</div>", et2, fixed = TRUE) && !grepl("<b>&alpha;</b> = 0,2", et2, fixed = TRUE) &&
       identical(resultat()$metadata$alpha, 0.1))
   a("alpha du panneau a 0,2 : la regle de l'onglet Tests reste celle du resultat (alpha 0,1), inchangee (#498)",
     identical(h2, hd) && grepl(.echap_html(ph[1]), h2, fixed = TRUE) && !grepl("α = 0,2", h2, fixed = TRUE))
   session$setInputs(alpha = NA_real_)
   et3 <- as.character(output$etat$html)
-  a("champ alpha vide (NA) : ni signal ni erreur, alpha du resultat affiche (#498)",
-    grepl("<b>&alpha;</b> = 0,1</div>", et3, fixed = TRUE) && !grepl("du panneau", et3, fixed = TRUE))
+  a("champ alpha vide (NA) : entree differente de celle du calcul, signalee sans erreur, alpha du resultat affiche (#498, #725)",
+    grepl("<b>&alpha;</b> = 0,1</div>", et3, fixed = TRUE) && grepl(perime498, lire498(et3), fixed = TRUE))
   session$setInputs(alpha = 0.10)
   a("alpha du panneau revenu a 0,1 : le signal disparait (#498)",
-    !grepl("du panneau", as.character(output$etat$html), fixed = TRUE))
+    !grepl("Resultat perime", as.character(output$etat$html), fixed = TRUE))
 })
 )---"
   # Virgule decimale des nombres affiches (issue #236) : bloc Etat, bloc du
@@ -575,8 +579,9 @@ testServer(app, {
     a("import d'un classeur d'une feuille : statut inchange, sans nom de feuille (#720)",
       identical(statut720(d)$msg, sprintf("6 annees importees depuis %s (XLSX).", d$name)))
     d <- classeur720(transform(s720, yt = c(-1, 61:65)), "Pertes", "visible"); st <- statut720(d)
-    a("import de donnees non valides d'un classeur de deux feuilles : feuille lue nommee (#720)",
-      identical(st$ok, FALSE) && startsWith(st$msg, sprintf('6 annees importees depuis %s, feuille "Pertes" (XLSX), mais', d$name)))
+    a("import de donnees non valides d'un classeur de deux feuilles : feuille lue nommee, statut de lecture sans verdict (#720, #726)",
+      identical(st$ok, TRUE) && identical(donnees()$yt[1], -1) &&
+        identical(st$msg, sprintf('6 annees importees depuis %s, feuille "Pertes" (XLSX).', d$name)))
     d0 <- donnees(); d <- classeur720(data.frame(note = "x"), "Notes", "visible"); st <- statut720(d)
     a("import refuse, premiere feuille sans les colonnes : feuille lue nommee, series courantes gardees (#720)",
       identical(st$ok, FALSE) && startsWith(st$msg, sprintf('Import du fichier %s, feuille "Notes" (XLSX) refuse ;', d$name)) && identical(donnees(), d0))
@@ -709,9 +714,9 @@ testServer(app, {
   } else a("import xlsx de series permutees : saute (aucun ecrivain xlsx)", TRUE)
   yneg <- y569; yneg[3] <- -5
   dn <- depot(lig569(c(2, 1, 3:8), y = yneg)); session$setInputs(fichier_import = dn)
-  a("import CSV permute hors des controles de validite (yt negatif) : charge, statut en erreur avec le motif de lecture du moteur, tel quel (#569)",
-    identical(statut_import()$ok, FALSE) &&
-      grepl("ne passent pas les controles de validite du moteur", statut_import()$msg, fixed = TRUE) &&
+  a("import CSV permute hors des controles de validite (yt negatif) : charge, statut de lecture sans verdict, motif de lecture du moteur, tel quel (#569, #726)",
+    identical(statut_import()$ok, TRUE) && identical(donnees()$yt[3], -5) &&
+      identical(statut_import()$msg, sprintf("8 annees importees depuis %s (CSV).", dn$name)) &&
       length(statut_import()$avertissements) == 1L &&
       identical(statut_import()$avertissements, lu569(dn)$avertissements_lecture))
   session$setInputs(fichier_import = depot(lig569(1:8))); d0 <- donnees()
@@ -1265,7 +1270,7 @@ testServer(app, {
 testServer(app, {
   do.call(session$setInputs, c(base, list(reinit = 1)))
   do.call(session$setInputs, saisie634)
-  session$setInputs(annexe = "XIV", segment = "1")
+  session$setInputs(annexe = "XIV", segment = "XIV-1")
   dv <- engine_valider_declarations("premium", 1L, "XIV", "brutes", DATE_REFERENCE_TESTS)$erreurs
   ap <- apercu(output)
   a("XIV-1 : question montree (output$perequation_requise TRUE, lu au moteur), aucun choix : non declaree (NULL) ; motif d'absence du moteur avant le clic, dans l'apercu (#634)",
@@ -1359,12 +1364,12 @@ testServer(app, {
       grepl(txt634(r), as.character(output$tab_param_std), fixed = TRUE) &&
       grepl(txt634(r), h, fixed = TRUE) && !grepl(debut_avert634, h, fixed = TRUE) &&
       identical(resume670(), simple670(r$validation$avertissements)))
-  session$setInputs(segment = "2")
+  session$setInputs(segment = "XIV-2")
   a("XIV-2, \"Non soumise\" reste dans le panneau masque : question masquee, non transmise (NULL), aucun motif (#634)",
     identical(output$perequation_requise, FALSE) && is.null(declaration_saisie("activite_perequation")) &&
       identical(motifs_declarations(), character(0)))
   # Reserve no 2 (premier appel de run_engine()), XIV-1.
-  session$setInputs(segment = "1", methode = "reserve2", reinit = 2)
+  session$setInputs(segment = "XIV-1", methode = "reserve2", reinit = 2)
   tri <- ea$triangle_defaut(8); k <- which(mw_cellules_observees(tri), arr.ind = TRUE)
   do.call(session$setInputs, setNames(as.list(tri[k]), sprintf("c_%d_%d", k[, 1] - 1L, k[, 2] - 1L)))
   session$setInputs(activite_perequation = "en_partie", go = 6)
@@ -1542,9 +1547,567 @@ testServer(app, {
   a("series, grille reinitialisee liee : clic, un appel de run_engine(), calcul sur le jeu par defaut (#637)",
     isTRUE(resultat()$ok) && n_run637 == n0 + 1L && identical(resultat()$donnees$xt, d0$xt))
 })
+# Ajout et retrait de ligne (issue #722) : Shiny garde x_8 et y_8 apres le
+# retrait ; la ligne ajoutee ensuite les relisait avant la liaison de sa grille.
+saisie722 <- function(d) { i <- seq_len(nrow(d))
+  c(setNames(as.list(d$xt), paste0("x_", i)), setNames(as.list(d$yt), paste0("y_", i))) }
+# Retrait lie, ajout, puis (non lie) apercu, clic, changement de methode, export.
+testServer(app, {
+  do.call(session$setInputs, modifyList(base, list(reinit = 1)))
+  d0 <- donnees(); v0 <- version_grille()
+  do.call(session$setInputs, saisie722(d0)); lier637(session, v0)
+  session$setInputs(retirer_annee = 1)
+  a("retrait d'une ligne : version_grille() incrementee, grille non a jour, rendue avec la nouvelle version (#722)",
+    nrow(donnees()) == 7L && identical(version_grille(), v0 + 1L) && !grille_a_jour() &&
+      a_version637(grille_html(output), v0 + 1L))
+  lier637(session, version_grille())
+  session$setInputs(ajouter_annee = 1)
+  a("ajout d'une ligne : version_grille() incrementee, ligne 8 vide, valeur retiree encore recue par le serveur (#722)",
+    nrow(donnees()) == 8L && identical(version_grille(), v0 + 2L) && !grille_a_jour() &&
+      is.na(donnees()$xt[8]) && is.na(donnees()$yt[8]) &&
+      identical(input$x_8, d0$xt[8]) && identical(input$y_8, d0$yt[8]))
+  n0 <- n_run637
+  session$setInputs(go = 1)
+  a("retrait, ajout, clic sans liaison : refus motive, aucun appel de run_engine(), aucun resultat (#722)",
+    is.null(resultat()) && perime637(dernier_refus()) && n_run637 == n0)
+  a("retrait, ajout, apercu sans liaison : rendu annule (shiny.output.cancel) (#722)",
+    inherits(apercu(output), "shiny.output.cancel"))
+  notifs637 <<- character(0)
+  e <- suppressMessages(tryCatch(output$dl_donnees, error = function(e) e))
+  a("retrait, ajout, export sans liaison : refuse avec notification (#722)",
+    inherits(e, "error") && length(notifs637) == 1L && startsWith(notifs637, "Export impossible"))
+  session$setInputs(methode = "reserve1")
+  a("retrait, ajout, changement de methode sans liaison : valeur retiree non recopiee, sept annees gardees (#722)",
+    nrow(donnees()) == 8L && identical(donnees()$xt, c(d0$xt[1:7], NA)) &&
+      identical(donnees()$yt, c(d0$yt[1:7], NA)))
+  # Grille liee : le navigateur renvoie la ligne 8 vide, puis saisie.
+  session$setInputs(methode = "premium", x_8 = NA_real_, y_8 = NA_real_)
+  lier637(session, version_grille())
+  session$setInputs(go = 2)
+  a("retrait, ajout, grille liee, ligne vide : refus \"non lance\" du moteur, aucun appel de run_engine() (#722)",
+    is.null(resultat()) && identical(dernier_refus()$titre, ea$TITRE_NON_LANCE) && n_run637 == n0)
+  session$setInputs(x_8 = 125, y_8 = 90, go = 3)
+  a("retrait, ajout, grille liee, ligne saisie : un appel de run_engine(), calcul sur la nouvelle valeur (#722)",
+    isTRUE(resultat()$ok) && n_run637 == n0 + 1L && identical(resultat()$donnees$xt, c(d0$xt[1:7], 125)))
+})
+# Double ajout sans liaison ; retraits : valeurs exactes, retour sur une ligne.
+testServer(app, {
+  do.call(session$setInputs, modifyList(base, list(reinit = 1)))
+  d0 <- donnees(); x8 <- 1234567.89; y8 <- 0.1 + 0.2
+  do.call(session$setInputs, saisie722(transform(d0, xt = c(xt[1:7], x8), yt = c(yt[1:7], y8))))
+  lier637(session, version_grille())
+  notifs637 <<- character(0)
+  session$setInputs(retirer_annee = 1)
+  n1 <- notifs637
+  lus <- if (length(n1) == 1L) as.double(sub(",", ".", fixed = TRUE,
+    regmatches(n1, gregexpr("[0-9]+,[0-9]+", n1))[[1]])) else numeric(0)
+  a("retrait : valeurs retirees annoncees sans perte, relues a l'identique, virgule decimale (#722)",
+    identical(n1, "Ligne t = 8 retiree (x_t = 1234567,89 ; y_t = 0,30000000000000004).") &&
+      identical(lus, c(x8, y8)))
+  lier637(session, version_grille())
+  notifs637 <<- character(0); v <- version_grille()
+  session$setInputs(ajouter_annee = 1)
+  premier <- notifs637
+  session$setInputs(ajouter_annee = 2)
+  a("double ajout sans liaison : une seule ligne ajoutee, vide, second clic refuse avec notification (#722)",
+    nrow(donnees()) == 8L && is.na(donnees()$xt[8]) && is.na(donnees()$yt[8]) &&
+      identical(donnees()$xt[1:7], d0$xt[1:7]) && length(premier) == 0L &&
+      identical(notifs637, ea$NOTIFICATION_GRILLE_PERIMEE) && identical(version_grille(), v + 1L))
+  session$setInputs(x_8 = NA_real_, y_8 = NA_real_); lier637(session, version_grille())
+  notifs637 <<- character(0)
+  for (k in 2:8) { session$setInputs(retirer_annee = k); lier637(session, version_grille()) }
+  v <- version_grille(); une <- nrow(donnees())
+  session$setInputs(retirer_annee = 9)
+  a("retrait sur la derniere ligne restante : sans effet, version_grille() inchangee, grille a jour (#722)",
+    une == 1L && nrow(donnees()) == 1L && identical(version_grille(), v) && grille_a_jour() &&
+      length(notifs637) == 6L)
+})
+# Changement de methode, grille non liee (issue #722) : la grille du triangle,
+# liee entre-temps, ne valide pas les champs perimes des series.
+aller_retour722 <- function(session, triangle, version) {
+  session$setInputs(methode = "reserve2")
+  do.call(session$setInputs, champs637(triangle())); lier637(session, version())
+  session$setInputs(methode = "premium")
+}
+testServer(app, {
+  v00 <- version_grille()
+  do.call(session$setInputs, base)
+  premier <- identical(version_grille(), v00)
+  session$setInputs(reinit = 1)
+  d0 <- donnees()
+  do.call(session$setInputs, saisie722(d0)); lier637(session, version_grille())
+  session$setInputs(retirer_annee = 1); lier637(session, version_grille())
+  session$setInputs(ajouter_annee = 1)
+  n0 <- n_run637
+  aller_retour722(session, triangle, version_grille)
+  a("retrait lie, ajout non lie, aller-retour par la reserve no 2 liee, clic sans liaison : refus motive, run_engine() non appele, ligne 8 vide (#722)",
+    { session$setInputs(go = 1)
+      identical(input$x_8, d0$xt[8]) && is.null(resultat()) && perime637(dernier_refus()) &&
+        n_run637 == n0 && identical(donnees()$xt, c(d0$xt[1:7], NA)) })
+  # Reinitialisation non liee, champs perimes a 999, meme suite.
+  session$setInputs(reinit = 2)
+  do.call(session$setInputs, saisie722(transform(d0, xt = 999))); lier637(session, version_grille())
+  session$setInputs(reinit = 3)
+  aller_retour722(session, triangle, version_grille)
+  session$setInputs(go = 2)
+  a("reinitialisation non liee, meme aller-retour, clic sans liaison : refus motive, run_engine() non appele, jeu par defaut garde (#722)",
+    identical(input$x_1, 999) && is.null(resultat()) && perime637(dernier_refus()) &&
+      n_run637 == n0 && identical(donnees(), ea$DONNEES_DEFAUT))
+  # Aller-retour ordinaire, grille liee a chaque etape : saisie gardee (#497).
+  do.call(session$setInputs, saisie722(d0)); lier637(session, version_grille())
+  session$setInputs(x_1 = 110, y_2 = 80); v <- version_grille()
+  t2 <- triangle(); t2[1, 1] <- 12345
+  session$setInputs(methode = "reserve2")
+  do.call(session$setInputs, champs637(triangle())); lier637(session, version_grille())
+  session$setInputs(c_0_0 = 12345)
+  session$setInputs(methode = "premium")
+  h <- grille_html(output)
+  a("aller-retour, grille liee a chaque etape : version_grille() incrementee a chaque changement, non au premier passage ; series et triangle saisis gardes (#722, #497)",
+    premier && identical(version_grille(), v + 2L) && a_version637(h, v + 2L) &&
+      identical(donnees()$xt, c(110, d0$xt[-1])) && identical(donnees()$yt, replace(d0$yt, 2L, 80)) &&
+      a_val(h, "x_1", "110") && identical(triangle(), t2))
+  lier637(session, version_grille()); session$setInputs(go = 3)
+  a("aller-retour ordinaire, grille reliee, clic : un appel de run_engine(), calcul sur la saisie (#722)",
+    isTRUE(resultat()$ok) && n_run637 == n0 + 1L && identical(resultat()$donnees$xt, c(110, d0$xt[-1])))
+})
+# Cle annexe-segment controlee au clic, bloc Etat (issue #723). Arguments
+# recus par run_engine() : lus dans son cadre a son premier appel.
+args723 <- list()
+assign(".engine_point_decimal", function(envir = parent.frame()) {
+  if (identical(sys.call(-1)[[1]], quote(run_engine))) {
+    n_run637 <<- n_run637 + 1L
+    f <- parent.frame()
+    args723 <<- list(segment = get("segment", envir = f), annexe = get("annexe", envir = f))
+  }
+  orig637(envir)
+}, envir = env637)
+etat723 <- function(output) as.character(output$etat$html)
+testServer(app, {
+  do.call(session$setInputs, modifyList(base, list(segment = "II-3", reinit = 1)))
+  do.call(session$setInputs, saisie722(donnees())); lier637(session, version_grille())
+  a("bloc Etat, rien lance : \"Aucun calcul lance.\" (#723)",
+    grepl("Aucun calcul lance.", etat723(output), fixed = TRUE))
+  li <- as.character(output$choix_segment$html)
+  s2 <- SEGMENTS[SEGMENTS$annexe == "II", ]
+  a("liste des segments : cle du catalogue en valeur, numero et libelle entiers (#723)",
+    nrow(s2) == 12L && all(vapply(seq_len(12L), function(i) grepl(
+      sprintf('<option value="II-%d"%s>%d - %s</option>', i, if (i == 1L) " selected" else "", i,
+              htmltools::htmlEscape(s2$libelle[i])), li, fixed = TRUE), NA)))
+  session$setInputs(go = 1)
+  et <- etat723(output); res723 <- resultat()
+  a("II-3, clic : run_engine() appele avec 3L et \"II\" ; bloc Etat : methode, annexe, segment et libelle du resultat (#723)",
+    isTRUE(resultat()$ok) && identical(args723, list(segment = 3L, annexe = "II")) &&
+      grepl("<b>Methode</b> = Risque de prime (section B)<", et, fixed = TRUE) &&
+      grepl("<b>Annexe</b> = II<", et, fixed = TRUE) &&
+      grepl(paste0("<b>Segment</b> = 3 - ", s2$libelle[3], "<"), et, fixed = TRUE))
+  n0 <- n_run637; notifs637 <<- character(0); journal723 <- character(0)
+  session$setInputs(annexe = "XIV")
+  a("II-3 puis annexe XIV, nouvelle liste non liee : apercu et declaration de perequation sans segment, bloc Etat inchange (lu dans le resultat) (#723)",
+    is.null(segment_apercu()) && identical(annexe_apercu(), "II") &&
+      identical(output$perequation_requise, FALSE) && is.character(apercu(output)) &&
+      identical(etat723(output), et))
+  withCallingHandlers(session$setInputs(go = 2), message = function(m) {
+    journal723 <<- c(journal723, conditionMessage(m)); invokeRestart("muffleMessage") })
+  perime723 <- function(r) identical(r$titre, ea$TITRE_SEGMENT_PERIME) &&
+    identical(r$motifs, ea$MOTIF_SEGMENT_PERIME) && identical(r$explication, ea$EXPLICATION_RETRAIT)
+  a("II-3 puis annexe XIV, clic sans liaison : refus motive, notification, journal (cle et annexe recues), run_engine() non appele (#723)",
+    is.null(resultat()) && perime723(dernier_refus()) && n_run637 == n0 &&
+      identical(notifs637, "Calcul non lance : liste des segments en cours de mise a jour, relancer les calculs.") &&
+      length(journal723) == 1L && grepl(ea$JOURNAL_SEGMENT_PERIME, journal723, fixed = TRUE) &&
+      grepl('segment recu : "II-3" ; annexe du panneau : "XIV"', journal723, fixed = TRUE))
+  a("bloc Etat apres refus : \"Calcul refuse\", non \"Aucun calcul lance.\" (#723)",
+    grepl("Calcul refuse : aucun resultat n'est produit (voir le bandeau).",
+          gsub("&#39;", "'", etat723(output), fixed = TRUE), fixed = TRUE) &&
+      !grepl("Aucun calcul lance", etat723(output), fixed = TRUE))
+  # Cles irrecevables, methodes lognormale puis Merz-Wuthrich, annexe XIV.
+  cles <- list("", "3", "XIV", "XIV-", "XIV-03", "XIV-12", "II-3", NA_character_, NULL, c("XIV-1", "XIV-2"))
+  k <- 10
+  refusees <- function() vapply(seq_along(cles), function(i) {
+    session$setInputs(segment = "XIV-3"); do.call(session$setInputs, list(segment = cles[[i]]))
+    dernier_refus(NULL); resultat(res723); k <<- k + 1
+    suppressMessages(session$setInputs(go = k))
+    is.null(resultat()) && perime723(dernier_refus()) }, NA)
+  ln <- refusees()
+  a("cle vide, sans annexe, mal formee, hors catalogue, d'une autre annexe, NA, absente ou double : refus, run_engine() non appele, series (#723)",
+    length(ln) == 10L && all(ln) && n_run637 == n0)
+  session$setInputs(segment = "XIV-3", go = 30)
+  et <- etat723(output)
+  a("XIV-3, clic : run_engine() appele une fois avec 3L et \"XIV\", bloc Etat du segment 3 de l'annexe XIV (#723)",
+    isTRUE(resultat()$ok) && n_run637 == n0 + 1L && identical(args723, list(segment = 3L, annexe = "XIV")) &&
+      grepl("<b>Annexe</b> = XIV<", et, fixed = TRUE) &&
+      grepl("<b>Segment</b> = 3 - Indemnisation des travailleurs et reass. proportionnelle<", et, fixed = TRUE))
+  sans <- resultat(); sans$metadata[c("methode", "annexe", "segment", "libelle_segment")] <- NULL
+  resultat(sans); session$flushReact()
+  et <- etat723(output)
+  a("bloc Etat, champs absents de metadata : tirets (#723)",
+    all(vapply(c("Methode", "Annexe", "Segment"), function(x)
+      grepl(sprintf("<b>%s</b> = \u2013<", x), et, fixed = TRUE), NA)))
+  session$setInputs(methode = "reserve2", reinit = 2)
+  do.call(session$setInputs, champs637(triangle())); lier637(session, version_grille())
+  n1 <- n_run637; mw <- refusees()
+  session$setInputs(segment = "XIV-3", go = 40)
+  a("reserve no 2 : memes cles refusees, run_engine() non appele ; XIV-3 : un appel avec 3L et \"XIV\", methode au bloc Etat (#723)",
+    length(mw) == 10L && all(mw) && isTRUE(resultat()$ok) && n_run637 == n1 + 1L &&
+      identical(args723, list(segment = 3L, annexe = "XIV")) &&
+      grepl("<b>Methode</b> = Risque de reserve 2 - Merz-Wuthrich (section D)<", etat723(output), fixed = TRUE))
+  # Defaut de calcul intercepte : issue de run_engine() passee a conserver().
+  suppressMessages(conserver(list(ok = FALSE, validation = list(erreurs = "motif", erreur_r = list(
+    message = "m", appel = "a", origine = "o", pile = "p")))))
+  session$flushReact()
+  a("bloc Etat apres un defaut de calcul : \"Defaut de calcul\", ni refus ni \"Aucun calcul lance.\" (#723)",
+    is.null(resultat()) && identical(dernier_refus()$titre, ea$TITRE_DEFAUT) &&
+      grepl("Defaut de calcul : aucun resultat", etat723(output), fixed = TRUE) &&
+      !grepl("Calcul refuse|Aucun calcul lance", etat723(output)))
+})
 assign(".engine_point_decimal", orig637, envir = env637)
 rm("showNotification", envir = ea)
 liaison_auto <- TRUE
+)---"
+  # Resultat perime et noms des CSV (issue #725) : toute entree differente de
+  # celle du calcul affiche est signalee, en tete des onglets et au bloc Etat,
+  # et le signal tombe quand elle revient a sa valeur ; les entrees comparees
+  # sont celles que run_engine() recoit (relevees dans son appel). Les lectures
+  # sont protegees : sur une application sans signal, chaque assertion rend
+  # FALSE sans interrompre le processus.
+  .bloc_725 <- r"---(
+## Resultat perime et noms des exports (issue #725)
+n_sig725 <- function(x) trimws(gsub("<[^>]*>", "", gsub("&#39;", "'", paste(x, collapse = ""), fixed = TRUE)))
+html725 <- function(o) tryCatch(n_sig725(as.character(o$html)), error = function(e) "ERREUR")
+onglets725 <- function(output) tryCatch(n_sig725(as.character(output$bandeau_perime$html)),
+                                        error = function(e) "ERREUR")
+etat725 <- function(output) html725(output$etat)
+txt725 <- function(lib) paste0("Resultat perime : calcule avec d'autres entrees que celles ",
+                               "actuellement saisies (", lib, "). Relancer les calculs.")
+# Signal attendu aux deux endroits, ou absent des deux (lib = NULL).
+voit725 <- function(output, lib = NULL) {
+  o <- onglets725(output); et <- etat725(output)
+  if (is.null(lib)) identical(o, "") && grepl("sigma_USP", et, fixed = TRUE) &&
+    !grepl("Resultat perime", et, fixed = TRUE)
+  else identical(o, txt725(lib)) && grepl(txt725(lib), et, fixed = TRUE)
+}
+env725 <- environment(run_engine); orig725 <- get(".engine_point_decimal", envir = env725)
+appels725 <- list()
+assign(".engine_point_decimal", function(envir = parent.frame()) {
+  if (identical(sys.call(-1)[[1]], quote(run_engine)))
+    appels725[[length(appels725) + 1L]] <<- as.list(sys.call(-1))[-1L]
+  orig725(envir)
+}, envir = env725)
+entrees725 <- function(session) tryCatch(session$env$entrees_calcul(), error = function(e) "ERREUR")
+recues725 <- function(session) length(appels725) > 0L &&
+  identical(appels725[[length(appels725)]], entrees725(session))
+# Perturbations : une par entree, puis retour. Les noms couvrent les arguments
+# de run_engine() transmis par l'application.
+essai725 <- function(session, output, lib, change, retour) {
+  do.call(session$setInputs, change); vu <- voit725(output, lib)
+  do.call(session$setInputs, retour); vu && voit725(output)
+}
+couvertes725 <- character(0); transmises725 <- character(0)
+testServer(app, {
+  do.call(session$setInputs, c(base, list(reinit = 1)))
+  do.call(session$setInputs, saisie199)
+  a("avant tout calcul : ni signal en tete des onglets ni au bloc Etat (#725)",
+    identical(onglets725(output), "") && !grepl("Resultat perime", etat725(output), fixed = TRUE))
+  session$setInputs(go = 1)
+  a("primes : aucun signal juste apres le calcul (#725)", isTRUE(resultat()$ok) && voit725(output))
+  a("primes : les entrees gardees avec le resultat sont, nom pour nom et valeur pour valeur, les arguments recus par run_engine() (#725)",
+    recues725(session) && !("entrees_calcul" %in% names(resultat())))
+  transmises725 <<- union(transmises725, names(entrees725(session)))
+  res725 <- resultat()
+  x1 <- saisie199$x_1; y2 <- saisie199$y_2
+  cas <- list(
+    xt = list("x_t", list(x_1 = 999), list(x_1 = x1)),
+    yt = list("y_t", list(y_2 = 999), list(y_2 = y2)),
+    segment = list("segment", list(segment = "II-4"), list(segment = "II-1")),
+    date_reference = list("date de reference", list(date_reference = "2025-06-30"),
+                          list(date_reference = DATE_REFERENCE_TESTS)),
+    reassurance_np = list("reassurance non proportionnelle", list(reassurance_np = "oui"),
+                          list(reassurance_np = NULL)),
+    nature_donnees = list("nature des donnees", list(nature_donnees = "nettes"),
+                          list(nature_donnees = "brutes")),
+    sigma_standard = list("sigma standard manuel", list(sigma_manuel = TRUE, sigma_std = 0.10),
+                          list(sigma_manuel = FALSE)),
+    T = list("profondeur T", list(profondeur = 7), list(profondeur = 8)),
+    B = list("B", list(B = 199), list(B = 99)),
+    alpha = list("\u03b1", list(alpha = 0.2), list(alpha = 0.10)),
+    seed = list("graine", list(seed = 1), list(seed = 20260831)),
+    theta_equiv = list("marge theta", list(theta_equiv = 0.2), list(theta_equiv = 0.10)),
+    delta_equiv = list("marge Delta", list(delta_apriori = TRUE, delta_equiv = 8),
+                       list(delta_apriori = FALSE)))
+  for (n in names(cas)) {
+    a(sprintf("primes, entree %s modifiee : signal \"%s\" en tete des onglets et au bloc Etat, leve au retour (#725)",
+              n, cas[[n]][[1]]),
+      essai725(session, output, cas[[n]][[1]], cas[[n]][[2]], cas[[n]][[3]]))
+    couvertes725 <<- union(couvertes725, n)
+  }
+  session$setInputs(B = 99L)
+  a("primes, B recu en entier (99L) : aucun signal (#725)", voit725(output))
+  session$setInputs(B = 199, profondeur = 7)
+  a("primes, deux entrees modifiees : les deux nommees, resultat garde au bit (#725)",
+    voit725(output, "B, profondeur T") && identical(resultat(), res725))
+  session$setInputs(B = 99, profondeur = 8)
+  # Liste des segments en transition : le signal precedent est garde.
+  session$setInputs(B = 199)
+  session$setInputs(annexe = "XIV")
+  a("annexe XIV, liste des segments non encore reliee : signal precedent garde, sans faux signal de segment (#725)",
+    voit725(output, "B"))
+  session$setInputs(segment = "XIV-2")
+  a("annexe et segment relies : signal \"annexe, segment, B\" (#725)", voit725(output, "annexe, segment, B"))
+  couvertes725 <<- union(couvertes725, "annexe")
+  session$setInputs(annexe = "II"); session$setInputs(segment = "II-1", B = 99)
+  a("retour a l'annexe II et au segment du calcul : signal leve (#725)", voit725(output))
+  # Changement de methode : la grille redessinee n'est pas liee.
+  liaison_auto <<- FALSE
+  session$setInputs(methode = "reserve1")
+  a("methode changee, grille non liee : signal precedent garde (#725)", voit725(output))
+  lier637(session, version_grille())
+  a("methode changee, grille liee : signal \"methode\" seul (#725)", voit725(output, "methode"))
+  session$setInputs(methode = "premium"); lier637(session, version_grille())
+  a("retour a la methode du calcul : signal leve (#725)", voit725(output))
+  couvertes725 <<- union(couvertes725, "methode")
+  liaison_auto <<- TRUE
+  # Exports : noms lus dans le resultat, contenu inchange, meme signal affiche.
+  session$setInputs(segment = "II-4", B = 199)
+  h <- format(resultat()$metadata$horodatage, "%Y%m%d_%H%M%S")
+  ft <- tryCatch(output$dl_tests, error = function(e) "ERREUR")
+  fc <- tryCatch(output$dl_calib, error = function(e) "ERREUR")
+  a("CSV des tests et de calibration : methode, segment et horodatage du resultat affiche, non ceux du panneau (#725)",
+    identical(basename(ft), sprintf("usp_tests_premium_II-1_%s.csv", h)) &&
+      identical(basename(fc), sprintf("usp_calibration_premium_II-1_%s.csv", h)))
+  ecrit <- function(d) { f <- tempfile(); utils::write.csv(d, f, row.names = FALSE, fileEncoding = "UTF-8")
+                         readBin(f, "raw", file.size(f)) }
+  a("CSV des tests et de calibration : contenu inchange, a l'octet (#725)",
+    file.exists(ft) && file.exists(fc) &&
+      identical(readBin(ft, "raw", file.size(ft)), ecrit(TB())) &&
+      identical(readBin(fc, "raw", file.size(fc)), ecrit(resultat()$calibration)))
+  fr <- tryCatch(output$dl_rapport, error = function(e) "ERREUR")
+  a("rapport fige : nom inchange (methode et horodatage, sans segment) (#725)",
+    identical(basename(fr), sprintf("usp_rapport_premium_%s.html", h)))
+  session$setInputs(segment = "II-1", B = 99)
+  # Refus : resultat retire, entrees oubliees, aucun signal.
+  session$setInputs(B = 199, date_reference = "")
+  session$setInputs(go = 2)
+  a("calcul refuse : aucun resultat, aucun signal, entrees oubliees (#725)",
+    is.null(resultat()) && identical(onglets725(output), "") &&
+      !grepl("Resultat perime", etat725(output), fixed = TRUE) && is.null(entrees725(session)))
+  session$setInputs(date_reference = DATE_REFERENCE_TESTS, go = 3)
+  a("calcul suivant abouti : aucun signal (#725)", isTRUE(resultat()$ok) && voit725(output))
+})
+# Import de series : ni signal d'un instant avant la liaison de la grille ni
+# avant l'alignement du champ T ; signal ensuite, leve au retour aux memes
+# donnees.
+testServer(app, {
+  do.call(session$setInputs, c(base, list(reinit = 1)))
+  do.call(session$setInputs, saisie199)
+  session$setInputs(go = 1)
+  d <- donnees()
+  liaison_auto <<- FALSE
+  session$setInputs(fichier_import = fichier(10))
+  a("import de 10 annees, grille non liee : signal precedent (aucun) garde (#725)", voit725(output))
+  grille(session, 10); lier637(session, version_grille())
+  a("import de 10 annees, grille liee, champ T non encore aligne : signal precedent garde (#725)",
+    identical(profondeur_import(), 10L) && voit725(output))
+  session$setInputs(profondeur = 10)
+  a("import de 10 annees, champ T aligne : signal \"x_t, y_t, profondeur T\" (#725)",
+    voit725(output, "x_t, y_t, profondeur T"))
+  f <- tempfile(fileext = ".csv")
+  engine_ecrire_csv(data.frame(t = d$t, xt = d$xt, yt = d$yt), f)
+  session$setInputs(fichier_import = data.frame(name = basename(f), size = file.size(f),
+                                                type = "text/csv", datapath = f,
+                                                stringsAsFactors = FALSE))
+  do.call(session$setInputs, saisie199); lier637(session, version_grille())
+  session$setInputs(profondeur = 8)
+  a("reimport des donnees du calcul : signal leve (#725)", voit725(output))
+  liaison_auto <<- TRUE
+})
+# Reserve no 1 (couverture qualifiante) et segment XIV-1 (perequation).
+testServer(app, {
+  do.call(session$setInputs, c(modifyList(base, list(methode = "reserve1")), list(reinit = 1)))
+  do.call(session$setInputs, saisie199)
+  session$setInputs(go = 1)
+  a("reserve no 1 : aucun signal juste apres le calcul, arguments de run_engine() gardes (#725)",
+    isTRUE(resultat()$ok) && voit725(output) && recues725(session))
+  transmises725 <<- union(transmises725, names(entrees725(session)))
+  a("reserve no 1, entree cdd_qualifiante : signal \"couverture qualifiante\", leve au retour (#725)",
+    essai725(session, output, "couverture qualifiante", list(cdd_qualifiante = "non"),
+             list(cdd_qualifiante = NULL)))
+  couvertes725 <<- union(couvertes725, "cdd_qualifiante")
+  session$setInputs(annexe = "XIV")
+  session$setInputs(segment = "XIV-1", activite_perequation = "non", go = 2)
+  a("XIV-1 : calcul abouti, aucun signal (#725)", isTRUE(resultat()$ok) && voit725(output))
+  a("XIV-1, entree activite_perequation : signal \"perequation\", leve au retour (#725)",
+    essai725(session, output, "perequation", list(activite_perequation = "entierement"),
+             list(activite_perequation = "non")))
+  couvertes725 <<- union(couvertes725, "activite_perequation")
+})
+# Reserve no 2 : le triangle ; T n'est pas une entree de la methode.
+testServer(app, {
+  do.call(session$setInputs, modifyList(base, list(methode = "reserve2", reinit = 1)))
+  do.call(session$setInputs, champs637(triangle()))
+  session$setInputs(go = 1)
+  a("reserve no 2 : aucun signal juste apres le calcul, arguments de run_engine() gardes (#725)",
+    isTRUE(resultat()$ok) && voit725(output) && recues725(session))
+  a("reserve no 2 : ni series, ni T, ni nature, ni marges parmi les entrees (#725)",
+    !any(c("xt", "yt", "T", "nature_donnees", "theta_equiv", "delta_equiv") %in% names(entrees725(session))))
+  transmises725 <<- union(transmises725, names(entrees725(session)))
+  c00 <- triangle()[1, 1]
+  a("reserve no 2, une cellule du triangle modifiee : signal \"triangle\", leve au retour (#725)",
+    essai725(session, output, "triangle", list(c_0_0 = c00 + 1), list(c_0_0 = c00)))
+  couvertes725 <<- union(couvertes725, "triangle")
+  session$setInputs(profondeur = 5)
+  a("reserve no 2, T modifie : aucun signal (T n'entre pas dans ce calcul) (#725)", voit725(output))
+  a("reserve no 2, B modifie : signal \"B\", leve au retour (#725)",
+    essai725(session, output, "B", list(B = 199), list(B = 99)))
+  h <- format(resultat()$metadata$horodatage, "%Y%m%d_%H%M%S")
+  a("reserve no 2 : CSV des tests et de calibration nommes par la methode, le segment et l'horodatage (#725)",
+    identical(basename(tryCatch(output$dl_tests, error = function(e) "ERREUR")),
+              sprintf("usp_tests_reserve2_II-1_%s.csv", h)) &&
+      identical(basename(tryCatch(output$dl_calib, error = function(e) "ERREUR")),
+                sprintf("usp_calibration_reserve2_II-1_%s.csv", h)))
+})
+a("couverture : chaque argument transmis a run_engine() a sa perturbation signalee, et reciproquement ; chacun a un libelle (#725)",
+  length(transmises725) > 0L && setequal(transmises725, couvertes725) &&
+    isTRUE(tryCatch(all(transmises725 %in% names(LIBELLES_ENTREES)), error = function(e) FALSE)))
+assign(".engine_point_decimal", orig725, envir = env725)
+)---"
+  # Statut d'import et de demarrage (issue #726) : la seule lecture du fichier,
+  # sans verdict de validite (les motifs sont ceux de l'apercu), attache a la
+  # famille de donnees (series : "premium" et "reserve1" ; triangle :
+  # "reserve2"). showNotification() est releve dans l'environnement d'app.R.
+  .bloc_726 <- r"---(
+## Statut d'import : lecture seule, par famille de donnees (issue #726)
+notifs726 <- list()
+assign("showNotification", function(ui, ..., type = "default") {
+  notifs726[[length(notifs726) + 1L]] <<- list(texte = paste(as.character(ui), collapse = ""), type = type)
+  invisible("id")
+}, envir = ea)
+h726 <- function(o) paste(as.character(o$html), collapse = "")
+rouge726 <- function(h) grepl('class="err"', h, fixed = TRUE)
+statut726 <- function(output) h726(output$import_statut)
+champs726 <- function(session, d) do.call(session$setInputs,
+  c(setNames(as.list(d$xt), paste0("x_", seq_len(nrow(d)))),
+    setNames(as.list(d$yt), paste0("y_", seq_len(nrow(d))))))
+# Aucun bandeau rouge : ni statuts, ni apercu, ni bandeau de refus.
+sans_rouge726 <- function(output) {
+  ap <- h726(output$validation_live)
+  !rouge726(statut726(output)) && !rouge726(h726(output$statut_demarrage)) && nzchar(ap) &&
+    !rouge726(ap) && !nzchar(h726(output$bandeau_refus))
+}
+msg726 <- function(f) sprintf("8 annees importees depuis %s (CSV).", f$name)
+testServer(app, {
+  do.call(session$setInputs, c(modifyList(base, list(nature_donnees = NULL)), list(reinit = 1)))
+  champs726(session, donnees())
+  notifs726 <<- list()
+  f <- fichier(8); session$setInputs(fichier_import = f); grille(session, 8)
+  h <- statut726(output)
+  a("import avant la declaration de la nature : statut de lecture seul, en succes, sans verdict (#726)",
+    identical(statut_import()$ok, TRUE) && identical(statut_import()$msg, msg726(f)) &&
+      grepl(msg726(f), h, fixed = TRUE) && !rouge726(h) && !grepl("controles de validite", h, fixed = TRUE))
+  a("import avant la declaration de la nature : notification de renvoi aux controles, sans dire les donnees non valides ; motif dans l'apercu (#726)",
+    length(notifs726) == 1L && identical(notifs726[[1]]$type, "warning") &&
+      identical(notifs726[[1]]$texte, "Donnees importees : voir les controles de validite au-dessus de la grille.") &&
+      rouge726(h726(output$validation_live)))
+  session$setInputs(nature_donnees = "brutes")
+  a("nature declaree apres l'import : aucun bandeau rouge avant le clic (#726)", sans_rouge726(output))
+  session$setInputs(go = 1)
+  a("import, declaration puis calcul abouti : aucun bandeau rouge, statut garde (#726)",
+    isTRUE(resultat()$ok) && sans_rouge726(output) && identical(statut_import()$msg, msg726(f)))
+  session$setInputs(methode = "reserve1")
+  a("meme import sous la reserve no 1 (memes series a l'ecran) : statut garde, aucun bandeau rouge (#726)",
+    identical(statut_import()$msg, msg726(f)) && grepl(msg726(f), statut726(output), fixed = TRUE) &&
+      sans_rouge726(output))
+  session$setInputs(go = 2)
+  a("reserve no 1, calcul abouti : aucun bandeau rouge (#726)", isTRUE(resultat()$ok) && sans_rouge726(output))
+  session$setInputs(methode = "reserve2")
+  a("import de series puis reserve no 2 : statut absent (#726)",
+    is.null(statut_import()) && !nzchar(statut726(output)))
+  session$setInputs(methode = "premium")
+  a("retour aux primes : statut des series a nouveau affiche (#726)",
+    identical(statut_import()$msg, msg726(f)) && grepl(msg726(f), statut726(output), fixed = TRUE))
+})
+# Triangle, puis retour aux primes ; refus de lecture sous chaque famille ;
+# reinitialisation d'une seule famille.
+testServer(app, {
+  do.call(session$setInputs, c(modifyList(base, list(methode = "reserve2")), list(reinit = 1)))
+  session$setInputs(fichier_import = fichier_tri(tri10))
+  m <- statut_import()$msg
+  session$setInputs(methode = "premium")
+  a("import d'un triangle puis retour aux primes : statut absent (#726)",
+    startsWith(m, "Triangle 10 x 10 importe depuis ") && is.null(statut_import()) && !nzchar(statut726(output)))
+  session$setInputs(methode = "reserve1")
+  a("import d'un triangle, reserve no 1 : statut absent (#726)", !nzchar(statut726(output)))
+  vide <- tempfile(fileext = ".csv"); file.create(vide)
+  bad <- data.frame(name = "vide.csv", size = 0, type = "text/csv", datapath = vide, stringsAsFactors = FALSE)
+  session$setInputs(fichier_import = bad)
+  r <- statut_import()
+  a("refus de lecture sous la reserve no 1 : statut rouge (#726)",
+    identical(r$ok, FALSE) && startsWith(r$msg, "Import du fichier vide.csv (CSV) refuse ;") &&
+      rouge726(statut726(output)))
+  session$setInputs(methode = "premium")
+  a("refus sous la reserve no 1 : affiche aussi sous les primes (memes series) (#726)",
+    identical(statut_import(), r) && rouge726(statut726(output)))
+  session$setInputs(methode = "reserve2")
+  a("refus d'un fichier de series : absent sous la reserve no 2, statut du triangle garde (#726)",
+    identical(statut_import()$msg, m) && !rouge726(statut726(output)))
+  session$setInputs(fichier_import = bad)
+  rt <- statut_import()
+  a("refus de lecture sous la reserve no 2 : statut rouge (#726)",
+    identical(rt$ok, FALSE) && rouge726(statut726(output)))
+  session$setInputs(methode = "premium")
+  a("refus sous la reserve no 2 : le statut des primes reste celui des series (#726)",
+    identical(statut_import(), r))
+  session$setInputs(methode = "reserve2")
+  a("retour a la reserve no 2 : refus du triangle conserve (#726)",
+    identical(statut_import(), rt) && rouge726(statut726(output)))
+  session$setInputs(methode = "premium"); session$setInputs(reinit = 2)
+  a("reinitialisation des series : statut des series efface (#726)", is.null(statut_import()))
+  session$setInputs(methode = "reserve2")
+  a("reinitialisation des series : statut du triangle non efface (#726)", identical(statut_import(), rt))
+})
+# L'apercu porte les motifs que l'ancien statut recopiait
+# (engine_valider_donnees() sur les series importees).
+ecrit726 <- function(d) { f <- tempfile(fileext = ".csv"); engine_ecrire_csv(d, f)
+  data.frame(name = basename(f), size = file.size(f), type = "text/csv", datapath = f,
+             stringsAsFactors = FALSE) }
+d726 <- data.frame(t = 1:8, xt = 100 + 1:8, yt = 60 + (1:8) %% 3)
+cas726 <- list(yneg = transform(d726, yt = replace(yt, 3, -5)),
+               xnul = transform(d726, xt = replace(xt, 2, 0)),
+               deux = transform(d726, xt = replace(xt, 2, -1), yt = replace(yt, 7, 0)),
+               court = d726[1:4, ], nature = d726)
+for (nom in names(cas726)) testServer(app, {
+  d <- cas726[[nom]]; nature <- if (identical(nom, "nature")) NULL else "brutes"
+  do.call(session$setInputs, c(modifyList(base, list(nature_donnees = nature)), list(reinit = 1)))
+  session$setInputs(fichier_import = ecrit726(d)); champs726(session, d)
+  # Champ T : le navigateur recoit la valeur n.
+  session$setInputs(profondeur = nrow(d))
+  motifs <- engine_valider_donnees(d$xt, d$yt, theta_equiv = 0.10, methode = "premium",
+                                   nature_donnees = nature)$erreurs
+  ap <- h726(output$validation_live)
+  a(sprintf("apercu apres import (%s) : chaque motif d'engine_valider_donnees() sur les series importees y figure (#726)", nom),
+    length(motifs) >= 1L && all(vapply(motifs, function(x)
+      grepl(as.character(tags$li(x)), ap, fixed = TRUE), logical(1))) && !rouge726(statut726(output)))
+})
+# Demarrage sur un fichier de series hors des controles de validite : statut de
+# lecture ; apres correction et calcul, aucun bandeau rouge.
+tmp <- tempfile("app726_"); dir.create(file.path(tmp, "R"), recursive = TRUE)
+invisible(file.copy(c("app.R", "DESCRIPTION"), tmp))
+invisible(file.copy(file.path("R", c("engine.R", "charger_moteur.R", "display_helpers.R")), file.path(tmp, "R")))
+engine_ecrire_csv(cas726$yneg, file.path(tmp, "usp_donnees_LN.csv"))
+ici <- setwd(tmp); ec <- new.env(); app_c <- source("app.R", local = ec)$value; setwd(ici)
+ea726 <- ea; ea <- ec
+testServer(app_c, {
+  do.call(session$setInputs, base)
+  champs726(session, donnees())
+  a("demarrage, series hors des controles : statut de lecture seul, en succes ; motif dans l'apercu (#726)",
+    identical(statut_demarrage()$LN$ok, TRUE) &&
+      identical(statut_demarrage()$LN$msg, "Fichier usp_donnees_LN.csv charge au demarrage (8 annees).") &&
+      !rouge726(h726(output$statut_demarrage)) && rouge726(h726(output$validation_live)))
+  session$setInputs(y_3 = 63)
+  session$setInputs(go = 1)
+  a("demarrage, donnees corrigees dans la grille puis calcul abouti : aucun bandeau rouge (#726)",
+    isTRUE(resultat()$ok) && sans_rouge726(output))
+})
+ea <- ea726
+rm("showNotification", envir = ea)
 )---"
   .script <- tempfile(fileext = ".R")
   writeLines(c(
@@ -1592,11 +2155,11 @@ liaison_auto <- TRUE
     'apercu <- function(output) tryCatch(as.character(output$validation_live$html),',
     '                                    error = function(e) e)',
     'garde <- function(avant, apres) inherits(apres, "shiny.output.cancel") || identical(apres, avant)',
-    'base <- list(annexe = "II", segment = "1", sigma_manuel = FALSE, B = 99, alpha = 0.10,',
+    'base <- list(annexe = "II", segment = "II-1", sigma_manuel = FALSE, B = 99, alpha = 0.10,',
     '             seed = 20260831, delta_apriori = FALSE, theta_equiv = 0.10,',
     '             methode = "premium", nature_donnees = "brutes", profondeur = 8,',
     '             date_reference = DATE_REFERENCE_TESTS)',
-    .bloc_155, .bloc_212, .bloc_199, .bloc_240, .bloc_498, .bloc_236, .bloc_412, .bloc_483, .bloc_499, .bloc_497, .bloc_518, .bloc_556, .bloc_569, .bloc_567, .bloc_636, .bloc_634, .bloc_637), .script)
+    .bloc_155, .bloc_212, .bloc_199, .bloc_240, .bloc_498, .bloc_236, .bloc_412, .bloc_483, .bloc_499, .bloc_497, .bloc_518, .bloc_556, .bloc_569, .bloc_567, .bloc_636, .bloc_634, .bloc_637, .bloc_725, .bloc_726), .script)
   # Processus fils lance depuis la racine du depot : app.R y source
   # R/engine.R par chemin relatif. --vanilla ignore .Renviron et .Rprofile :
   # les bibliotheques de ce processus (.libPaths()) lui sont transmises par
@@ -1613,8 +2176,8 @@ liaison_auto <- TRUE
                         setwd(.ici)
                       })
   .lignes <- grep("^ASSERT\t", .sortie, value = TRUE)
-  verifier("processus Shiny (partie 2 sur 2) : 167 assertions rendues", length(.lignes) == 167L)
-  if (length(.lignes) != 167L) cat(utils::tail(.sortie, 10), sep = "\n")
+  verifier("processus Shiny (partie 2 sur 2) : 262 assertions rendues", length(.lignes) == 262L)
+  if (length(.lignes) != 262L) cat(utils::tail(.sortie, 10), sep = "\n")
   for (.l in strsplit(.lignes, "\t", fixed = TRUE))
     verifier(paste("Application :", .l[2]), identical(.l[3], "TRUE"))
   # Scenarios du processus fils que leur libelle seul dit sautes : sa sortie

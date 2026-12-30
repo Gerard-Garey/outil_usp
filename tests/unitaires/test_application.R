@@ -32,6 +32,13 @@
 #     tests (Synthese et Detail), absentes du tableau des controles ; colonne
 #     Sens ; bloc Etat : alpha du resultat et signal d'un alpha du panneau
 #     different, sans recalcul ;
+#   - resultat perime et noms des exports (issue #725) : avec shiny, chaque
+#     argument transmis a run_engine() modifie est signale en tete des onglets
+#     et au bloc Etat, leve au retour ; ni signal juste apres un calcul, ni
+#     apres un refus, ni pendant la liaison de la grille, de la liste des
+#     segments ou du champ T ; CSV nommes par methode, segment et horodatage,
+#     contenu inchange ; app.R n'appelle run_engine() que par do.call() sur la
+#     liste d'entrees_panneau() (lecture du code) ;
 #   - dimension du triangle et reinitialisation (issue #155, decision
 #     Q-R7-2 (A)) : profondeur_reinitialisation(), jeu_reinitialise(),
 #     message_reinitialisation() hors Shiny ; aucun observateur du champ T
@@ -79,12 +86,14 @@
 #     avec shiny, rendu_graphique() en base R sous l'option ;
 #   - personnalisation de l'onglet Tests et nouveau calcul (issue #380,
 #     personnalisation gardee ligne par ligne) : cle_ligne_test(),
-#     id_entree_test() et selection_reportee() hors Shiny ; avec shiny,
+#     id_entree_test(), selection_reportee() et filtrer_selection() (#724,
+#     refus d'une table vide ou d'une autre table) hors Shiny ; avec shiny,
 #     scenarios S0 (aucune case touchee), S1 (Pitman decochee en premium puis
 #     reserve no 2, retour en premium) et S2 (relance de meme methode), les
 #     trois boutons de selection (Tout retirer, Tout conserver, Retablir la
 #     selection par defaut) et la personnalisation gardee a travers un calcul
-#     refuse ;
+#     refuse ; une case par ligne sans choix de base et panneau non redessine
+#     par une case (#724) ;
 #   - bandeau des avertissements de validation d'apres calcul (issue #412,
 #     Q-46-4 (a)) : avec shiny, vide avant calcul ; sur tri_deg (reserve no 2),
 #     entierement replie (<details class='com'> sans open), resume "4
@@ -121,8 +130,8 @@
 #     notification, journal, erreur relevee ;
 #   - date de reference du calcul et declarations (issue #504, ADR 0019,
 #     point 7) : ni 2027, ni 2020, ni np_standard dans app.R, ni Sys.Date(),
-#     ni as.Date(), ni dateInput() ; les deux appels de run_engine()
-#     transmettent date_saisie() et declaration_saisie() (lecture du code) ;
+#     ni as.Date(), ni dateInput() ; la liste transmise a run_engine()
+#     porte date_saisie() et declaration_saisie() (lecture du code) ;
 #     avec shiny, champ de texte vide au demarrage, choix sans preselection,
 #     transmission par les deux appels (primes, reserve no 1 et no 2,
 #     declaration non affichee non transmise), bloc Etat lu dans
@@ -140,6 +149,13 @@
 #     permutees, donnees valides ou hors controles de validite ; aucun pour
 #     un fichier range ni pour un refus) et, avec shiny, a l'import (CSV et
 #     xlsx, rendu sous le titre Avertissements, memes cas).
+#   - statut d'import et de demarrage (issue #726) : la seule lecture du
+#     fichier, sans verdict de validite ; avec shiny, aucun bandeau rouge
+#     apres un import suivi de la declaration et du calcul, notification de
+#     renvoi aux controles, apercu portant les motifs du moteur, statut
+#     attache a la famille de donnees (series : primes et reserve no 1 ;
+#     triangle : reserve no 2), refus de lecture compris ; fichier de
+#     demarrage hors des controles.
 #   - trapeze I > J (issue #567, etape 6 de S6, C4) : avec shiny, import du
 #     8 x 6 du cas reserve2_trapeze (statut, notification d'import ordinaire,
 #     avertissement de geometrie (t1) hors avertissements_lecture) ;
@@ -228,28 +244,31 @@ verifier("app.R definit segment_recevable(), TITRE_APERCU_REFUS, profondeur_cohe
   list(valeur = v, avertissement = w)
 }
 .entrees <- list("abc", "1a", " 1", "", "99999999999", "1e3", "-1", "1.5", NA, NA_character_,
-                 NA_integer_, NULL, character(0), c("1", "2"), list("1"), TRUE, 1.5, Inf, "Inf")
+                 NA_integer_, NULL, character(0), c("1", "2"), list("1"), TRUE, 1.5, Inf, "Inf",
+                 # Cles mal formees, hors catalogue ou d'une autre annexe (#723).
+                 "1", 1, "II", "II-", "-3", "II3", "II-03", "II-3 ", "ii-3", "II-13", "XIV-3",
+                 "NA-NA", c("II-1", "II-2"), list("II-1"))
 .r <- lapply(.entrees, function(s) .sans_avert(.env$segment_recevable(s, "II")))
-verifier("segment_recevable() : aucun avertissement R sur 19 valeurs inattendues de input$segment (#183)",
-         !any(vapply(.r, `[[`, logical(1), "avertissement")))
+verifier("segment_recevable() : aucun avertissement R sur 33 valeurs inattendues de input$segment (#183, #723)",
+         length(.r) == 33L && !any(vapply(.r, `[[`, logical(1), "avertissement")))
 verifier("segment_recevable() : valeurs inattendues -> NULL (aucun segment transmis)",
          all(vapply(.r, function(x) is.null(x$valeur), logical(1))))
 .r_annexe <- lapply(list(NA, NULL, "XX", c("II", "XIV"), list("II")),
-                    function(a) .sans_avert(.env$segment_recevable("1", a)))
+                    function(a) .sans_avert(.env$segment_recevable("II-1", a)))
 verifier("segment_recevable() : annexe inattendue -> NULL, sans avertissement",
          all(vapply(.r_annexe, function(x) is.null(x$valeur) && !x$avertissement, logical(1))))
 # Valeurs atteignables par l'interface : choix de selectInput("segment"),
-# as.character(SEGMENTS$segment) de l'annexe courante.
+# SEGMENTS$cle de l'annexe courante (#723).
 .ok_catalogue <- all(vapply(seq_len(nrow(SEGMENTS)), function(i)
-  identical(.env$segment_recevable(as.character(SEGMENTS$segment[i]), SEGMENTS$annexe[i]),
-            as.integer(SEGMENTS$segment[i])), logical(1)))
-verifier("segment_recevable() : chaque segment du catalogue rendu en entier dans son annexe",
-         .ok_catalogue)
-verifier("segment_recevable() : segment absent de l'annexe courante -> NULL (\"12\" en annexe XIV)",
+  identical(.env$segment_recevable(paste0(SEGMENTS$annexe[i], "-", SEGMENTS$segment[i]), SEGMENTS$annexe[i]),
+            list(segment = as.integer(SEGMENTS$segment[i]), annexe = SEGMENTS$annexe[i])) &&
+    is.null(.env$segment_recevable(SEGMENTS$cle[i], setdiff(c("II", "XIV"), SEGMENTS$annexe[i]))),
+  logical(1)))
+verifier("segment_recevable() : chaque cle du catalogue rend son numero entier et son annexe dans son annexe, NULL dans l'autre (#723)",
+         nrow(SEGMENTS) == 16L && !anyDuplicated(SEGMENTS$cle) && .ok_catalogue)
+verifier("segment_recevable() : segment absent de l'annexe courante -> NULL (\"XIV-12\" en annexe XIV)",
          !12 %in% SEGMENTS$segment[SEGMENTS$annexe == "XIV"] &&
-           is.null(.env$segment_recevable("12", "XIV")))
-verifier("segment_recevable() : numerique 1 accepte comme \"1\" (annexe II)",
-         identical(.env$segment_recevable(1, "II"), 1L))
+           is.null(.env$segment_recevable("XIV-12", "XIV")))
 
 # Constat 2 : T refuse par le moteur, titre qui ne parle pas des donnees ;
 # le texte de l'erreur reste celui du moteur.
@@ -742,9 +761,12 @@ verifier("Demarrage : series CSV deja rangees par t, statut sans avertissement (
          isTRUE(.cl569_0$statut$ok) && identical(.cl569_0$statut$avertissements, character(0)))
 .dneg569 <- .d569; .dneg569$yt[3] <- -5
 .ecrire569(.dneg569[.p569, ]); .clneg569 <- .env$charger_ln(); .rneg569 <- .lu569()
-verifier("Demarrage : series CSV permutees chargees mais hors des controles de validite (yt negatif), statut en erreur avec le motif de lecture du moteur, tel quel (#569)",
-         isTRUE(.rneg569$ok) && identical(.clneg569$statut$ok, FALSE) &&
-           grepl("ne passent pas les controles de validite du moteur", .clneg569$statut$msg, fixed = TRUE) &&
+verifier("Demarrage : series CSV permutees chargees mais hors des controles de validite (yt negatif), statut de lecture sans verdict de validite (le moteur les refuse toujours), motif de lecture du moteur, tel quel (#569, #726)",
+         isTRUE(.rneg569$ok) && identical(.clneg569$statut$ok, TRUE) &&
+           identical(.clneg569$statut$msg,
+                     sprintf("Fichier %s charge au demarrage (8 annees).", .env$FICHIER_LN)) &&
+           identical(.clneg569$valeur$yt[3], -5) &&
+           !engine_valider_donnees(.clneg569$valeur$xt, .clneg569$valeur$yt)$ok &&
            length(.clneg569$statut$avertissements) == 1L &&
            identical(.clneg569$statut$avertissements, .rneg569$avertissements_lecture))
 .ecrire569(data.frame(t = c(2, 1, 3:41), xt = 100 + c(2, 1, 3:41), yt = 60 + c(2, 1, 3:41)))
@@ -1072,15 +1094,28 @@ verifier("id_entree_test() : prefixe et numero du calcul, reste [0-9a-z_], injec
 verifier("id_entree_test() : codes de largeurs differentes accoles sans collision ('\u03b45' et ';\u0435'), six chiffres hexadecimaux par caractere (#380)",
          !anyDuplicated(.col380) &&
            identical(.col380, c("g_test_1_0003b4000035", "g_test_1_00003b000435")))
-.s380 <- .dh380$selection_defaut(.tb380); .s380$garde[1] <- FALSE; .s380$base[2] <- "r"
+.s380 <- .dh380$selection_defaut(.tb380); .s380$garde[2] <- FALSE; .s380$garde[3] <- TRUE
 .tb380b <- rbind(.tb380[c(2, 3), ], data.frame(famille = "M9. n", test = "T9", base = "commun",
                                                 variante = "principale", stringsAsFactors = FALSE))
 .r380 <- .dh380$selection_reportee(.s380, .tb380b)
 verifier("selection_reportee() : ligne qui subsiste gardee, ligne nouvelle au defaut, ligne disparue ignoree (#380)",
-         identical(.r380$cle, .dh380$cle_ligne_test(.tb380b)) && identical(.r380$garde, c(TRUE, FALSE, TRUE)) &&
-           identical(.r380$base, c("r", "z", "commun")) && is.null(.dh380$selection_reportee(NULL, .tb380b)))
+         identical(.r380$cle, .dh380$cle_ligne_test(.tb380b)) && identical(.r380$garde, c(FALSE, TRUE, TRUE)) &&
+           identical(names(.r380), c("cle", "garde")) && is.null(.dh380$selection_reportee(NULL, .tb380b)))
 verifier("selection_defaut() : cle = cle_ligne_test(), alignement lu par rapport_html() (#380)",
          identical(.dh380$selection_defaut(.tb380)$cle, .dh380$cle_ligne_test(.tb380)))
+# Regle du "test retenu" (#724) : la case seule, quelle que soit la base de la
+# ligne ; refus d'une table vide ou d'une selection non alignee cle a cle.
+.f724 <- function(tb, s) tryCatch(.dh380$filtrer_selection(tb, s), error = conditionMessage)
+.tout724 <- .dh380$selection_defaut(.tb380); .tout724$garde <- TRUE
+.refus724 <- "filtrer_selection() : la selection ne correspond pas aux tests de ce resultat."
+verifier("filtrer_selection() : rend la case de chaque ligne, lignes sur ratios comprises (#724)",
+         identical(.f724(.tb380, .tout724), c(TRUE, TRUE, TRUE)) &&
+           identical(.f724(.tb380, .dh380$selection_defaut(.tb380)), c(TRUE, TRUE, FALSE)))
+verifier("filtrer_selection() : refuse les cles d'une autre table (autre ligne, ordre change, moins de lignes) et une table vide (#724)",
+         identical(.f724(.tb380, .dh380$selection_defaut(.tb380b)), .refus724) &&
+           identical(.f724(.tb380, .tout724[c(2, 1, 3), ]), .refus724) &&
+           identical(.f724(.tb380, .tout724[1:2, ]), .refus724) &&
+           identical(.f724(.tb380[0, ], .tout724[0, ]), .refus724))
 
 ## --- Export CSV des donnees relu par lire_tableau() (issue #488) --------------
 # L'export CSV des donnees (output$dl_donnees) passe par engine_ecrire_csv() ;
@@ -1137,13 +1172,30 @@ verifier("app.R : ni Sys.Date(), ni as.Date(), ni dateInput() (date jamais lue a
   for (e in as.list(parse(.app, keep.source = FALSE))) visiter(e)
   trouves
 })
-verifier("app.R : deux appels de run_engine(), chacun avec date_reference = date_saisie(), reassurance_np et cdd_qualifiante = declaration_saisie() (#504)",
-         length(.appels504) == 2L &&
-           all(vapply(.appels504, function(e)
-             identical(e$date_reference, quote(date_saisie())) &&
-               identical(e$reassurance_np, quote(declaration_saisie("reassurance_np"))) &&
-               identical(e$cdd_qualifiante, quote(declaration_saisie("cdd_qualifiante"))),
-             logical(1))))
+# Depuis #725, run_engine() n'est appele que par do.call() sur la liste
+# d'entrees_panneau(), seule a la construire : aucun argument ne peut lui etre
+# transmis sans etre compare. La date et les declarations sont dans la partie
+# commune aux deux methodes.
+.ast725 <- as.list(parse(.app, keep.source = FALSE))
+# do.call() dont le premier argument est la chaine "run_engine" (les autres
+# do.call() d'app.R assemblent des tags ou des tables d'affichage).
+.doc725 <- Filter(function(e) identical(e[[2]], "run_engine"),
+                  unlist(lapply(.ast725, .appels, "do.call")))
+.fn725 <- Filter(function(e) identical(e[[2]], as.name("entrees_panneau")),
+                 unlist(lapply(.ast725, .appels, "<-")))
+verifier("app.R : aucun appel direct de run_engine() ; deux do.call(\"run_engine\", e) sans autre argument, e venant d'entrees_panneau() ; date_reference = date_saisie(), reassurance_np et cdd_qualifiante = declaration_saisie() dans la liste (#504, #725)",
+         length(.appels504) == 0L && length(.doc725) == 2L &&
+           all(vapply(.doc725, identical, logical(1), quote(do.call("run_engine", e)))) &&
+           sum(all.names(parse(.app, keep.source = FALSE)) == "run_engine") == 0L &&
+           sum(vapply(unlist(lapply(.ast725, .appels, "<-")), identical, logical(1),
+                      quote(e <- entrees_panneau()))) == 1L &&
+           length(.fn725) == 1L &&
+           local({
+             l <- Filter(function(a) !is.null(a$date_reference), .appels(.fn725[[1]], "list"))
+             length(l) == 1L && identical(l[[1]]$date_reference, quote(date_saisie())) &&
+               identical(l[[1]]$reassurance_np, quote(declaration_saisie("reassurance_np"))) &&
+               identical(l[[1]]$cdd_qualifiante, quote(declaration_saisie("cdd_qualifiante")))
+           }))
 
 ## --- Grille des series et journal (issues #134, #136) -------------------------
 if (requireNamespace("shiny", quietly = TRUE)) {
@@ -1306,7 +1358,7 @@ rm("showNotification", envir = ea)
   # Personnalisation de l'onglet Tests et nouveau calcul (issue #380, decision
   # du mainteneur du 27/10/2026 : personnalisation gardee ligne par ligne,
   # cle (famille, test, base)). Le navigateur est simule : le panneau rendu
-  # (output$panneau_personnalisation) est relu et ses cases et radios sont
+  # (output$panneau_personnalisation) est relu et ses cases sont
   # renvoyees au serveur ; les entrees du rendu precedent restent dans
   # input, comme dans le navigateur. Mesure avant correction (27/10/2026,
   # testServer, shiny 1.8.0) : S0 et S1 echouent (entrees g_test_k lues par
@@ -1322,14 +1374,9 @@ panneau <- function(output) {
              texte = sub('(?s).*?padding-top:6px">([^<]*).*', "\\1", ch, perl = TRUE),
              stringsAsFactors = FALSE)
 }
-radios <- function(output) {
-  h <- as.character(output$panneau_personnalisation$html)
-  r <- regmatches(h, gregexpr('<input type="radio" name="b_test_[^"]*" value="[zr]" checked="checked"', h))[[1]]
-  setNames(as.list(sub('.*value="([zr])".*', "\\1", r)), sub('.*name="([^"]*)".*', "\\1", r))
-}
 envoyer <- function(session, output) {
   p <- panneau(output)
-  do.call(session$setInputs, c(setNames(as.list(p$garde), p$id), radios(output)))
+  do.call(session$setInputs, setNames(as.list(p$garde), p$id))
   p
 }
 tri380 <- function(session, tr) {
@@ -1407,8 +1454,40 @@ testServer(app, {
   a("S2 : relance de meme methode, la ligne decochee reste decochee (#380)",
     length(l) == 1L && !s$garde[l] && !p2$garde[grep("Pitman", p2$texte)])
   a("S2 : relance de meme methode, les autres lignes restent a leur defaut (#380)",
-    identical(s$garde[-l], def$garde[-l]) && identical(s$base, def$base) &&
+    identical(s$garde[-l], def$garde[-l]) && identical(names(s), c("cle", "garde")) &&
       sum(p2$garde) == sum(def$garde) - 1L)
+})
+# Panneau stable et une case par ligne (#724).
+lignes_rendues <- function(output)
+  length(gregexpr("<tr><td>", as.character(output$tests_par_hypothese$html), fixed = TRUE)[[1]])
+testServer(app, {
+  do.call(session$setInputs, c(base, list(reinit = 1)))
+  do.call(session$setInputs, saisie380)
+  session$setInputs(go = 1)
+  p1 <- envoyer(session, output)
+  h0 <- as.character(output$panneau_personnalisation$html)
+  tb1 <- TB()
+  a("panneau : une case par ligne, aucune entree de base (ni b_test_ ni bouton radio), base rappelee en texte (#724)",
+    nrow(p1) == 54L && !grepl("b_test_", h0, fixed = TRUE) && !grepl('type="radio"', h0, fixed = TRUE) &&
+      identical(vapply(c("base unique", "z_t", "ratios"), function(m)
+        length(regmatches(h0, gregexpr(paste0('padding-top:6px">', m, "</div>"), h0, fixed = TRUE))[[1]]),
+        integer(1), USE.NAMES = FALSE), c(sum(tb1$base == "commun"), sum(tb1$base == "z"), sum(tb1$base == "r"))) &&
+      sum(tb1$base == "r") > 0L)
+  i <- which(p1$garde)[1:2]
+  do.call(session$setInputs, setNames(list(FALSE), p1$id[i[1]]))
+  h1 <- as.character(output$panneau_personnalisation$html)
+  a("panneau : une case decochee change la selection sans changer le HTML du panneau (#724)",
+    !sel_courante()$garde[i[1]] && identical(h1, h0))
+  do.call(session$setInputs, setNames(list(FALSE), p1$id[i[2]]))
+  h2 <- as.character(output$panneau_personnalisation$html)
+  def <- selection_defaut(tb1)
+  a("panneau : deux cases decochees dans deux flushs successifs sont toutes deux decochees, les autres au defaut, panneau inchange (#724)",
+    !any(sel_courante()$garde[i]) && identical(sel_courante()$garde[-i], def$garde[-i]) &&
+      identical(h2, h0) && lignes_rendues(output) == sum(def$garde) - 2L)
+  session$setInputs(sel_tout = 1)
+  a("Tout conserver : 54 cases cochees, 54 lignes retenues et 54 rendues dans l'onglet Tests (#724)",
+    nrow(panneau(output)) == 54L && all(panneau(output)$garde) &&
+      sum(filtrer_selection(TB(), sel_courante())) == 54L && lignes_rendues(output) == 54L)
 })
 # C1 : les trois boutons de l'onglet Personnalisation. Clic, puis relecture du
 # panneau rendu (le navigateur renvoie ses cases). Avant correction, les cases
@@ -1589,7 +1668,7 @@ testServer(app, {
     isTRUE(resultat()$ok) && identical(resultat()$metadata$reassurance_np, FALSE))
   # Reserve no 1 (second appel de run_engine()) : CDD transmise, reassurance
   # NP non affichee non transmise.
-  session$setInputs(methode = "reserve1", cdd_qualifiante = "oui", go = 3)
+  session$setInputs(methode = "reserve1", cdd_qualifiante = "oui"); session$setInputs(go = 3)
   r1 <- resultat()
   a("reserve no 1 : CDD \"oui\" transmise TRUE, reassurance NP non transmise (NA), date transmise (#504)",
     isTRUE(r1$ok) && identical(r1$metadata$cdd_qualifiante, TRUE) &&
@@ -1680,17 +1759,17 @@ testServer(app, {
   ap <- apercu504(output)
   a("avant clic, methode hors des choix du panneau : aucun motif, apercu rendu sans erreur R (#504, (d2))",
     identical(motifs_declarations(), character(0)) && is.character(ap))
-  session$setInputs(methode = "premium", segment = "99")
+  session$setInputs(methode = "premium", segment = "II-99")
   ap <- apercu504(output)
   a("avant clic, segment hors de l'annexe : motif de date du moteur, apercu rendu sans erreur R (#504, (d2))",
     identical(motifs_declarations(), dv) && is.character(ap) && pos504(ap, dv) > 0L)
-  session$setInputs(annexe = "XX", segment = "1")
+  session$setInputs(annexe = "XX", segment = "XX-1")
   ap <- apercu504(output)
   a("avant clic, annexe inconnue : motif de date du moteur, apercu rendu sans erreur R (#504, (d2))",
     identical(motifs_declarations(), dv) && is.character(ap) && pos504(ap, dv) > 0L)
   # Refus "non lance" (series) : motifs de la date en tete, puis ceux des
   # donnees, dans l'ordre du moteur.
-  session$setInputs(annexe = "II", x_1 = -5, go = 1)
+  session$setInputs(annexe = "II", segment = "II-1", x_1 = -5, go = 1)
   ref <- dernier_refus()
   vd <- engine_valider_serie_retenue(replace(d504$xt, 1L, -5), d504$yt, T = 8,
                                      methode = "premium", nature_donnees = "brutes",
@@ -1741,7 +1820,7 @@ testServer(app, {
     'xt <- c(98.10, 101.30, 104.20, 102.25, 109.34, 114.64, 118.41, 121.28, 132.40, 131.22)',
     'yt <- c(71.05,  66.40,  68.97,  76.76,  83.49,  95.38,  88.96,  70.22,  78.89, 117.37)',
     'testServer(app, {',
-    '  session$setInputs(annexe = "II", segment = "1", sigma_manuel = FALSE, B = 99,',
+    '  session$setInputs(annexe = "II", segment = "II-1", sigma_manuel = FALSE, B = 99,',
     '                    alpha = 0.10, seed = 20260831, delta_apriori = FALSE,',
     '                    theta_equiv = 0.10, methode = "premium", nature_donnees = "brutes",',
     '                    profondeur = 8, date_reference = DATE_REFERENCE_TESTS, reinit = 1)',
@@ -1807,7 +1886,7 @@ testServer(app, {
     '      grepl(paste0("md5 R/engine.R       : ", ea$IDENTITE_CODE$md5_engine, "\\n"), output$tab_meta, fixed = TRUE) &&',
     '      grepl(paste0("md5 charger_moteur.R : ", ea$IDENTITE_CODE$md5_chargeur, "\\n"), output$tab_meta, fixed = TRUE) &&',
     '      grepl(paste0("Version de l\'outil   : ", ea$IDENTITE_CODE$version, " (DESCRIPTION)"), output$tab_meta, fixed = TRUE))',
-    '  session$setInputs(methode = "reserve1", go = 2)',
+    '  session$setInputs(methode = "reserve1"); session$setInputs(go = 2)',
     '  lib1 <- libelle_derogation(resultat(), "profondeur")',
     '  a("journal (reserve no 1) : libelle du moteur, exercices fournis (#136)",',
     '    grepl("exercices fournis", lib1, fixed = TRUE) &&',
@@ -1838,7 +1917,7 @@ testServer(app, {
     'apercu <- function(output) tryCatch(as.character(output$validation_live$html),',
     '                                    error = function(e) e)',
     'garde <- function(avant, apres) inherits(apres, "shiny.output.cancel") || identical(apres, avant)',
-    'base <- list(annexe = "II", segment = "1", sigma_manuel = FALSE, B = 99, alpha = 0.10,',
+    'base <- list(annexe = "II", segment = "II-1", sigma_manuel = FALSE, B = 99, alpha = 0.10,',
     '             seed = 20260831, delta_apriori = FALSE, theta_equiv = 0.10,',
     '             methode = "premium", nature_donnees = "brutes", profondeur = 8,',
     '             date_reference = DATE_REFERENCE_TESTS)',
@@ -1897,8 +1976,8 @@ testServer(app, {
                         setwd(.ici)
                       })
   .lignes <- grep("^ASSERT\t", .sortie, value = TRUE)
-  verifier("processus Shiny (partie 1 sur 2) : 78 assertions rendues", length(.lignes) == 78L)
-  if (length(.lignes) != 78L) cat(utils::tail(.sortie, 10), sep = "\n")
+  verifier("processus Shiny (partie 1 sur 2) : 82 assertions rendues", length(.lignes) == 82L)
+  if (length(.lignes) != 82L) cat(utils::tail(.sortie, 10), sep = "\n")
   for (.l in strsplit(.lignes, "\t", fixed = TRUE))
     verifier(paste("Application :", .l[2]), identical(.l[3], "TRUE"))
   # Scenarios du processus fils que leur libelle seul dit sautes : sa sortie
