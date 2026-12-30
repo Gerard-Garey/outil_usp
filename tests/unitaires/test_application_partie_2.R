@@ -512,6 +512,21 @@ testServer(app, {
       grepl("Profil de vraisemblance en delta : la ligne pointill[^ ]* horizontale \\(rep", h) &&
       grepl("<div style=\"margin-top:6px;color:#7F8C8D;font-size:12.5px\">", h, fixed = TRUE) &&
       regexpr(ns$html, h, fixed = TRUE) < regexpr(ns$aide, h, fixed = TRUE))
+  # Lecture des bandes a 90 % sous les onglets H2 et H3 (issue #730) : texte de
+  # note_bandes(), dans un bloc ; textes et choix verifies par
+  # test_rapport_html.R.
+  nb <- list(spread = note_bandes(pd, "spread"), qq = note_bandes(pd, "qq"))
+  hb <- list(spread = as.character(output$note_bandes_spread$html),
+             qq = as.character(output$note_bandes_qq$html))
+  a("output$note_bandes_spread et note_bandes_qq : le texte de note_bandes() dans un bloc (#730)",
+    all(vapply(names(nb), function(q) !is.null(nb[[q]]) && grepl(nb[[q]], hb[[q]], fixed = TRUE) &&
+                 grepl('class="bloc"', hb[[q]], fixed = TRUE), NA)))
+  # Onglets H2 et H3 : la sortie du texte precede les graphiques.
+  og <- paste(as.character(output$onglets_graphiques$html), collapse = "")
+  a("onglets H2 et H3 : note_bandes_spread avant g_qq2, note_bandes_qq avant g_qq (#730)",
+    all(vapply(list(c("note_bandes_spread", "g_qq2"), c("note_bandes_qq", "g_qq")), function(p) {
+      i <- regexpr(sprintf('id="%s"', p[1]), og, fixed = TRUE); j <- regexpr(sprintf('id="%s"', p[2]), og, fixed = TRUE)
+      i > 0 && j > 0 && i < j }, NA)))
 })
 )---"
   # Import d'un CSV lu en texte (issue #483, #490) : meme motif dans
@@ -2183,8 +2198,8 @@ rm("showNotification", envir = ea)
                         setwd(.ici)
                       })
   .lignes <- grep("^ASSERT\t", .sortie, value = TRUE)
-  verifier("processus Shiny (partie 2 sur 2) : 263 assertions rendues", length(.lignes) == 263L)
-  if (length(.lignes) != 263L) cat(utils::tail(.sortie, 10), sep = "\n")
+  verifier("processus Shiny (partie 2 sur 2) : 265 assertions rendues", length(.lignes) == 265L)
+  if (length(.lignes) != 265L) cat(utils::tail(.sortie, 10), sep = "\n")
   for (.l in strsplit(.lignes, "\t", fixed = TRUE))
     verifier(paste("Application :", .l[2]), identical(.l[3], "TRUE"))
   # Scenarios du processus fils que leur libelle seul dit sautes : sa sortie

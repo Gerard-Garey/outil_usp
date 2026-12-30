@@ -2333,10 +2333,12 @@ server <- function(input, output, session) {
                  fluidRow(column(6, sortie_graphique("g_ajust")),
                           column(6, sortie_graphique("g_ratio")))),
         tabPanel("H2 - variance", br(),
+                 uiOutput("note_bandes_spread"),
                  fluidRow(column(6, sortie_graphique("g_qq2")),
                           column(6, sortie_graphique("g_spread"))),
                  fluidRow(column(12, sortie_graphique("g_resid")))),
         tabPanel("H3 - normalite", br(),
+                 uiOutput("note_bandes_qq"),
                  fluidRow(column(12, sortie_graphique("g_qq", "420px")))),
         tabPanel("Surface objectif", br(),
                  div(class = "bloc", uiOutput("note_surface")),
@@ -2397,6 +2399,16 @@ server <- function(input, output, session) {
     if (is.null(n)) return(NULL)
     helpText(HTML(n))
   })
+
+  # Lecture des bandes a 90 % des onglets H2 et H3 (#730) : texte partage avec
+  # le rapport fige (note_bandes, R/display_helpers.R) ; rien, pas meme le
+  # cadre, quand il n'y en a pas.
+  bloc_bandes <- function(quoi) renderUI({
+    n <- note_bandes(R()$plots_data, quoi)
+    if (!is.null(n)) div(class = "bloc", helpText(HTML(n)))
+  })
+  output$note_bandes_spread <- bloc_bandes("spread")
+  output$note_bandes_qq     <- bloc_bandes("qq")
 
   # --- Graphiques : uniquement du trace de res$plots_data -------------------
   output$g_ajust   <- rendu_graphique(plot_ajustement(R()$plots_data))

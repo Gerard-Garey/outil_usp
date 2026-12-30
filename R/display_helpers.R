@@ -3248,6 +3248,39 @@ note_surface <- function(pd) {
       .num_fr(S$delta_opt, "%.4f"), .num_fr(S$amplitude_delta, "%.4f")), aide = aide)
 }
 
+# Lecture des bandes a 90 % des graphiques dispersion-niveau (onglet H2) et
+# QQ-plot (onglet H3), partagee par app.R et rapport_html() (#730 ; textes
+# d'actuary, docs/revues/20261230-c2-5-graphiques-et-rapport/
+# actuary-1-textes-686-730.md, partie B, repris mot pour mot). Rang du texte :
+# 1, sous "V3b", bande simultanee conditionnelle tracee ; 2, sous "V3b", elle
+# manque ; 3, sous "V1", bande simultanee tracee ; 4, sous "V1", bande
+# ponctuelle seule. Le choix ne lit ni delta_estime ni le regime : "V1" couvre
+# aussi les volumes constants. Aucun calcul : la variante et les bandes
+# tracees sont lues par les fonctions des graphiques.
+.TEXTES_BANDES <- list(
+  spread = c(
+    "Dispersion-niveau : delta estim&eacute; est int&eacute;rieur, la bande &agrave; lire est la bande simultan&eacute;e en tirets, qui a la m&ecirc;me loi de r&eacute;f&eacute;rence que les p-values Monte-Carlo. Seule la courbe liss&eacute;e s'y compare, non les points. Si elle en sort, c'est un &eacute;cart, que des donn&eacute;es simul&eacute;es sous le mod&egrave;le ajust&eacute;, &agrave; delta int&eacute;rieur, produisent aussi dans environ un cas sur dix ; si elle y reste, cela ne prouve pas l'ad&eacute;quation. Les autres bandes (aplats et pointill&eacute;s) ne se lisent pas seules.",
+    "Dispersion-niveau : delta estim&eacute; est int&eacute;rieur, mais la bande simultan&eacute;e en tirets n'a pas pu &ecirc;tre calcul&eacute;e (motif sous le titre du graphique) : aucune sortie ne se lit sur ce graphique, et les bandes en aplat ne la remplacent pas.",
+    "Dispersion-niveau : la bande &agrave; lire est la bande simultan&eacute;e (aplat le plus clair). Seule la courbe liss&eacute;e s'y compare, non les points. Une courbe qui y reste ne prouve pas l'ad&eacute;quation ; une sortie de la seule bande ponctuelle n'est pas un signal.",
+    "Dispersion-niveau : la bande simultan&eacute;e n'a pas pu &ecirc;tre calcul&eacute;e (motif sous le titre du graphique) : aucune sortie ne se lit sur ce graphique, et la bande ponctuelle ne la remplace pas."),
+  qq = c(
+    "QQ-plot : delta estim&eacute; est int&eacute;rieur, la bande &agrave; lire est la bande simultan&eacute;e en tirets, qui a la m&ecirc;me loi de r&eacute;f&eacute;rence que les p-values Monte-Carlo. Seuls les points s'y comparent, non la droite. Si au moins un point en sort, c'est un &eacute;cart, que des donn&eacute;es simul&eacute;es sous le mod&egrave;le ajust&eacute;, &agrave; delta int&eacute;rieur, produisent aussi dans environ un cas sur dix ; si tous y restent, cela ne prouve pas l'ad&eacute;quation. Les autres bandes (aplats et pointill&eacute;s) ne se lisent pas seules.",
+    "QQ-plot : delta estim&eacute; est int&eacute;rieur, mais la bande simultan&eacute;e en tirets n'a pas pu &ecirc;tre calcul&eacute;e (motif sous le titre du graphique) : aucune sortie ne se lit sur ce graphique, et les bandes en aplat ne la remplacent pas.",
+    "QQ-plot : la bande &agrave; lire est la bande simultan&eacute;e (aplat le plus clair). Seuls les points s'y comparent, non la droite. Des points qui y restent tous ne prouvent pas l'ad&eacute;quation ; une sortie de la seule bande ponctuelle n'est pas un signal.",
+    "QQ-plot : la bande simultan&eacute;e n'a pas pu &ecirc;tre calcul&eacute;e (motif sous le titre du graphique) : aucune sortie ne se lit sur ce graphique, et la bande ponctuelle ne la remplace pas."))
+# Texte du graphique `quoi` ("spread" ou "qq"), ou NULL : graphique vide,
+# variante absente (objet ancien) ou NA, aucune bande tracee.
+note_bandes <- function(pd, quoi) {
+  if (is.null(pd[[switch(quoi, spread = "spread", qq = "qqline")]])) return(NULL)
+  b <- switch(quoi, spread = .spread_bandes(pd), qq = .qq_bandes(pd))
+  cb <- .cond_bandes(.cond_env(pd, quoi))
+  if (!any(b, cb)) return(NULL)
+  v <- pd$enveloppes_regime$variante
+  rang <- if (identical(v, "V3b")) { if (cb[["sim"]]) 1L else 2L }
+          else if (identical(v, "V1")) { if (b[["sim"]]) 3L else if (b[["ponct"]]) 4L }
+  if (!is.null(rang)) .TEXTES_BANDES[[quoi]][rang]
+}
+
 # Note du volet M1 (#404 ; specification d'actuary-approfondi, decision
 # Q-46-19 du mainteneur du 02/11/2026). Lecture seule de pd$origine, posee
 # par le moteur (.mw_origine_intervalles()) : colonne de plus petite p
@@ -3587,10 +3620,10 @@ encoder_base64 <- function(octets) {
   list(
     list(titre = "Donn\u00e9es", note = NULL,
          g = list(g(function() plot_ajustement(pd)), g(function() plot_ratio(pd)))),
-    list(titre = "H2 - variance", note = NULL,
+    list(titre = "H2 - variance", note = note_bandes(pd, "spread"),
          g = list(g(function() plot_qq2ech(pd)), g(function() plot_spread(pd)),
                   g(function() plot_residus(pd), 330, TRUE))),
-    list(titre = "H3 - normalit\u00e9", note = NULL,
+    list(titre = "H3 - normalit\u00e9", note = note_bandes(pd, "qq"),
          g = list(g(function() plot_qqnorm(pd), 420, TRUE))),
     list(titre = "Surface objectif",
          note = if (!is.null(ns)) list(html = ns$html, classe = if (ns$alerte) "avert" else "ok",

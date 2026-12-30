@@ -4172,4 +4172,105 @@ if (requireNamespace("plotly", quietly = TRUE) && requireNamespace("htmltools", 
            })
 }
 
+## --- Lecture des bandes a 90 % (issue #730) ---------------------------------
+# Les huit textes sont recopies ici de l'avis d'actuary (partie B), avec leurs
+# accents, et compares au texte rendu apres lecture des entites HTML. res_cible
+# (V3b, B = 99) et res_ln (V1 au bord, B = 99) portent les rangs 2 et 4 ; les
+# rangs 1 et 3 sont obtenus en posant les bornes simultanees ; volumes
+# constants a B = 599 pour que la bande simultanee du QQ-plot existe.
+.lettres730 <- c(eacute = "\u00e9", egrave = "\u00e8", ecirc = "\u00ea", agrave = "\u00e0")
+txt730 <- function(x) {
+  if (is.null(x)) return(NULL)
+  for (e in names(.lettres730)) x <- gsub(paste0("&", e, ";"), .lettres730[[e]], x, fixed = TRUE)
+  x
+}
+DN <- "Dispersion-niveau : delta estim\u00e9 est int\u00e9rieur, "
+QN <- "QQ-plot : delta estim\u00e9 est int\u00e9rieur, "
+MC <- ", qui a la m\u00eame loi de r\u00e9f\u00e9rence que les p-values Monte-Carlo. "
+SIM <- "que des donn\u00e9es simul\u00e9es sous le mod\u00e8le ajust\u00e9, \u00e0 delta int\u00e9rieur, produisent aussi dans environ un cas sur dix ; "
+AUTRES <- "cela ne prouve pas l'ad\u00e9quation. Les autres bandes (aplats et pointill\u00e9s) ne se lisent pas seules."
+NC <- " n'a pas pu \u00eatre calcul\u00e9e (motif sous le titre du graphique) : aucune sortie ne se lit sur ce graphique, et "
+T730 <- list(
+  spread = c(
+    paste0(DN, "la bande \u00e0 lire est la bande simultan\u00e9e en tirets", MC,
+           "Seule la courbe liss\u00e9e s'y compare, non les points. Si elle en sort, c'est un \u00e9cart, ",
+           SIM, "si elle y reste, ", AUTRES),
+    paste0(DN, "mais la bande simultan\u00e9e en tirets", NC, "les bandes en aplat ne la remplacent pas."),
+    paste0("Dispersion-niveau : la bande \u00e0 lire est la bande simultan\u00e9e (aplat le plus clair). ",
+           "Seule la courbe liss\u00e9e s'y compare, non les points. Une courbe qui y reste ne prouve pas ",
+           "l'ad\u00e9quation ; une sortie de la seule bande ponctuelle n'est pas un signal."),
+    paste0("Dispersion-niveau : la bande simultan\u00e9e", NC, "la bande ponctuelle ne la remplace pas.")),
+  qq = c(
+    paste0(QN, "la bande \u00e0 lire est la bande simultan\u00e9e en tirets", MC,
+           "Seuls les points s'y comparent, non la droite. Si au moins un point en sort, c'est un \u00e9cart, ",
+           SIM, "si tous y restent, ", AUTRES),
+    paste0(QN, "mais la bande simultan\u00e9e en tirets", NC, "les bandes en aplat ne la remplacent pas."),
+    paste0("QQ-plot : la bande \u00e0 lire est la bande simultan\u00e9e (aplat le plus clair). ",
+           "Seuls les points s'y comparent, non la droite. Des points qui y restent tous ne prouvent pas ",
+           "l'ad\u00e9quation ; une sortie de la seule bande ponctuelle n'est pas un signal."),
+    paste0("QQ-plot : la bande simultan\u00e9e", NC, "la bande ponctuelle ne la remplace pas.")))
+pd_v3b <- res_cible$plots_data
+pd_v1 <- res_ln$plots_data
+pd_sim3b <- local({
+  p <- pd_v3b
+  for (q in c("spread", "qq"))
+    p$enveloppes_regime[[q]]$bandes[c("sim_bas", "sim_haut")] <- p$enveloppes_regime[[q]]$bandes[c("bas", "haut")]
+  p
+})
+pd_sim1 <- local({
+  p <- pd_v1
+  p$spread_enveloppe$bandes[c("sim_bas", "sim_haut")] <- p$spread_enveloppe$bandes[c("bas", "haut")]
+  p$qqnorm$env_sim_bas <- p$qqnorm$env_bas; p$qqnorm$env_sim_haut <- p$qqnorm$env_haut
+  p
+})
+verifier("note_bandes() : jeux au contrat attendu (V3b sans bande simultanee, V1 ponctuelle seule) (#730)",
+         identical(pd_v3b$enveloppes_regime$variante, "V3b") &&
+           identical(pd_v1$enveloppes_regime$variante, "V1") &&
+           identical(.cond_bandes(.cond_env(pd_v3b, "spread")), c(sim = FALSE, ponct = TRUE)) &&
+           identical(.cond_bandes(.cond_env(pd_v3b, "qq")), c(sim = FALSE, ponct = TRUE)) &&
+           identical(.spread_bandes(pd_v1), c(sim = FALSE, ponct = TRUE)) &&
+           identical(.qq_bandes(pd_v1), c(sim = FALSE, ponct = TRUE)))
+for (q in c("spread", "qq"))
+  verifier(sprintf("note_bandes(\"%s\") : les quatre textes d'actuary, mot pour mot, selon la variante et la bande simultanee (#730)", q),
+           identical(txt730(note_bandes(pd_sim3b, q)), T730[[q]][1]) &&
+             identical(txt730(note_bandes(pd_v3b, q)), T730[[q]][2]) &&
+             identical(txt730(note_bandes(pd_sim1, q)), T730[[q]][3]) &&
+             identical(txt730(note_bandes(pd_v1, q)), T730[[q]][4]))
+res_vc730 <- run_engine(xt = rep(110, 8), yt = yt, methode = "premium", segment = 1, B = 599,
+                        nature_donnees = "brutes", date_reference = DATE_REFERENCE_TESTS)
+verifier("note_bandes(), volumes constants : texte 3 sous le QQ-plot, aucun sous la dispersion-niveau (aucune bande) (#730)",
+         identical(res_vc730$plots_data$enveloppes_regime$variante, "V1") &&
+           identical(txt730(note_bandes(res_vc730$plots_data, "qq")), T730$qq[3]) &&
+           !any(.spread_bandes(res_vc730$plots_data)) &&
+           is.null(note_bandes(res_vc730$plots_data, "spread")))
+verifier("note_bandes() : aucun texte sans variante (objet ancien ou NA), sans bande tracee, graphique vide ou methode reserve2 (#730)",
+         all(vapply(c("spread", "qq"), function(q) {
+           ancien <- pd_v3b; ancien$enveloppes_regime <- NULL
+           na <- pd_v1; na$enveloppes_regime$variante <- NA_character_
+           nu <- pd_v1; nu$spread_enveloppe <- NULL; nu$qq_enveloppe <- NULL
+           nu3 <- pd_v3b; nu3$spread_enveloppe <- NULL; nu3$qq_enveloppe <- NULL
+           nu3$enveloppes_regime$qq <- NULL; nu3$enveloppes_regime$spread <- NULL
+           vide <- pd_v1; vide[[switch(q, spread = "spread", qq = "qqline")]] <- NULL
+           all(vapply(list(ancien, na, nu, nu3, vide, res_mw$plots_data),
+                      function(p) is.null(note_bandes(p, q)), NA))
+         }, NA)))
+notes730 <- function(res) lapply(.graphiques_rapport(res)[2:3], function(o) o$note)
+verifier("Rapport fige : les notes H2 et H3 sont celles de note_bandes() (#730)",
+         identical(notes730(res_cible),
+                   list(note_bandes(res_cible$plots_data, "spread"), note_bandes(res_cible$plots_data, "qq"))) &&
+           identical(txt730(notes730(res_ln)[[2]]), T730$qq[4]))
+rapport730 <- function(res, interactif) {
+  f <- tempfile(fileext = ".html"); on.exit(unlink(f))
+  rapport_html(res, NULL, f, interactif = interactif, identite = idt); lire(f)
+}
+present730 <- function(h) {
+  n <- c(note_bandes(res_cible$plots_data, "spread"), note_bandes(res_cible$plots_data, "qq"))
+  length(n) == 2L && all(vapply(n, function(x) compte(h, sprintf("<div class='gris'>%s</div>", x)) == 1L, NA))
+}
+verifier("Rapport fige (graphiques figes) : les deux textes, une fois chacun (#730)",
+         present730(rapport730(res_cible, FALSE)))
+if (requireNamespace("plotly", quietly = TRUE) && requireNamespace("htmltools", quietly = TRUE))
+  verifier("Rapport fige (graphiques interactifs) : les deux textes, une fois chacun (#730)",
+           present730(rapport730(res_cible, TRUE)))
+
 fin_fichier()
