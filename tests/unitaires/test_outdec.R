@@ -257,9 +257,17 @@ PE439 <- c("run_engine", "engine_lire_xlsx", "engine_lire_donnees_csv",
 # la pose, fait echouer ce test.
 fn_moteur439 <- Filter(function(n) is.function(get(n, envir = env_moteur439)),
                        ls(env_moteur439, all.names = TRUE))
+# Une fonction appelee par son nom en chaine, do.call("run_engine", e)
+# (app.R depuis #725), est citee au meme titre qu'un appel direct : all.names()
+# ne la voit pas.
+par_nom439 <- function(e) {
+  if (is.call(e) || is.expression(e) || is.list(e))
+    c(if (is.call(e) && identical(e[[1L]], as.name("do.call")) && is.character(e[[2L]])) e[[2L]],
+      unlist(lapply(as.list(e), par_nom439)))
+}
 citees439 <- intersect(unique(unlist(lapply(
   file.path(RACINE, c("app.R", file.path("R", "display_helpers.R"))),
-  function(f) all.names(parse(f, keep.source = FALSE))))), fn_moteur439)
+  function(f) { a <- parse(f, keep.source = FALSE); c(all.names(a), par_nom439(a)) }))), fn_moteur439)
 # Points d'entree poses avant que l'application ne les cite : egalite exacte
 # avec PE439 prive de cette liste, donc aussi stricte que setequal(citees439,
 # PE439) ; une fonction citee sans etre de PE439, ou un point d'entree de la
