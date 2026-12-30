@@ -1,0 +1,11 @@
+source("../mes_f.R"); cat("########\n")
+M <- as.matrix(read.csv(text=tr))[,-1]; C <- as.matrix(read.csv(text = tc))[,-1]
+ecr <- function(M, noms, i = NULL, nomi = "i") c(paste(c(if(!is.null(i)) nomi, noms), collapse=","), apply(cbind(if(!is.null(i)) i, M), 1, function(x) paste(ifelse(is.na(x), "", format(x, trim=TRUE, digits=15)), collapse=",")))
+MM <- C; MM[,1] <- 10:17; essai("carre romains", ecr(MM, as.character(as.roman(1:8))), TRUE)
+MM <- M; MM[,1] <- 10:17; essai("trap romains", ecr(MM, as.character(as.roman(1:6))), TRUE)
+essai("carre annee1", ecr(C, paste0("j",0:7), 2017:2024, "annee1"), TRUE)
+essai("carre jours", ecr(C, c(365,730,1095,1461,1826,2191,2557,2922), 1:8), TRUE)
+MM <- M; MM[,1] <- 10:17; essai("trap montants consecutifs dev", ecr(MM, c("dev",paste0("j",1:5))), TRUE); essai("trap montants consecutifs j0", ecr(MM, paste0("j",0:5)), TRUE)
+essai("trap col i puis II.. romain avec II=101..", {MM <- M; MM[,2] <- 101:108; ecr(MM, as.character(as.roman(2:7)), 1:8, "I")}, TRUE)
+essai("titre 2 lignes", {n <- ln; n[1] <- '"t","xt","yt\n(a)"'; n}); essai("note 2 lignes", {n <- ln; n <- paste0(n, ",a"); n[4] <- sub(",a$", ',"a\nb"', n[4]); n})
+essai("tri sans virgules finales", sub(",+$","",tc), TRUE)

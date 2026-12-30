@@ -1459,11 +1459,16 @@ usp_parametre_standard <- function(methode = c("premium", "reserve1", "reserve2"
 # est refusee si elle a l'allure d'une valeur manquante ou d'un nombre
 # (.allure_manquante_ou_nombre()) : l'ecarter ferait perdre une annee sans
 # message.
+#
+# Le fichier est lu par engine_lire_csv() (#717), qui refuse un fichier dont les
+# lignes ne se lisent pas une a une : read.csv() seul fixait le nombre de
+# colonnes sur les cinq premieres lignes et repliait une ligne plus longue
+# situee au-dela ("121,28" en sixieme ligne donnait deux annees). Le motif est
+# precede du chemin, usp_charger() lisant deux fichiers.
 usp_lire_vecteur <- function(chemin, sep = ",", dec = ".") {
-  if (!file.exists(chemin)) stop("Fichier introuvable : ", chemin)
-  brut <- utils::read.csv(chemin, header = FALSE, sep = sep, dec = dec,
-                          colClasses = "character", blank.lines.skip = FALSE,
-                          na.strings = character(0), strip.white = TRUE)
+  brut <- tryCatch(engine_lire_csv(chemin, entete = FALSE, sep = sep),
+                   usp_refus_lecture = function(e)
+                     .refus_lecture(sprintf("Lecture de %s : %s", chemin, conditionMessage(e))))
   m <- as.matrix(brut)
   m[is.na(m)] <- ""
   # Marque d'ordre des octets UTF-8 (EF BB BF, "UTF-8 avec BOM" d'Excel) :
@@ -8748,18 +8753,111 @@ usp_tests <- function(fit, boot, alpha = 0.10,
 ## 7. LECTURE D'UN JEU DE DONNEES AU FORMAT D'EXPORT (t, xt, yt)
 ## =============================================================================
 
+# Lecture d'un fichier CSV (#717, constats N4-1 et N1-1 de la seconde revue de
+# version 4.0.0) : seule fonction qui ouvre un CSV de donnees, pour
+# l'application, le README ("Usage sans Shiny") et usp_lire_vecteur().
+# Rend un data.frame de texte : cellules non converties, lignes vides gardees,
+# en-tetes tels quels, cellule "NA" gardee comme chaine, aucun nom de ligne
+# (#483, #518) ; entete = FALSE : colonnes V1, V2..., ligne 1 lue comme les
+# autres. L'interpretation revient a engine_lire_donnees_csv() et a
+# engine_lire_triangle().
+#
+# Un fichier dont les lignes ne se lisent pas une a une est refuse par une
+# erreur de classe usp_refus_lecture (.refus_lecture()), dans cet ordre :
+#  - octet nul : R tronque la cellule ("118<00>.41" lu 118) ;
+#  - nombre impair de guillemets doubles : un guillemet isole (signe des
+#    pouces d'une note) ouvre un texte qui avale les lignes suivantes, donc
+#    des annees ;
+#  - champ entre guillemets etendu sur plusieurs lignes (count.fields() rend
+#    NA) : deux guillemets isoles, ou note de deux lignes, que le motif renvoie
+#    au classeur ;
+#  - entete = TRUE, ligne 1 vide au-dessus de donnees : MOTIF_LIGNE1_VIDE ;
+#  - ligne qui n'a pas autant de champs que la premiere ligne non vide, plus
+#    longue ou plus courte, ou qu'elle soit : read.csv() ne regarde que les
+#    cinq premieres. Une ligne sans separateur, vide ou faite de blancs, n'est
+#    pas jugee ici : les fonctions d'interpretation la retirent en fin de
+#    fichier et la refusent ailleurs.
+# Un fichier absent, vide ou illisible leve une erreur ordinaire, comme
+# engine_lire_xlsx().
+#
+# Independant des options de session : encoding, que file() lit, est fixee a sa
+# valeur par defaut le temps de la lecture (sous "latin1", un en-tete UTF-8
+# etait transcode, mesure) ; l'avertissement de R sur une derniere ligne sans
+# fin de ligne est tu (options(warn = 2) en ferait une erreur).
+engine_lire_csv <- function(chemin, entete = TRUE, sep = ",") {
+  .engine_point_decimal()
+  ancien <- options(encoding = "native.enc")
+  on.exit(options(ancien), add = TRUE)
+  if (!is.character(chemin) || length(chemin) != 1L || !file.exists(chemin))
+    stop("Fichier introuvable : ", chemin)
+  nul <- .premier_octet_nul(chemin)
+  if (!is.na(nul))
+    .refus_lecture(sprintf(paste("Fichier CSV illisible : octet nul (octet %.0f du fichier) ; le fichier n'est pas",
+                                 "du texte simple (classeur renomme en .csv, export \"texte Unicode\") ou il est",
+                                 "altere, et une valeur pourrait etre tronquee. Enregistrer de nouveau le tableau",
+                                 "depuis un tableur, en CSV ou en classeur .xlsx."), nul))
+  lignes <- suppressWarnings(readLines(chemin))
+  impaires <- which(nchar(gsub("[^\"]", "", lignes, useBytes = TRUE), "bytes") %% 2 == 1)
+  if (length(impaires) %% 2 == 1)
+    .refus_lecture(sprintf(paste("Fichier CSV illisible : nombre impair de guillemets doubles (ligne(s) %s du fichier) ;",
+                                 "un guillemet isole, par exemple le signe des pouces dans une note, ferait lire",
+                                 "les lignes suivantes comme une seule cellule. Retirer ce guillemet, ou",
+                                 "enregistrer le tableau en classeur .xlsx."), .liste_positions(impaires)))
+  nc <- utils::count.fields(chemin, sep = sep, quote = "\"", comment.char = "",
+                            blank.lines.skip = FALSE)
+  if (anyNA(nc))
+    .refus_lecture(sprintf(paste("Fichier CSV illisible : une cellule entre guillemets s'etend sur plusieurs lignes,",
+                                 "a partir de la ligne %d du fichier ; des annees pourraient etre perdues. S'il",
+                                 "s'agit d'un guillemet isole, par exemple le signe des pouces dans une note, le",
+                                 "retirer ; une note de deux lignes n'est pas admise dans un CSV : la mettre sur",
+                                 "une seule ligne, ou enregistrer le tableau en classeur .xlsx."), which(is.na(nc))[1L]))
+  if (length(lignes)) lignes[1L] <- .sans_bom(lignes[1L])
+  pleines <- which(nc > 1L | !grepl("^[ \t]*$", lignes, useBytes = TRUE))
+  n <- if (length(pleines)) nc[pleines[1L]] else 1L
+  if (entete && length(pleines) && pleines[1L] > 1L) .refus_lecture(MOTIF_LIGNE1_VIDE)
+  autres <- pleines[nc[pleines] != n]
+  if (length(autres))
+    .refus_lecture(sprintf(paste("Fichier CSV illisible : la ligne %d du fichier compte %d valeur(s), mais d'autres",
+                                 "lignes en comptent un nombre different (ligne(s) %s) ; une valeur pourrait etre",
+                                 "coupee en deux ou lue dans la mauvaise colonne. Separateur attendu : \"%s\" ;",
+                                 "verifier que les nombres ne le portent pas (separateur decimal ou de milliers),",
+                                 "et qu'aucun separateur ne manque ou n'est en trop, ou enregistrer le tableau en",
+                                 "classeur .xlsx."),
+                           pleines[1L], n, .liste_positions(sprintf("%d : %d", autres, nc[autres])), sep))
+  lire <- function(...)
+    suppressWarnings(utils::read.csv(chemin, header = entete, sep = sep, colClasses = "character",
+                                     blank.lines.skip = FALSE, check.names = FALSE,
+                                     na.strings = character(0), row.names = NULL, ...))
+  # Sans en-tete, read.csv() compterait les colonnes sur les cinq premieres
+  # lignes, qui peuvent n'etre faites que de blancs.
+  if (entete) lire() else lire(col.names = paste0("V", seq_len(n)))
+}
+
+# Position du premier octet nul du texte d'un fichier, NA s'il n'en porte pas.
+# gzfile() lit un fichier ordinaire tel quel et decompresse un fichier gzip,
+# bzip2 ou xz, comme read.csv() (mesure) ; file(chemin, "rb") rendrait les
+# octets compresses. Lecture par blocs, la longueur du texte n'etant pas connue.
+.premier_octet_nul <- function(chemin) {
+  con <- gzfile(chemin, "rb")
+  on.exit(close(con))
+  lus <- 0
+  while (length(o <- readBin(con, "raw", 2^20))) {
+    k <- match(as.raw(0), o)
+    if (!is.na(k)) return(lus + k)
+    lus <- lus + length(o)
+  }
+  NA_real_
+}
+
 # Interprete un data.frame deja charge (colonnes attendues : t, xt, yt -- le
 # format exact ecrit par le bouton d'export de l'application) et en extrait les
 # vecteurs xt, yt, tries selon t si cette colonne est presente.
-# La LECTURE du fichier (acces disque) reste du ressort de la couche Shiny ;
+# La LECTURE du fichier est faite par engine_lire_csv() ou engine_lire_xlsx() ;
 # cette fonction ne fait que l'interpretation structurelle du tableau une fois
-# charge, ce qui la rend testable independamment de toute interface :
-#     df  <- utils::read.csv("usp_donnees.csv", colClasses = "character",
-#                            blank.lines.skip = FALSE, check.names = FALSE,
-#                            na.strings = character(0))
-#     res <- engine_lire_donnees_csv(df)
-# (lecture en texte de l'application, lire_tableau() : les cellules, les
-# lignes vides et les en-tetes vides sont interpretes ici seulement, #483).
+# charge :
+#     res <- engine_lire_donnees_csv(engine_lire_csv("usp_donnees.csv"))
+# (les cellules, les lignes vides et les en-tetes vides sont interpretes ici
+# seulement, #483).
 # Regles (issue #33, avis d'actuary du 24/09/2026) :
 #  - une colonne facteur est convertie par ses VALEURS (texte), jamais par ses
 #    codes internes ;
@@ -8835,8 +8933,11 @@ usp_tests <- function(fit, boot, alpha = 0.10,
 #    refuses, autre colonne ignoree comme toute colonne en surnombre).
 # Le motif ne depend pas du chemin de lecture.
 # objet : "series" ou "triangle".
-# Renvoie list(df, erreurs) : df sans ses lignes de fin ni ses colonnes vides
-# retirees, erreurs vide ou les motifs de refus.
+# Renvoie list(df, erreurs, gardees) : df sans ses lignes de fin ni ses
+# colonnes vides retirees, erreurs vide ou les motifs de refus, gardees les
+# positions des colonnes conservees dans le tableau recu (absent quand aucune
+# cellule ne porte de valeur). Les en-tetes se lisent par gardees : la
+# selection de colonnes de R renomme un doublon ("500", "500.1", #718).
 .entete_absent <- function(noms) {
   # En-tete vide sous ses formes generees : "" ou NA (CSV lu avec
   # check.names = FALSE, comme par l'application) ; "X<k>" (openxlsx) ou
@@ -9037,9 +9138,8 @@ MOTIF_LIGNE1_VIDE <- paste("Ligne 1 du fichier sans aucune valeur : l'en-tete du
 # " " que read.csv garde est vide, comme en classeur, decision du mainteneur
 # du 12/11/2026, option (b)) et si au moins une cellule du tableau porte une
 # valeur (cellule non vide au sens de .retirer_lignes_colonnes_vides()).
-# C'est ce que donne la lecture de
-# l'application (read.csv, check.names = FALSE, lire_tableau()) d'un CSV dont
-# la ligne 1 ne contient que des separateurs (",,,,,") : sans ce refus,
+# C'est ce que donne la lecture par engine_lire_csv() d'un CSV dont la
+# ligne 1 ne contient que des separateurs (",,,,,") : sans ce refus,
 # l'en-tete reel etait lu comme une ligne de donnees (motif de colonnes
 # manquantes pour les series, de cellules non numeriques ou de triangle non
 # carre pour le triangle), ou un triangle sans en-tete etait accepte. Meme
@@ -9050,7 +9150,7 @@ MOTIF_LIGNE1_VIDE <- paste("Ligne 1 du fichier sans aucune valeur : l'en-tete du
 # disent pas que la ligne 1 du fichier est vide (classeur deja refuse en
 # amont par .xlsx_controler_ligne_entete() ; tableau sans ligne d'en-tete).
 # Une ligne 1 physiquement vide (aucun separateur) reste refusee avant
-# lecture par l'application (utils::count.fields), comme avant. Un classeur
+# lecture par engine_lire_csv(), au meme texte (#717). Un classeur
 # dont la ligne 1 ne porte que des chaines vides ou de blancs est refuse en
 # amont, par le lecteur interne (.xlsx_controler_ligne_entete(), R12, lecteur
 # unique depuis #604 ; jusqu'a #604, au meme texte sur les deux chemins).
@@ -9153,13 +9253,114 @@ MOTIF_LIGNE1_VIDE <- paste("Ligne 1 du fichier sans aucune valeur : l'en-tete du
                             # en-tetes echappes, listes par liste() comme les numeros (#550)
                             liste(.echapper_texte(names(df)[ent_bord]))))
   }
-  list(df = df[, !retirer, drop = FALSE], erreurs = err)
+  list(df = df[, !retirer, drop = FALSE], erreurs = err, gardees = which(!retirer))
+}
+
+# En-tetes des annees de developpement d'un triangle (#718 ; regle, motif et
+# avertissement d'actuary, avis sur la seconde revue de version 4.0.0, par. 4 ;
+# motif selon son avis du 29/12/2026). La ligne 1 est toujours lue comme
+# l'en-tete : un triangle I > J (trapeze) sans en-tete y perdait sa premiere
+# annee d'accident, le reste etant encore recevable, sans qu'aucun message en
+# dise la cause (colonne d'annees gardee : seul l'avertissement des cellules
+# sous la diagonale etait emis). Si tous les en-tetes sont des nombres, leur
+# pas doit etre constant (a 1e-9 pres en relatif) et strictement positif ; sinon
+# refus. Sont donc admis 0, 1, 2... ; 12, 24... ; 0.5, 1.5... ; refuses des
+# montants, des en-tetes decroissants ou egaux, une annee sautee. Un seul en-tete
+# n'a pas de pas : le nombre de colonnes est juge par mw_valider_triangle().
+# Nombre : cellule finie au sens de .cellules_en_nombre() ; un en-tete vide, "Inf",
+# "NA", "3+" ou "j0" est du texte, et la regle ne s'applique alors a aucun.
+# Non detectes : des montants en progression arithmetique ; une ligne 1 dont une
+# cellule ne se lit pas comme un nombre.
+# Millesimes (tous de 1900 a 2100) : lus comme annees de developpement, avec un
+# avertissement ; rien ne distingue un triangle carre transpose.
+# noms : en-tetes tels que recus, sans celui de la colonne i.
+# Renvoie list(motif, avertissement), character(0) quand rien n'est a dire.
+.entetes_developpement <- function(noms) {
+  h <- .cellules_en_nombre(.nettoyer_cellules(noms))
+  if (!length(h) || !all(is.finite(h))) return(list(motif = character(0), avertissement = character(0)))
+  d <- diff(h)
+  motif <- if (length(d) && !isTRUE(min(d) > 0 && max(d) - min(d) <= 1e-9 * max(d)))
+    sprintf(paste("En-tetes des annees de developpement (%s) : ces nombres ne forment pas une suite",
+                  "strictement croissante a pas constant. La ligne 1 est toujours lue comme l'en-tete.",
+                  "Si elle porte des montants, ajouter une ligne d'en-tete au-dessus, par exemple i, j0,",
+                  "j1, j2, ... (sans i si le fichier n'a pas de colonne d'annees d'accident). Sinon,",
+                  "verifier que les colonnes sont dans l'ordre et qu'aucune ne manque ni n'est en double,",
+                  "puis corriger les en-tetes, par exemple 0, 1, 2, ... ou 12, 24, 36, ..."),
+            .liste_positions(.echapper_texte(noms)))
+  avert <- if (is.null(motif) && all(h >= 1900 & h <= 2100))
+    paste("Colonnes titrees par des millesimes : elles sont lues comme annees de developpement ;",
+          "verifier que le triangle n'est pas transpose.")
+  list(motif = as.character(motif), avertissement = as.character(avert))
+}
+
+# Colonne d'annees d'accident lue comme des montants (#718, regle et motif
+# d'actuary, avis du 29/12/2026) : seul l'en-tete i (ou I) designe la colonne
+# des annees ; sous "annee" ou sans en-tete, elle etait lue comme une annee de
+# developpement. Un triangle carre etait refuse sans que le motif en dise la
+# cause ; un triangle I > J (trapeze) rendait un sigma_USP faux, avec le seul
+# avertissement des cellules sous la diagonale. Refusee : la premiere colonne,
+# hors colonne i, dont l'en-tete est vide ou sans chiffre et qui porte sur
+# toutes les lignes, cinq au moins, des entiers croissant de 1 en 1. Le contenu
+# seul ne suffit pas : des montants 10, 11, ..., 17 sous "j0" sont lus. En-tete
+# vide : .entete_absent() compris (cellule vide d'un classeur, lue "V<k>").
+# Annees d'accident ou de developpement (triangle transpose, colonne "dev" de
+# 0 a 7) : la regle ne les distingue pas, le motif donne les deux remedes.
+# Non detectees par cette regle : une colonne d'annees dont l'en-tete porte un
+# chiffre ("Colonne1") ; des annees non consecutives, que
+# .motif_colonne_en_plus() refuse si un autre en-tete porte un chiffre.
+# num : colonnes en nombres, hors colonne i ; sans_chiffre et positions (dans le
+# tableau recu) : un element par colonne. Rend le motif, character(0) sinon.
+.motif_colonne_annees <- function(num, sans_chiffre, positions) {
+  suivis <- vapply(num, function(x) length(x) >= 5L && !any(.valeurs_non_entieres(x)) && all(diff(x) == 1),
+                   logical(1))
+  k <- which(sans_chiffre & suivis)
+  if (!length(k)) return(character(0))
+  x <- num[[k[1L]]]
+  sprintf(paste("Colonne %d du fichier : des entiers qui se suivent, de %.0f a %.0f, sur toutes les lignes,",
+                "sous un en-tete vide ou sans chiffre. Cette colonne semble porter des annees, non des",
+                "montants. Si ce sont les annees d'accident, lui donner l'en-tete i, ou la retirer si le",
+                "fichier a deja une colonne i. Si ce sont les annees de developpement, le triangle est",
+                "transpose : le fournir avec une ligne par annee d'accident. Si ce sont des montants, lui",
+                "donner un en-tete d'annee de developpement, par exemple j0 pour la premiere."),
+          positions[k[1L]], x[1L], x[length(x)])
+}
+
+# Colonne en plus (total, primes, charge ultime...) lue comme une annee de
+# developpement (#718, regle, motif et code d'actuary, avis du 29/12/2026 sur
+# la colonne en plus) : un triangle I > J (trapeze) rendait un sigma_USP faux, avec le
+# seul avertissement des cellules sous la diagonale ; un triangle carre etait
+# refuse sans que le motif en dise la cause. Refusee : toute colonne, hors
+# colonne i, dont l'en-tete est vide ou sans chiffre et qui porte une valeur sur
+# toutes les lignes, cinq au moins, si une autre colonne est remplie de meme et
+# si un autre en-tete porte un chiffre. La position ne compte pas ; toutes les
+# colonnes en cause sont citees. Precaution de l'outil : dans un triangle, seule
+# la premiere annee de developpement est renseignee sur toutes les lignes. Ni le
+# titre seul (un triangle "N", "N+1"... est lu) ni le contenu seul (une
+# diagonale projetee sous j0, j1... garde l'avertissement de #491) ne suffisent.
+# Refuse aussi, a tort : un triangle dont une projection remplit une autre
+# colonne que la premiere et dont une colonne pleine a un en-tete sans chiffre
+# ("N", "ultime") ; la renommer suffit.
+# Non detectees : une colonne en plus dont l'en-tete porte un chiffre ("Total
+# 2024"), ou qui a une case vide ; tous les en-tetes sans chiffre (cas d'une
+# matrice sans en-tetes propres).
+# Arguments et valeur : ceux de .motif_colonne_annees(), appelee avant.
+.motif_colonne_en_plus <- function(num, sans_chiffre, positions) {
+  pleine <- vapply(num, function(x) length(x) >= 5L && !anyNA(x), logical(1))
+  k <- which(sans_chiffre & pleine)
+  if (!length(k) || all(sans_chiffre) || sum(pleine) < 2L) return(character(0))
+  sprintf(paste("Colonne(s) %s du fichier : une valeur sur toutes les lignes, sous un en-tete vide ou sans",
+                "chiffre, alors que d'autres en-tetes portent un chiffre. Dans un triangle, seule la premiere",
+                "annee de developpement est renseignee sur toutes les lignes. Si une de ces colonnes porte",
+                "autre chose qu'une annee de developpement (total, primes, charge ultime, annees...), la",
+                "retirer. Si elle porte bien les cumuls d'une annee de developpement, lui donner un en-tete",
+                "avec son numero, par exemple j0 pour la premiere."),
+          .liste_positions(positions[k]))
 }
 
 # Vrai pour une cellule texte qui vaut exactement "NA" apres retrait des
 # blancs de bord : lue en chaine par les deux lectures de fichiers
-# (na.strings = character(0) en xlsx et dans lire_tableau() de
-# l'application, #483), elle est refusee comme non numerique ; le motif le
+# (na.strings = character(0) en xlsx et dans engine_lire_csv(), #483), elle
+# est refusee comme non numerique ; le motif le
 # dit (phrases fixes d'engine_lire_donnees_csv() et engine_lire_triangle()).
 .cellule_texte_na <- function(v) {
   if (is.factor(v)) v <- as.character(v)
@@ -9344,9 +9545,10 @@ engine_lire_donnees_csv <- function(df) {
 # ni annexe (credibilite au bareme court par convention, repere I + 1 < 10) ;
 # a ne pas restituer comme ceux du segment choisi. avertissements_lecture
 # (issue #518) : sous-ensemble propre au fichier lu, que la validation d'une
-# saisie restreinte a i + j <= I ne peut pas voir, soit le seul motif des
-# cellules renseignees sous la diagonale (.mw_avert_sous_diagonale(), #491) ;
-# character(0) pour un refus ou un triangle sans telle cellule. Un triangle
+# saisie restreinte a i + j <= I ne peut pas voir, soit le motif des cellules
+# renseignees sous la diagonale (.mw_avert_sous_diagonale(), #491), puis celui
+# des colonnes titrees par des millesimes (.entetes_developpement(), #718) ;
+# character(0) pour un refus ou un triangle sans l'un ni l'autre. Un triangle
 # I > J (trapeze, plus d'annees d'accident que de developpement) est accepte
 # depuis le retrait du motif MW-04 (#567) : l'avertissement de geometrie de
 # mw_valider_triangle() est dans avertissements, non dans
@@ -9435,6 +9637,7 @@ engine_lire_triangle <- function(df) {
   if (length(ki) == 1) names(df)[ki] <- "i"
   # Lignes vides (colonne "i" comprise) et colonnes vides (colonne "i" hors
   # regle) : voir .retirer_lignes_colonnes_vides() (#483).
+  noms_recus <- names(df)
   lv <- .retirer_lignes_colonnes_vides(df, "triangle")
   if (length(lv$erreurs)) return(refus(lv$erreurs))
   df <- lv$df
@@ -9450,6 +9653,12 @@ engine_lire_triangle <- function(df) {
   # l'erreur R "undefined columns selected" (#555).
   df <- df[, !(names(df) %in% "i"), drop = FALSE]
   if (!ncol(df)) return(refus("Aucune colonne d'annee de developpement."))
+  # En-tetes des annees de developpement (#718) : apres les refus precedents
+  # (encodage, ligne 1 vide, colonne i, lignes et colonnes vides), avant ceux des
+  # cellules et de mw_valider_triangle(), dont le motif ne dirait pas la cause.
+  pos_dev <- lv$gardees[!(noms_recus[lv$gardees] %in% "i")]
+  ent <- .entetes_developpement(noms_recus[pos_dev])
+  if (length(ent$motif)) return(refus(ent$motif))
   brut <- lapply(df, .cellules_nettoyees)
   num <- lapply(brut, .en_numerique)
   vide <- lapply(brut, .cellules_vides)
@@ -9472,11 +9681,22 @@ engine_lire_triangle <- function(df) {
                         if (na_txt) paste(" Une cellule \"NA\" est lue comme du texte : renseigner",
                                           "la valeur, ou laisser vide une cellule non observee."))))
   }
+  # Colonne d'annees sous un autre en-tete que i, puis colonne en plus (#718) :
+  # apres le refus des cellules non numeriques, avant ceux de
+  # mw_valider_triangle(), qui n'en diraient pas la cause. En-tetes lus en
+  # octets : un nom non UTF-8 ("annee" accentue en Windows-1252) est admis.
+  sans_chiffre <- .entete_absent(noms_recus) | !grepl("[0-9]", noms_recus, useBytes = TRUE)
+  ma <- .motif_colonne_annees(num, sans_chiffre[pos_dev], pos_dev)
+  if (length(ma)) return(refus(ma))
+  mp <- .motif_colonne_en_plus(num, sans_chiffre[pos_dev], pos_dev)
+  if (length(mp)) return(refus(mp))
   m <- do.call(base::cbind, unname(num))
   storage.mode(m) <- "double"
   v <- mw_valider_triangle(m)
-  list(ok = v$ok, erreurs = v$erreurs, avertissements = v$avertissements,
-       avertissements_lecture = if (v$ok) .mw_avert_sous_diagonale(m) else character(0),
+  # avertissements_lecture reste un sous-ensemble d'avertissements (#518).
+  list(ok = v$ok, erreurs = v$erreurs,
+       avertissements = c(v$avertissements, if (v$ok) ent$avertissement),
+       avertissements_lecture = if (v$ok) c(.mw_avert_sous_diagonale(m), ent$avertissement) else character(0),
        triangle = if (v$ok) m else NULL, I = v$I, J = v$J)
 }
 
@@ -10024,14 +10244,15 @@ engine_ecrire_csv <- function(df, chemin) {
 # soit tous les refus du contrat ferme du lecteur de classeur (#574), regles
 # R0 a R12 de .xlsx_admettre() (liste et ordre : son commentaire d'en-tete ;
 # detail des refus : le \label{sec:controles} de
-# docs/latex/doc_tests_usp.tex) : table des chaines partagees ailleurs
+# docs/latex/doc_tests_usp.tex) : archive incomplete ou alteree, partie
+# presente deux fois (R0, #719) ; table des chaines partagees ailleurs
 # qu'en xl/sharedStrings.xml ou en plusieurs exemplaires (R0, #572) ;
 # partie lue qui n'est pas du texte UTF-8 valide (R1) ; commentaire,
 # section CDATA, instruction de traitement ou declaration de type de
 # document dans la feuille, la table, xl/workbook.xml ou
 # xl/_rels/workbook.xml.rels (R2, D-S1-36) ; designation de la feuille lue
 # (D-S1-37 ; balise <Relationship> de forme non reconnue, attribut Type et
-# cible, #595) ; structure du bloc des donnees
+# cible, #595) ; feuille a lire masquee (#720) ; structure du bloc des donnees
 # (R3 : balise <c de forme non reconnue, #487, balises <sheetData> en
 # surnombre ou toutes fermantes, D-S1-35, balise non prevue ou mal
 # imbriquee, segment de cellule lu par openxlsx, <t> d'une chaine en ligne
@@ -10046,8 +10267,10 @@ engine_ecrire_csv <- function(df, chemin) {
 # etendue des cellules (R11) ; ligne 1 sans aucune valeur (R12, #522).
 # Le refus d'une ligne 1 sans valeur
 # d'un CSV (meme texte, MOTIF_LIGNE1_VIDE) n'est pas leve : c'est un motif "erreurs"
-# d'engine_lire_donnees_csv() et d'engine_lire_triangle(). Les refus
-# d'archive illisible ou dont une entree
+# d'engine_lire_donnees_csv() et d'engine_lire_triangle(), sauf quand la ligne 1
+# n'a aucun separateur (engine_lire_csv(), qui leve aussi par .refus_lecture()
+# ses refus d'un CSV aux lignes non lisibles une a une, #717). Les refus
+# d'un fichier qui n'est pas une archive ZIP, d'une archive dont une entree
 # sort du dossier de lecture, et de feuille introuvable ("Classeur illisible :
 # aucune feuille trouvee."), restent des erreurs ordinaires : ils signalent un
 # fichier qui n'est pas un classeur valide, ce que dit mieux le message fixe
@@ -10601,13 +10824,16 @@ TEXTE_REFUS_RELATIONS <- "Classeur illisible : la partie %s du classeur designe 
 
 # Texte du refus d'une balise <Relationship> de forme non reconnue dans
 # xl/_rels/workbook.xml.rels (#595, decision D-S1-39 du mainteneur ; texte
-# d'actuary de l'etape 1 de S4) : positions (rangs des balises).
-TEXTE_REFUS_BALISE_RELATION <- "Classeur illisible : la partie xl/_rels/workbook.xml.rels du classeur porte une balise <Relationship> de forme non reconnue (%s : caractere autre qu'une espace, \"/\" ou \">\" apres le nom de la balise, par exemple une tabulation, ou une fin de ligne suivie directement d'un attribut) ; l'outil ne lit pas cette forme de facon sure (selon la place de la balise, la lecture pourrait ignorer cette relation, ou ne jamais se terminer et figer l'application). Enregistrer de nouveau le classeur depuis un tableur."
+# d'actuary de l'etape 1 de S4, sauf la consequence citee, celle du lecteur
+# interne, #736) : positions (rangs des balises).
+TEXTE_REFUS_BALISE_RELATION <- "Classeur illisible : la partie xl/_rels/workbook.xml.rels du classeur porte une balise <Relationship> de forme non reconnue (%s : caractere autre qu'une espace, \"/\" ou \">\" apres le nom de la balise, par exemple une tabulation, ou une fin de ligne suivie directement d'un attribut) ; l'outil ne lit pas cette forme de facon sure (la lecture pourrait ignorer cette relation, et lire une autre feuille). Enregistrer de nouveau le classeur depuis un tableur."
 
 # Controle de la forme des balises <Relationship> de
 # xl/_rels/workbook.xml.rels (#595, decision D-S1-39 du mainteneur), fait
 # par .xlsx_fichier_feuille() apres R1 et R2 des relations, avant leur
-# decoupage en balises et avant tout appel d'openxlsx. openxlsx 4.2.5.2
+# decoupage en balises. Sans lui, le lecteur interne ignore une premiere
+# relation ecrite <Relation<LF>ship<TAB>Id= et lit la feuille suivante (999 au
+# lieu de 104.2, mesure). Regle nee d'openxlsx, retire (#604) : openxlsx 4.2.5.2
 # (getChildlessNode(), load_workbook.cpp, source lue) cherche le texte
 # "<Relationship" dans les relations collees (readLines() puis
 # paste(collapse = "") : fins de ligne retirees) et n'admet un noeud que si
@@ -10944,14 +11170,20 @@ TEXTE_REFUS_BALISE_RELATION <- "Classeur illisible : la partie xl/_rels/workbook
   invisible(NULL)
 }
 
+# Texte du refus d'une feuille a lire masquee (#720) : nom de la feuille, puis
+# valeur de son attribut state.
+TEXTE_REFUS_FEUILLE_MASQUEE <- "Classeur refuse : la premiere feuille de calcul, %s, est masquee (state=\"%s\"). L'outil lit toujours la premiere feuille de calcul : ses donnees serviraient au calcul a la place de celles des feuilles visibles. Si les donnees voulues sont dans une autre feuille, placer celle-ci en premier ou supprimer la feuille masquee ; si elles sont dans la feuille masquee, l'afficher et verifier ses valeurs. Si le tableur ne propose pas ces commandes, copier les donnees voulues dans un nouveau classeur."
+
 # Fichier XML de la premiere feuille de calcul du classeur, dans l'ordre de
 # xl/workbook.xml (balises <sheet>, prefixees ou non), par la cible que
 # xl/_rels/workbook.xml.rels donne a son r:id : le nom du fichier
 # (sheet2.xml, sheet10.xml...) ne dit rien de l'ordre des feuilles (#487).
 # Feuille de calcul : relation dont l'attribut Type finit par "/worksheet"
 # (a defaut d'attribut Type, cible sous "worksheets/") ; une feuille de
-# graphique (chartsheet) placee avant est passee. Renvoie list(fichier,
-# rang, partie) : partie est le chemin de la feuille dans l'archive
+# graphique (chartsheet) placee avant est passee. Feuille retenue masquee :
+# refus (#720) ; une autre feuille masquee est sans effet. Renvoie list(fichier,
+# rang, partie, nom) : nom, cite entre guillemets, est NULL si le classeur n'a
+# qu'une balise <sheet> ; partie est le chemin de la feuille dans l'archive
 # (xl/worksheets/sheet1.xml), cite par les refus R1 et R2 (#574) ; rang est
 # la position de la feuille parmi les balises <sheet>,
 # l'indice que openxlsx::read.xlsx(sheet =) attend (mesure, openxlsx 4.2.9 :
@@ -10963,8 +11195,7 @@ TEXTE_REFUS_BALISE_RELATION <- "Classeur illisible : la partie xl/_rels/workbook
 # les formes ou openxlsx designerait une autre relation ou une autre cible
 # que le lecteur interne (cible et attribut Type : #595), precede du
 # controle de la forme des balises <Relationship>
-# (.xlsx_controler_balises_relation(), #595), qui refuse celles qui
-# feraient boucler openxlsx sans fin.
+# (.xlsx_controler_balises_relation(), #595).
 .xlsx_fichier_feuille <- function(d) {
   refus <- function() stop("Classeur illisible : aucune feuille trouvee.")
   # Regle R1 (#574) : chaque partie controlee en octets par .xlsx_texte()
@@ -10987,8 +11218,7 @@ TEXTE_REFUS_BALISE_RELATION <- "Classeur illisible : la partie xl/_rels/workbook
   .xlsx_controler_balisage(wb, "xl/workbook.xml")
   .xlsx_controler_balisage(rels, "xl/_rels/workbook.xml.rels")
   # #595 (decision D-S1-39) : forme des balises <Relationship>, avant leur
-  # decoupage et avant tout appel d'openxlsx, qui pourrait ne pas rendre la
-  # main (.xlsx_controler_balises_relation()).
+  # decoupage (.xlsx_controler_balises_relation()).
   .xlsx_controler_balises_relation(rels)
   feuilles <- .xlsx_balises(wb, "sheet")
   if (!length(feuilles)) refus()
@@ -11013,6 +11243,21 @@ TEXTE_REFUS_BALISE_RELATION <- "Classeur illisible : la partie xl/_rels/workbook
   # meme facon par openxlsx (.xlsx_controler_designation()), avant le choix
   # de la cible.
   .xlsx_controler_designation(wb, rels, liens, rang, lien, ids_liens[lien])
+  # Feuille retenue masquee (#720) : attribut state, "visible" s'il est absent,
+  # lu sur la balise entiere (.xlsx_balises() la coupe au premier ">", admis en
+  # XML dans un nom de feuille). Attribut repete ou prefixe, valeur autre que
+  # visible, hidden et veryHidden : refus de designation, comme pour Type.
+  entieres <- regmatches(wb, gregexpr(XML_MOTIF_BALISE, wb, perl = TRUE))[[1]]
+  entieres <- grep(paste0("^<", XML_PREFIXE_NOM, "sheet[ \t\r\n]"), entieres, value = TRUE)
+  noms <- sub("[[:space:]]*=.*$", "", .xlsx_paires(entieres[rang]))
+  noms <- noms[sub("^.*:", "", noms) == "state"]
+  etat <- if (length(noms)) .xlsx_attribut(entieres[rang], "state") else "visible"
+  if (length(entieres) != length(feuilles) || !(length(noms) == 0L || identical(noms, "state")) ||
+      !etat %in% c("visible", "hidden", "veryHidden"))
+    .refus_lecture(sprintf(TEXTE_REFUS_RELATIONS, "xl/workbook.xml",
+                           sprintf("balise <sheet> %d de la feuille lue : attribut state repete, prefixe, illisible ou de valeur non prevue", rang)))
+  nom <- .echapper_texte(substr(.xlsx_attribut(entieres[rang], "name", local = FALSE), 1L, 100L), guillemets = TRUE)
+  if (etat != "visible") .refus_lecture(sprintf(TEXTE_REFUS_FEUILLE_MASQUEE, nom, etat))
   # une cible qui sort du classeur n'est pas suivie (.xlsx_chemin_sort(), meme
   # regle que pour les entrees de l'archive, apres retrait du seul "/" initial
   # d'un nom de partie absolu) ; puis, resolue, la cible doit rester sous d.
@@ -11030,7 +11275,7 @@ TEXTE_REFUS_BALISE_RELATION <- "Classeur illisible : la partie xl/_rels/workbook
   # "xl/worksheets/sheet1.xml", et non "xl/./worksheets/sheet1.xml").
   partie <- cible
   repeat { p2 <- gsub("(^|/)\\./", "\\1", partie); if (identical(p2, partie)) break; partie <- p2 }
-  list(fichier = f, rang = rang, partie = partie)
+  list(fichier = f, rang = rang, partie = partie, nom = if (length(feuilles) > 1L) nom)
 }
 
 # Numero de colonne (A = 1) de lettres de colonne en majuscules, vectorise ;
@@ -11688,7 +11933,7 @@ XML_ENFANTS_RPR <- c("rFont", "charset", "family", "b", "i", "strike", "outline"
 # assertion de test_controles_entree.R, seuil 10 s).
 # Puis, sur le texte des <t> de chaque chaine (phonetique exclu), refus des
 # references numeriques de caracteres ordinaires (&#48;, &#x74;...) ou de
-# blancs retires des en-tetes (&#9;, &#12288;...), positions "chaine no 3 :
+# blancs retires des en-tetes (&#13;, &#12288;...), positions "chaine no 3 :
 # &#48;" (.xlsx_controler_references(), decisions D-S1-18 et D-S1-23).
 # Chaines decodees par .xml_decoder() en un seul appel vectoriel sur la
 # table (auparavant un appel par chaine, dans .xml_textes() ; meme
@@ -11839,8 +12084,10 @@ XML_ENFANTS_RPR <- c("rFont", "charset", "family", "b", "i", "strike", "outline"
 # Texte du refus des references numeriques de caracteres ordinaires ou de
 # blancs (decision D-S1-18, libelle complete par la decision D-S1-24 ;
 # texte de l'avis d'actuary sur le lot D de #574, Q7, premier %s ecrit
-# "la partie <nom> du classeur", comme les refus R1 et R2).
-TEXTE_REFUS_REFERENCE_NUMERIQUE <- "Classeur illisible : %s porte un caractere ordinaire ou un blanc ecrit sous forme de reference numerique (%s) ; l'outil ne lit pas cette forme de facon sure (une valeur ou un en-tete pourrait etre mal lu). Enregistrer de nouveau le classeur depuis un tableur."
+# "la partie <nom> du classeur", comme les refus R1 et R2 ; conseil complete par
+# #721 : LibreOffice 24.2 ecrit lui-meme &#13;, et l'enregistrer de nouveau ne le
+# retire pas, mesure).
+TEXTE_REFUS_REFERENCE_NUMERIQUE <- "Classeur illisible : %s porte un caractere ordinaire ou un blanc ecrit sous forme de reference numerique (%s) ; l'outil ne lit pas cette forme de facon sure (une valeur ou un en-tete pourrait etre mal lu). Enregistrer de nouveau le classeur depuis un tableur ; si le refus persiste (retour chariot, &#13;), effacer et ressaisir le texte de la cellule."
 # Codes admis parmi les caracteres ASCII imprimables (U+0020 a U+007E) ecrits
 # en reference numerique : ", &, ', <, > (echappements XML).
 XML_CODES_REFERENCE_ADMIS <- c(34, 38, 39, 60, 62)
@@ -11854,8 +12101,9 @@ XML_CODES_REFERENCE_ADMIS <- c(34, 38, 39, 60, 62)
 # de [[:space:]] releve sous C.UTF-8 dans l'en-tete de .xlsx_blancs_entete()
 # et remesure ici (lot E, sonde 574) : U+0009 a U+000D, U+1680, U+2000 a
 # U+2006, U+2008 a U+200A, U+2028, U+2029, U+205F, U+3000 (U+0020 est deja
-# refuse comme caractere ASCII imprimable). Ce jeu dependant de la locale,
-# .xml_codes_retires_entete() lui ajoute les blancs que .xlsx_blancs_entete()
+# refuse comme caractere ASCII imprimable). U+0009 et U+000A, du jeu, sont
+# pourtant admis en reference (#721, .xlsx_controler_references()). Ce jeu
+# dependant de la locale, .xml_codes_retires_entete() lui ajoute les blancs que .xlsx_blancs_entete()
 # retire dans la locale de la session.
 XML_CODES_REFERENCE_BLANCS <- c(9:13, 0x1680, 0x2000:0x2006, 0x2008:0x200A, 0x2028, 0x2029,
                                 0x205F, 0x3000, 0xFEFF)
@@ -11888,8 +12136,16 @@ XML_CODES_REFERENCE_BLANCS <- c(9:13, 0x1680, 0x2000:0x2006, 0x2008:0x200A, 0x20
 # U+0020 a U+007E, autre que ", &, ', < et > (XML_CODES_REFERENCE_ADMIS),
 # ou un caractere que retire la mise en forme des en-tetes (decision
 # D-S1-23, .xml_codes_retires_entete() : blancs de .xlsx_blancs_entete(),
-# dont la tabulation et les fins de ligne &#9; a &#13;, &#xD;, et les
-# blancs Unicode &#12288;... ; U+FEFF de .nom_sans_bom()). Mesure de
+# dont &#11; a &#13;, &#xD;, et les blancs Unicode &#12288;... ; U+FEFF de .nom_sans_bom()). Exception (#721,
+# decision du mainteneur, avis d'actuary) : la tabulation et le saut de ligne,
+# &#9; et &#10;, zeros de tete et hexadecimal compris (&#x0A;), sont admis et
+# decodes ; dans le contenu d'un element, ils designent le caractere ecrit en
+# clair, deja admis, et suivent ensuite le meme chemin. LibreOffice 24.2 ecrit
+# ainsi tout saut de ligne et toute tabulation d'une cellule (mesure) : une
+# note de deux lignes, meme dans une autre feuille, faisait refuser le classeur.
+# &#13; reste refuse : un retour chariot en clair est lu saut de ligne
+# (.xml_fins_de_ligne()), sa reference ne l'est pas. &#X0A; (X majuscule, hors
+# de la grammaire XML, non decode) aussi. Mesure de
 # l'audit du lot E (openxlsx 4.2.5.2, C.UTF-8) : en-tete B1 xt&#9; (ou
 # &#xD;xt, xt&#12288;...) et D1 xt : decode puis retire en interne, doublon
 # xt refuse ; texte garde par openxlsx, colonne D prise en silence
@@ -11924,8 +12180,9 @@ XML_CODES_REFERENCE_BLANCS <- c(9:13, 0x1680, 0x2000:0x2006, 0x2008:0x200A, 0x20
 # XML). Un caractere ASCII ordinaire ecrit en reference numerique n'est,
 # par hypothese de l'avis, ecrit par aucun tableur (non eprouvee : le corpus
 # de tests/donnees/classeurs/ n'a aucun classeur ecrit par Excel ou par
-# LibreOffice). Le texte du <v> d'une cellule t="str" est vise
-# de meme (#606, decisions du mainteneur D-1 (a), option (ii), et D-2 (a)
+# LibreOffice ; LibreOffice 24.2 ecrit en clair U+00A0, U+2003, U+2028, U+3000 et
+# U+FEFF, mais &#13; pour un retour chariot, mesure de #721). Le texte du <v>
+# d'une cellule t="str" est vise de meme (#606, decisions du mainteneur D-1 (a), option (ii), et D-2 (a)
 # du 18/11/2026 : toute cellule t="str" de la feuille), puis decode par
 # .xml_decoder() ; il etait exclu tant qu'openxlsx et le lecteur interne
 # le lisaient tous deux sans decodage (parite, tombee avec l'ADR 0020).
@@ -11962,7 +12219,8 @@ XML_CODES_REFERENCE_BLANCS <- c(9:13, 0x1680, 0x2000:0x2006, 0x2008:0x200A, 0x20
   # 7FFFFFFF lu NA par strtoi(), hors du domaine ASCII de toute facon
   code[!hex] <- as.numeric(corps[!hex])
   code[hex] <- strtoi(substring(corps[hex], 2L), 16L)
-  faute <- which(!is.na(code) & ((code >= 32 & code <= 126 & !code %in% XML_CODES_REFERENCE_ADMIS) |
+  admis <- code %in% c(9, 10) & !startsWith(corps, "X")   # tabulation, saut de ligne (#721)
+  faute <- which(!is.na(code) & !admis & ((code >= 32 & code <= 126 & !code %in% XML_CODES_REFERENCE_ADMIS) |
                                    .xml_codes_retires_entete(code)))
   if (!length(faute)) return(invisible(NULL))
   .refus_lecture(sprintf(TEXTE_REFUS_REFERENCE_NUMERIQUE,
@@ -12023,7 +12281,7 @@ XML_CODES_REFERENCE_BLANCS <- c(9:13, 0x1680, 0x2000:0x2006, 0x2008:0x200A, 0x20
   if (!any(hors)) return(invisible(NULL))
   cite <- brut[hors]
   ref <- cc$ref[s][hors]
-  .refus_lecture(sprintf("Classeur illisible : cellule renvoyant a une chaine partagee absente de la table (%s ; la table xl/sharedStrings.xml en compte %d) dans la feuille lue ; l'outil ne lit pas cette forme de facon sure (la lecture pourrait arreter l'application). Enregistrer de nouveau le classeur depuis un tableur.",
+  .refus_lecture(sprintf("Classeur illisible : cellule renvoyant a une chaine partagee absente de la table (%s ; la table xl/sharedStrings.xml en compte %d) dans la feuille lue ; l'outil ne lit pas cette forme de facon sure (la cellule serait lue comme vide). Enregistrer de nouveau le classeur depuis un tableur.",
                          .xlsx_cinq(seq_along(cite), function(i) paste0(ref[i], " : indice ", .xlsx_citer(cite[i]))),
                          as.integer(n)))
 }
@@ -12106,6 +12364,148 @@ XML_CODES_REFERENCE_BLANCS <- c(9:13, 0x1680, 0x2000:0x2006, 0x2008:0x200A, 0x20
   gsub("[[:space:]]+", " ", nm)
 }
 
+# --- Integrite de l'archive d'un classeur (#719) -----------------------------
+# utils::unzip() ne compare le contenu extrait ni a la somme de controle
+# (CRC-32) ni a la taille inscrites dans l'archive : un octet altere changeait
+# une valeur lue, sans message (mesure, R 4.3.3 : 104.2 lu 904.2). Le
+# repertoire central est donc lu ici, et chaque partie lue par le moteur est
+# comparee a ce qu'il en dit. Une alteration d'une partie non lue (styles,
+# theme...) n'est pas cherchee.
+
+# Refus d'un classeur altere ; %s : ce qui a ete constate.
+TEXTE_REFUS_ALTERE <- "Classeur illisible : %s ; le fichier est incomplet ou altere (copie ou telechargement interrompu, par exemple), et une valeur pourrait etre fausse ou manquante. Reprendre une copie intacte du fichier ; ne pas enregistrer de nouveau celui-ci sans verifier chaque valeur."
+.refus_altere <- function(constat) .refus_lecture(sprintf(TEXTE_REFUS_ALTERE, constat))
+
+# Table du CRC-32 du format ZIP (polynome 0xEDB88320) : effet d'un octet sur
+# l'etat, en quatre vecteurs raw, octet de poids faible d'abord. Etat tenu en
+# octets, non en entiers : 0x80000000 est NA pour un entier de R.
+CRC32_TABLE <- local({
+  bas <- 0:255; haut <- integer(256)
+  for (k in 1:8) {
+    un <- bas %% 2L
+    bas <- bitwXor(bas %/% 2L + haut %% 2L * 32768L, un * 0x8320L)
+    haut <- bitwXor(haut %/% 2L, un * 0xEDB8L)
+  }
+  lapply(list(bas %% 256L, bas %/% 256L, haut %% 256L, haut %/% 256L), as.raw)
+})
+
+# CRC-32 d'un vecteur raw, en quatre octets, poids faible d'abord (ordre du
+# repertoire central). Les octets sont ranges en blocs de longueur l, avances
+# ensemble (l tours vectorises, non un tour par octet), puis les etats des
+# blocs sont enchaines : l'etat etant lineaire, "avancer de l octets nuls" se
+# lit dans une table (avance), calculee par la meme boucle. Les quatre octets
+# poses en tete menent l'etat nul a l'etat initial de la norme (0xFFFFFFFF) ;
+# les octets nuls de remplissage, avant eux, laissent l'etat nul.
+.crc32 <- function(o) {
+  pas <- function(e, b) {
+    i <- as.integer(xor(e[[1L]], b)) + 1L
+    list(xor(e[[2L]], CRC32_TABLE[[1L]][i]), xor(e[[3L]], CRC32_TABLE[[2L]][i]),
+         xor(e[[4L]], CRC32_TABLE[[3L]][i]), CRC32_TABLE[[4L]][i])
+  }
+  o <- c(as.raw(c(0x62, 0xF5, 0x26, 0x92)), o)
+  l <- ceiling(sqrt(length(o)))
+  m <- matrix(c(raw(-length(o) %% l), o), nrow = l)
+  etats <- rep(list(raw(ncol(m))), 4L)
+  avance <- lapply(0:3, function(k) replace(raw(1024L), k * 256L + 1:256, as.raw(0:255)))
+  for (i in seq_len(l)) {
+    etats <- pas(etats, m[i, ])
+    avance <- pas(avance, raw(1024L))
+  }
+  etats <- do.call(cbind, etats); avance <- do.call(cbind, avance)
+  e <- raw(4L)
+  for (k in seq_len(nrow(etats))) {
+    a <- avance[as.integer(e) + c(1L, 257L, 513L, 769L), ]
+    e <- xor(xor(xor(a[1L, ], a[2L, ]), xor(a[3L, ], a[4L, ])), etats[k, ])
+  }
+  xor(e, as.raw(0xFF))
+}
+
+# Cle de comparaison d'un nom de partie (vecteur raw) : casse des lettres
+# ASCII, "\" pour "/", barres doublees et segments "./" sans effet, comme sur
+# un systeme de fichiers qui confond ces noms. Texte ASCII (les autres octets
+# en <xx>), donc independant de la locale.
+.xlsx_cle_partie <- function(o) {
+  i <- as.integer(o)
+  x <- paste(ifelse(i < 32L | i > 126L, sprintf("<%02x>", i), rawToChar(o, multiple = TRUE)),
+             collapse = "")
+  x <- chartr("ABCDEFGHIJKLMNOPQRSTUVWXYZ\\", "abcdefghijklmnopqrstuvwxyz/", x)
+  gsub("(^|/)(\\./)+", "\\1", gsub("/+", "/", x))
+}
+
+# Repertoire central d'une archive ZIP : list(cle, taille, crc), une entree par
+# partie (cle : .xlsx_cle_partie() ; taille : octets decompresses ; crc :
+# matrice raw a quatre lignes). NULL si le fichier n'est pas une archive ZIP ;
+# refus motive si c'en est une dont la fin manque ou dont le repertoire ne se
+# lit pas en entier.
+# L'archive est situee comme par utils::unzip() : derniere signature de fin du
+# fichier (commentaire ou octets ajoutes admis), repertoire place juste avant
+# elle (octets places avant l'archive admis), fin au format ZIP64 si elle y est.
+# Les en-tetes locaux ne sont pas lus : quand un descripteur de donnees suit la
+# partie (bit 3), leur somme et leur taille peuvent valoir 0. Chaque tour des
+# deux boucles avance d'au moins 46 et 4 octets, dans des bornes verifiees.
+.xlsx_repertoire <- function(chemin) {
+  o <- tryCatch(suppressWarnings(readBin(chemin, "raw", file.size(chemin))),
+                error = function(e) NULL)
+  if (length(o) < 4L) return(NULL)
+  nb <- function(p, k) sum(as.integer(o[p + seq_len(k) - 1]) * 256^(seq_len(k) - 1))
+  signe <- function(p, a, b) identical(o[p + 0:3], as.raw(c(0x50, 0x4B, a, b)))
+  fin <- grepRaw(as.raw(c(0x50, 0x4B, 5, 6)), o, offset = max(1, length(o) - 65556),
+                 fixed = TRUE, all = TRUE)
+  fin <- fin[fin + 21 <= length(o)]
+  if (!length(fin)) {
+    if (signe(1, 3, 4)) .refus_altere("la fin de l'archive manque")
+    return(NULL)
+  }
+  fin <- max(fin)
+  n <- nb(fin + 10, 2); taille <- nb(fin + 12, 4)
+  if (fin > 20 && signe(fin - 20, 6, 7)) {
+    p <- nb(fin - 12, 8) + 1
+    if (p + 55 < fin && signe(p, 6, 6)) { fin <- p; n <- nb(p + 32, 8); taille <- nb(p + 40, 8) }
+  }
+  illisible <- "le repertoire de l'archive ne se lit pas en entier"
+  p <- fin - taille
+  if (p < 1 || n * 46 > taille) .refus_altere(illisible)
+  r <- list(cle = character(n), taille = numeric(n), crc = matrix(raw(4 * n), nrow = 4L))
+  for (i in seq_len(n)) {
+    if (p + 46 > fin || !signe(p, 1, 2)) .refus_altere(illisible)
+    nom <- nb(p + 28, 2); extra <- p + 46 + nom; fin_extra <- extra + nb(p + 30, 2)
+    suivant <- fin_extra + nb(p + 32, 2)
+    if (suivant > fin) .refus_altere(illisible)
+    r$cle[i] <- .xlsx_cle_partie(o[p + 45 + seq_len(nom)])
+    r$crc[, i] <- o[p + 16:19]
+    r$taille[i] <- nb(p + 24, 4)
+    if (r$taille[i] == 0xFFFFFFFF) {                 # ZIP64 : champ 0x0001
+      while (extra + 12 <= fin_extra) {
+        if (nb(extra, 2) == 1) { r$taille[i] <- nb(extra + 4, 8); break }
+        extra <- extra + 4 + nb(extra + 2, 2)
+      }
+    }
+    p <- suivant
+  }
+  if (p != fin) .refus_altere(illisible)
+  r
+}
+
+# Une partie extraite dans le dossier d est celle que decrit le repertoire
+# central (.xlsx_repertoire()) : extraite, inscrite sous ce nom, de meme taille et de
+# meme CRC-32. Une partie absente du dossier et du repertoire n'est pas jugee ici.
+.xlsx_controler_integrite <- function(d, partie, central) {
+  f <- file.path(d, partie); extraite <- utils::file_test("-f", f)
+  k <- match(.xlsx_cle_partie(charToRaw(partie)), central$cle)
+  if (is.na(k) && !extraite) return(invisible(NULL))
+  constat <- if (!extraite) "n'a pas pu etre extraite de l'archive"
+    else if (is.na(k)) "n'est pas inscrite sous son nom au repertoire de l'archive"
+    else {
+      o <- readBin(f, "raw", file.size(f))
+      if (length(o) != central$taille[k])
+        sprintf("compte %.0f octet(s), et non %.0f comme l'archive l'indique", length(o), central$taille[k])
+      else if (!identical(.crc32(o), central$crc[, k]))
+        "n'a pas la somme de controle (CRC-32) inscrite dans l'archive"
+    }
+  if (!is.null(constat)) .refus_altere(sprintf("la partie %s %s", .echapper_texte(partie), constat))
+  invisible(NULL)
+}
+
 # Controle unique d'admission du contrat ferme du lecteur de classeur (#574 ;
 # avis amont d'actuary du 15/11/2026, S1, par. 1 ; decision D-S1-1), fait
 # avant l'assemblage du tableau par engine_lire_xlsx() (seul lecteur depuis
@@ -12120,9 +12520,13 @@ XML_CODES_REFERENCE_BLANCS <- c(9:13, 0x1680, 0x2000:0x2006, 0x2008:0x200A, 0x20
 # (.xlsx_controler_balises_relation(), #595) et celui des relations
 # (.xlsx_controler_relations() et .xlsx_controler_designation(), decision
 # D-S1-37, etendue par #595 a l'attribut Type et a la cible), avant le
-# choix de la feuille lue et de sa cible. Regles posees : R0 (archive : entrees qui
-# sortent du dossier, table des chaines partagees ailleurs qu'en
-# xl/sharedStrings.xml ou en plusieurs exemplaires), R1 (UTF-8 valide, sans
+# choix de la feuille lue et de sa cible ; feuille lue masquee : refus (#720).
+# Regles posees : R0 (archive :
+# repertoire lisible, .xlsx_repertoire() ; entrees qui sortent du dossier ;
+# table des chaines partagees ailleurs qu'en xl/sharedStrings.xml ou en
+# plusieurs exemplaires ; partie presente deux fois, a la casse pres ; taille et
+# CRC-32 de chaque partie lue, avant toute autre regle sur elle,
+# .xlsx_controler_integrite(), #719), R1 (UTF-8 valide, sans
 # octet nul : .xlsx_texte(), qui normalise ensuite les fins de ligne de la
 # partie, .xml_fins_de_ligne(), #602), R2 (sections de balisage :
 # .xlsx_controler_balisage()), R3 (structure du bloc des donnees, refus
@@ -12139,18 +12543,21 @@ XML_CODES_REFERENCE_BLANCS <- c(9:13, 0x1680, 0x2000:0x2006, 0x2008:0x200A, 0x20
 # generale et references numeriques, .xlsx_controler_partagees()), R10
 # (.xlsx_controler_indices_partages(), #575), R11
 # (.xlsx_controler_etendue()) et R12 (.xlsx_controler_ligne_entete(), si
-# entete). Rend list(rang, xml, partagees, cellules) : rang de
+# entete). Rend list(rang, xml, partagees, cellules, nom) : rang de
 # la feuille lue (qui servait a l'appel d'openxlsx retire par #604, garde
 # dans le retour), XML de la feuille, chaines de la table et cellules
 # admises (.xlsx_cellules(), decoupage de R3), d'ou engine_lire_xlsx()
-# assemble le tableau.
+# assemble le tableau, et nom de la feuille lue si le classeur en a plusieurs.
 .xlsx_admettre <- function(chemin, d, entete = TRUE) {
   # R0, archive. Extraction : aucune entree d'archive absolue ou remontant
   # ("..", separateur / ou \) n'est ecrite (zip slip) ; une archive illisible
-  # est refusee comme un classeur sans feuille.
+  # est refusee par un motif propre (#719), et un fichier qui n'est pas une
+  # archive ZIP comme un classeur sans feuille.
+  central <- .xlsx_repertoire(chemin)
+  if (is.null(central)) stop("Classeur illisible : aucune feuille trouvee.")
   noms <- tryCatch(suppressWarnings(utils::unzip(chemin, list = TRUE)$Name),
                    error = function(e) NULL)
-  if (is.null(noms)) stop("Classeur illisible : aucune feuille trouvee.")
+  if (is.null(noms)) .refus_altere("l'archive ne s'ouvre pas")
   if (any(.xlsx_chemin_sort(noms)))
     stop("Classeur illisible : l'archive contient une entree dont le chemin sort du dossier de lecture (chemin absolu ou \"..\").")
   # Table des chaines partagees ailleurs qu'en xl/sharedStrings.xml, ou en
@@ -12170,7 +12577,21 @@ XML_CODES_REFERENCE_BLANCS <- c(9:13, 0x1680, 0x2000:0x2006, 0x2008:0x200A, 0x20
   ss <- grepl("sharedStrings.xml$", noms)
   if (sum(ss) > 1L || any(noms[ss] != "xl/sharedStrings.xml"))
     .refus_lecture("Classeur illisible : l'archive contient une table des chaines partagees (fichier dont le nom finit par sharedStrings.xml) ailleurs qu'en xl/sharedStrings.xml, ou en contient plusieurs ; l'outil ne lit pas cette forme de facon sure (une valeur pourrait etre mal lue). Enregistrer de nouveau le classeur depuis un tableur.")
-  utils::unzip(chemin, exdir = d)
+  # Partie presente deux fois, ou sous deux noms qui ne different que par la
+  # casse (#719) : utils::unzip() ecrit l'une sur l'autre, la derniere etant lue
+  # (mesure : 999 au lieu de 104.2) ; deux casses, de meme sur un systeme de
+  # fichiers qui les confond (raisonnement, Windows non mesure). Les entrees de
+  # dossier ("xl/") ne comptent pas.
+  doublon <- central$cle[duplicated(central$cle) & !endsWith(central$cle, "/")]
+  if (length(doublon))
+    .refus_lecture(sprintf("Classeur illisible : l'archive contient deux fois la partie %.100s (meme nom, a la casse pres) ; rien ne dit laquelle porte les bonnes valeurs. Enregistrer de nouveau le classeur depuis un tableur, puis verifier les valeurs.", doublon[1L]))
+  # Extraction arretee par R a la premiere partie en defaut, avec un
+  # avertissement (mesure) : .xlsx_controler_integrite() le dit pour une partie lue
+  complete <- TRUE
+  withCallingHandlers(utils::unzip(chemin, exdir = d),
+                      warning = function(w) { complete <<- FALSE; invokeRestart("muffleWarning") })
+  for (partie in c("xl/workbook.xml", "xl/_rels/workbook.xml.rels", "xl/sharedStrings.xml"))
+    .xlsx_controler_integrite(d, partie, central)
   # R1 (#574) : xl/workbook.xml et xl/_rels/workbook.xml.rels, controles par
   # .xlsx_texte() avant leur lecture par .xlsx_fichier_feuille() ; puis la
   # feuille lue et la table des chaines partagees, si presente (lue par le
@@ -12180,7 +12601,11 @@ XML_CODES_REFERENCE_BLANCS <- c(9:13, 0x1680, 0x2000:0x2006, 0x2008:0x200A, 0x20
   # D-S1-36), suivies du controle de la forme des balises <Relationship>
   # et de celui des relations (decision D-S1-37, #595) ; R1 de
   # la feuille et de la table, puis leur R2, ensuite.
-  feuille <- .xlsx_fichier_feuille(d)
+  feuille <- tryCatch(.xlsx_fichier_feuille(d), error = function(e) {
+    if (complete || inherits(e, "usp_refus_lecture")) stop(e)
+    .refus_altere("l'archive n'a pas pu etre extraite en entier, et la feuille a lire manque")
+  })
+  .xlsx_controler_integrite(d, feuille$partie, central)
   xml <- .xlsx_texte(d, feuille$partie)
   fs <- file.path(d, "xl", "sharedStrings.xml")
   sx <- if (file.exists(fs)) .xlsx_texte(d, "xl/sharedStrings.xml")
@@ -12298,15 +12723,14 @@ XML_CODES_REFERENCE_BLANCS <- c(9:13, 0x1680, 0x2000:0x2006, 0x2008:0x200A, 0x20
     partagees <- .xlsx_controler_partagees(sx)
   }
   # Regle R10 (#575) : indice de chaine partagee dans les bornes de la table,
-  # avant le controle de la ligne 1 et avant tout appel a openxlsx, qui lit
-  # hors bornes (arret du processus R ou erreur R brute, mesure). Nombre de
-  # chaines : celui de la regle R9 (une par balise <si>).
+  # avant le controle de la ligne 1 ; sans elle, la cellule serait lue NA
+  # (mesure). Nombre de chaines : celui de la regle R9 (une par balise <si>).
   .xlsx_controler_indices_partages(xml, length(partagees), cc)
   # R11 (#574) : etendue des cellules a valeur
   .xlsx_controler_etendue(cc)
   # R12 : ligne 1 sans valeur (#522)
   if (entete) .xlsx_controler_ligne_entete(xml, partagees, cc)
-  list(rang = feuille$rang, xml = xml, partagees = partagees, cellules = cc)
+  list(rang = feuille$rang, xml = xml, partagees = partagees, cellules = cc, nom = feuille$nom)
 }
 
 # Lit la premiere feuille (premiere du classeur, dans l'ordre de
@@ -12335,7 +12759,10 @@ XML_CODES_REFERENCE_BLANCS <- c(9:13, 0x1680, 0x2000:0x2006, 0x2008:0x200A, 0x20
 # inventaire-ecarts.md, par. 2) : un assouplissement s'instruit contre la
 # source et sur le lecteur interne, non contre la seule comparaison a
 # openxlsx. openxlsx ne sert plus que de temoin dans les tests (tests/).
-# Aucune ligne ni colonne vide n'est retiree ici sans message, et une
+# Classeur de plusieurs feuilles : le nom de la feuille lue, cite entre
+# guillemets et echappe (.echapper_texte()), est l'attribut "feuille_lue" du
+# data.frame, que l'application affiche (#720) ; une seule feuille : aucun
+# attribut. Aucune ligne ni colonne vide n'est retiree ici sans message, et une
 # cellule texte "NA" reste une chaine. La regle des lignes et colonnes vides
 # est posee par l'interpretation du tableau, .retirer_lignes_colonnes_vides()
 # (#483). Une cellule sans attribut r est refusee avant la lecture
@@ -12349,8 +12776,8 @@ XML_CODES_REFERENCE_BLANCS <- c(9:13, 0x1680, 0x2000:0x2006, 0x2008:0x200A, 0x20
 # (#557), ceux d'une table qui porte une balise <rPh .../> auto-fermante
 # ou une chaine formee de plusieurs <t> directs (#572) et celui d'une archive
 # dont la table des chaines partagees n'est pas le seul xl/sharedStrings.xml
-# (#572) sont des erreurs de
-# classe "usp_refus_lecture" (.refus_lecture()), dont l'application affiche
+# (#572), avec ceux d'une archive alteree ou a partie en double (#719), sont
+# des erreurs de classe "usp_refus_lecture" (.refus_lecture()), dont l'application affiche
 # le texte ; les autres refus (archive, feuille) sont
 # des erreurs ordinaires. Les
 # blancs de la ligne d'en-tete sont mis en forme par .xlsx_blancs_entete(),
@@ -12381,10 +12808,10 @@ XML_CODES_REFERENCE_BLANCS <- c(9:13, 0x1680, 0x2000:0x2006, 0x2008:0x200A, 0x20
 # des chaines partagees et toute entite d'une chaine en ligne ; une
 # reference numerique d'un
 # caractere ASCII imprimable autre que ", &, ', < et > (&#48;, &#x74;), ou
-# d'un blanc que retire la mise en forme des en-tetes (&#9;, &#12288;,
-# &#65279;...), est refusee avant la lecture
+# d'un blanc que retire la mise en forme des en-tetes (&#13;, &#12288;,
+# &#65279;..., sauf &#9; et &#10;, #721), est refusee avant la lecture
 # (.xlsx_controler_references(), decisions D-S1-18 et D-S1-23 : "x&#116;"
-# ou "xt&#9;" lu "xt" par le lecteur interne, laisse tel quel par openxlsx,
+# ou "&#xD;xt" lu "xt" par le lecteur interne, laisse tel quel par openxlsx,
 # qui prenait en silence une autre colonne xt, mesure ; etendu au <v> des
 # cellules t="str", #606) ;
 # le <t> d'une chaine en ligne est admis sous les seules formes exactes
@@ -12551,7 +12978,7 @@ engine_lire_xlsx <- function(chemin, entete = TRUE) {
   # R d'allocation, mesure ; openxlsx l'ignorait aussi).
   cc <- adm$cellules
   a_val <- !is.na(cc$v) | cc$is
-  if (!any(a_val)) return(data.frame())
+  if (!any(a_val)) return(structure(data.frame(), feuille_lue = adm$nom))
   ref <- cc$ref[a_val]
   col <- .xlsx_colonnes(sub("[0-9]+$", "", ref))
   lig <- as.integer(sub("^[A-Z]+", "", ref))
@@ -12610,6 +13037,7 @@ engine_lire_xlsx <- function(chemin, entete = TRUE) {
     num <- .cellules_en_nombre(df[[j]])
     if (all(is.na(num) == is.na(df[[j]]))) df[[j]] <- num
   }
+  attr(df, "feuille_lue") <- adm$nom
   df
 }
 

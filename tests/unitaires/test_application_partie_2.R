@@ -548,6 +548,49 @@ testServer(app, {
   a("import CSV de series valide (colonne de fin sans en-tete) : 6 annees importees, valeurs lues par le moteur (#483)",
     isTRUE(statut_import()$ok) && identical(donnees(), data.frame(t = 1:6, xt = as.numeric(100:105),
                                                                   yt = as.numeric(60:65))))
+  # Feuille lue nommee des que le classeur en a plusieurs, feuille masquee
+  # refusee (#720). Seconde feuille ajoutee par sa balise et sa relation seules :
+  # elle n'est pas lue.
+  if (xlsx_dispo) {
+    classeur720 <- function(d, feuille, etat = NULL) {
+      f <- tempfile(fileext = ".xlsx"); engine_ecrire_xlsx(d, f, feuille)
+      if (is.null(etat)) return(data.frame(name = basename(f), datapath = f))
+      x <- tempfile("x720_"); on.exit(unlink(x, recursive = TRUE)); utils::unzip(f, exdir = x)
+      changer <- function(p, de, vers) { p <- file.path(x, p); s <- paste(readLines(p, warn = FALSE), collapse = "\n")
+        if (!grepl(de, s, fixed = TRUE)) stop("changement non pose"); writeLines(sub(de, vers, s, fixed = TRUE), p, useBytes = TRUE) }
+      changer("xl/workbook.xml", "<sheet ", sprintf('<sheet state="%s" ', etat))
+      changer("xl/workbook.xml", "</sheets>", '<sheet name="Autre" sheetId="2" state="hidden" r:id="rId72"/></sheets>')
+      changer("xl/_rels/workbook.xml.rels", "</Relationships>", '<Relationship Id="rId72" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet2.xml"/></Relationships>')
+      unlink(f); od <- setwd(x); on.exit(setwd(od), add = TRUE, after = FALSE); n <- list.files(".", all.files = TRUE, no.. = TRUE)
+      if (requireNamespace("zip", quietly = TRUE)) zip::zipr(f, n, include_directories = FALSE) else utils::zip(f, n, flags = "-r9Xq")
+      data.frame(name = basename(f), datapath = f)
+    }
+    s720 <- data.frame(t = 1:6, xt = 100:105, yt = 60:65)
+    statut720 <- function(d) { suppressMessages(session$setInputs(fichier_import = d)); statut_import() }
+    d <- classeur720(s720, "A<b>&B", "visible"); st <- statut720(d); h <- as.character(output$import_statut$html)
+    a("import d'un classeur de deux feuilles : feuille lue nommee dans le statut, nom echappe en HTML (#720)",
+      isTRUE(st$ok) && identical(st$msg, sprintf('6 annees importees depuis %s, feuille "A<b>&B" (XLSX).', d$name)) &&
+        grepl('feuille "A&lt;b&gt;&amp;B" (XLSX).', h, fixed = TRUE) && !grepl("<b>", h, fixed = TRUE))
+    d <- classeur720(s720, "Seule")
+    a("import d'un classeur d'une feuille : statut inchange, sans nom de feuille (#720)",
+      identical(statut720(d)$msg, sprintf("6 annees importees depuis %s (XLSX).", d$name)))
+    d <- classeur720(transform(s720, yt = c(-1, 61:65)), "Pertes", "visible"); st <- statut720(d)
+    a("import de donnees non valides d'un classeur de deux feuilles : feuille lue nommee (#720)",
+      identical(st$ok, FALSE) && startsWith(st$msg, sprintf('6 annees importees depuis %s, feuille "Pertes" (XLSX), mais', d$name)))
+    d0 <- donnees(); d <- classeur720(data.frame(note = "x"), "Notes", "visible"); st <- statut720(d)
+    a("import refuse, premiere feuille sans les colonnes : feuille lue nommee, series courantes gardees (#720)",
+      identical(st$ok, FALSE) && startsWith(st$msg, sprintf('Import du fichier %s, feuille "Notes" (XLSX) refuse ;', d$name)) && identical(donnees(), d0))
+    d <- classeur720(s720, "Ancien", "hidden"); st <- statut720(d)
+    a("import d'un classeur a premiere feuille masquee : refus, motif du moteur tel quel, series courantes gardees (#720)",
+      identical(st$ok, FALSE) && identical(donnees(), d0) &&
+        identical(st$msg, paste0(sprintf("Import du fichier %s (XLSX) refuse ; donnees courantes conservees. Motif : ", d$name),
+                                 sprintf(TEXTE_REFUS_FEUILLE_MASQUEE, '"Ancien"', "hidden"))))
+    session$setInputs(methode = "reserve2")
+    tri720 <- setNames(as.data.frame(ea$triangle_defaut(6)), paste0("j", 0:5))
+    d <- classeur720(tri720, "Triangle", "visible")
+    a("import d'un triangle d'un classeur de deux feuilles : feuille lue nommee (#720)",
+      identical(statut720(d)$msg, sprintf('Triangle 6 x 6 importe depuis %s, feuille "Triangle" (XLSX).', d$name)))
+  } else for (k in 1:6) a(sprintf("feuille lue nommee, feuille masquee refusee (#720), %d : saute (aucun ecrivain xlsx)", k), TRUE)
 })
 )---"
   # Avertissements de lecture du moteur restitues a l'import d'un triangle
@@ -598,18 +641,29 @@ testServer(app, {
     })
   t1 <- triangle()
   session$setInputs(fichier_import = depot(c("j0,j1,j2", "1,300,960,1560", "1,310,980,", "1,320,,")))
-  a("import d'un triangle dont les lignes ont plus de champs que l'en-tete : refuse, message fixe du CSV (plus de 'duplicate row.names'), triangle courant garde (#518)",
+  a("import d'un triangle dont les lignes ont plus de champs que l'en-tete : refuse au motif du moteur (plus de 'duplicate row.names'), triangle courant garde (#518)",
     identical(statut_import()$ok, FALSE) && identical(triangle(), t1) &&
-      grepl(ea$MESSAGE_ILLISIBLE[["csv"]], statut_import()$msg, fixed = TRUE) &&
+      grepl("Motif : Fichier CSV illisible : la ligne 1 du fichier compte 3 valeur(s)", statut_import()$msg, fixed = TRUE) &&
       !grepl("duplicate", statut_import()$msg, fixed = TRUE))
+  tra718 <- readLines(file.path("tests", "donnees", "triangle_mw_trapeze.csv"))
+  session$setInputs(fichier_import = depot(sub("^[^,]*,", "", tra718[-1L])))
+  a("import d'un triangle I > J sans ligne d'en-tete : refuse au motif des en-tetes du moteur, triangle courant garde (#718)",
+    identical(statut_import()$ok, FALSE) && identical(triangle(), t1) &&
+      grepl("Motif : En-tetes des annees de developpement (300, 962.71, ", statut_import()$msg, fixed = TRUE))
+  session$setInputs(fichier_import = depot(c("i,2017,2018,2019,2020,2021,2022", tra718[-1L])))
+  a("import d'un triangle titre par des millesimes : importe, avertissement de lecture du moteur au statut ; aide : un triangle carre transpose n'est pas detecte (#718)",
+    isTRUE(statut_import()$ok) && identical(dim(triangle()), c(8L, 6L)) &&
+      identical(statut_import()$avertissements, "Colonnes titrees par des millesimes : elles sont lues comme annees de developpement ; verifier que le triangle n'est pas transpose.") &&
+      grepl("Fichier importe : une ligne par annee d'accident, une colonne par annee de developpement. Un triangle carre transpose n'est pas detecte : il serait calcule, avec un resultat faux.",
+            gsub("[[:space:]]+", " ", as.character(output$aide_donnees$html)), fixed = TRUE))
 })
 testServer(app, {
   do.call(session$setInputs, c(base, list(reinit = 1)))
   d0 <- donnees()
   session$setInputs(fichier_import = depot(c("xt,yt", paste(2015:2022, 100:107, 60:67, sep = ","))))
-  a("import de series 'xt,yt' dont les lignes portent une colonne d'annees de plus : refuse, message fixe du CSV, series courantes gardees, aucune colonne ignoree en silence (#518)",
+  a("import de series 'xt,yt' dont les lignes portent une colonne d'annees de plus : refuse au motif du moteur, series courantes gardees, aucune colonne ignoree en silence (#518)",
     identical(statut_import()$ok, FALSE) && identical(donnees(), d0) &&
-      grepl(ea$MESSAGE_ILLISIBLE[["csv"]], statut_import()$msg, fixed = TRUE))
+      grepl("Motif : Fichier CSV illisible : la ligne 1 du fichier compte 2 valeur(s)", statut_import()$msg, fixed = TRUE))
   session$setInputs(fichier_import = depot(c("xt,yt,annee", paste(100:107, 60:67, 2015:2022, sep = ","))))
   a("import de series avec une colonne en surnombre NOMMEE : importee, colonne ignoree par nom (convention du moteur), 8 annees (#518)",
     isTRUE(statut_import()$ok) && identical(donnees(), data.frame(t = 1:8, xt = as.numeric(100:107),
@@ -693,11 +747,18 @@ testServer(app, {
   do.call(session$setInputs, c(base, list(reinit = 1)))
   d0 <- donnees(); t0 <- triangle()
   notifs556 <<- list()
-  dr <- dep556(c("xt,yt", "100,60,1", "101,61"))
+  dr <- dep556(character(0))
   suppressMessages(session$setInputs(fichier_import = dr))
-  a("import illisible (CSV a ligne plus longue que l'en-tete) : statut \"Import du fichier ... refuse ; donnees courantes conservees. Motif : <MESSAGE_ILLISIBLE>\", notification unique error de 8 s, series gardees (#556)",
+  a("import illisible (CSV vide) : statut \"Import du fichier ... refuse ; donnees courantes conservees. Motif : <MESSAGE_ILLISIBLE>\", notification unique error de 8 s, series gardees (#556)",
     identical(statut_import()$ok, FALSE) &&
       identical(statut_import()$msg, paste0(ent556(dr, "CSV"), ea$MESSAGE_ILLISIBLE[["csv"]])) &&
+      une_notif556() && identical(donnees(), d0) && identical(triangle(), t0))
+  notifs556 <<- list()
+  dg <- dep556(c("t,xt,yt,note", paste(1:8, 100:107, 60:67, c(rep("a", 4L), "5\" tuyau", "a", "a", "a"), sep = ",")))
+  suppressMessages(session$setInputs(fichier_import = dg))
+  a("import d'un CSV a guillemet isole en ligne 6 : meme forme, motif d'engine_lire_csv() tel quel, notification unique, series gardees (#717)",
+    identical(statut_import()$msg, paste0(ent556(dg, "CSV"), tryCatch(engine_lire_csv(dg$datapath), usp_refus_lecture = conditionMessage))) &&
+      grepl("nombre impair de guillemets doubles (ligne(s) 6 du fichier)", statut_import()$msg, fixed = TRUE) &&
       une_notif556() && identical(donnees(), d0) && identical(triangle(), t0))
   notifs556 <<- list()
   dx <- dep556("pas un classeur", ".xlsx")
@@ -1552,8 +1613,8 @@ liaison_auto <- TRUE
                         setwd(.ici)
                       })
   .lignes <- grep("^ASSERT\t", .sortie, value = TRUE)
-  verifier("processus Shiny (partie 2 sur 2) : 158 assertions rendues", length(.lignes) == 158L)
-  if (length(.lignes) != 158L) cat(utils::tail(.sortie, 10), sep = "\n")
+  verifier("processus Shiny (partie 2 sur 2) : 167 assertions rendues", length(.lignes) == 167L)
+  if (length(.lignes) != 167L) cat(utils::tail(.sortie, 10), sep = "\n")
   for (.l in strsplit(.lignes, "\t", fixed = TRUE))
     verifier(paste("Application :", .l[2]), identical(.l[3], "TRUE"))
   # Scenarios du processus fils que leur libelle seul dit sautes : sa sortie

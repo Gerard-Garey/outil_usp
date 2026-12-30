@@ -99,9 +99,10 @@
 #     shiny, memes refus a l'import (CSV et xlsx), series courantes gardees,
 #     import valide inchange.
 #   - lecture sans nom de ligne, avertissements du moteur restitues (issue
-#     #518) : CSV dont une ligne compte plus de champs que l'en-tete refuse par
-#     lire_tableau() (MESSAGE_ILLISIBLE$csv), colonne en surnombre nommee
-#     ignoree par nom, aucune lecture de app.R sans row.names = NULL ;
+#     #518) : CSV dont une ligne compte plus ou moins de champs que l'en-tete
+#     refuse au motif d'engine_lire_csv() (#717), colonne en surnombre nommee
+#     ignoree par nom, aucune lecture de tableau par R dans app.R ni dans
+#     l'exemple du README, qui appellent engine_lire_csv() ;
 #     avertissement des cellules sous la diagonale (#491) restitue au
 #     demarrage (statut) et a l'import d'un triangle (statut, rendu,
 #     notification warning), seul : champ avertissements_lecture du moteur,
@@ -525,9 +526,7 @@ verifier("charger_ln(), fichier de 40 annees au demarrage : charge (#286)",
 unlink(.dir286, recursive = TRUE); rm("FICHIER_LN", envir = .env)
 
 ## --- Lecture CSV en texte, interpretation par le moteur (issue #483, #490) ---
-# lire_tableau() lit le CSV en texte (colClasses = "character",
-# blank.lines.skip = FALSE, check.names = FALSE, na.strings = character(0)) ;
-# nombres, lignes et colonnes vides sont juges par engine_lire_donnees_csv()
+# lire_tableau() lit le CSV en texte par engine_lire_csv() (#717) ; nombres, lignes et colonnes vides sont juges par engine_lire_donnees_csv()
 # et engine_lire_triangle() seuls, avec le meme motif qu'en xlsx. Avant
 # #483 (mesure du 08/11/2026, branche K1, e3b18e7) : ligne vide intercalee
 # retiree par read.csv (ok TRUE, 8 annees sur 9), "0x10" lu 16 par
@@ -578,15 +577,15 @@ verifier("Import CSV : cellule \"NA\" d'un triangle refusee avec sa position, co
 # CSV dont la ligne 1 ne porte que des separateurs (#522, extension aux CSV
 # du 12/11/2026) : lu par lire_tableau() sans erreur (en-tetes ""), refuse
 # par le moteur au texte du classeur, series et triangle ; une ligne 1
-# physiquement vide reste refusee avant lecture (MESSAGE_ILLISIBLE$csv).
+# physiquement vide est refusee par engine_lire_csv(), au meme texte (#717).
 .l1_522 <- .lire483(c(",,", "t,xt,yt", paste(1:5, 10:14, 2:6, sep = ",")))
 .l1t_522 <- .lire483(c(",,,,,", .tri483))
 .f1v_522 <- .csv483(c("", "t,xt,yt", "1,2,3")); .l1v_522 <- suppressMessages(.env$lire_tableau(.f1v_522, FALSE)); unlink(.f1v_522)
-verifier("Import CSV : ligne 1 \",,,\" au-dessus de l'en-tete refusee par le moteur au texte du classeur (series et triangle) ; ligne 1 vide : MESSAGE_ILLISIBLE$csv avant lecture (#522)",
+verifier("Import CSV : ligne 1 \",,,\" au-dessus de l'en-tete refusee par le moteur au texte du classeur (series et triangle) ; ligne 1 vide : meme texte, avant lecture (#522, #717)",
          identical(names(.l1_522), c("", "", "")) &&
            identical(engine_lire_donnees_csv(.l1_522)$erreurs, MOTIF_LIGNE1_VIDE) &&
            identical(engine_lire_triangle(.l1t_522)$erreurs, MOTIF_LIGNE1_VIDE) &&
-           is.null(.l1v_522$df) && identical(.l1v_522$erreur, .env$MESSAGE_ILLISIBLE[["csv"]]))
+           is.null(.l1v_522$df) && identical(.l1v_522$erreur, MOTIF_LIGNE1_VIDE) && isTRUE(.l1v_522$refus_moteur))
 # Lecture des fichiers d'exemple avant #483 : read.csv par defaut, comme
 # lire_tableau() (row.names = NULL a toute lecture depuis #518).
 .ex483 <- file.path(.racine, "tests", "donnees", c("donnees_ln.csv", "donnees_ln_interieur.csv", "triangle_mw.csv"))
@@ -632,32 +631,65 @@ unlink(.dir483, recursive = TRUE); rm("FICHIER_LN", "FICHIER_MW", envir = .env)
 }
 .ser518 <- c("xt,yt", paste(2015:2022, 100:107, 60:67, sep = ","))
 .dup518 <- c("j0,j1,j2", "1,300,960,1560", "1,310,980,", "1,320,,")
-.l518 <- suppressMessages(.lire518(.ser518)); .d518 <- suppressMessages(.lire518(.dup518))
+.l518 <- suppressMessages(.lire518(.ser518))
 .jr518 <- tryCatch(.lire518(.ser518), message = function(m) conditionMessage(m))
 .nomme518 <- .lire518(c("xt,yt,annee", paste(100:107, 60:67, 2015:2022, sep = ",")))
 .ref518 <- .lire518(c("xt,yt", paste(100:107, 60:67, sep = ",")))
-.court518 <- .lire518(c("t,xt,yt", "1,100,60", "2,101"))
-verifier("lire_tableau() : CSV dont les lignes comptent plus de champs que l'en-tete refuse (series et triangle), message fixe MESSAGE_ILLISIBLE$csv, motif precis au journal, aucun tableau (#518)",
-         is.null(.l518$df) && identical(.l518$erreur, .env$MESSAGE_ILLISIBLE[["csv"]]) &&
-           is.null(.d518$df) && identical(.d518$erreur, .env$MESSAGE_ILLISIBLE[["csv"]]) &&
-           grepl("en-tete de 2 champ(s), ligne 2 du fichier de 3 champs", .jr518, fixed = TRUE))
-verifier("lire_tableau() : colonne en surnombre NOMMEE (en-tete aussi long que les lignes) lue puis ignoree par nom par le moteur, series identiques a celles du fichier sans elle ; ligne plus courte que l'en-tete acceptee (#518)",
+# Motif d'engine_lire_csv() (#717), rendu tel quel et journalise ; une ligne
+# plus courte que l'en-tete, lue jusqu'a #717, est refusee de meme.
+.refus717 <- function(lignes) {
+  f <- .csv483(lignes); on.exit(unlink(f))
+  tryCatch({ engine_lire_csv(f); "lu" }, usp_refus_lecture = conditionMessage)
+}
+.lignes717 <- list(plus_longue = .ser518, triangle = .dup518, plus_courte = c("t,xt,yt", "1,100,60", "2,101"),
+                   deux_guillemets = c("xt,yt,note", paste(100:107, 60:67, c("a", "5\"", "a", "a", "6\"", "a", "a", "a"), sep = ",")),
+                   guillemet = c("t,xt,yt,note", paste(1:8, 100:107, 60:67, c(rep("a", 6L), "5\"", "a"), sep = ",")))
+.lus717 <- lapply(.lignes717, function(l) suppressMessages(.lire518(l)))
+verifier("lire_tableau() : CSV dont les lignes comptent plus ou moins de champs que l'en-tete, ou a guillemets isoles : aucun tableau, motif d'engine_lire_csv() rendu tel quel, refus_moteur TRUE, journalise (#518, #717)",
+         length(.lus717) == 5L && all(vapply(names(.lignes717), function(n)
+           is.null(.lus717[[n]]$df) && isTRUE(.lus717[[n]]$refus_moteur) &&
+             startsWith(.lus717[[n]]$erreur, "Fichier CSV illisible : ") &&
+             identical(.lus717[[n]]$erreur, .refus717(.lignes717[[n]])), NA)) &&
+           grepl("la ligne 1 du fichier compte 2 valeur(s)", .l518$erreur, fixed = TRUE) &&
+           grepl(.l518$erreur, .jr518, fixed = TRUE))
+verifier("lire_tableau() : colonne en surnombre NOMMEE (en-tete aussi long que les lignes) lue puis ignoree par nom par le moteur, series identiques a celles du fichier sans elle (#518)",
          is.null(.nomme518$erreur) && identical(names(.nomme518$df), c("xt", "yt", "annee")) &&
            isTRUE(engine_lire_donnees_csv(.nomme518$df)$ok) &&
-           identical(engine_lire_donnees_csv(.nomme518$df), engine_lire_donnees_csv(.ref518$df)) &&
-           is.null(.court518$erreur) && nrow(.court518$df) == 2L)
-.lectures_app <- function(e) {
+           identical(engine_lire_donnees_csv(.nomme518$df), engine_lire_donnees_csv(.ref518$df)))
+# Appels d'une fonction dont le nom, prefixe de paquet compris, suit un motif.
+.appels <- function(e, motif) {
   if (is.call(e)) {
     f <- paste(deparse(e[[1]]), collapse = "")
-    ici <- if (grepl("(^|::)(read\\.csv2?|read\\.table|read\\.delim2?)$", f)) list(e) else list()
-    c(ici, unlist(lapply(as.list(e)[-1], .lectures_app), recursive = FALSE))
-  } else if (is.expression(e) || is.list(e)) unlist(lapply(e, .lectures_app), recursive = FALSE)
+    ici <- if (grepl(paste0("(^|::)(", motif, ")$"), f)) list(e) else list()
+    c(ici, unlist(lapply(as.list(e), .appels, motif), recursive = FALSE))
+  } else if (is.expression(e) || is.list(e)) unlist(lapply(e, .appels, motif), recursive = FALSE)
   else list()
 }
-.lectures518 <- .lectures_app(parse(.app, keep.source = FALSE))
-verifier("app.R : toute lecture de tableau (read.csv...) passe row.names = NULL, une seule lecture (lire_tableau) (#518)",
-         length(.lectures518) == 1L && all(vapply(.lectures518, function(e) "row.names" %in% names(e) &&
-                                                    is.null(e[["row.names"]]), logical(1))))
+.LECTURES_R <- "read\\.csv2?|read\\.table|read\\.delim2?|count\\.fields|scan|readLines|readBin|file"
+# Exemples du README : lignes de code indentees de la section "Usage sans Shiny".
+.readme <- readLines(file.path(.racine, "README.md"), warn = FALSE, encoding = "UTF-8")
+.section <- local({ i <- grep("^## ", .readme); d <- grep("^## Usage sans Shiny", .readme)
+                    .readme[seq(d, min(i[i > d]) - 1L)] })
+.code717 <- grep("engine_lire_(csv|triangle|donnees_csv)\\(|read\\.csv|count\\.fields", grep("^    ", .section, value = TRUE), value = TRUE)
+.controle717 <- function(e) length(.appels(e, .LECTURES_R)) == 0L && length(.appels(e, "engine_lire_csv")) > 0L
+verifier("app.R : aucune lecture de tableau par R, un seul appel d'engine_lire_csv(), dans lire_tableau() (#518, #717)",
+         .controle717(parse(.app, keep.source = FALSE)) &&
+           length(.appels(parse(.app, keep.source = FALSE), "engine_lire_csv")) == 1L &&
+           length(.appels(body(.env$lire_tableau), "engine_lire_csv")) == 1L)
+verifier("README, \"Usage sans Shiny\" : l'exemple lit par engine_lire_csv(), sans recette propre ; execute sur les fichiers du depot, memes objets que l'application (#717)",
+         length(.code717) == 2L && .controle717(parse(text = .code717)) && {
+           d <- tempfile("readme717_"); dir.create(d); od <- getwd(); e <- new.env(parent = globalenv())
+           don <- normalizePath(file.path(.racine, "tests", "donnees"))
+           file.copy(file.path(don, c("donnees_ln.csv", "triangle_mw.csv")), file.path(d, c("usp_donnees_LN.csv", "usp_donnees_MW.csv")))
+           setwd(d); tryCatch(eval(parse(text = .code717), e), finally = setwd(od)); unlink(d, recursive = TRUE)
+           isTRUE(e$lu$ok) && isTRUE(e$lu_tri$ok) &&
+             identical(e$lu, engine_lire_donnees_csv(.env$lire_tableau(file.path(don, "donnees_ln.csv"), FALSE)$df)) &&
+             identical(e$lu_tri, engine_lire_triangle(.env$lire_tableau(file.path(don, "triangle_mw.csv"), FALSE)$df))
+         })
+verifier("Controle des lectures (#717), cas negatif : l'ancienne recette de l'application et du README, et un appel par utils::, sont vus",
+         !.controle717(quote({ nc <- utils::count.fields(f); utils::read.csv(f) })) &&
+           !.controle717(quote({ engine_lire_csv(f); read.csv(f) })) && !.controle717(quote(engine_lire_xlsx(f))) &&
+           .controle717(quote(engine_lire_csv(f))))
 # Demarrage : triangle 8 x 8 a cellules renseignees sous la diagonale (#491).
 # Le statut ne porte que engine_lire_triangle()$avertissements_lecture : les
 # avertissements calcules sans segment (credibilite au bareme court par

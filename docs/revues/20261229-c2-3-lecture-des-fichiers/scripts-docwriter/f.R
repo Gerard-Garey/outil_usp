@@ -1,0 +1,1 @@
+source("/tmp/claude-0/s/743482382977/scratchpad/doc/mes_f.R"); a <- engine_lire_donnees_csv(engine_lire_csv("tests/donnees/donnees_ln.csv")); b <- engine_lire_donnees_csv(engine_lire_xlsx(file.path(W,"lo/fo10.xlsx"))); cat("fo10", identical(a$xt,b$xt), identical(a$yt,b$yt), "\n")

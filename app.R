@@ -303,60 +303,28 @@ etiquette_t_grille <- function(t, premiere) {
 grille_vide_ln <- function(T) data.frame(t = seq_len(T), xt = NA_real_, yt = NA_real_)
 triangle_vide <- function(T) matrix(NA_real_, T, T)
 
-# Lecture disque d'un fichier d'echange (demarrage) ou d'import (issue #94).
-# Une erreur de lecture n'est jamais montree telle quelle a l'utilisateur :
-# elle est remplacee par un message fixe selon le format, et le message R est
-# consigne dans le journal. Les avertissements de lecture ne sont pas
-# modifies. L'interpretation du tableau lu reste au moteur
-# (engine_lire_donnees_csv(), engine_lire_triangle()) : le CSV est lu en
-# texte, sans conversion des cellules (colClasses = "character"), lignes
-# vides gardees (blank.lines.skip = FALSE), en-tetes tels quels
-# (check.names = FALSE : un en-tete vide reste "") et cellule "NA" gardee
-# comme chaine (na.strings = character(0), comme la lecture xlsx du moteur).
-# Nombres, cellules vides, lignes et colonnes vides sont ainsi juges par le
-# moteur seul, avec les memes motifs qu'en xlsx (#483, #490). Separateur et
-# encodage : ceux de read.csv, inchanges. row.names = NULL a toute lecture
-# (#518) : sans lui, read.csv prend la premiere colonne pour des noms de
-# lignes quand l'en-tete compte un champ de moins que les lignes (series :
-# colonne d'annees ignoree sans message ; triangle : refus "duplicate
-# 'row.names'"). Un CSV dont une ligne compte plus de champs que l'en-tete
-# est refuse avant lecture (utils::count.fields, memes separateur, guillemet
-# et caractere de commentaire que read.csv) : MESSAGE_ILLISIBLE$csv, motif
-# precis au journal. Une colonne en surnombre NOMMEE (en-tete aussi long que
-# les lignes) reste ignoree par nom, convention du moteur. Refus motive du
-# moteur (erreur de classe "usp_refus_lecture" levee par engine_lire_xlsx() :
-# ligne 1 sans aucune valeur, balise <c de forme non reconnue, cellule sans
-# position lisible, table de chaines partagees de forme non lisible de facon
-# sure ; #522, #487, #557, #572) : son texte est rendu tel quel au lieu du message
-# fixe, et journalise de meme ; toute autre erreur garde MESSAGE_ILLISIBLE,
-# motif R au journal (#94). Retourne list(df, erreur, refus_moteur) : erreur
-# vaut NULL si la lecture a abouti, sinon le message fixe ou le texte du
-# moteur ; refus_moteur dit lequel (TRUE pour le texte du moteur). Depuis
-# #556 l'application ne le lit plus (texte unique, texte_refus_import()) ;
-# il reste verifie par les tests.
+# Lecture disque d'un fichier d'echange (demarrage) ou d'import (issue #94),
+# par le moteur seul : engine_lire_xlsx() ou engine_lire_csv() (#717), qui rend
+# les cellules d'un CSV en texte. Nombres, cellules vides, lignes et colonnes
+# vides sont juges par le moteur (engine_lire_donnees_csv(),
+# engine_lire_triangle()), avec les memes motifs dans les deux formats (#483,
+# #490). Une colonne en surnombre NOMMEE reste ignoree par nom, convention du
+# moteur. Refus motive du moteur (erreur de classe "usp_refus_lecture" :
+# classeur hors du contrat de lecture, #522, #487, #557, #572 ; CSV dont les
+# lignes ne se lisent pas une a une, #717) : son texte est rendu tel quel, et
+# journalise de meme. Toute autre erreur est remplacee par un message fixe selon
+# le format, MESSAGE_ILLISIBLE, motif R au journal (#94). Retourne
+# list(df, erreur, refus_moteur) : erreur vaut NULL si la lecture a abouti,
+# sinon le message fixe ou le texte du moteur ; refus_moteur dit lequel (TRUE
+# pour le texte du moteur). Depuis #556 l'application ne le lit plus (texte
+# unique, texte_refus_import()) ; il reste verifie par les tests.
 MESSAGE_ILLISIBLE <- c(
   xlsx = paste("illisible comme classeur Excel : verifier qu'il s'agit d'un fichier",
                ".xlsx valide et non corrompu, dont la premiere feuille porte les donnees."),
-  csv  = paste("illisible comme tableau (fichier vide, binaire ou mal structure) :",
-               "verifier l'encodage, le separateur (virgule attendue) et qu'aucune",
-               "ligne n'a plus de valeurs que la ligne d'en-tete."))
+  csv  = paste("illisible comme tableau (fichier vide ou mal structure) : verifier",
+               "l'encodage et le separateur (virgule attendue)."))
 lire_tableau <- function(chemin, xlsx, nom = basename(chemin)) {
-  df <- tryCatch(if (xlsx) engine_lire_xlsx(chemin)
-                 else {
-                   nc <- utils::count.fields(chemin, sep = ",", quote = "\"",
-                                             comment.char = "", blank.lines.skip = FALSE)
-                   # en-tete sur plusieurs lignes physiques (champ entre guillemets
-                   # contenant un saut de ligne) : count.fields rend NA sur ses
-                   # premieres lignes ; le compte de l'en-tete est le premier non NA
-                   n_ent <- nc[!is.na(nc)][1L]
-                   exces <- which(nc > n_ent)
-                   if (length(exces))
-                     stop(sprintf("en-tete de %d champ(s), ligne %d du fichier de %d champs",
-                                  n_ent, exces[1L], nc[exces[1L]]), call. = FALSE)
-                   utils::read.csv(chemin, colClasses = "character",
-                                   blank.lines.skip = FALSE, check.names = FALSE,
-                                   na.strings = character(0), row.names = NULL)
-                 },
+  df <- tryCatch(if (xlsx) engine_lire_xlsx(chemin) else engine_lire_csv(chemin),
                  error = function(e) e)
   if (!inherits(df, "error")) return(list(df = df, erreur = NULL, refus_moteur = FALSE))
   journaliser(sprintf("Lecture du fichier %s impossible", nom), conditionMessage(df))
@@ -1417,6 +1385,9 @@ server <- function(input, output, session) {
         "observee ; les cellules restantes sont laiss&eacute;es vides. Un triangle a",
         "plus d'annees d'accident que de developpement (I &gt; J) s'obtient par import",
         "ou par le fichier de demarrage ; la reinitialisation charge un triangle carre.",
+        "Fichier importe : une ligne par annee d'accident, une colonne par annee de",
+        "developpement. Un triangle carre transpose n'est pas detecte : il serait",
+        "calcule, avec un resultat faux.",
         "Le fichier d'echange est <code>", FICHIER_MW, "</code>.")))
     else
       helpText(HTML(paste("Methode risque de prime : x_t = primes acquises, y_t = pertes",
@@ -1759,11 +1730,15 @@ server <- function(input, output, session) {
     # Fichier illisible : message fixe, message R au journal (issue #94) ;
     # refus motive du moteur : son texte, comme motif (#522, #556).
     lu <- lire_tableau(fi$datapath, ext %in% c("xlsx", "xlsm"), nom = fi$name)
+    # Classeur de plusieurs feuilles : le moteur rend le nom de la feuille lue,
+    # deja entre guillemets ; joint au nom du fichier dans le statut, sauf si la
+    # lecture elle-meme est refusee : aucun tableau, donc aucun nom (#720).
+    nom <- paste(c(fi$name, attr(lu$df, "feuille_lue")), collapse = ", feuille ")
     # Refus d'import, quatre branches, une seule restitution (#556) : statut
     # (texte_refus_import()) et notification unique ; donnees courantes
     # jamais touchees.
     refuser_import <- function(motifs) {
-      statut_import(list(ok = FALSE, msg = texte_refus_import(fi$name, ext, motifs)))
+      statut_import(list(ok = FALSE, msg = texte_refus_import(nom, ext, motifs)))
       showNotification(NOTIFICATION_REFUS_IMPORT, type = "error", duration = 8)
     }
     if (!is.null(lu$erreur)) {
@@ -1796,7 +1771,7 @@ server <- function(input, output, session) {
       # (#518). Credibilite et repere I + 1 < 10 : apercu validation_live, au
       # segment choisi.
       statut_import(list(ok = TRUE, msg = sprintf("Triangle %d x %d importe depuis %s (%s).",
-                                                  nrow(m), ncol(m), fi$name, toupper(ext)),
+                                                  nrow(m), ncol(m), nom, toupper(ext)),
                          avertissements = v$avertissements_lecture))
       if (length(v$avertissements_lecture)) {
         showNotification("Triangle importe, avec des avertissements : voir le statut d'import.",
@@ -1839,14 +1814,14 @@ server <- function(input, output, session) {
       if (!v$ok) {
         statut_import(list(ok = FALSE, msg = paste(
           sprintf("%d annees importees depuis %s (%s), mais les donnees ne passent pas",
-                  r$n, fi$name, toupper(ext)),
+                  r$n, nom, toupper(ext)),
           "les controles de validite du moteur :", paste(v$erreurs, collapse = " ")),
           avertissements = r$avertissements_lecture))
         showNotification("Donnees importees, mais non valides : voir le statut d'import.",
                          type = "warning", duration = 8); return()
       }
       statut_import(list(ok = TRUE, msg = sprintf("%d annees importees depuis %s (%s).",
-                                                  r$n, fi$name, toupper(ext)),
+                                                  r$n, nom, toupper(ext)),
                          avertissements = r$avertissements_lecture))
     }
     showNotification("Donnees importees.", type = "message")

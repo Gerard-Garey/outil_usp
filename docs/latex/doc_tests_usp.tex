@@ -45,8 +45,8 @@
 \newcommand{\annee}{2026}
 % Date d'établissement du document, figée au jour où la version est établie
 % (seule la page de garde s'y ancre) ; ne se recalcule pas.
-\newcommand{\datedoc}{29~décembre 2026}
-\newcommand{\versiondoc}{5.8}
+\newcommand{\datedoc}{30~décembre 2026}
+\newcommand{\versiondoc}{5.9}
 % Date de la dernière consultation consignée des sources dont le document
 % constate l'état (introduction de la partie III, sec:biblio), distincte de
 % \datedoc ; ne se recalcule pas.
@@ -872,7 +872,7 @@ seul motif, sans avertissement de colonnes) \\
 \code{sep}, \code{dec}~; pour la seconde, $T$ (\code{NULL} ou entier, $1 \le T \le n$, contrôlé
 par \code{engine\_valider\_}\newline\code{profondeur()}, erreur sinon) et le sens chronologique des
 données &
-vecteur lu, cellule vide, non numérique ou non finie au milieu de la série refusée avec sa
+vecteur lu dans le fichier ouvert par \code{engine\_lire\_csv()}, cellule vide, non numérique ou non finie au milieu de la série refusée avec sa
 position, ligne d'en-têtes sans cellule numérique ni cellule à l'allure de valeur manquante ou
 de nombre (refusée sinon, §\ref{sec:controles}) ou d'années consécutives, en-têtes et valeurs
 d'une série en ligne alignés colonne par colonne, BOM UTF-8 retiré (§\ref{sec:controles})~;
@@ -894,6 +894,13 @@ blancs ASCII de bord, retirés octet par octet, une cellule non UTF-8 étant dé
 locale UTF-8~; conversion numérique, une cellule non UTF-8 en locale UTF-8 valant \code{NA}
 sans erreur de R, de même qu'une cellule hexadécimale, à exposant incomplet ou, sous un séparateur
 décimal \code{dec} autre que le point, portant un point (§\ref{sec:controles}) \\
+\code{engine\_lire\_csv()},\newline \code{.premier\_octet\_nul()} & \code{chemin},
+\code{entete} (\code{TRUE}), \code{sep} (virgule)~; chemin & \code{data.frame} de texte, seule
+lecture d'un fichier CSV de données~: cellules non converties, lignes et en-têtes vides gardés,
+cellule «~\code{NA}~» gardée comme chaîne~; refus, par une erreur de classe
+\code{usp\_refus\_lecture}, d'un fichier dont les lignes ne se lisent pas une à une ou dont la
+ligne~1 est vide (§\ref{sec:controles})~; position du premier octet nul, \code{NA} s'il n'y en a
+pas \\
 \code{engine\_lire\_donnees\_}\newline\code{csv()}, \code{.en\_numerique()} & \code{data.frame}
 (colonnes $t$, \code{xt}, \code{yt})~; vecteur & \code{\$ok}, \code{\$erreurs}, \code{\$xt},
 \code{\$yt}, \code{\$n}, \code{\$avertissements\_lecture}, lignes rangées par $t$ (entier,
@@ -958,7 +965,8 @@ minuscule ou en majuscule une fois retirés les blancs de bord de la classe \cod
 nom \code{NA} ou non UTF-8 ne la désignant jamais~; liste des positions citées dans un motif de
 lecture, cinq au plus, suivies du nombre des autres, commune aux motifs des lignes et colonnes
 vides, des en-têtes en double, de la colonne \code{i}, des cellules non numériques des colonnes
-\code{xt}, \code{yt} et~$t$ et du triangle, des cellules renseignées sous la diagonale, de
+\code{xt}, \code{yt} et~$t$ et du triangle, des cellules renseignées sous la diagonale, des
+en-têtes numériques des années de développement, des colonnes en plus d'un triangle, de
 la suite d'en-têtes en chiffres romains et des lignes déplacées par le rangement par~$t$, ainsi que des motifs du contrat de forme du classeur (\code{.xlsx\_cinq()}, relations, désignation de la feuille, balises de relation)~; motifs de refus des valeurs de la
 colonne \code{i} (entiers croissants de pas~1, sans vide, départ libre), vides et non entières ou non numériques
 cumulées, puis valeurs répétées, ordre non croissant ou écart supérieur à~1, exclusifs dans cet
@@ -976,6 +984,15 @@ finie~» (\code{NA}, \code{NaN}, $\pm\infty$ ou valeur qui diffère de son arron
 \code{NA}), pour la colonne~$t$ et la colonne \code{i}~; les règles propres à chaque colonne
 (doublons, ordre, pas) restent dans \code{engine\_lire\_donnees\_csv()} et
 \code{.motifs\_colonne\_i()} \\
+\code{.entetes\_}\newline\code{developpement()},\newline \code{.motif\_colonne\_}\newline\code{annees()},\newline
+\code{.motif\_colonne\_}\newline\code{en\_plus()} &
+en-têtes hors colonne \code{i}~; pour les deux autres, colonnes en nombres hors colonne \code{i},
+indicateur d'en-tête sans chiffre, positions & motif de refus d'en-têtes numériques dont le pas n'est pas constant et
+strictement positif, avertissement si tous sont compris entre 1900 et 2100~; motif de refus de la
+première colonne, d'en-tête vide ou sans chiffre, qui porte sur toutes les lignes, cinq au moins,
+des entiers croissants de pas~1~; motif de refus de toute colonne d'en-tête vide ou sans chiffre,
+un autre en-tête en portant un, renseignée sur toutes les lignes, cinq au moins, si une autre
+colonne l'est aussi (§\ref{sec:controles}) \\
 \code{engine\_lire\_triangle()} & \code{data.frame} ou matrice (une ligne par année de
 survenance) & \code{\$ok}, \code{\$erreurs}, \code{\$avertissements},
 \code{\$avertissements\_lecture}, \code{\$triangle}, \code{\$I}, \code{\$J}~; BOM retiré du
@@ -988,36 +1005,43 @@ puis refus d'un tel en-tête présent plusieurs fois,
 lignes et colonnes vides selon
 \code{.retirer\_lignes\_}\allowbreak\code{colonnes\_vides()}, valeurs de la colonne \code{i}
 contrôlées par \code{.motifs\_colonne\_i()}, dont le motif est remplacé par celui de la suite
-d'en-têtes en chiffres romains quand le I de la suite est la colonne \code{i}, puis colonne retirée, cellule non numérique refusée avec
+d'en-têtes en chiffres romains quand le I de la suite est la colonne \code{i}, puis colonne retirée,
+en-têtes des années de développement contrôlés par \code{.entetes\_}\allowbreak\code{developpement()}, cellule non numérique refusée avec
 sa position, une cellule renseignée d'une colonne ni numérique, ni texte, ni facteur (logique,
-date\ldots) l'étant de même, puis \code{mw\_valider\_triangle()}, appelé sans segment ni annexe~;
+date\ldots) l'étant de même, colonne d'années d'accident d'un autre en-tête que \code{i} refusée par
+\code{.motif\_colonne\_}\allowbreak\code{annees()}, puis colonne en plus (total, primes, charge
+ultime) refusée par \code{.motif\_colonne\_}\allowbreak\code{en\_plus()}, puis
+\code{mw\_valider\_triangle()}, appelé sans segment ni annexe~;
 \code{\$avertissements\_lecture}, seuls avertissements propres au fichier lu~: le motif des
-cellules renseignées sous la diagonale (\code{.mw\_avert\_sous\_diagonale()}, même texte que
-dans \code{\$avertissements}), vide pour un refus ou sans telle cellule (§\ref{sec:controles}) \\
+cellules renseignées sous la diagonale (\code{.mw\_avert\_sous\_diagonale()}), puis celui des
+en-têtes en millésimes, mêmes textes que
+dans \code{\$avertissements}, vide pour un refus ou sans l'un ni l'autre (§\ref{sec:controles}) \\
 \code{engine\_lire\_xlsx()} & \code{chemin}, \code{entete} (\code{TRUE}) & \code{data.frame}
 lu par le lecteur interne, seul lecteur de classeur de l'outil, écrit en R de base sans appel à
 un paquet facultatif (\code{openxlsx} n'est pas appelé, même installé), dans la première feuille
 de calcul du classeur, dans l'ordre de \code{xl/workbook.xml}
-(feuilles de graphique placées avant passées), par la cible que
+(feuilles de graphique placées avant passées, refus si cette feuille est masquée), par la cible que
 les relations du classeur donnent à cette feuille (et non par le nom de son fichier)~; archive
 extraite une seule fois (\code{utils::unzip()}), dans un dossier temporaire supprimé à la sortie, sans
 tirage aléatoire (§\ref{sec:graines}), après refus d'une archive dont une entrée a un chemin qui
 sort du dossier de lecture (\code{.xlsx\_chemin\_sort()}~: un composant du chemin vaut
-«~\code{..}~», chemin absolu ou chemin de lecteur)~; \\
+«~\code{..}~», chemin absolu ou chemin de lecteur)~; taille et somme de contrôle de chaque partie
+lue comparées à celles qu'inscrit l'archive~; \\
 & & refus, avant l'extraction ou avant l'assemblage du tableau, de toute forme hors du
 contrat de forme du classeur, par le contrôle
-d'admission \code{.xlsx\_admettre()}~: table des chaînes partagées ailleurs qu'en
+d'admission \code{.xlsx\_admettre()}~: archive incomplète ou altérée, partie en double, table des
+chaînes partagées ailleurs qu'en
 \code{xl/sharedStrings.xml} ou en plusieurs exemplaires, partie lue en UTF-8 invalide, balisage
 (commentaire, section CDATA, déclaration de type de document, instruction de traitement),
-désignation de la feuille lue par le classeur et ses relations,
+désignation de la feuille lue par le classeur et ses relations, feuille à lire masquée,
 structure du bloc des données et segment de cellule, référence et attributs de cellule, limites,
 unicité et ordre des cellules, type et contenu de cellule, références numériques de caractère,
 forme et structure de la table des chaînes partagées, indice de chaîne absente de la table,
 étendue des valeurs et, sous \code{entete = TRUE}, ligne~1 sans valeur (§\ref{sec:controles})~;
 ces refus sont des erreurs de classe
 \code{usp\_refus\_lecture}, dont l'application affiche le texte, le refus d'une entrée dont le
-chemin sort du dossier de lecture et celui d'une archive illisible ou sans feuille trouvée restant
-des erreurs ordinaires~; \\
+chemin sort du dossier de lecture et celui d'un fichier qui n'est pas une archive ZIP ou sans
+feuille trouvée restant des erreurs ordinaires~; \\
 & & tableau assemblé à partir des cellules admises, sans autre lecture de l'archive, sans
 retrait des lignes et colonnes vides et sans conversion de la cellule
 texte «~\code{NA}~»~; blancs de la ligne d'en-tête mis en forme
@@ -1035,7 +1059,8 @@ rendue numérique que si toutes ses cellules à valeur sont des cellules nombre,
 «~\code{FALSE}~») ou d'erreur, ou une cellule nombre de forme refusée, laisse la colonne en
 caractères, interprétée en aval (§\ref{sec:controles})~; une colonne booléenne, rendue en
 caractères, est refusée en aval avec la position de ses cellules renseignées si elle porte $t$,
-\code{xt}, \code{yt} ou une colonne du triangle (\code{.en\_numerique()}, mesuré) \\
+\code{xt}, \code{yt} ou une colonne du triangle (\code{.en\_numerique()}, mesuré)~; nom de la
+feuille lue en attribut \code{feuille\_lue} du tableau si le classeur a plusieurs feuilles \\
 \code{.xlsx\_texte()},\newline \code{.xml\_fins\_de\_ligne()},\newline \code{.xml\_decoder()},\newline \code{.xml\_textes()},\newline
 \code{.xlsx\_paires()},\newline \code{.xlsx\_attribut()},\newline \code{.xlsx\_balises()},\newline
 \code{.xlsx\_chemin\_sort()},\newline \code{.xlsx\_cellules()}
@@ -1076,7 +1101,8 @@ la cellule \\
 feuille~; valeurs de \code{<v>}~; XML de la feuille, nombre de chaînes de la table, cellules~;
 XML de la feuille, \code{partagees} (table des chaînes partagées), cellules~; texte du refus~;
 noms d'en-tête & fichier, rang et chemin dans l'archive (segments «~\code{./}~» retirés) de la première feuille de calcul (relation de type
-\code{worksheet} ou, sans type, cible sous \code{worksheets/}~; feuilles de graphique passées),
+\code{worksheet} ou, sans type, cible sous \code{worksheets/}~; feuilles de graphique passées), et
+son nom si le classeur en a plusieurs, refus si elle est masquée,
 \code{xl/workbook.xml} et ses relations étant d'abord soumis aux règles d'encodage et de
 balisage puis au contrôle de la désignation, avant le choix de la feuille et, pour la feuille
 retenue, avant celui de sa cible, erreur «~\code{Classeur illisible : aucune
@@ -1095,6 +1121,16 @@ ou hors de la table compte comme une valeur, l'indice hors de la table étant re
 \code{usp\_refus\_lecture}, puis \code{error} et \code{condition}, dont le message est le texte du
 refus~; noms sans blancs de bord, chaque suite de blancs intérieurs ramenée à une espace,
 les blancs étant ceux de la classe \code{[[:space:]]} de la locale \\
+\code{.xlsx\_repertoire()},\newline \code{.xlsx\_controler\_}\newline\code{integrite()},\newline
+\code{.crc32()},\newline \code{.xlsx\_cle\_partie()},\newline \code{.refus\_altere()}
+& chemin du classeur~; dossier d'extraction, partie, répertoire de l'archive~; octets~; octets d'un
+nom de partie~; constat &
+répertoire central de l'archive ZIP (nom, taille et somme de contrôle de chaque partie, format
+ZIP64 compris), \code{NULL} si le fichier n'est pas une archive ZIP, refus si sa fin manque ou s'il
+ne se lit pas en entier~; refus d'une partie dont l'extraction, le nom, la taille ou la somme de
+contrôle ne concordent pas avec ce répertoire~; somme de contrôle CRC-32, calculée en R de base~;
+nom de partie sans égard à la casse des lettres ASCII ni à l'écriture des séparateurs~; refus de
+texte \code{TEXTE\_REFUS\_ALTERE} (§\ref{sec:controles}) \\
 \code{.xlsx\_admettre()},\newline \code{.xlsx\_premier\_}\newline\code{octet\_fautif()},\newline
 \code{.xlsx\_controler\_}\newline\code{balisage()},\newline
 \code{.xlsx\_controler\_}\newline\code{balises\_relation()},\newline
@@ -1157,7 +1193,8 @@ caractère~; textes~; clés et étiquettes des positions~; cellules, positions e
 refus de la structure de la table des chaînes partagées (\code{TEXTE\_REFUS\_R9},
 \code{XML\_ENFANTS\_RPR}), puis de ses références numériques, chaînes rendues décodées, une
 par balise \code{<si>}~; refus d'une référence numérique à un caractère ASCII imprimable hors
-\code{XML\_CODES\_REFERENCE\_ADMIS} ou à un blanc retiré des en-têtes
+\code{XML\_CODES\_REFERENCE\_ADMIS} ou à un blanc retiré des en-têtes, tabulation et saut de ligne
+exceptés
 (\code{TEXTE\_REFUS\_REFERENCE\_NUMERIQUE})~; vrai pour un code que retire la mise en forme des
 en-têtes (\code{XML\_CODES\_REFERENCE\_BLANCS}, ou blanc de la locale de la session)~; texte
 tronqué à 20~caractères suivis de «~\code{...}~», puis échappé par \code{.echapper\_texte()}~;
@@ -1870,7 +1907,7 @@ défaut)~; noms de \code{res\$ic\_bootstrap}, de \code{res\$ic\_bootstrap\_restr
 lignes de \code{res\$plots\_data\$qq2ech} (section~\ref{sec:notations},
 «~Graphie des textes produits par le moteur~») \\
 \code{.engine\_point\_}\newline\code{decimal()} & \code{envir} (cadre de l'appelant) & aucune
-valeur~; appelée en première instruction de chacun des dix-huit points d'entrée que l'application
+valeur~; appelée en première instruction de chacun des dix-neuf points d'entrée que l'application
 appelle directement, pose \code{options(OutDec = ".")} et enregistre dans le cadre de l'appelant
 la restauration de l'option antérieure, exécutée à sa sortie, normale ou sur erreur~; erreur si
 elle est appelée au niveau global, où la restauration serait sans effet~; aucun calcul
@@ -4866,15 +4903,15 @@ validation, libellés des dérogations et des étapes de calibration, motifs des
 l'option de session qui fixe le séparateur décimal (\code{getOption("OutDec")}, dont la valeur
 par défaut est le point~; l'interface et le rapport figé la posent
 à la virgule le temps d'un tracé de graphique en base~R). La garantie est posée à la racine~:
-chacun des dix-huit points d'entrée du moteur que l'application appelle directement
-(\code{run\_engine()}, les lecteurs \code{engine\_lire\_donnees\_csv()},
-\code{engine\_lire\_triangle()} et \code{engine\_lire\_xlsx()}, les écrivains
+chacun des dix-neuf points d'entrée du moteur que l'application appelle directement
+(\code{run\_engine()}, les lecteurs \code{engine\_lire\_csv()}, \code{engine\_lire\_xlsx()},
+\code{engine\_lire\_donnees\_csv()} et \code{engine\_lire\_triangle()}, les écrivains
 \code{engine\_ecrire\_xlsx()} et \code{engine\_ecrire\_csv()}, les validateurs
-\code{engine\_valider\_donnees()}, \code{engine\_valider\_profondeur()},
+\code{engine\_valider\_donnees()}, \code{engine\_valider\_}\allowbreak\code{profondeur()},
 \code{engine\_valider\_serie\_retenue()} et \code{mw\_valider\_triangle()}, puis
 \code{engine\_motif\_b\_alpha()}, \code{engine\_table\_tests()}, \code{engine\_derogations()},
-\code{engine\_empreinte()}, \code{engine\_parametre\_standard()},
-\code{engine\_regle\_verdicts()}, \code{engine\_valider\_declarations()} et
+\code{engine\_empreinte()}, \code{engine\_regle\_verdicts()},
+\code{engine\_parametre\_standard()}, \code{engine\_valider\_declarations()} et
 \code{mw\_cellules\_}\allowbreak\code{observees()}) pose l'option au point en première instruction, par
 \code{.engine\_point\_}\allowbreak\code{decimal()}, et restaure en sortie celle de l'appelant, y compris sur
 erreur~; le moteur ne modifie donc pas l'option de l'appelant. \code{format()},
@@ -4965,7 +5002,8 @@ La méthode Merz--Wüthrich en compte donc \textbf{deux}, appelées à deux mome
 distincts de la chaîne. \code{mw\_valider\_triangle()} s'exécute \emph{avant}
 l'ajustement et ne lit aucune grandeur estimée~: elle porte sur les données fournies
 (dimensions, complétude de la partie observée, positivité des cumulés, domaine numérique des
-cellules observées, noms de ligne, cellules renseignées sous la diagonale, signalées sans refus,
+cellules observées, noms de ligne, cellules renseignées sous la diagonale, signalées sans refus
+(sauf, à la lecture d'un fichier, par la règle de la colonne en plus décrite ci-dessous),
 géométrie d'un trapèze $I > J$, signalée sans refus),
 puis sur le barème, le
 segment et l'annexe transmis, dont une valeur invalide est une erreur bloquante, sans erreur~R. Ce second contrôle vient après celui des cellules, qu'il ne masque pas~: les
@@ -5052,8 +5090,58 @@ aucune occurrence ne pouvant être désignée comme fautive), ordre non croissan
 («~\code{Colonne i non croissante}~», qui cite chaque ligne dont la valeur est inférieure à celle
 de la ligne précédente) et écart supérieur à~1 («~\code{Colonne i non consecutive}~», qui cite
 les paires de lignes «~\code{k-1 et k}~»), refusé comme année d'accident manquante présumée
-(D(1), D(3)(a) et~(b), même lecture que pour une ligne vide). La fonction appelle ensuite
-\code{mw\_valider\_triangle()}.
+(D(1), D(3)(a) et~(b), même lecture que pour une ligne vide).
+
+Les en-têtes des années de développement sont contrôlés aussi, parce que la ligne~1 est toujours
+lue comme l'en-tête~: un trapèze ($I > J$) fourni sans ligne d'en-tête y perdrait sa première année
+d'accident, le reste étant encore recevable, alors qu'un triangle carré est refusé de toute façon
+(mesuré). Quand ces en-têtes sont tous des nombres, leur pas doit être constant (à $10^{-9}$ près
+en relatif) et strictement positif, sinon le tableau est refusé
+(\code{.entetes\_}\allowbreak\code{developpement()}, motif «~\code{ces nombres ne forment pas une
+suite strictement croissante a pas constant}~»~; mesuré~: trapèze de contrôle sans en-tête,
+$\sigma_{\mathrm{USP}}$ qui vaudrait $0{,}0517$ au lieu de $0{,}0476$). Sont admis $0, 1, 2,
+\ldots$, $12, 24, \ldots$ ou $0{,}5$, $1{,}5$, \ldots~; des en-têtes justes de pas variable, tels
+des jours cumulés ($365$, $730$, $1\,095$, $1\,461$), sont refusés aussi. Des en-têtes tous compris
+entre 1900 et 2100 sont lus comme années de développement, avec un avertissement qui demande de
+vérifier que le triangle n'est pas transposé. Seul l'en-tête \code{i} désignant les années
+d'accident, une colonne qui les porte sous un autre titre serait lue comme des montants~: est
+refusée la première colonne d'en-tête vide ou sans chiffre qui porte, sur toutes les lignes, cinq
+au moins, des entiers croissants de pas~1 (\code{.motif\_colonne\_}\allowbreak\code{annees()}~;
+mesuré~: trapèze de contrôle, colonne \code{annee} de 2017 à 2024, $\sigma_{\mathrm{USP}}$ qui
+vaudrait $0{,}0589$ au lieu de $0{,}0476$). Des montants de cette forme sous un tel en-tête sont
+refusés aussi, le motif indiquant le remède dans chaque cas. De même, une colonne étrangère au
+triangle (total, primes, charge ultime), laissée à côté d'un trapèze, serait lue comme une année de
+développement. Est refusée, après la règle précédente et où qu'elle soit placée, toute colonne autre
+que \code{i} qui réunit quatre conditions~: son en-tête est vide ou sans chiffre~; un autre en-tête
+au moins porte un chiffre~; elle est renseignée sur toutes les lignes, cinq au moins~; une autre
+colonne au moins l'est aussi (\code{.motif\_colonne\_}\allowbreak\code{en\_plus()}~; mesuré~:
+trapèze de contrôle suivi d'une colonne «~Total~», $\sigma_{\mathrm{USP}}$ qui vaudrait
+$0{,}0417$ au lieu de $0{,}0476$~; six premières années de développement du triangle de
+\code{tests/donnees/}\allowbreak\code{triangle\_mw\_volatil.csv}, $0{,}0635$ au lieu de
+$0{,}2547$). Dans un triangle, en effet, seule la première année de développement est renseignée sur
+toutes les lignes. Contrepartie~: un triangle juste est refusé aussi quand des valeurs projetées
+sous la diagonale y remplissent une seconde colonne et qu'une colonne pleine a un en-tête sans
+chiffre~: en-têtes «~N~», «~N+1~», \ldots, dès que la seule diagonale suivante est projetée,
+ou dernière colonne «~ultime~» complétée. Il suffit de renommer la colonne que cite le motif
+(«~N~» en \code{j0}, «~ultime~» en \code{j5} pour le trapèze de contrôle)~: le triangle est
+lu, avec le même $\sigma_{\mathrm{USP}}$ et l'avertissement des cellules sous la diagonale (mesuré).
+Ces trois règles sont des précautions
+de l'outil, sans ancrage dans le texte. Limites, où un $\sigma_{\mathrm{USP}}$ faux reste rendu
+(mesuré)~: un trapèze sans en-tête dont la première ligne de montants est en progression
+arithmétique, ou porte une cellule qui ne se lit pas comme un nombre~; un trapèze dont la colonne
+d'années a un en-tête qui porte un chiffre (\code{annee1}), ou, si aucun autre en-tête n'en porte,
+des années qui ne se suivent pas ou décroissantes, avec, à la lecture,
+le seul avertissement des cellules sous la diagonale~; un trapèze suivi d'une colonne en plus dont
+l'en-tête porte un chiffre («~Total 2024~»), qui a une case vide sous la diagonale, ou dont aucun
+autre en-tête ne porte de chiffre ($0{,}0417$ au lieu de $0{,}0476$ dans les trois cas), avec le même avertissement,
+ou qui n'est renseignée que sur les premières lignes (charge ultime des deux premières années
+d'accident~: $0{,}0474$ au lieu de $0{,}0476$), sans avertissement à la lecture~; un triangle \textbf{carré} transposé, une
+ligne par année de développement, que rien ne distingue d'un triangle droit hors des en-têtes en
+millésimes ou d'une colonne d'années au sens ci-dessus (triangle de contrôle transposé, en-têtes
+\code{j0} à \code{j7}~: $0{,}0743$ au lieu de $0{,}0498$, sans message). Un trapèze transposé est
+refusé, sa forme étant contraire à D(2)(e).
+
+\code{engine\_lire\_triangle()} appelle ensuite \code{mw\_valider\_triangle()}.
 Elle l'appelle sans segment~: l'avertissement de crédibilité éventuel suit alors le barème court
 par convention, la section~G ne déterminant aucun barème sans segment, et il en va de même
 d'\code{engine\_valider\_donnees()} appelée sans segment~; l'avertissement qui vaut pour le
@@ -5285,26 +5373,23 @@ bouton «~Relancer les calculs~» reste actif et le clic produit l'erreur d'usag
 abouti. Les avertissements d'un calcul abouti sont repris dans un bandeau replié, dont le résumé
 donne leur nombre et signale la déclaration de péréquation quand l'activité est déclarée entièrement
 soumise. À la lecture d'un fichier, enfin, l'application ne montre jamais un message de R~: un
-fichier que R ne lit pas comme tableau (CSV vide ou dont une ligne compte plus de valeurs que
-l'en-tête, classeur corrompu ou tronqué, une partie des fichiers binaires) est signalé par un
+fichier que R ne lit pas comme tableau (CSV vide, fichier d'extension \code{.xlsx} qui n'est pas un classeur) est signalé par un
 message fixe selon le format (\code{lire\_tableau()} de \code{app.R}), le message de R étant écrit
-dans le journal~; un refus motivé du lecteur de classeur (erreur de classe
+dans le journal~; un refus motivé du lecteur de CSV ou de classeur (erreur de classe
 \code{usp\_refus\_lecture}, refus énumérés au paragraphe «~Lecture des fichiers~» ci-dessous) est au
 contraire affiché tel que le moteur l'écrit, à l'import comme au démarrage, et écrit de même dans le
 journal~; à l'import, tout refus (fichier illisible, refus motivé du lecteur, motifs de
 recevabilité du moteur, dimension hors borne) a une seule forme, «~\code{Import du fichier <nom>
 (<EXT>) refuse ; donnees courantes conservees. Motif :}~» suivi du message fixe, du texte du
-moteur ou des motifs (\code{<EXT>}~: extension en capitales, XLSX, XLSM ou CSV), et une seule notification («~\code{Import refuse ; donnees courantes conservees :
+moteur ou des motifs (\code{<nom>}~: nom du fichier, suivi, pour un classeur
+lu qui a plusieurs feuilles, de celui de la feuille lue, comme dans le statut d'un import abouti~; \code{<EXT>}~: extension en capitales, XLSX, XLSM ou CSV), et une seule notification («~\code{Import refuse ; donnees courantes conservees :
 voir le statut d'import.}~»), les données courantes n'étant pas modifiées~; l'interprétation d'un tableau lu reste au moteur
-(\code{engine\_lire\_donnees\_csv()}, \code{engine\_lire\_triangle()})~: le CSV est lu en texte,
+(\code{engine\_lire\_donnees\_csv()}, \code{engine\_lire\_triangle()})~: le CSV est lu en texte par \code{engine\_lire\_csv()},
 sans conversion des cellules ni colonne prise pour noms de ligne, lignes vides et en-têtes vides gardés, cellule «~\code{NA}~» gardée
 comme chaîne, de sorte que nombres, cellules vides et lignes et colonnes vides sont jugés par le
-moteur seul, avec les mêmes motifs qu'un classeur xlsx, et qu'un fichier binaire que cette
-lecture accepte passe par les mêmes contrôles du moteur que tout tableau (colonnes attendues,
-cellules numériques), sans détection propre aux fichiers binaires~: un fichier binaire est ainsi
-arrêté soit à la lecture, par R ou par le contrôle de structure de \code{lire\_tableau()}, qui
-refuse avant lecture toute ligne comptant plus de valeurs que l'en-tête, soit par ces contrôles
-du moteur. Un export qui échoue est notifié («~\code{Export impossible :}~» suivi du texte du
+moteur seul, avec les mêmes motifs qu'un classeur xlsx~; un fichier binaire est refusé à la
+lecture dès qu'il porte un octet nul, et passe sinon par les mêmes contrôles du moteur que tout
+fichier (structure des lignes, colonnes attendues, cellules numériques). Un export qui échoue est notifié («~\code{Export impossible :}~» suivi du texte du
 moteur pour une erreur de classe \code{usp\_refus\_ecriture}, d'un texte fixe sinon)~; la cause R
 est écrite dans le journal, jamais à l'écran, et l'export est interrompu par une erreur qui ne
 porte que le texte notifié.
@@ -5672,7 +5757,27 @@ qui n'est pas défini en deçà de $T = 5$ (section~G). Ces cas ne se présenten
 refuse de telles données en amont~; ils concernent un appel direct de
 \code{usp\_controle\_donnees()}.
 
-\emph{Lecture des fichiers.} \code{engine\_lire\_donnees\_csv()} (colonnes $t$, \code{xt},
+\emph{Lecture des fichiers.} Un fichier CSV de données est lu par une seule fonction,
+\code{engine\_lire\_csv()}, qui en rend les cellules en texte, sans les interpréter. Elle refuse,
+par une erreur de classe \code{usp\_refus\_lecture}, un fichier dont les lignes ne se lisent pas
+une à une, dans cet ordre~: un octet nul, auquel R tronque la cellule~; un nombre impair de
+guillemets doubles dans le fichier, un guillemet isolé (signe des pouces d'une note) ouvrant un
+texte qui absorbe les lignes suivantes~; une cellule entre guillemets étendue sur plusieurs
+lignes, forme que donnent aussi deux guillemets isolés~; une ligne~1 vide (ci-dessous)~; une ligne
+qui ne compte pas autant de valeurs que la première ligne non vide, où une valeur peut être coupée
+en deux par une virgule décimale, ou manquer et décaler les suivantes. Une ligne vide, ou faite
+de blancs sans séparateur, n'est pas jugée ici et relève de la règle des lignes vides (ci-dessous).
+Sans ces refus, des années seraient perdues ou faussées sans message (mesuré~: une note
+«~\code{5" tuyau}~» à la cinquième des huit années du jeu de contrôle n'en laisse que cinq,
+$\sigma_{\mathrm{USP}} = 0{,}0888$ au lieu de $0{,}1115$). La règle juge la forme des lignes, non
+leurs valeurs~: elle refuse aussi des fichiers qui seraient lus juste, tels une note ou un en-tête
+qui porte un saut de ligne, ou un triangle écrit sans ses séparateurs de fin de ligne (mesuré). Limite~: deux
+fautes qui se compensent sur une même ligne ne sont pas reconnues (mesuré~: jeu de contrôle muni
+d'une colonne de note, sixième année à virgule décimale en \code{xt} et à note omise avec son
+séparateur~; la série est lue et $\sigma_{\mathrm{USP}} = 0{,}2374$ au lieu de $0{,}1115$, sans
+message)~; seule la relecture des données affichées contre leur source peut les révéler.
+
+\code{engine\_lire\_donnees\_csv()} (colonnes $t$, \code{xt},
 \code{yt}) convertit une colonne de type facteur par ses valeurs (\code{.en\_numerique()}),
 lit \code{NA} chaque cellule d'une colonne ni numérique, ni texte, ni facteur (logique, date,
 instant, durée, octets bruts, complexe, liste), refusée avec sa position si elle est renseignée
@@ -5718,7 +5823,11 @@ colonnes vides et sans conversion de la cellule texte «~\code{NA}~», et pour u
 CSV en gardant ses lignes vides. Un classeur est lu dans sa première
 feuille de calcul, dans l'ordre que le classeur lui-même donne à ses feuilles, les feuilles de
 graphique placées avant étant passées, et non dans le premier
-fichier de feuille par ordre alphabétique.
+fichier de feuille par ordre alphabétique. Si cette feuille est masquée, le classeur est refusé
+(règle «~Désignation de la feuille lue~»)~; une autre feuille masquée est sans effet. Limite~: un
+brouillon \emph{visible} placé en tête est lu à la place des données, l'outil ne pouvant l'en
+distinguer (mesuré)~; quand le classeur a plusieurs feuilles, le lecteur rend donc le nom de celle
+qu'il a lue (attribut \code{feuille\_lue}), que l'application affiche dans le statut d'import, et non au démarrage.
 
 \emph{Contrat de forme du classeur.} Un classeur est lu par le seul lecteur interne de l'outil,
 écrit en R de base dans \code{R/engine.R}~; aucun paquet facultatif n'est appelé pour le lire,
@@ -5726,24 +5835,29 @@ et le paquet~R \code{openxlsx}, même installé, n'est appelé ni pour la lectur
 l'écriture (il ne sert que de témoin à la batterie de tests, ci-dessous, «~Lecteur unique et ses
 limites~»). Avant l'assemblage du tableau, \code{engine\_lire\_xlsx()} soumet le classeur à un
 contrôle unique d'admission (\code{.xlsx\_admettre()}), qui n'admet qu'une liste fermée de formes
-et refuse toute autre forme, sans valeur devinée. Ce contrat vise les formes que l'outil ne lit
+et refuse toute autre forme, sans valeur devinée, hors des limites écrites dans les règles
+ci-dessous~: ainsi, une balise \code{<sheet>} qu'aucune relation ne désigne comme feuille de calcul
+est passée sans refus (règle «~Désignation de la feuille lue~»). Ce contrat vise les formes que l'outil ne lit
 pas de façon sûre~: formes qu'un lecteur répandu lit
 fausses sans message, lit autrement que le lecteur interne, ou devant lesquelles il s'arrête sur
 une erreur de~R ou arrête le processus~R. Ce lecteur répandu est le paquet \code{openxlsx}
 (fonction \code{openxlsx::read.xlsx()}, appelée sans retrait des lignes et colonnes vides)~; ses lectures,
 citées ci-dessous, sont des mesures qui motivent une règle, non une lecture de l'outil. Parce que
 le contrat est fermé, il refuse aussi des formes que le lecteur interne et \code{openxlsx}
-liraient juste l'un et l'autre, et qu'aucun écrivain mesuré ne produit (hypothèse non vérifiée
-pour Excel et LibreOffice). Il refuse en outre des formes qu'un outil d'écriture de
+liraient juste l'un et l'autre. Il refuse en outre des formes qu'un outil d'écriture de
 classeur produit~: une cellule en erreur de calcul (\code{t="e"}), qu'\code{openxlsx::write.xlsx()}
 écrit pour une valeur manquante (\code{keepNA = TRUE}) ou infinie (mesuré, ci-dessous) et
-qu'un tableur écrit pour une formule en erreur (non vérifié sur un classeur de tableur)~; un
+qu'un tableur écrit pour une formule en erreur (non vérifié sur un classeur de tableur)~; une
+première feuille de calcul masquée~; un retour chariot écrit par une référence numérique dans un
+texte, forme qu'écrivent LibreOffice et openpyxl (mesuré, règle «~Références numériques de
+caractère~»)~; un
 texte qui porte
 «~\code{ t=}~» après la dernière cellule (en-tête ou pied de page)~; une feuille dont les
 cellules à valeur, comptées depuis A1, couvrent un rectangle de plus de $10^6$~cellules~; ces
 deux dernières formes résultent d'une saisie qu'un tableur admet (raisonnement, non vérifié sur
-un classeur de tableur). Hors de ces cas, aucun tableur n'est
-supposé écrire les formes refusées (hypothèse non vérifiée). Une chaîne en ligne dont le texte
+un classeur de tableur). Hors de ces cas, aucune forme refusée n'a été trouvée dans les classeurs
+mesurés, écrits par openpyxl, pandas, XlsxWriter et, pour quelques essais, LibreOffice~24.2~; ce
+qu'écrit Excel n'a pas été mesuré. Une chaîne en ligne dont le texte
 commence ou finit par un blanc, qu'openpyxl (qui écrit tout texte en chaîne en ligne) et
 XlsxWriter en mode \code{constant\_memory} écrivent \code{<t xml:space="preserve">}, y compris dans
 une colonne que l'outil ne lit pas (mesuré, openpyxl~3.1.5 et XlsxWriter~3.2.9, ainsi que
@@ -5757,7 +5871,9 @@ l'ordre ci-dessous~; seul le premier refus rencontré est restitué, avec cinq p
 moins par règle)~; sauf mention de la version~4.2.9, les lectures d'\code{openxlsx} citées pour
 motiver une règle sont mesurées avec sa version~4.2.5.2.
 \begin{itemize}[itemsep=2pt]
-\item \emph{Archive.} Une archive dont une entrée a un chemin qui serait écrit hors du dossier
+\item \emph{Archive.} Le répertoire de l'archive ZIP est lu d'abord
+(\code{.xlsx\_repertoire()})~: une archive dont la fin manque, ou dont le répertoire ne se lit pas
+en entier, est refusée comme incomplète ou altérée (motif \code{TEXTE\_REFUS\_ALTERE}). Une archive dont une entrée a un chemin qui serait écrit hors du dossier
 de lecture (un composant du chemin vaut «~\code{..}~», chemin absolu ou chemin de lecteur~;
 même règle pour la cible de la feuille, dont le seul \code{/} initial, nom de partie absolu dans
 le paquet, est admis, \code{//} étant refusé) est refusée avant l'extraction. Une archive qui
@@ -5768,7 +5884,19 @@ ailleurs qu'en xl/sharedStrings.xml, ou en contient plusieurs}~»)~: les règles
 lisent que \code{xl/sharedStrings.xml}, alors qu'\code{openxlsx}~4.2.9 lit toute entrée de ce
 nom, quel que soit son dossier (table de segments «~\code{1}~» et «~\code{1.5}~» sans
 \code{<rPr>} placée en \code{xl/strings/sharedStrings.xml}, lue~1 sans message~; erreur R devant
-deux tables~; mesuré).
+deux tables~; mesuré). Est refusée de même une archive qui porte deux fois une partie, lue ou non,
+à la casse des lettres ASCII près (motif «~\code{l'archive contient deux fois la partie}~»)~:
+\code{utils::unzip()} écrit l'une sur l'autre, et la dernière serait lue sans message (mesuré~;
+sous deux casses différentes, le cas suppose un système de fichiers qui les confond, raisonnement
+non mesuré sous Windows). Après l'extraction, la taille et la somme de contrôle CRC-32 de chaque
+partie lue, celles de la règle suivante, sont comparées à celles que le répertoire inscrit, avant
+toute autre règle sur cette partie (\code{.xlsx\_controler\_}\allowbreak\code{integrite()})~:
+\code{utils::unzip()} ne les vérifie pas, et un seul octet changé dans la feuille donnait une
+valeur fausse sans message ($104{,}2$ lu $904{,}2$, $\sigma_{\mathrm{USP}} = 0{,}4757$ au lieu de
+$0{,}1115$ sur le jeu de contrôle, mesuré sous R~4.3.3). Un classeur aux valeurs intactes dont la
+taille ou la somme inscrite est fausse est refusé aussi. Limite~: seules les parties lues sont
+vérifiées~; une altération d'une autre partie (styles, par exemple) est sans effet sur les valeurs
+et n'est pas cherchée (mesuré).
 \item \emph{Encodage.} Les quatre parties qui portent ou désignent les valeurs
 (\code{xl/workbook.xml}, \code{xl/\_rels/}\allowbreak\code{workbook.xml.rels}, la feuille lue et
 \code{xl/sharedStrings.xml}) sont lues en octets et doivent être du texte UTF-8 valide, sans
@@ -5815,7 +5943,7 @@ que lit \code{openxlsx}, d'un caractère autre qu'une espace, «~\code{/}~» ou 
 n'admet une relation que si son nom est suivi de l'un de ces trois caractères~: placée en
 première relation, ou suivie d'une autre balise de cette forme, une telle balise le fait boucler
 sans fin (source lue et mesuré, version~4.2.5.2), et le processus~R ne rend pas la main (arrêté sans
-réponse au bout de 20~s, et de 90~s pour une tabulation ou une fin de ligne, mesuré), alors que le lecteur interne lit le classeur juste~; placée après une relation ordinaire, elle est passée sans message par \code{openxlsx} (source lue)~: une relation qui n'est pas celle de la feuille lue, écrite ainsi, est lue juste par le lecteur interne comme par \code{openxlsx} et refusée parce que le contrat est fermé, et la relation de la feuille lue, écrite ainsi, fait arrêter \code{openxlsx} sur une erreur de~R (mesuré). La forme
+réponse au bout de 20~s, et de 90~s pour une tabulation ou une fin de ligne, mesuré)~; le lecteur interne, sans ce refus, lirait juste une première relation dont le nom est suivi d'une tabulation ou d'une fin de ligne, mais ignorerait celle qui est écrite \code{<RelationshipX}, ou dont une fin de ligne coupe le nom suivi d'une tabulation, et lirait sans message la feuille suivante (mesuré, contrôle neutralisé)~; placée après une relation ordinaire, elle est passée sans message par \code{openxlsx} (source lue)~: une relation qui n'est pas celle de la feuille lue, écrite ainsi, est lue juste par le lecteur interne comme par \code{openxlsx} et refusée parce que le contrat est fermé, et la relation de la feuille lue, écrite ainsi, fait arrêter \code{openxlsx} sur une erreur de~R (mesuré). La forme
 \code{<Relationship} suivie d'une fin de ligne puis d'une espace (un attribut par ligne) reste
 admise, lue juste par l'un et l'autre (mesuré). Le lecteur interne lit l'attribut \code{r:id="}\ldots\code{"}
 de la balise \code{<sheet>} de la feuille, puis la relation dont l'attribut
@@ -5845,7 +5973,22 @@ l'autre, est refusée parce que le contrat est fermé (mesuré). Quand \code{ope
 pas d'identifiant au rang de la feuille lue, ou pas le texte de sa relation (classeur à une
 feuille dont l'attribut \code{r:id}, ou l'attribut d'identifiant de sa relation, est entre
 apostrophes ou à blancs), il s'arrête sur une erreur de~R (mesuré)~: ce cas n'est pas refusé,
-le lecteur interne lisant le classeur juste (ci-dessous, «~Lecteur unique et ses limites~»). Enfin, avant le choix de la cible, la relation de la feuille lue est
+le lecteur interne lisant le classeur juste (ci-dessous, «~Lecteur unique et ses limites~»).
+Limite~: une balise \code{<sheet>} dont l'attribut \code{r:id} ne correspond à aucune relation
+n'est pas refusée~; elle est passée, et la feuille de calcul suivante est lue (classeur forgé de
+deux feuilles~: $\sigma_{\mathrm{USP}} = 0{,}4757$ au lieu de $0{,}1115$, mesuré). Seul le nom de
+la feuille lue la signale. Aucun classeur mesuré, hors ceux qui ont été forgés, ne porte cette forme.
+La feuille retenue doit ensuite être visible~: si sa balise
+porte \code{state="hidden"} ou \code{state="veryHidden"}, le classeur est refusé par un
+motif qui nomme la feuille et dit comment la remplacer ou l'afficher
+(\code{TEXTE\_REFUS\_}\allowbreak\code{FEUILLE\_MASQUEE}). Sans ce refus, une ancienne version des
+données, masquée en tête du classeur, serait calculée sans message à la place de la feuille que
+l'utilisateur voit (jeu de contrôle, première valeur de \code{xt} de la feuille masquée portée à
+$904{,}2$~: $\sigma_{\mathrm{USP}} = 0{,}4757$ au lieu de $0{,}1115$, mesuré)~; un classeur dont
+les données voulues sont dans cette feuille masquée est refusé aussi, et se lit une fois la feuille
+affichée. Un attribut \code{state} répété, préfixé, ou d'une valeur autre que \code{visible} et les
+deux précédentes, casse comprise, est refusé par \code{TEXTE\_REFUS\_RELATIONS}~: LibreOffice~24.2
+masque ainsi une feuille où \code{hidden} est écrit avec une majuscule (mesuré). Avant ce contrôle de visibilité et le choix de la cible, la relation de la feuille lue est
 refusée si son attribut \code{Target="}\ldots\code{"} est répété ou préfixé (\code{x:Target="}\ldots\code{"}), si un texte
 \code{Target=} y figure ailleurs qu'au début de cet attribut (valeur d'un autre attribut, nom
 d'attribut qui finit par ce texte, tel \code{xTarget="}\ldots\code{"}, contenu de l'élément), ou si la cible que lit
@@ -5985,7 +6128,20 @@ laisse telles quelles (mesuré)~: à côté d'un en-tête D1~«~\code{xt}~», un
 B1~«~\code{x\&\#{}116;}~» fait prendre en silence la colonne~D par \code{openxlsx}
 (mesuré), alors que le lecteur interne lirait deux en-têtes \code{xt}~; la valeur
 «~\code{1\&\#{}48;4.2}~» est lue en texte par \code{openxlsx} (mesuré), $104{,}2$ par le lecteur
-interne. Restent admises les références aux caractères de contrôle qui ne sont pas des blancs
+interne. Deux blancs font exception~: la tabulation et le saut de ligne, \code{\&\#{}9;} et
+\code{\&\#{}10;}, zéros de tête et forme hexadécimale en \code{x} minuscule compris, sont admis dans
+le texte d'une cellule et lus comme le même caractère écrit en clair, que l'outil admet déjà, avec
+la même lecture ou le même refus~: une note ou un en-tête \code{xt} suivi d'un saut de ligne sont lus, un en-tête ou
+une valeur que le saut de ligne coupe restent refusés en aval (mesuré). LibreOffice~24.2 écrit en
+effet par ces références tout saut de ligne et toute tabulation d'un texte, résultat de formule
+compris (mesuré), et la table des chaînes étant commune au classeur, une seule note, même dans une
+autre feuille, le faisait refuser en entier. La référence au retour chariot, \code{\&\#{}13;}, reste
+refusée, par précaution~: un retour chariot en clair est lu saut de ligne (règle «~Encodage~»), sa
+référence ne l'est pas~; l'admettre n'a donné aucune valeur fausse dans les essais (note, en-tête et
+valeur, coupés ou suivis du caractère, mesuré). Elle se rencontre pourtant~: LibreOffice~24.2
+l'écrit pour un retour chariot isolé, openpyxl~3.1.5, quand la bibliothèque \code{lxml} est
+installée, pour tout retour chariot, fins de ligne de Windows comprises (mesuré)~; le motif conseille
+de réenregistrer le classeur, puis, si le refus persiste, d'effacer et de ressaisir le texte. Restent admises les références aux caractères de contrôle qui ne sont pas des blancs
 (\code{\&\#{}1;} à \code{\&\#{}8;}, \code{\&\#{}14;} à \code{\&\#{}31;}, \code{\&\#{}127;}), à
 U+0085, U+00A0, U+2007, U+200B et U+202F (sous la locale \code{C.UTF-8}~; un caractère que la
 locale de la session tient pour un blanc est refusé), aux autres caractères non ASCII
@@ -6056,15 +6212,16 @@ le lecteur interne alloue un tableau de A1 à la dernière cellule à valeur, co
 (ci-dessous).
 \end{itemize}
 Tous ces refus sont des erreurs de classe \code{usp\_refus\_lecture}, dont l'application affiche
-le texte~; le refus d'une entrée dont le chemin sort du dossier de lecture, une archive
-illisible et une feuille introuvable («~\code{Classeur illisible : aucune feuille trouvee.}~»)
+le texte~; le refus d'une entrée dont le chemin sort du dossier de lecture, un fichier qui n'est pas
+une archive ZIP et une feuille introuvable («~\code{Classeur illisible : aucune feuille trouvee.}~»)
 restent des erreurs ordinaires, signalées par le message fixe de l'application.
 
 \emph{Lecteur unique et ses limites.} Un classeur admis est lu par le seul lecteur interne~: sa
 lecture dépend du code de \code{R/engine.R} et de~R, que l'empreinte md5 de
 \code{R/engine.R} et la version de~R, portées par le rapport figé (section~\ref{sec:archi}),
 identifient. Restent hors de cette identité trois éléments du système~: la méthode interne
-d'extraction d'\code{utils::unzip()}, les moteurs d'expressions régulières de~R, sur lesquels
+d'extraction d'\code{utils::unzip()}, dont le produit est vérifié pour les parties lues (règle
+«~Archive~»), les moteurs d'expressions régulières de~R, sur lesquels
 reposent le découpage en balises et les règles du contrat, et la locale, qui fixe la classe
 \code{[[:space:]]} des blancs d'en-tête (ci-dessous). Le texte phonétique d'une chaîne partagée
 n'est pas lu~: «~\code{11}~» suivi du texte phonétique «~\code{7}~» est lu~11
@@ -6096,10 +6253,13 @@ admis que s'il figure dans une liste fermée, datée de la version du paquet. Un
 n'est jamais comparé au témoin~: les règles du contrat sont vérifiées par une valeur attendue
 explicite, valeur lue ou texte du refus. Aucun classeur du corpus ne porte de cellule
 \code{t="str"}~: la lecture du texte d'un résultat de formule n'est vérifiée que sur des
-classeurs forgés, et l'hypothèse qu'aucun écrivain n'y écrit de référence numérique à un
-caractère ordinaire ou à un blanc, forme qui ferait refuser le classeur, n'est pas vérifiée. Aucun classeur
-écrit par Excel ni par LibreOffice ne figure au corpus, et le lecteur interne n'a été mesuré sur aucun~: l'absence de valeur lue
-fausse sur un classeur de ces deux tableurs est une hypothèse, non vérifiée~; l'admission refuse
+classeurs forgés et sur deux classeurs de LibreOffice~24.2, qui y écrit un saut de ligne par
+\code{\&\#{}10;}, lu, et un retour chariot par \code{\&\#{}13;}, refusé (mesuré). Aucun classeur
+écrit par Excel ni par LibreOffice ne figure au corpus. Le lecteur interne a été mesuré sur quelques
+classeurs écrits par LibreOffice~24.2 à partir du jeu et des triangles de contrôle (carré et
+trapèze)~: valeurs lues identiques à la source, ou refus motivé d'un retour chariot ou d'une
+première feuille masquée~; il ne l'a été sur aucun écrit par Excel. L'absence de valeur lue
+fausse sur un classeur de ces deux tableurs reste une hypothèse, non vérifiée au-delà de ces essais~; l'admission refuse
 toute forme hors du contrat, et seule la relecture des données affichées avant tout calcul
 (ci-dessous) couvre une forme admise qui serait mal lue. Le contrat juge la forme du classeur, non les
 valeurs qu'il porte~; le
@@ -6127,14 +6287,15 @@ etre en ligne 1, sans ligne au-dessus ;}~» suivi de la conduite à tenir
 (\code{MOTIF\_LIGNE1\_VIDE}). Sont sans valeur~: une cellule absente, une cellule mise en forme
 sans valeur, une chaîne vide ou une chaîne faite de blancs~; l'espace insécable n'est pas un
 blanc (classe \code{[[:space:]]}, mesuré sous la locale \code{C.UTF-8}), et un en-tête fait
-d'elle seule est un en-tête réel. La règle vaut pour un classeur comme pour un CSV dont la ligne~1 ne porte que des séparateurs, éventuellement entourés
+d'elle seule est un en-tête réel. La règle vaut pour un classeur comme pour un CSV dont la ligne~1 est vide, ou ne porte que des séparateurs, éventuellement entourés
 de blancs (noms de colonne lus tels quels, comme les lit l'application). Un fichier sans aucune
 valeur n'est pas visé et garde ses refus propres~: tableau vide pour un triangle~; pour une
 série, tableau vide, ou colonnes manquantes si le fichier porte des lignes de cellules vides
 (mesuré). Pour un CSV, ce refus est un motif d'erreurs du lecteur
 (\code{.ligne1\_sans\_valeur()}, appelée par \code{engine\_lire\_donnees\_csv()} et
 \code{engine\_lire\_triangle()} après le retrait du BOM et le refus des en-têtes d'encodage
-\code{"bytes"}, avant toute autre règle), affiché comme les autres motifs~; pour un classeur, c'est un
+\code{"bytes"}, avant toute autre règle), affiché comme les autres motifs, et, pour une ligne~1
+sans séparateur, un refus motivé d'\code{engine\_lire\_csv()}, au même texte~; pour un classeur, c'est un
 refus motivé, fait sur le XML de la feuille avant l'assemblage du tableau, dernier du
 contrat de forme, parce que le lecteur interne prendrait sinon la ligne vide pour l'en-tête, et
 qu'\code{openxlsx}, qui saute les lignes vides de tête, même appelé sans retrait des lignes vides,
@@ -6171,7 +6332,8 @@ un séparateur de milliers)~; les exposants complets (\code{1e3}), le signe \cod
 $1\,000$, $5$ et $0{,}5$). Une cellule texte d'un classeur xlsx relève de la même règle
 (mesuré~: \code{0x10} écrit en texte en deuxième
 ligne de \code{xt} est refusé en «~\code{colonne xt : ligne(s) de donnees 2}~»)~; une cellule nombre
-d'un classeur de cette forme est refusée dès la lecture (contrat de forme, ci-dessus). \code{usp\_lire\_vecteur()} lit une série en
+d'un classeur de cette forme est refusée dès la lecture (contrat de forme, ci-dessus). \code{usp\_lire\_vecteur()}, qui lit son fichier par \code{engine\_lire\_csv()} et en reprend les
+refus, motif précédé du chemin, lit une série en
 colonne ou en ligne, avec ou sans en-tête, y compris une série en ligne précédée immédiatement
 d'une ligne d'en-têtes, qui est écartée. Quand le fichier compte, après retrait des lignes et
 colonnes vides de bord, plusieurs colonnes, une première et une seconde ligne et aucune autre,
@@ -6361,7 +6523,8 @@ motif distinct d'une cellule manquante. \\
 Cellules sous la diagonale & aucune cellule $i + j > I$ renseignée d'une valeur numérique,
 quelle qu'elle soit (\code{NaN} et \code{Inf} compris)~; une cellule non numérique d'un fichier
 (texte, «~\code{NA}~» et «~\code{NaN}~» compris) y est refusée avant ce contrôle par
-\code{engine\_lire\_triangle()} & \textbf{Avertissement}, non bloquant, convention de l'outil sans source
+\code{engine\_lire\_triangle()}, qui refuse aussi, avant lui, un triangle auquel s'applique la règle
+de la colonne en plus (ci-dessus) & \textbf{Avertissement}, non bloquant, convention de l'outil sans source
 réglementaire~: une telle cellule peut trahir des valeurs projetées saisies dans la partie non
 observée~; elle n'est ni lue par le calcul, ni restituée dans \code{res\$triangle}, ni comptée
 parmi les cellules observées (\code{.run\_engine\_mw()} la met à \code{NA} après la validation).
@@ -6369,7 +6532,8 @@ Ne pas la lire découle de D(4)(c) et D(5), dont les formules ne portent que sur
 $i + j \le I$ (sommes sur $i \le I - j - 1$ ou $i \le I - j$, cumuls $C(i, I-i)$ de la
 diagonale)~; seul l'avertissement est une convention de l'outil.
 Un seul avertissement par triangle, cinq positions au plus~; \code{engine\_lire\_triangle()} le
-rend aussi dans \code{\$avertissements\_lecture}, seul avertissement de la lecture d'un triangle
+rend aussi dans \code{\$avertissements\_lecture}, avec celui des en-têtes en millésimes (ci-dessus),
+seuls avertissements de la lecture d'un triangle
 que l'application restitue à l'import et au démarrage, les autres étant calculés sans segment ni
 annexe (pour les séries, information de rangement par~$t$, paragraphe «~Lecture des fichiers~»). \\
 Positivité des cumulés & $C(i,j) > 0$ & Les facteurs $F(i,j)$ et la pondération
@@ -22983,19 +23147,24 @@ Contrôles de validité (§\ref{sec:controles}) & \code{engine\_valider\_donnees
 par \code{usp\_gamma\_bord()}),
 \code{mw\_valider\_triangle()}, \code{mw\_valider\_ajustement()}, cellules observées d'un
 triangle (carré ou trapèze) par \code{mw\_cellules\_observees()}~;\newline lecture des
-fichiers~: \code{engine\_lire\_donnees\_csv()}, \code{usp\_lire\_vecteur()},
+fichiers~: \code{engine\_lire\_csv()}, \code{engine\_lire\_donnees\_csv()}, \code{usp\_lire\_vecteur()},
 \code{engine\_lire\_triangle()}, en-têtes de la colonne~$t$ et de la colonne \code{i} par
-\code{.entete\_designe()}, suite d'en-têtes en chiffres romains par \code{.suite\_entetes\_romains()}, valeurs de la colonne \code{i} par \code{.motifs\_colonne\_i()}, lignes et colonnes vides par
+\code{.entete\_designe()}, suite d'en-têtes en chiffres romains par \code{.suite\_entetes\_romains()}, valeurs de la colonne \code{i} par \code{.motifs\_colonne\_i()}, en-têtes des années de
+développement par \code{.entetes\_}\allowbreak\code{developpement()}, colonne d'années d'un autre
+en-tête par \code{.motif\_colonne\_}\allowbreak\code{annees()}, colonne en plus par
+\code{.motif\_colonne\_}\allowbreak\code{en\_plus()}, lignes et colonnes vides par
 \code{.retirer\_lignes\_}\allowbreak\code{colonnes\_vides()}, ligne~1 sans valeur d'un CSV par
 \code{.ligne1\_sans\_valeur()}, \code{engine\_lire\_xlsx()} (feuille résolue par
 \code{.xlsx\_fichier\_}\allowbreak\code{feuille()}, chemin qui sort par
-\code{.xlsx\_chemin\_sort()}, cellules lues par \code{.xlsx\_cellules()}~; contrat de forme du
+\code{.xlsx\_chemin\_sort()}, archive par \code{.xlsx\_repertoire()} et
+\code{.xlsx\_controler\_}\allowbreak\code{integrite()}, cellules lues par \code{.xlsx\_cellules()}~; contrat de forme du
 classeur appliqué par \code{.xlsx\_admettre()}~: parties lues par \code{.xlsx\_texte()}, fins de
 ligne normalisées par \code{.xml\_fins\_de\_ligne()},
 balisage par \code{.xlsx\_controler\_}\allowbreak\code{balisage()}, désignation de la feuille
 par \code{.xlsx\_controler\_}\allowbreak\code{balises\_relation()},
 \code{.xlsx\_controler\_}\allowbreak\code{relations()} et
-\code{.xlsx\_controler\_}\allowbreak\code{designation()}, bloc des données par
+\code{.xlsx\_controler\_}\allowbreak\code{designation()}, feuille masquée par
+\code{.xlsx\_fichier\_}\allowbreak\code{feuille()}, bloc des données par
 \code{.xlsx\_controler\_}\allowbreak\code{structure()}, cellules par
 \code{.xlsx\_controler\_}\allowbreak\code{cellules()},
 \code{.xlsx\_controler\_}\allowbreak\code{attributs()},
