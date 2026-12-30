@@ -250,8 +250,10 @@ triangle_defaut <- function(T = 8) {
 # engine_lire_donnees_csv(), #569, soit l'information de lignes rangees par
 # t croissante, que la grille t = 1..n ne montre pas), restitues sous le
 # statut par statut_ui() ; vides pour un refus (aucune donnee chargee).
-# Series chargees mais hors des controles de validite : restitues aussi, la
-# grille montrant les lignes deja rangees. Jamais le champ avertissements du
+# Le statut ne dit que la lecture du fichier (issue #726) : des series lues
+# mais hors des controles de validite sont chargees avec un statut de succes,
+# leurs motifs etant ceux de l'apercu validation_live, qui suit la saisie et
+# les declarations, et du clic. Jamais le champ avertissements du
 # triangle, calcule sans segment ni annexe : la credibilite et le repere
 # I + 1 < 10 sont restitues par l'apercu validation_live, au segment choisi.
 statut_fichier <- function(ok, src, texte, avertissements = character(0))
@@ -282,14 +284,20 @@ REFUS_DEMARRAGE <- paste("Aucune donnee n'a ete chargee a sa place : corriger le
 # d'abord (fichier refuse, donnees courantes conservees : series et triangle
 # ne sont jamais touches par un refus), le motif ensuite. Ni la forme du
 # demarrage (statut_fichier(), REFUS_DEMARRAGE : aucune donnee courante n'est
-# conservee, une grille vide est chargee), ni les imports acceptes avec
-# reserve ("Donnees importees, mais non valides", "Triangle importe, avec des
-# avertissements") ne passent par ici. Aucun calcul : mise en forme de textes.
+# conservee, une grille vide est chargee), ni les imports acceptes (dont
+# "Triangle importe, avec des avertissements") ne passent par ici. Aucun
+# calcul : mise en forme de textes.
 texte_refus_import <- function(nom, ext, motifs)
   sprintf("Import du fichier %s (%s) refuse ; donnees courantes conservees. Motif : %s",
           nom, toupper(ext), paste(motifs, collapse = " "))
 NOTIFICATION_REFUS_IMPORT <-
   "Import refuse ; donnees courantes conservees : voir le statut d'import."
+# Notification d'un import de series lues que les controles de validite du
+# moteur refusent au moment de l'import (issue #726) : elle renvoie a l'apercu
+# sans dire les donnees non valides (une declaration manquante suffit), et le
+# statut, lui, ne porte aucun verdict.
+NOTIFICATION_IMPORT_A_CONTROLER <-
+  "Donnees importees : voir les controles de validite au-dessus de la grille."
 
 # Texte de la notification d'echec d'un export (#556). Une erreur de classe
 # usp_refus_ecriture (levee par engine_ecrire_xlsx() : ni paquet zip ni
@@ -373,19 +381,13 @@ charger_ln <- function() {
   rd <- refus_dimension_series(r$n)
   if (length(rd)) return(refus(rd))
   d <- data.frame(t = seq_along(r$xt), xt = r$xt, yt = r$yt)
-  # Donnees lisibles mais hors des controles de validite : chargees pour
-  # etre corrigees dans la grille, avec les motifs du moteur (le calcul reste
-  # bloque par les memes controles au clic).
-  v <- engine_valider_donnees(r$xt, r$yt)
-  # Information de lecture du moteur (lignes rangees par t, #569) : passee
-  # telle quelle, dans les deux branches (donnees chargees).
-  list(valeur = d, statut = if (v$ok)
-    statut_fichier(TRUE, src, sprintf("charge au demarrage (%d annees).", r$n),
-                   r$avertissements_lecture)
-    else statut_fichier(FALSE, src, paste("charge au demarrage, mais les donnees ne passent",
-                                          "pas les controles de validite du moteur :",
-                                          paste(v$erreurs, collapse = " ")),
-                        r$avertissements_lecture))
+  # Donnees lisibles, qu'elles passent ou non les controles de validite :
+  # chargees, pour etre corrigees au besoin dans la grille. Le statut ne porte
+  # aucun verdict (issue #726) : affiche jusqu'a un import ou une
+  # reinitialisation, il contredirait la saisie corrigee. Information de
+  # lecture du moteur (lignes rangees par t, #569) : passee telle quelle.
+  list(valeur = d, statut = statut_fichier(TRUE, src,
+    sprintf("charge au demarrage (%d annees).", r$n), r$avertissements_lecture))
 }
 
 # Triangle : une colonne par annee de developpement, une ligne par annee
@@ -1236,16 +1238,20 @@ server <- function(input, output, session) {
   # Motif du dernier calcul non abouti, remis a NULL des qu'un calcul aboutit.
   dernier_refus <- reactiveVal(NULL)
   est_mw <- reactive(identical(input$methode, "reserve2"))
+  # Famille de donnees de la methode du panneau : "LN" (series, communes a
+  # "premium" et "reserve1") ou "MW" (triangle). Les statuts de demarrage et
+  # d'import sont ranges et affiches par famille (issue #726).
+  famille_donnees <- function() if (est_mw()) "MW" else "LN"
   # Statut du chargement des fichiers d'echange au demarrage (charger_ln(),
-  # charger_mw()), par methode ; efface par une reinitialisation ou un import
-  # reussi de la methode concernee.
+  # charger_mw()), par famille ; efface par une reinitialisation ou un import
+  # reussi de la famille concernee.
   statut_demarrage <- reactiveVal(list(LN = CHARGE_LN$statut, MW = CHARGE_MW$statut))
   effacer_statut_demarrage <- function() {
-    st <- statut_demarrage(); st[if (est_mw()) "MW" else "LN"] <- list(NULL)
+    st <- statut_demarrage(); st[famille_donnees()] <- list(NULL)
     statut_demarrage(st)
   }
   output$statut_demarrage <- renderUI({
-    st <- statut_demarrage()[[if (est_mw()) "MW" else "LN"]]
+    st <- statut_demarrage()[[famille_donnees()]]
     if (is.null(st)) return(NULL)
     statut_ui(st)
   })
@@ -1773,13 +1779,22 @@ server <- function(input, output, session) {
       showNotification(pr$plafonnement, type = "warning", duration = 10)
     if (est_mw()) triangle(jeu_reinitialise(TRUE, T)) else donnees(jeu_reinitialise(FALSE, T))
     version_grille(version_grille() + 1L)
-    statut_import(NULL); effacer_statut_demarrage()
+    poser_statut_import(NULL); effacer_statut_demarrage()
     showNotification(message_reinitialisation(est_mw(), T), type = "message")
   })
 
   # Import. La lecture disque est faite ici (couche interface) ; la validation
   # structurelle revient au moteur.
-  statut_import <- reactiveVal(NULL)
+  # Statut d'import (issue #726) : il dit la seule lecture du fichier, et il
+  # est attache a la famille de donnees de l'import. "premium" et "reserve1"
+  # montrent les memes series : il est affiche sous les deux ; il est masque
+  # sous la reserve no 2 (et inversement pour un triangle), et reparait au
+  # retour. statut_import() : celui de la famille du panneau.
+  statuts_import <- reactiveVal(list(LN = NULL, MW = NULL))
+  statut_import <- reactive(statuts_import()[[famille_donnees()]])
+  poser_statut_import <- function(st) {
+    s <- statuts_import(); s[famille_donnees()] <- list(st); statuts_import(s)
+  }
   observeEvent(input$fichier_import, {
     fi <- input$fichier_import
     # Le format est deduit de l'extension du fichier depose. La lecture est du
@@ -1796,7 +1811,7 @@ server <- function(input, output, session) {
     # (texte_refus_import()) et notification unique ; donnees courantes
     # jamais touchees.
     refuser_import <- function(motifs) {
-      statut_import(list(ok = FALSE, msg = texte_refus_import(nom, ext, motifs)))
+      poser_statut_import(list(ok = FALSE, msg = texte_refus_import(nom, ext, motifs)))
       showNotification(NOTIFICATION_REFUS_IMPORT, type = "error", duration = 8)
     }
     if (!is.null(lu$erreur)) {
@@ -1828,9 +1843,10 @@ server <- function(input, output, session) {
       # sous le statut, tels quels, et seuls a declencher la notification
       # (#518). Credibilite et repere I + 1 < 10 : apercu validation_live, au
       # segment choisi.
-      statut_import(list(ok = TRUE, msg = sprintf("Triangle %d x %d importe depuis %s (%s).",
-                                                  nrow(m), ncol(m), nom, toupper(ext)),
-                         avertissements = v$avertissements_lecture))
+      poser_statut_import(list(ok = TRUE,
+                               msg = sprintf("Triangle %d x %d importe depuis %s (%s).",
+                                             nrow(m), ncol(m), nom, toupper(ext)),
+                               avertissements = v$avertissements_lecture))
       if (length(v$avertissements_lecture)) {
         showNotification("Triangle importe, avec des avertissements : voir le statut d'import.",
                          type = "warning", duration = 8); return()
@@ -1856,31 +1872,24 @@ server <- function(input, output, session) {
       profondeur_import(profondeur_attendue_import(r$n))
       updateNumericInput(session, "profondeur", value = r$n)
       effacer_statut_demarrage()
-      # Meme politique qu'au demarrage (charger_ln()) : des donnees lisibles
-      # mais hors des controles de validite du moteur sont chargees pour etre
-      # corrigees dans la grille, avec les motifs du moteur ; le calcul reste
-      # bloque par les memes controles au clic. Marge courante transmise,
-      # comme dans la validation en direct, avec la methode et la nature
-      # declaree (issue #55).
+      # Meme politique qu'au demarrage (charger_ln()) : des series lisibles sont
+      # chargees meme hors des controles de validite, pour etre corrigees dans
+      # la grille. Statut de lecture seul, sans verdict (issue #726), avec
+      # l'information de lecture du moteur (lignes rangees par t, champ
+      # avertissements_lecture, #569), telle quelle.
+      poser_statut_import(list(ok = TRUE, msg = sprintf("%d annees importees depuis %s (%s).",
+                                                        r$n, nom, toupper(ext)),
+                               avertissements = r$avertissements_lecture))
+      # Les controles de validite ne servent ici qu'a choisir la notification
+      # (marge courante, methode et nature declaree, comme dans l'apercu) : le
+      # calcul reste bloque par les memes controles au clic.
       v <- engine_valider_donnees(r$xt, r$yt, theta_equiv = marge_theta(),
                                   delta_equiv = marge_delta(), methode = input$methode,
                                   nature_donnees = nature_saisie())
-      # Information de lecture du moteur (lignes rangees par t, champ
-      # avertissements_lecture, #569) : restituee sous le statut, telle
-      # quelle, dans les deux branches (donnees chargees), comme au
-      # demarrage ; notification inchangee.
       if (!v$ok) {
-        statut_import(list(ok = FALSE, msg = paste(
-          sprintf("%d annees importees depuis %s (%s), mais les donnees ne passent pas",
-                  r$n, nom, toupper(ext)),
-          "les controles de validite du moteur :", paste(v$erreurs, collapse = " ")),
-          avertissements = r$avertissements_lecture))
-        showNotification("Donnees importees, mais non valides : voir le statut d'import.",
-                         type = "warning", duration = 8); return()
+        showNotification(NOTIFICATION_IMPORT_A_CONTROLER, type = "warning", duration = 8)
+        return()
       }
-      statut_import(list(ok = TRUE, msg = sprintf("%d annees importees depuis %s (%s).",
-                                                  r$n, nom, toupper(ext)),
-                         avertissements = r$avertissements_lecture))
     }
     showNotification("Donnees importees.", type = "message")
   })

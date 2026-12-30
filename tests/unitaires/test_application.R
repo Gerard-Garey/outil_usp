@@ -149,6 +149,13 @@
 #     permutees, donnees valides ou hors controles de validite ; aucun pour
 #     un fichier range ni pour un refus) et, avec shiny, a l'import (CSV et
 #     xlsx, rendu sous le titre Avertissements, memes cas).
+#   - statut d'import et de demarrage (issue #726) : la seule lecture du
+#     fichier, sans verdict de validite ; avec shiny, aucun bandeau rouge
+#     apres un import suivi de la declaration et du calcul, notification de
+#     renvoi aux controles, apercu portant les motifs du moteur, statut
+#     attache a la famille de donnees (series : primes et reserve no 1 ;
+#     triangle : reserve no 2), refus de lecture compris ; fichier de
+#     demarrage hors des controles.
 #   - trapeze I > J (issue #567, etape 6 de S6, C4) : avec shiny, import du
 #     8 x 6 du cas reserve2_trapeze (statut, notification d'import ordinaire,
 #     avertissement de geometrie (t1) hors avertissements_lecture) ;
@@ -754,9 +761,12 @@ verifier("Demarrage : series CSV deja rangees par t, statut sans avertissement (
          isTRUE(.cl569_0$statut$ok) && identical(.cl569_0$statut$avertissements, character(0)))
 .dneg569 <- .d569; .dneg569$yt[3] <- -5
 .ecrire569(.dneg569[.p569, ]); .clneg569 <- .env$charger_ln(); .rneg569 <- .lu569()
-verifier("Demarrage : series CSV permutees chargees mais hors des controles de validite (yt negatif), statut en erreur avec le motif de lecture du moteur, tel quel (#569)",
-         isTRUE(.rneg569$ok) && identical(.clneg569$statut$ok, FALSE) &&
-           grepl("ne passent pas les controles de validite du moteur", .clneg569$statut$msg, fixed = TRUE) &&
+verifier("Demarrage : series CSV permutees chargees mais hors des controles de validite (yt negatif), statut de lecture sans verdict de validite (le moteur les refuse toujours), motif de lecture du moteur, tel quel (#569, #726)",
+         isTRUE(.rneg569$ok) && identical(.clneg569$statut$ok, TRUE) &&
+           identical(.clneg569$statut$msg,
+                     sprintf("Fichier %s charge au demarrage (8 annees).", .env$FICHIER_LN)) &&
+           identical(.clneg569$valeur$yt[3], -5) &&
+           !engine_valider_donnees(.clneg569$valeur$xt, .clneg569$valeur$yt)$ok &&
            length(.clneg569$statut$avertissements) == 1L &&
            identical(.clneg569$statut$avertissements, .rneg569$avertissements_lecture))
 .ecrire569(data.frame(t = c(2, 1, 3:41), xt = 100 + c(2, 1, 3:41), yt = 60 + c(2, 1, 3:41)))

@@ -7,8 +7,8 @@
 #  de S8) pour raccourcir le chemin critique d'un lot de la CI : ce fichier
 #  lance un second processus R, qui rejoue seize des vingt-deux blocs
 #  testServer (#155, #212, #199, #240, #498, #236, #412, #483, #499, #497,
-#  #518, #556, #569, #567, #636, #637, #722 et #723), puis les blocs de #634 et de
-#  #725 ; les six autres (#212 garde, #236 base,
+#  #518, #556, #569, #567, #636, #637, #722 et #723), puis les blocs de #634, de
+#  #725 et de #726 ; les six autres (#212 garde, #236 base,
 #  #226, #380, #488, #504)
 #  et les assertions hors processus sont dans test_application.R. Chaque bloc
 #  garde son texte et son ordre relatif ; les aides communes de la grille
@@ -579,8 +579,9 @@ testServer(app, {
     a("import d'un classeur d'une feuille : statut inchange, sans nom de feuille (#720)",
       identical(statut720(d)$msg, sprintf("6 annees importees depuis %s (XLSX).", d$name)))
     d <- classeur720(transform(s720, yt = c(-1, 61:65)), "Pertes", "visible"); st <- statut720(d)
-    a("import de donnees non valides d'un classeur de deux feuilles : feuille lue nommee (#720)",
-      identical(st$ok, FALSE) && startsWith(st$msg, sprintf('6 annees importees depuis %s, feuille "Pertes" (XLSX), mais', d$name)))
+    a("import de donnees non valides d'un classeur de deux feuilles : feuille lue nommee, statut de lecture sans verdict (#720, #726)",
+      identical(st$ok, TRUE) && identical(donnees()$yt[1], -1) &&
+        identical(st$msg, sprintf('6 annees importees depuis %s, feuille "Pertes" (XLSX).', d$name)))
     d0 <- donnees(); d <- classeur720(data.frame(note = "x"), "Notes", "visible"); st <- statut720(d)
     a("import refuse, premiere feuille sans les colonnes : feuille lue nommee, series courantes gardees (#720)",
       identical(st$ok, FALSE) && startsWith(st$msg, sprintf('Import du fichier %s, feuille "Notes" (XLSX) refuse ;', d$name)) && identical(donnees(), d0))
@@ -713,9 +714,9 @@ testServer(app, {
   } else a("import xlsx de series permutees : saute (aucun ecrivain xlsx)", TRUE)
   yneg <- y569; yneg[3] <- -5
   dn <- depot(lig569(c(2, 1, 3:8), y = yneg)); session$setInputs(fichier_import = dn)
-  a("import CSV permute hors des controles de validite (yt negatif) : charge, statut en erreur avec le motif de lecture du moteur, tel quel (#569)",
-    identical(statut_import()$ok, FALSE) &&
-      grepl("ne passent pas les controles de validite du moteur", statut_import()$msg, fixed = TRUE) &&
+  a("import CSV permute hors des controles de validite (yt negatif) : charge, statut de lecture sans verdict, motif de lecture du moteur, tel quel (#569, #726)",
+    identical(statut_import()$ok, TRUE) && identical(donnees()$yt[3], -5) &&
+      identical(statut_import()$msg, sprintf("8 annees importees depuis %s (CSV).", dn$name)) &&
       length(statut_import()$avertissements) == 1L &&
       identical(statut_import()$avertissements, lu569(dn)$avertissements_lecture))
   session$setInputs(fichier_import = depot(lig569(1:8))); d0 <- donnees()
@@ -1968,6 +1969,146 @@ a("couverture : chaque argument transmis a run_engine() a sa perturbation signal
     isTRUE(tryCatch(all(transmises725 %in% names(LIBELLES_ENTREES)), error = function(e) FALSE)))
 assign(".engine_point_decimal", orig725, envir = env725)
 )---"
+  # Statut d'import et de demarrage (issue #726) : la seule lecture du fichier,
+  # sans verdict de validite (les motifs sont ceux de l'apercu), attache a la
+  # famille de donnees (series : "premium" et "reserve1" ; triangle :
+  # "reserve2"). showNotification() est releve dans l'environnement d'app.R.
+  .bloc_726 <- r"---(
+## Statut d'import : lecture seule, par famille de donnees (issue #726)
+notifs726 <- list()
+assign("showNotification", function(ui, ..., type = "default") {
+  notifs726[[length(notifs726) + 1L]] <<- list(texte = paste(as.character(ui), collapse = ""), type = type)
+  invisible("id")
+}, envir = ea)
+h726 <- function(o) paste(as.character(o$html), collapse = "")
+rouge726 <- function(h) grepl('class="err"', h, fixed = TRUE)
+statut726 <- function(output) h726(output$import_statut)
+champs726 <- function(session, d) do.call(session$setInputs,
+  c(setNames(as.list(d$xt), paste0("x_", seq_len(nrow(d)))),
+    setNames(as.list(d$yt), paste0("y_", seq_len(nrow(d))))))
+# Aucun bandeau rouge : ni statuts, ni apercu, ni bandeau de refus.
+sans_rouge726 <- function(output) {
+  ap <- h726(output$validation_live)
+  !rouge726(statut726(output)) && !rouge726(h726(output$statut_demarrage)) && nzchar(ap) &&
+    !rouge726(ap) && !nzchar(h726(output$bandeau_refus))
+}
+msg726 <- function(f) sprintf("8 annees importees depuis %s (CSV).", f$name)
+testServer(app, {
+  do.call(session$setInputs, c(modifyList(base, list(nature_donnees = NULL)), list(reinit = 1)))
+  champs726(session, donnees())
+  notifs726 <<- list()
+  f <- fichier(8); session$setInputs(fichier_import = f); grille(session, 8)
+  h <- statut726(output)
+  a("import avant la declaration de la nature : statut de lecture seul, en succes, sans verdict (#726)",
+    identical(statut_import()$ok, TRUE) && identical(statut_import()$msg, msg726(f)) &&
+      grepl(msg726(f), h, fixed = TRUE) && !rouge726(h) && !grepl("controles de validite", h, fixed = TRUE))
+  a("import avant la declaration de la nature : notification de renvoi aux controles, sans dire les donnees non valides ; motif dans l'apercu (#726)",
+    length(notifs726) == 1L && identical(notifs726[[1]]$type, "warning") &&
+      identical(notifs726[[1]]$texte, "Donnees importees : voir les controles de validite au-dessus de la grille.") &&
+      rouge726(h726(output$validation_live)))
+  session$setInputs(nature_donnees = "brutes")
+  a("nature declaree apres l'import : aucun bandeau rouge avant le clic (#726)", sans_rouge726(output))
+  session$setInputs(go = 1)
+  a("import, declaration puis calcul abouti : aucun bandeau rouge, statut garde (#726)",
+    isTRUE(resultat()$ok) && sans_rouge726(output) && identical(statut_import()$msg, msg726(f)))
+  session$setInputs(methode = "reserve1")
+  a("meme import sous la reserve no 1 (memes series a l'ecran) : statut garde, aucun bandeau rouge (#726)",
+    identical(statut_import()$msg, msg726(f)) && grepl(msg726(f), statut726(output), fixed = TRUE) &&
+      sans_rouge726(output))
+  session$setInputs(go = 2)
+  a("reserve no 1, calcul abouti : aucun bandeau rouge (#726)", isTRUE(resultat()$ok) && sans_rouge726(output))
+  session$setInputs(methode = "reserve2")
+  a("import de series puis reserve no 2 : statut absent (#726)",
+    is.null(statut_import()) && !nzchar(statut726(output)))
+  session$setInputs(methode = "premium")
+  a("retour aux primes : statut des series a nouveau affiche (#726)",
+    identical(statut_import()$msg, msg726(f)) && grepl(msg726(f), statut726(output), fixed = TRUE))
+})
+# Triangle, puis retour aux primes ; refus de lecture sous chaque famille ;
+# reinitialisation d'une seule famille.
+testServer(app, {
+  do.call(session$setInputs, c(modifyList(base, list(methode = "reserve2")), list(reinit = 1)))
+  session$setInputs(fichier_import = fichier_tri(tri10))
+  m <- statut_import()$msg
+  session$setInputs(methode = "premium")
+  a("import d'un triangle puis retour aux primes : statut absent (#726)",
+    startsWith(m, "Triangle 10 x 10 importe depuis ") && is.null(statut_import()) && !nzchar(statut726(output)))
+  session$setInputs(methode = "reserve1")
+  a("import d'un triangle, reserve no 1 : statut absent (#726)", !nzchar(statut726(output)))
+  vide <- tempfile(fileext = ".csv"); file.create(vide)
+  bad <- data.frame(name = "vide.csv", size = 0, type = "text/csv", datapath = vide, stringsAsFactors = FALSE)
+  session$setInputs(fichier_import = bad)
+  r <- statut_import()
+  a("refus de lecture sous la reserve no 1 : statut rouge (#726)",
+    identical(r$ok, FALSE) && startsWith(r$msg, "Import du fichier vide.csv (CSV) refuse ;") &&
+      rouge726(statut726(output)))
+  session$setInputs(methode = "premium")
+  a("refus sous la reserve no 1 : affiche aussi sous les primes (memes series) (#726)",
+    identical(statut_import(), r) && rouge726(statut726(output)))
+  session$setInputs(methode = "reserve2")
+  a("refus d'un fichier de series : absent sous la reserve no 2, statut du triangle garde (#726)",
+    identical(statut_import()$msg, m) && !rouge726(statut726(output)))
+  session$setInputs(fichier_import = bad)
+  rt <- statut_import()
+  a("refus de lecture sous la reserve no 2 : statut rouge (#726)",
+    identical(rt$ok, FALSE) && rouge726(statut726(output)))
+  session$setInputs(methode = "premium")
+  a("refus sous la reserve no 2 : le statut des primes reste celui des series (#726)",
+    identical(statut_import(), r))
+  session$setInputs(methode = "reserve2")
+  a("retour a la reserve no 2 : refus du triangle conserve (#726)",
+    identical(statut_import(), rt) && rouge726(statut726(output)))
+  session$setInputs(methode = "premium"); session$setInputs(reinit = 2)
+  a("reinitialisation des series : statut des series efface (#726)", is.null(statut_import()))
+  session$setInputs(methode = "reserve2")
+  a("reinitialisation des series : statut du triangle non efface (#726)", identical(statut_import(), rt))
+})
+# L'apercu porte les motifs que l'ancien statut recopiait
+# (engine_valider_donnees() sur les series importees).
+ecrit726 <- function(d) { f <- tempfile(fileext = ".csv"); engine_ecrire_csv(d, f)
+  data.frame(name = basename(f), size = file.size(f), type = "text/csv", datapath = f,
+             stringsAsFactors = FALSE) }
+d726 <- data.frame(t = 1:8, xt = 100 + 1:8, yt = 60 + (1:8) %% 3)
+cas726 <- list(yneg = transform(d726, yt = replace(yt, 3, -5)),
+               xnul = transform(d726, xt = replace(xt, 2, 0)),
+               deux = transform(d726, xt = replace(xt, 2, -1), yt = replace(yt, 7, 0)),
+               court = d726[1:4, ], nature = d726)
+for (nom in names(cas726)) testServer(app, {
+  d <- cas726[[nom]]; nature <- if (identical(nom, "nature")) NULL else "brutes"
+  do.call(session$setInputs, c(modifyList(base, list(nature_donnees = nature)), list(reinit = 1)))
+  session$setInputs(fichier_import = ecrit726(d)); champs726(session, d)
+  # Champ T : le navigateur recoit la valeur n.
+  session$setInputs(profondeur = nrow(d))
+  motifs <- engine_valider_donnees(d$xt, d$yt, theta_equiv = 0.10, methode = "premium",
+                                   nature_donnees = nature)$erreurs
+  ap <- h726(output$validation_live)
+  a(sprintf("apercu apres import (%s) : chaque motif d'engine_valider_donnees() sur les series importees y figure (#726)", nom),
+    length(motifs) >= 1L && all(vapply(motifs, function(x)
+      grepl(as.character(tags$li(x)), ap, fixed = TRUE), logical(1))) && !rouge726(statut726(output)))
+})
+# Demarrage sur un fichier de series hors des controles de validite : statut de
+# lecture ; apres correction et calcul, aucun bandeau rouge.
+tmp <- tempfile("app726_"); dir.create(file.path(tmp, "R"), recursive = TRUE)
+invisible(file.copy(c("app.R", "DESCRIPTION"), tmp))
+invisible(file.copy(file.path("R", c("engine.R", "charger_moteur.R", "display_helpers.R")), file.path(tmp, "R")))
+engine_ecrire_csv(cas726$yneg, file.path(tmp, "usp_donnees_LN.csv"))
+ici <- setwd(tmp); ec <- new.env(); app_c <- source("app.R", local = ec)$value; setwd(ici)
+ea726 <- ea; ea <- ec
+testServer(app_c, {
+  do.call(session$setInputs, base)
+  champs726(session, donnees())
+  a("demarrage, series hors des controles : statut de lecture seul, en succes ; motif dans l'apercu (#726)",
+    identical(statut_demarrage()$LN$ok, TRUE) &&
+      identical(statut_demarrage()$LN$msg, "Fichier usp_donnees_LN.csv charge au demarrage (8 annees).") &&
+      !rouge726(h726(output$statut_demarrage)) && rouge726(h726(output$validation_live)))
+  session$setInputs(y_3 = 63)
+  session$setInputs(go = 1)
+  a("demarrage, donnees corrigees dans la grille puis calcul abouti : aucun bandeau rouge (#726)",
+    isTRUE(resultat()$ok) && sans_rouge726(output))
+})
+ea <- ea726
+rm("showNotification", envir = ea)
+)---"
   .script <- tempfile(fileext = ".R")
   writeLines(c(
     'suppressMessages(library(shiny))',
@@ -2018,7 +2159,7 @@ assign(".engine_point_decimal", orig725, envir = env725)
     '             seed = 20260831, delta_apriori = FALSE, theta_equiv = 0.10,',
     '             methode = "premium", nature_donnees = "brutes", profondeur = 8,',
     '             date_reference = DATE_REFERENCE_TESTS)',
-    .bloc_155, .bloc_212, .bloc_199, .bloc_240, .bloc_498, .bloc_236, .bloc_412, .bloc_483, .bloc_499, .bloc_497, .bloc_518, .bloc_556, .bloc_569, .bloc_567, .bloc_636, .bloc_634, .bloc_637, .bloc_725), .script)
+    .bloc_155, .bloc_212, .bloc_199, .bloc_240, .bloc_498, .bloc_236, .bloc_412, .bloc_483, .bloc_499, .bloc_497, .bloc_518, .bloc_556, .bloc_569, .bloc_567, .bloc_636, .bloc_634, .bloc_637, .bloc_725, .bloc_726), .script)
   # Processus fils lance depuis la racine du depot : app.R y source
   # R/engine.R par chemin relatif. --vanilla ignore .Renviron et .Rprofile :
   # les bibliotheques de ce processus (.libPaths()) lui sont transmises par
@@ -2035,8 +2176,8 @@ assign(".engine_point_decimal", orig725, envir = env725)
                         setwd(.ici)
                       })
   .lignes <- grep("^ASSERT\t", .sortie, value = TRUE)
-  verifier("processus Shiny (partie 2 sur 2) : 237 assertions rendues", length(.lignes) == 237L)
-  if (length(.lignes) != 237L) cat(utils::tail(.sortie, 10), sep = "\n")
+  verifier("processus Shiny (partie 2 sur 2) : 262 assertions rendues", length(.lignes) == 262L)
+  if (length(.lignes) != 262L) cat(utils::tail(.sortie, 10), sep = "\n")
   for (.l in strsplit(.lignes, "\t", fixed = TRUE))
     verifier(paste("Application :", .l[2]), identical(.l[3], "TRUE"))
   # Scenarios du processus fils que leur libelle seul dit sautes : sa sortie
