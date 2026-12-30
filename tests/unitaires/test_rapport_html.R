@@ -4085,6 +4085,26 @@ verifier("texte_identite_code() : champ absent, NULL ou NA -> tiret, identite NU
              all(regexpr(":", c(lig_584, l0, l1), fixed = TRUE) == 22L) })
 
 
+## --- Legende du graphique des facteurs apres agrandissement (C2-5, I m-3) ---
+# La verification au navigateur (recouvrement nul apres 1 366 -> 1 920 px) ne
+# se rejoue pas ici : on fige l'orientation qui l'assure.
+verifier("Legende du graphique des facteurs, plotly : verticale pour les trois entrees d'un trapeze (hauteur independante de la largeur, pas de recouvrement du titre d'axe a l'agrandissement), horizontale pour le carre (C2-5, I m-3)",
+         !requireNamespace("plotly", quietly = TRUE) || {
+           lg <- function(pd) suppressWarnings(plotly::plotly_build(plot_mw_facteurs(pd)))$x$layout$legend
+           identical(lg(pd567)$orientation, "v") && identical(lg(pd567)$y, -0.55) &&
+             identical(lg(pd310)$orientation, "h")
+         })
+
+## --- Lignes de repere des graphiques d'influence (C2-5, 6 m-1) ---------------
+# Sans inherit = FALSE, la ligne de repere heritait des marqueurs des barres :
+# mode "lines+markers", un rond a chaque extremite, comme deux observations.
+verifier("Influence, plotly : lignes de repere de Cook (4/T) et de l'axe zero (jackknife) sans marqueur (C2-5, 6 m-1)",
+         !requireNamespace("plotly", quietly = TRUE) ||
+           all(vapply(list(plot_influence_cook, plot_influence_sigma), function(f) {
+             b <- suppressWarnings(plotly::plotly_build(f(res_ln$plots_data)))$x
+             length(b$data) == 2L && identical(b$data[[2]]$mode, "lines")
+           }, NA)))
+
 ## --- Regressions par colonne : colonnes non tracees (issue #729) -------------
 # Triangle 15 x 15 construit sans tirage : treize colonnes a au moins deux
 # facteurs (j = 0 a 12), neuf panneaux traces ; l'ordonnee a l'origine est

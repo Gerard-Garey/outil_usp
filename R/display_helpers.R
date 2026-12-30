@@ -2402,11 +2402,15 @@ plot_mw_facteurs <- function(pd) {
   # deux sur deux lignes, plus hautes : a y = -0,30, la premiere recouvrait le
   # titre de l'axe ; y = -0,55 l'en ecarte (mesure d'app-review, puis du
   # correctif, sous Chromium, plotly.js 2.25.2, figure de 330 px de haut,
-  # largeurs 270 a 584 px).
+  # largeurs 270 a 584 px). Trois entrees : legende verticale. Horizontale, ses
+  # entrees passaient sur une ligne a l'agrandissement de la fenetre, et
+  # plotly.js 2.11.1 la placait avec la marge basse d'avant : elle recouvrait
+  # le titre de l'axe j (1 366 a 1 920 px, mesure sous Chromium). Verticale, sa
+  # hauteur ne depend pas de la largeur.
   plotly::layout(p, separators = .SEPARATEURS_PLOTLY,
                  title = .titre_plotly(titre_plotly),
                  showlegend = TRUE,
-                 legend = list(orientation = "h", x = 0, xanchor = "left",
+                 legend = list(orientation = if (deux) "v" else "h", x = 0, xanchor = "left",
                                y = if (deux) -0.55 else -0.30,
                                yanchor = "top", font = list(size = 10)),
                  paper_bgcolor = COUL$fond, plot_bgcolor = COUL$fond,
@@ -2551,9 +2555,11 @@ plot_influence_cook <- function(pd) {
         marker = list(color = ifelse(d$influent, COUL$trait, COUL$env),
                       line = list(color = COUL$pt, width = 1)),
         hovertemplate = "annee %{x}<br>Cook = %{y:.4f}<extra></extra>")
+  # inherit = FALSE : sans cela, la ligne de repere herite des marqueurs du
+  # trace barre (un rond a chaque extremite), comme dans plot_mw_dfbeta().
   p <- plotly::add_lines(p, x = range(d$t), y = rep(d$repere_cook[1], 2),
         line = list(color = COUL$trait, dash = "dash"),
-        hovertemplate = "repere 4/T<extra></extra>")
+        hovertemplate = "repere 4/T<extra></extra>", inherit = FALSE)
   .mep(p, "Distance de Cook par annee (repere 4/T)", "annee t", "distance de Cook")
 }
 
@@ -2599,8 +2605,9 @@ plot_influence_sigma <- function(pd) {
         marker = list(color = coul,
                       line = list(color = COUL$pt, width = 1)),
         hovertemplate = "sans l'annee %{x}<br>ecart = %{y:+.2f} %<extra></extra>")
+  # inherit = FALSE : comme dans plot_influence_cook().
   p <- plotly::add_lines(p, x = range(d$t), y = c(0, 0),
-        line = list(color = COUL$pt), hoverinfo = "skip")
+        line = list(color = COUL$pt), hoverinfo = "skip", inherit = FALSE)
   # Titre sur deux lignes : sur une ligne, il debordait a 330 px de large (#500).
   p <- .mep(p, .titre_sup("Influence du retrait d'une annee", "sur sigma_USP (jackknife)"),
             "annee retiree", "ecart relatif (%)")
