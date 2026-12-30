@@ -21,6 +21,9 @@
 | `app-review-1-revue-finale.md` | revue finale de l'interface, avec mesure au navigateur : conforme, cinq mineurs |
 | `actuary-8-validation-document.md` | validation du diff du document : une réserve (R-1, feuille sans relation) |
 | `actuary-9-avis-colonne-en-plus.md` | H-2 : majeur confirmé, règle et motif proposés |
+| `tableau-718-colonne-en-plus.md` | #718, seconde extension (H-2) : tableau visé par le mainteneur le 30/12/2026, entré tel quel (commit visé : `8bbc8e2a`) |
+| `actuary-10-relecture-colonne-en-plus.md` | motif et règle relus en place par une autre consultation : acceptés ; une phrase du tableau corrigée ensuite, avant le visa |
+| `audit-8-colonne-en-plus.md` | #718, seconde extension : audit léger, conforme, deux mineurs |
 | `scripts-actuary/`, `scripts-audit/`, `scripts-app-review/`, `scripts-docwriter/` | scripts des mesures citées, tels qu'exécutés (préfixes `718-` à `721-` : issue concernée ; `revue-` : revue finale ; `h2-` : colonne en plus) |
 
 Les rapports sont versés tels que rendus. Leurs chemins `/tmp/…` sont ceux du conteneur de la session ; les scripts en lisent aussi et ne se relancent pas sans adaptation.
