@@ -4273,4 +4273,18 @@ if (requireNamespace("plotly", quietly = TRUE) && requireNamespace("htmltools", 
   verifier("Rapport fige (graphiques interactifs) : les deux textes, une fois chacun (#730)",
            present730(rapport730(res_cible, TRUE)))
 
+## --- Impression des graphiques du rapport interactif (issue #727) ------------
+if (requireNamespace("plotly", quietly = TRUE) && requireNamespace("htmltools", quietly = TRUE)) {
+  h727 <- rapport730(res_cible, TRUE)
+  verifier("Rapport interactif : regles d'impression des graphiques et script de l'application dans l'en-tete, une fois chacun (#727)",
+           { tete <- substr(h727, 1L, regexpr("<body>", h727, fixed = TRUE))
+             compte(tete, paste0("<style>", CSS_IMPRESSION_GRAPHES, "</style>")) == 1L &&
+               compte(tete, paste0("<script>", JS_IMPRESSION_GRAPHES, "</script>")) == 1L &&
+               compte(h727, JS_IMPRESSION_GRAPHES) == 1L })
+}
+h727p <- rapport730(res_cible, FALSE)
+verifier("Rapport fige (graphiques figes) : ni regle d'impression des graphiques plotly ni script (#727)",
+         exists("JS_IMPRESSION_GRAPHES") && !grepl("<script", h727p, fixed = TRUE) &&
+           !grepl("js-plotly-plot", h727p, fixed = TRUE) && !grepl("impr-gl", h727p, fixed = TRUE))
+
 fin_fichier()

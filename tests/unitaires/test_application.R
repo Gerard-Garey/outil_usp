@@ -24,7 +24,9 @@
 #     vue Detail, absents de la vue Synthese ;
 #   - vue Detail (issue #584) : colonnes Verdict, Statistique, p retenue et
 #     Nature (voir aussi test_rapport_html.R), regles d'impression partagees
-#     (CSS_IMPRESSION_DETAIL) ; journal d'execution : version et md5 de
+#     (CSS_IMPRESSION_DETAIL) ; impression des graphiques plotly (#566, #576) :
+#     regles et script lus dans CSS_IMPRESSION_GRAPHES et JS_IMPRESSION_GRAPHES
+#     (display_helpers.R, #727) ; journal d'execution : version et md5 de
 #     R/engine.R et du chargeur lus dans IDENTITE_CODE par texte_identite_code()
 #     (lecture du code ; avec shiny, rendu du journal et colonnes de la vue) ;
 #   - regle des verdicts (issue #498) : avec shiny, les quatre phrases
@@ -350,7 +352,7 @@ verifier("app.R : journal d'execution, version et md5 de R/engine.R et du charge
            length(.appels(parse(.app, keep.source = FALSE), "identite_code")) == 1L)
 .src_app <- readLines(.app, encoding = "UTF-8")
 verifier("app.R : regles d'impression de la vue Detail lues dans CSS_IMPRESSION_DETAIL (display_helpers.R), partagees avec le rapport fige, non recopiees (#584)",
-         any(grepl('", CSS_IMPRESSION_DETAIL)))),', .src_app, fixed = TRUE)) &&
+         any(grepl('", CSS_IMPRESSION_GRAPHES, CSS_IMPRESSION_DETAIL)))),', .src_app, fixed = TRUE)) &&
            !any(grepl("th:nth-child", .src_app, fixed = TRUE)) &&
            !any(grepl("table-layout", .src_app, fixed = TRUE)))
 verifier("app.R : regles CSS du commentaire replie (details.com) (#178)",
@@ -360,35 +362,52 @@ verifier("app.R : bandeau des avertissements, titre en gras et sans repere [...]
          any(grepl(".avert details.com > summary { font-weight:700; }", .src_app, fixed = TRUE)) &&
            any(grepl(".avert details.com:not([open]) > summary::after { content:none; }", .src_app, fixed = TRUE)))
 
-verifier("app.R : impression des graphiques plotly (script beforeprint / afterprint, data-impression, regles @media print) et titre de carte jamais isole (#566)",
-         any(grepl("addEventListener('beforeprint'", .src_app, fixed = TRUE)) &&
-           any(grepl("addEventListener('afterprint'", .src_app, fixed = TRUE)) &&
-           any(grepl("setAttribute('data-impression'", .src_app, fixed = TRUE)) &&
-           any(grepl(".js-plotly-plot[data-impression] .svg-container", .src_app, fixed = TRUE)) &&
-           any(grepl(".js-plotly-plot[data-impression] svg.main-svg", .src_app, fixed = TRUE)) &&
+# Regles et script d'impression des graphiques : ecrits une seule fois dans
+# display_helpers.R (CSS_IMPRESSION_GRAPHES, JS_IMPRESSION_GRAPHES, #727) ;
+# app.R les emploie et ne les recopie pas.
+.env727 <- new.env()
+sys.source(file.path(.racine, "R", "display_helpers.R"), envir = .env727)
+.src_impr <- unlist(lapply(mget(c("CSS_IMPRESSION_GRAPHES", "JS_IMPRESSION_GRAPHES"), envir = .env727,
+                                ifnotfound = list("")),
+                           function(x) strsplit(x, "\n", fixed = TRUE)[[1]]), use.names = FALSE)
+verifier("app.R : impression des graphiques plotly lue dans CSS_IMPRESSION_GRAPHES et JS_IMPRESSION_GRAPHES, partagees avec le rapport fige, non recopiees (#727)",
+         any(grepl('", CSS_IMPRESSION_GRAPHES, CSS_IMPRESSION_DETAIL)))),', .src_app, fixed = TRUE)) &&
+           any(grepl("tags$head(tags$script(HTML(JS_IMPRESSION_GRAPHES)))", .src_app, fixed = TRUE)) &&
+           !any(grepl("addEventListener('beforeprint'", .src_app, fixed = TRUE)) &&
+           !any(grepl(".js-plotly-plot[data-impr", .src_app, fixed = TRUE)) &&
+           !any(grepl(".impr-gl", .src_app, fixed = TRUE)))
+verifier("app.R : pres de la case \"Graphiques interactifs\", avertissement d'impression (#727)",
+         any(grepl('helpText(paste("Pour un PDF : laisser les graphiques interactifs', .src_app, fixed = TRUE)) &&
+           any(grepl("decocher la case (la version figee s'imprime sans script).", .src_app, fixed = TRUE)))
+verifier("Impression des graphiques plotly (script beforeprint / afterprint, data-impression, regles @media print) et titre de carte jamais isole (#566)",
+         any(grepl("addEventListener('beforeprint'", .src_impr, fixed = TRUE)) &&
+           any(grepl("addEventListener('afterprint'", .src_impr, fixed = TRUE)) &&
+           any(grepl("setAttribute('data-impression'", .src_impr, fixed = TRUE)) &&
+           any(grepl(".js-plotly-plot[data-impression] .svg-container", .src_impr, fixed = TRUE)) &&
+           any(grepl(".js-plotly-plot[data-impression] svg.main-svg", .src_impr, fixed = TRUE)) &&
            any(grepl(".bloc > h4 { break-after:avoid; }", .src_app, fixed = TRUE)) &&
            any(grepl(".bloc > h4 + .row { break-inside:avoid; }", .src_app, fixed = TRUE)) &&
-           any(grepl("/px$/.test(c.style.width)", .src_app, fixed = TRUE)))
-verifier("app.R : impression du graphique WebGL (surface 3D) par une image prise a l'avance (Plotly.toImage) ou une mention, jamais un cadre vide (#576)",
-         any(grepl("Plotly.toImage(g,", .src_app, fixed = TRUE)) &&
-           any(grepl("function remplacerGL(g)", .src_app, fixed = TRUE)) &&
-           any(grepl("setAttribute('data-impr-gl', '1')", .src_app, fixed = TRUE)) &&
-           any(grepl("removeAttribute('data-impr-gl')", .src_app, fixed = TRUE)) &&
-           any(grepl("b.className += ' impr-gl-mention'", .src_app, fixed = TRUE)) &&
-           any(grepl(".impr-gl { display:none; }", .src_app, fixed = TRUE)) &&
+           any(grepl("/px$/.test(c.style.width)", .src_impr, fixed = TRUE)))
+verifier("Impression du graphique WebGL (surface 3D) par une image prise a l'avance (Plotly.toImage) ou une mention, jamais un cadre vide (#576)",
+         any(grepl("Plotly.toImage(g,", .src_impr, fixed = TRUE)) &&
+           any(grepl("function remplacerGL(g)", .src_impr, fixed = TRUE)) &&
+           any(grepl("setAttribute('data-impr-gl', '1')", .src_impr, fixed = TRUE)) &&
+           any(grepl("removeAttribute('data-impr-gl')", .src_impr, fixed = TRUE)) &&
+           any(grepl("b.className += ' impr-gl-mention'", .src_impr, fixed = TRUE)) &&
+           any(grepl(".impr-gl { display:none; }", .src_impr, fixed = TRUE)) &&
            any(grepl(".js-plotly-plot[data-impr-gl] > :not(.impr-gl) { display:none !important; }",
-                     .src_app, fixed = TRUE)))
+                     .src_impr, fixed = TRUE)))
 # Geste termine hors du canevas : gl3d ne reporte pas la camera dans le layout
 # et n'emet pas de plotly_relayout ; la camera vivante est reportee par un
 # relayout garde, avec repli sur planifier(g) (#576).
-verifier("app.R : fin de geste d'un graphique WebGL, camera vivante reportee dans le layout par un relayout garde, repli planifier(g) (#576)",
-         any(grepl("function cameraVivante(g)", .src_app, fixed = TRUE)) &&
-           any(grepl("typeof s.getCamera === 'function'", .src_app, fixed = TRUE)) &&
-           any(grepl("function memeCamera(a, b)", .src_app, fixed = TRUE)) &&
-           any(grepl("<= 1e-9", .src_app, fixed = TRUE)) &&
-           any(grepl("window.Plotly.relayout(g, { 'scene.camera': c })", .src_app, fixed = TRUE)) &&
-           any(grepl("function finGesteGL(g)", .src_app, fixed = TRUE)) &&
-           any(grepl("g.__impr.geste = false; finGesteGL(g);", .src_app, fixed = TRUE)))
+verifier("Fin de geste d'un graphique WebGL, camera vivante reportee dans le layout par un relayout garde, repli planifier(g) (#576)",
+         any(grepl("function cameraVivante(g)", .src_impr, fixed = TRUE)) &&
+           any(grepl("typeof s.getCamera === 'function'", .src_impr, fixed = TRUE)) &&
+           any(grepl("function memeCamera(a, b)", .src_impr, fixed = TRUE)) &&
+           any(grepl("<= 1e-9", .src_impr, fixed = TRUE)) &&
+           any(grepl("window.Plotly.relayout(g, { 'scene.camera': c })", .src_impr, fixed = TRUE)) &&
+           any(grepl("function finGesteGL(g)", .src_impr, fixed = TRUE)) &&
+           any(grepl("g.__impr.geste = false; finGesteGL(g);", .src_impr, fixed = TRUE)))
 
 ## --- Dimension du triangle et reinitialisation (issue #155) --------------------
 # Fonctions de premier niveau d'app.R, evaluees seules comme triangle_defaut().
@@ -1885,6 +1904,8 @@ testServer(app, {
     '      any(is.finite(tb_aff$p_retenue)))',
     '  a("interface : regles d impression de la vue Detail (CSS_IMPRESSION_DETAIL) dans la feuille de style de l application (#584)",',
     '    grepl(CSS_IMPRESSION_DETAIL, paste(as.character(htmltools::renderTags(ea$ui)$head), collapse = ""), fixed = TRUE))',
+    '  a("interface : regles et script d impression des graphiques dans l en-tete de l application, une fois chacun (#727)",',
+    '    all(vapply(list(CSS_IMPRESSION_GRAPHES, JS_IMPRESSION_GRAPHES), function(x) lengths(regmatches(h727 <- paste(as.character(htmltools::renderTags(ea$ui)$head), collapse = ""), gregexpr(x, h727, fixed = TRUE))) == 1L, NA)))',
     '  a("vue Detail : colonne granularite MC lue dans le bootstrap, au moins une valeur (#285)",',
     '    grepl("<th>granularit\u00e9 MC</th>", dt, fixed = TRUE) &&',
     '      any(is.finite(granularite_lignes(engine_table_tests(r), r$bootstrap))))',
@@ -1996,8 +2017,8 @@ testServer(app, {
                         setwd(.ici)
                       })
   .lignes <- grep("^ASSERT\t", .sortie, value = TRUE)
-  verifier("processus Shiny (partie 1 sur 2) : 82 assertions rendues", length(.lignes) == 82L)
-  if (length(.lignes) != 82L) cat(utils::tail(.sortie, 10), sep = "\n")
+  verifier("processus Shiny (partie 1 sur 2) : 83 assertions rendues", length(.lignes) == 83L)
+  if (length(.lignes) != 83L) cat(utils::tail(.sortie, 10), sep = "\n")
   for (.l in strsplit(.lignes, "\t", fixed = TRUE))
     verifier(paste("Application :", .l[2]), identical(.l[3], "TRUE"))
   # Scenarios du processus fils que leur libelle seul dit sautes : sa sortie
