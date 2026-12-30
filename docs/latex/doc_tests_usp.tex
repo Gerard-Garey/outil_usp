@@ -5835,7 +5835,9 @@ et le paquet~R \code{openxlsx}, même installé, n'est appelé ni pour la lectur
 l'écriture (il ne sert que de témoin à la batterie de tests, ci-dessous, «~Lecteur unique et ses
 limites~»). Avant l'assemblage du tableau, \code{engine\_lire\_xlsx()} soumet le classeur à un
 contrôle unique d'admission (\code{.xlsx\_admettre()}), qui n'admet qu'une liste fermée de formes
-et refuse toute autre forme, sans valeur devinée. Ce contrat vise les formes que l'outil ne lit
+et refuse toute autre forme, sans valeur devinée, hors des limites écrites dans les règles
+ci-dessous~: ainsi, une balise \code{<sheet>} qu'aucune relation ne désigne comme feuille de calcul
+est passée sans refus (règle «~Désignation de la feuille lue~»). Ce contrat vise les formes que l'outil ne lit
 pas de façon sûre~: formes qu'un lecteur répandu lit
 fausses sans message, lit autrement que le lecteur interne, ou devant lesquelles il s'arrête sur
 une erreur de~R ou arrête le processus~R. Ce lecteur répandu est le paquet \code{openxlsx}
