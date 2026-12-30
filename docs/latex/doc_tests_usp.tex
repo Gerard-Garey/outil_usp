@@ -45,7 +45,7 @@
 \newcommand{\annee}{2026}
 % Date d'établissement du document, figée au jour où la version est établie
 % (seule la page de garde s'y ancre) ; ne se recalcule pas.
-\newcommand{\datedoc}{29~décembre 2026}
+\newcommand{\datedoc}{30~décembre 2026}
 \newcommand{\versiondoc}{5.9}
 % Date de la dernière consultation consignée des sources dont le document
 % constate l'état (introduction de la partie III, sec:biblio), distincte de
@@ -5130,7 +5130,7 @@ de l'outil, sans ancrage dans le texte. Limites, où un $\sigma_{\mathrm{USP}}$ 
 (mesuré)~: un trapèze sans en-tête dont la première ligne de montants est en progression
 arithmétique, ou porte une cellule qui ne se lit pas comme un nombre~; un trapèze dont la colonne
 d'années a un en-tête qui porte un chiffre (\code{annee1}), ou, si aucun autre en-tête n'en porte,
-des années qui ne se suivent pas, avec
+des années qui ne se suivent pas ou décroissantes, avec, à la lecture,
 le seul avertissement des cellules sous la diagonale~; un trapèze suivi d'une colonne en plus dont
 l'en-tête porte un chiffre («~Total 2024~»), qui a une case vide sous la diagonale, ou dont aucun
 autre en-tête ne porte de chiffre ($0{,}0417$ au lieu de $0{,}0476$ dans les trois cas), avec le même avertissement,
@@ -5827,7 +5827,7 @@ fichier de feuille par ordre alphabétique. Si cette feuille est masquée, le cl
 (règle «~Désignation de la feuille lue~»)~; une autre feuille masquée est sans effet. Limite~: un
 brouillon \emph{visible} placé en tête est lu à la place des données, l'outil ne pouvant l'en
 distinguer (mesuré)~; quand le classeur a plusieurs feuilles, le lecteur rend donc le nom de celle
-qu'il a lue (attribut \code{feuille\_lue}), que l'application affiche dans le statut d'import.
+qu'il a lue (attribut \code{feuille\_lue}), que l'application affiche dans le statut d'import, et non au démarrage.
 
 \emph{Contrat de forme du classeur.} Un classeur est lu par le seul lecteur interne de l'outil,
 écrit en R de base dans \code{R/engine.R}~; aucun paquet facultatif n'est appelé pour le lire,
@@ -5971,7 +5971,12 @@ l'autre, est refusée parce que le contrat est fermé (mesuré). Quand \code{ope
 pas d'identifiant au rang de la feuille lue, ou pas le texte de sa relation (classeur à une
 feuille dont l'attribut \code{r:id}, ou l'attribut d'identifiant de sa relation, est entre
 apostrophes ou à blancs), il s'arrête sur une erreur de~R (mesuré)~: ce cas n'est pas refusé,
-le lecteur interne lisant le classeur juste (ci-dessous, «~Lecteur unique et ses limites~»). La feuille retenue doit ensuite être visible~: si sa balise
+le lecteur interne lisant le classeur juste (ci-dessous, «~Lecteur unique et ses limites~»).
+Limite~: une balise \code{<sheet>} dont l'attribut \code{r:id} ne correspond à aucune relation
+n'est pas refusée~; elle est passée, et la feuille de calcul suivante est lue (classeur forgé de
+deux feuilles~: $\sigma_{\mathrm{USP}} = 0{,}4757$ au lieu de $0{,}1115$, mesuré). Seul le nom de
+la feuille lue la signale. Aucun classeur mesuré, hors ceux qui ont été forgés, ne porte cette forme.
+La feuille retenue doit ensuite être visible~: si sa balise
 porte \code{state="hidden"} ou \code{state="veryHidden"}, le classeur est refusé par un
 motif qui nomme la feuille et dit comment la remplacer ou l'afficher
 (\code{TEXTE\_REFUS\_}\allowbreak\code{FEUILLE\_MASQUEE}). Sans ce refus, une ancienne version des
@@ -5981,7 +5986,7 @@ $904{,}2$~: $\sigma_{\mathrm{USP}} = 0{,}4757$ au lieu de $0{,}1115$, mesuré)~;
 les données voulues sont dans cette feuille masquée est refusé aussi, et se lit une fois la feuille
 affichée. Un attribut \code{state} répété, préfixé, ou d'une valeur autre que \code{visible} et les
 deux précédentes, casse comprise, est refusé par \code{TEXTE\_REFUS\_RELATIONS}~: LibreOffice~24.2
-masque ainsi une feuille où \code{hidden} est écrit avec une majuscule (mesuré). Enfin, avant le choix de la cible, la relation de la feuille lue est
+masque ainsi une feuille où \code{hidden} est écrit avec une majuscule (mesuré). Avant ce contrôle de visibilité et le choix de la cible, la relation de la feuille lue est
 refusée si son attribut \code{Target="}\ldots\code{"} est répété ou préfixé (\code{x:Target="}\ldots\code{"}), si un texte
 \code{Target=} y figure ailleurs qu'au début de cet attribut (valeur d'un autre attribut, nom
 d'attribut qui finit par ce texte, tel \code{xTarget="}\ldots\code{"}, contenu de l'élément), ou si la cible que lit
