@@ -32,6 +32,13 @@
 #     tests (Synthese et Detail), absentes du tableau des controles ; colonne
 #     Sens ; bloc Etat : alpha du resultat et signal d'un alpha du panneau
 #     different, sans recalcul ;
+#   - resultat perime et noms des exports (issue #725) : avec shiny, chaque
+#     argument transmis a run_engine() modifie est signale en tete des onglets
+#     et au bloc Etat, leve au retour ; ni signal juste apres un calcul, ni
+#     apres un refus, ni pendant la liaison de la grille, de la liste des
+#     segments ou du champ T ; CSV nommes par methode, segment et horodatage,
+#     contenu inchange ; app.R n'appelle run_engine() que par do.call() sur la
+#     liste d'entrees_panneau() (lecture du code) ;
 #   - dimension du triangle et reinitialisation (issue #155, decision
 #     Q-R7-2 (A)) : profondeur_reinitialisation(), jeu_reinitialise(),
 #     message_reinitialisation() hors Shiny ; aucun observateur du champ T
@@ -123,8 +130,8 @@
 #     notification, journal, erreur relevee ;
 #   - date de reference du calcul et declarations (issue #504, ADR 0019,
 #     point 7) : ni 2027, ni 2020, ni np_standard dans app.R, ni Sys.Date(),
-#     ni as.Date(), ni dateInput() ; les deux appels de run_engine()
-#     transmettent date_saisie() et declaration_saisie() (lecture du code) ;
+#     ni as.Date(), ni dateInput() ; la liste transmise a run_engine()
+#     porte date_saisie() et declaration_saisie() (lecture du code) ;
 #     avec shiny, champ de texte vide au demarrage, choix sans preselection,
 #     transmission par les deux appels (primes, reserve no 1 et no 2,
 #     declaration non affichee non transmise), bloc Etat lu dans
@@ -1155,13 +1162,30 @@ verifier("app.R : ni Sys.Date(), ni as.Date(), ni dateInput() (date jamais lue a
   for (e in as.list(parse(.app, keep.source = FALSE))) visiter(e)
   trouves
 })
-verifier("app.R : deux appels de run_engine(), chacun avec date_reference = date_saisie(), reassurance_np et cdd_qualifiante = declaration_saisie() (#504)",
-         length(.appels504) == 2L &&
-           all(vapply(.appels504, function(e)
-             identical(e$date_reference, quote(date_saisie())) &&
-               identical(e$reassurance_np, quote(declaration_saisie("reassurance_np"))) &&
-               identical(e$cdd_qualifiante, quote(declaration_saisie("cdd_qualifiante"))),
-             logical(1))))
+# Depuis #725, run_engine() n'est appele que par do.call() sur la liste
+# d'entrees_panneau(), seule a la construire : aucun argument ne peut lui etre
+# transmis sans etre compare. La date et les declarations sont dans la partie
+# commune aux deux methodes.
+.ast725 <- as.list(parse(.app, keep.source = FALSE))
+# do.call() dont le premier argument est la chaine "run_engine" (les autres
+# do.call() d'app.R assemblent des tags ou des tables d'affichage).
+.doc725 <- Filter(function(e) identical(e[[2]], "run_engine"),
+                  unlist(lapply(.ast725, .appels, "do.call")))
+.fn725 <- Filter(function(e) identical(e[[2]], as.name("entrees_panneau")),
+                 unlist(lapply(.ast725, .appels, "<-")))
+verifier("app.R : aucun appel direct de run_engine() ; deux do.call(\"run_engine\", e) sans autre argument, e venant d'entrees_panneau() ; date_reference = date_saisie(), reassurance_np et cdd_qualifiante = declaration_saisie() dans la liste (#504, #725)",
+         length(.appels504) == 0L && length(.doc725) == 2L &&
+           all(vapply(.doc725, identical, logical(1), quote(do.call("run_engine", e)))) &&
+           sum(all.names(parse(.app, keep.source = FALSE)) == "run_engine") == 0L &&
+           sum(vapply(unlist(lapply(.ast725, .appels, "<-")), identical, logical(1),
+                      quote(e <- entrees_panneau()))) == 1L &&
+           length(.fn725) == 1L &&
+           local({
+             l <- Filter(function(a) !is.null(a$date_reference), .appels(.fn725[[1]], "list"))
+             length(l) == 1L && identical(l[[1]]$date_reference, quote(date_saisie())) &&
+               identical(l[[1]]$reassurance_np, quote(declaration_saisie("reassurance_np"))) &&
+               identical(l[[1]]$cdd_qualifiante, quote(declaration_saisie("cdd_qualifiante")))
+           }))
 
 ## --- Grille des series et journal (issues #134, #136) -------------------------
 if (requireNamespace("shiny", quietly = TRUE)) {

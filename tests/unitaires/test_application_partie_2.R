@@ -7,7 +7,8 @@
 #  de S8) pour raccourcir le chemin critique d'un lot de la CI : ce fichier
 #  lance un second processus R, qui rejoue seize des vingt-deux blocs
 #  testServer (#155, #212, #199, #240, #498, #236, #412, #483, #499, #497,
-#  #518, #556, #569, #567, #636, #637, #722 et #723) ; les six autres (#212 garde, #236 base,
+#  #518, #556, #569, #567, #636, #637, #722 et #723), puis les blocs de #634 et de
+#  #725 ; les six autres (#212 garde, #236 base,
 #  #226, #380, #488, #504)
 #  et les assertions hors processus sont dans test_application.R. Chaque bloc
 #  garde son texte et son ordre relatif ; les aides communes de la grille
@@ -303,7 +304,7 @@ testServer(app, {
   # (quatre phrases d'engine_regle_verdicts(), alpha du RESULTAT) ouvre le
   # tableau des tests, jamais celui des controles ; la colonne Sens figure en
   # Synthese et en Detail ; le bloc Etat donne l'alpha du resultat et signale,
-  # sans recalcul, un alpha du panneau different (texte_alpha_divergent()).
+  # sans recalcul, un alpha du panneau different (texte_resultat_perime(), #725).
   .bloc_498 <- r"---(
 ## Regle des verdicts, alpha du resultat et du panneau (issue #498)
 testServer(app, {
@@ -360,24 +361,27 @@ testServer(app, {
     all(vapply(list(h, hd), function(v) all(vapply(sous685, function(x)
       lengths(regmatches(v, gregexpr(paste0(">", x, "</div>"), v, fixed = TRUE))) == 1L,
       logical(1))), logical(1))))
+  perime498 <- paste("Resultat perime : calcule avec d'autres entrees que celles actuellement",
+                     "saisies (\u03b1). Relancer les calculs.")
+  lire498 <- function(x) gsub("&#39;", "'", x, fixed = TRUE)
   a("bloc Etat : alpha du resultat (0,1), aucun signal tant que le panneau est a 0,1 (#498)",
-    grepl("<b>&alpha;</b> = 0,1</div>", et, fixed = TRUE) && !grepl("du panneau", et, fixed = TRUE))
+    grepl("<b>&alpha;</b> = 0,1</div>", et, fixed = TRUE) && !grepl("Resultat perime", et, fixed = TRUE))
   session$setInputs(alpha = 0.2)
   et2 <- as.character(output$etat$html)
   h2 <- as.character(output$tests_par_hypothese$html)
   a("alpha du panneau a 0,2 : signal dans l'Etat, alpha du resultat toujours 0,1, aucun recalcul (#498)",
-    grepl("α du panneau différent de celui du dernier calcul : relancer les calculs", et2, fixed = TRUE) &&
+    grepl(perime498, lire498(et2), fixed = TRUE) &&
       grepl("<b>&alpha;</b> = 0,1</div>", et2, fixed = TRUE) && !grepl("<b>&alpha;</b> = 0,2", et2, fixed = TRUE) &&
       identical(resultat()$metadata$alpha, 0.1))
   a("alpha du panneau a 0,2 : la regle de l'onglet Tests reste celle du resultat (alpha 0,1), inchangee (#498)",
     identical(h2, hd) && grepl(.echap_html(ph[1]), h2, fixed = TRUE) && !grepl("α = 0,2", h2, fixed = TRUE))
   session$setInputs(alpha = NA_real_)
   et3 <- as.character(output$etat$html)
-  a("champ alpha vide (NA) : ni signal ni erreur, alpha du resultat affiche (#498)",
-    grepl("<b>&alpha;</b> = 0,1</div>", et3, fixed = TRUE) && !grepl("du panneau", et3, fixed = TRUE))
+  a("champ alpha vide (NA) : entree differente de celle du calcul, signalee sans erreur, alpha du resultat affiche (#498, #725)",
+    grepl("<b>&alpha;</b> = 0,1</div>", et3, fixed = TRUE) && grepl(perime498, lire498(et3), fixed = TRUE))
   session$setInputs(alpha = 0.10)
   a("alpha du panneau revenu a 0,1 : le signal disparait (#498)",
-    !grepl("du panneau", as.character(output$etat$html), fixed = TRUE))
+    !grepl("Resultat perime", as.character(output$etat$html), fixed = TRUE))
 })
 )---"
   # Virgule decimale des nombres affiches (issue #236) : bloc Etat, bloc du
@@ -1758,6 +1762,212 @@ assign(".engine_point_decimal", orig637, envir = env637)
 rm("showNotification", envir = ea)
 liaison_auto <- TRUE
 )---"
+  # Resultat perime et noms des CSV (issue #725) : toute entree differente de
+  # celle du calcul affiche est signalee, en tete des onglets et au bloc Etat,
+  # et le signal tombe quand elle revient a sa valeur ; les entrees comparees
+  # sont celles que run_engine() recoit (relevees dans son appel). Les lectures
+  # sont protegees : sur une application sans signal, chaque assertion rend
+  # FALSE sans interrompre le processus.
+  .bloc_725 <- r"---(
+## Resultat perime et noms des exports (issue #725)
+n_sig725 <- function(x) trimws(gsub("<[^>]*>", "", gsub("&#39;", "'", paste(x, collapse = ""), fixed = TRUE)))
+html725 <- function(o) tryCatch(n_sig725(as.character(o$html)), error = function(e) "ERREUR")
+onglets725 <- function(output) tryCatch(n_sig725(as.character(output$bandeau_perime$html)),
+                                        error = function(e) "ERREUR")
+etat725 <- function(output) html725(output$etat)
+txt725 <- function(lib) paste0("Resultat perime : calcule avec d'autres entrees que celles ",
+                               "actuellement saisies (", lib, "). Relancer les calculs.")
+# Signal attendu aux deux endroits, ou absent des deux (lib = NULL).
+voit725 <- function(output, lib = NULL) {
+  o <- onglets725(output); et <- etat725(output)
+  if (is.null(lib)) identical(o, "") && grepl("sigma_USP", et, fixed = TRUE) &&
+    !grepl("Resultat perime", et, fixed = TRUE)
+  else identical(o, txt725(lib)) && grepl(txt725(lib), et, fixed = TRUE)
+}
+env725 <- environment(run_engine); orig725 <- get(".engine_point_decimal", envir = env725)
+appels725 <- list()
+assign(".engine_point_decimal", function(envir = parent.frame()) {
+  if (identical(sys.call(-1)[[1]], quote(run_engine)))
+    appels725[[length(appels725) + 1L]] <<- as.list(sys.call(-1))[-1L]
+  orig725(envir)
+}, envir = env725)
+entrees725 <- function(session) tryCatch(session$env$entrees_calcul(), error = function(e) "ERREUR")
+recues725 <- function(session) length(appels725) > 0L &&
+  identical(appels725[[length(appels725)]], entrees725(session))
+# Perturbations : une par entree, puis retour. Les noms couvrent les arguments
+# de run_engine() transmis par l'application.
+essai725 <- function(session, output, lib, change, retour) {
+  do.call(session$setInputs, change); vu <- voit725(output, lib)
+  do.call(session$setInputs, retour); vu && voit725(output)
+}
+couvertes725 <- character(0); transmises725 <- character(0)
+testServer(app, {
+  do.call(session$setInputs, c(base, list(reinit = 1)))
+  do.call(session$setInputs, saisie199)
+  a("avant tout calcul : ni signal en tete des onglets ni au bloc Etat (#725)",
+    identical(onglets725(output), "") && !grepl("Resultat perime", etat725(output), fixed = TRUE))
+  session$setInputs(go = 1)
+  a("primes : aucun signal juste apres le calcul (#725)", isTRUE(resultat()$ok) && voit725(output))
+  a("primes : les entrees gardees avec le resultat sont, nom pour nom et valeur pour valeur, les arguments recus par run_engine() (#725)",
+    recues725(session) && !("entrees_calcul" %in% names(resultat())))
+  transmises725 <<- union(transmises725, names(entrees725(session)))
+  res725 <- resultat()
+  x1 <- saisie199$x_1; y2 <- saisie199$y_2
+  cas <- list(
+    xt = list("x_t", list(x_1 = 999), list(x_1 = x1)),
+    yt = list("y_t", list(y_2 = 999), list(y_2 = y2)),
+    segment = list("segment", list(segment = "II-4"), list(segment = "II-1")),
+    date_reference = list("date de reference", list(date_reference = "2025-06-30"),
+                          list(date_reference = DATE_REFERENCE_TESTS)),
+    reassurance_np = list("reassurance non proportionnelle", list(reassurance_np = "oui"),
+                          list(reassurance_np = NULL)),
+    nature_donnees = list("nature des donnees", list(nature_donnees = "nettes"),
+                          list(nature_donnees = "brutes")),
+    sigma_standard = list("sigma standard manuel", list(sigma_manuel = TRUE, sigma_std = 0.10),
+                          list(sigma_manuel = FALSE)),
+    T = list("profondeur T", list(profondeur = 7), list(profondeur = 8)),
+    B = list("B", list(B = 199), list(B = 99)),
+    alpha = list("\u03b1", list(alpha = 0.2), list(alpha = 0.10)),
+    seed = list("graine", list(seed = 1), list(seed = 20260831)),
+    theta_equiv = list("marge theta", list(theta_equiv = 0.2), list(theta_equiv = 0.10)),
+    delta_equiv = list("marge Delta", list(delta_apriori = TRUE, delta_equiv = 8),
+                       list(delta_apriori = FALSE)))
+  for (n in names(cas)) {
+    a(sprintf("primes, entree %s modifiee : signal \"%s\" en tete des onglets et au bloc Etat, leve au retour (#725)",
+              n, cas[[n]][[1]]),
+      essai725(session, output, cas[[n]][[1]], cas[[n]][[2]], cas[[n]][[3]]))
+    couvertes725 <<- union(couvertes725, n)
+  }
+  session$setInputs(B = 99L)
+  a("primes, B recu en entier (99L) : aucun signal (#725)", voit725(output))
+  session$setInputs(B = 199, profondeur = 7)
+  a("primes, deux entrees modifiees : les deux nommees, resultat garde au bit (#725)",
+    voit725(output, "B, profondeur T") && identical(resultat(), res725))
+  session$setInputs(B = 99, profondeur = 8)
+  # Liste des segments en transition : le signal precedent est garde.
+  session$setInputs(B = 199)
+  session$setInputs(annexe = "XIV")
+  a("annexe XIV, liste des segments non encore reliee : signal precedent garde, sans faux signal de segment (#725)",
+    voit725(output, "B"))
+  session$setInputs(segment = "XIV-2")
+  a("annexe et segment relies : signal \"annexe, segment, B\" (#725)", voit725(output, "annexe, segment, B"))
+  couvertes725 <<- union(couvertes725, "annexe")
+  session$setInputs(annexe = "II"); session$setInputs(segment = "II-1", B = 99)
+  a("retour a l'annexe II et au segment du calcul : signal leve (#725)", voit725(output))
+  # Changement de methode : la grille redessinee n'est pas liee.
+  liaison_auto <<- FALSE
+  session$setInputs(methode = "reserve1")
+  a("methode changee, grille non liee : signal precedent garde (#725)", voit725(output))
+  lier637(session, version_grille())
+  a("methode changee, grille liee : signal \"methode\" seul (#725)", voit725(output, "methode"))
+  session$setInputs(methode = "premium"); lier637(session, version_grille())
+  a("retour a la methode du calcul : signal leve (#725)", voit725(output))
+  couvertes725 <<- union(couvertes725, "methode")
+  liaison_auto <<- TRUE
+  # Exports : noms lus dans le resultat, contenu inchange, meme signal affiche.
+  session$setInputs(segment = "II-4", B = 199)
+  h <- format(resultat()$metadata$horodatage, "%Y%m%d_%H%M%S")
+  ft <- tryCatch(output$dl_tests, error = function(e) "ERREUR")
+  fc <- tryCatch(output$dl_calib, error = function(e) "ERREUR")
+  a("CSV des tests et de calibration : methode, segment et horodatage du resultat affiche, non ceux du panneau (#725)",
+    identical(basename(ft), sprintf("usp_tests_premium_II-1_%s.csv", h)) &&
+      identical(basename(fc), sprintf("usp_calibration_premium_II-1_%s.csv", h)))
+  ecrit <- function(d) { f <- tempfile(); utils::write.csv(d, f, row.names = FALSE, fileEncoding = "UTF-8")
+                         readBin(f, "raw", file.size(f)) }
+  a("CSV des tests et de calibration : contenu inchange, a l'octet (#725)",
+    file.exists(ft) && file.exists(fc) &&
+      identical(readBin(ft, "raw", file.size(ft)), ecrit(TB())) &&
+      identical(readBin(fc, "raw", file.size(fc)), ecrit(resultat()$calibration)))
+  fr <- tryCatch(output$dl_rapport, error = function(e) "ERREUR")
+  a("rapport fige : nom inchange (methode et horodatage, sans segment) (#725)",
+    identical(basename(fr), sprintf("usp_rapport_premium_%s.html", h)))
+  session$setInputs(segment = "II-1", B = 99)
+  # Refus : resultat retire, entrees oubliees, aucun signal.
+  session$setInputs(B = 199, date_reference = "")
+  session$setInputs(go = 2)
+  a("calcul refuse : aucun resultat, aucun signal, entrees oubliees (#725)",
+    is.null(resultat()) && identical(onglets725(output), "") &&
+      !grepl("Resultat perime", etat725(output), fixed = TRUE) && is.null(entrees725(session)))
+  session$setInputs(date_reference = DATE_REFERENCE_TESTS, go = 3)
+  a("calcul suivant abouti : aucun signal (#725)", isTRUE(resultat()$ok) && voit725(output))
+})
+# Import de series : ni signal d'un instant avant la liaison de la grille ni
+# avant l'alignement du champ T ; signal ensuite, leve au retour aux memes
+# donnees.
+testServer(app, {
+  do.call(session$setInputs, c(base, list(reinit = 1)))
+  do.call(session$setInputs, saisie199)
+  session$setInputs(go = 1)
+  d <- donnees()
+  liaison_auto <<- FALSE
+  session$setInputs(fichier_import = fichier(10))
+  a("import de 10 annees, grille non liee : signal precedent (aucun) garde (#725)", voit725(output))
+  grille(session, 10); lier637(session, version_grille())
+  a("import de 10 annees, grille liee, champ T non encore aligne : signal precedent garde (#725)",
+    identical(profondeur_import(), 10L) && voit725(output))
+  session$setInputs(profondeur = 10)
+  a("import de 10 annees, champ T aligne : signal \"x_t, y_t, profondeur T\" (#725)",
+    voit725(output, "x_t, y_t, profondeur T"))
+  f <- tempfile(fileext = ".csv")
+  engine_ecrire_csv(data.frame(t = d$t, xt = d$xt, yt = d$yt), f)
+  session$setInputs(fichier_import = data.frame(name = basename(f), size = file.size(f),
+                                                type = "text/csv", datapath = f,
+                                                stringsAsFactors = FALSE))
+  do.call(session$setInputs, saisie199); lier637(session, version_grille())
+  session$setInputs(profondeur = 8)
+  a("reimport des donnees du calcul : signal leve (#725)", voit725(output))
+  liaison_auto <<- TRUE
+})
+# Reserve no 1 (couverture qualifiante) et segment XIV-1 (perequation).
+testServer(app, {
+  do.call(session$setInputs, c(modifyList(base, list(methode = "reserve1")), list(reinit = 1)))
+  do.call(session$setInputs, saisie199)
+  session$setInputs(go = 1)
+  a("reserve no 1 : aucun signal juste apres le calcul, arguments de run_engine() gardes (#725)",
+    isTRUE(resultat()$ok) && voit725(output) && recues725(session))
+  transmises725 <<- union(transmises725, names(entrees725(session)))
+  a("reserve no 1, entree cdd_qualifiante : signal \"couverture qualifiante\", leve au retour (#725)",
+    essai725(session, output, "couverture qualifiante", list(cdd_qualifiante = "non"),
+             list(cdd_qualifiante = NULL)))
+  couvertes725 <<- union(couvertes725, "cdd_qualifiante")
+  session$setInputs(annexe = "XIV")
+  session$setInputs(segment = "XIV-1", activite_perequation = "non", go = 2)
+  a("XIV-1 : calcul abouti, aucun signal (#725)", isTRUE(resultat()$ok) && voit725(output))
+  a("XIV-1, entree activite_perequation : signal \"perequation\", leve au retour (#725)",
+    essai725(session, output, "perequation", list(activite_perequation = "entierement"),
+             list(activite_perequation = "non")))
+  couvertes725 <<- union(couvertes725, "activite_perequation")
+})
+# Reserve no 2 : le triangle ; T n'est pas une entree de la methode.
+testServer(app, {
+  do.call(session$setInputs, modifyList(base, list(methode = "reserve2", reinit = 1)))
+  do.call(session$setInputs, champs637(triangle()))
+  session$setInputs(go = 1)
+  a("reserve no 2 : aucun signal juste apres le calcul, arguments de run_engine() gardes (#725)",
+    isTRUE(resultat()$ok) && voit725(output) && recues725(session))
+  a("reserve no 2 : ni series, ni T, ni nature, ni marges parmi les entrees (#725)",
+    !any(c("xt", "yt", "T", "nature_donnees", "theta_equiv", "delta_equiv") %in% names(entrees725(session))))
+  transmises725 <<- union(transmises725, names(entrees725(session)))
+  c00 <- triangle()[1, 1]
+  a("reserve no 2, une cellule du triangle modifiee : signal \"triangle\", leve au retour (#725)",
+    essai725(session, output, "triangle", list(c_0_0 = c00 + 1), list(c_0_0 = c00)))
+  couvertes725 <<- union(couvertes725, "triangle")
+  session$setInputs(profondeur = 5)
+  a("reserve no 2, T modifie : aucun signal (T n'entre pas dans ce calcul) (#725)", voit725(output))
+  a("reserve no 2, B modifie : signal \"B\", leve au retour (#725)",
+    essai725(session, output, "B", list(B = 199), list(B = 99)))
+  h <- format(resultat()$metadata$horodatage, "%Y%m%d_%H%M%S")
+  a("reserve no 2 : CSV des tests et de calibration nommes par la methode, le segment et l'horodatage (#725)",
+    identical(basename(tryCatch(output$dl_tests, error = function(e) "ERREUR")),
+              sprintf("usp_tests_reserve2_II-1_%s.csv", h)) &&
+      identical(basename(tryCatch(output$dl_calib, error = function(e) "ERREUR")),
+                sprintf("usp_calibration_reserve2_II-1_%s.csv", h)))
+})
+a("couverture : chaque argument transmis a run_engine() a sa perturbation signalee, et reciproquement ; chacun a un libelle (#725)",
+  length(transmises725) > 0L && setequal(transmises725, couvertes725) &&
+    isTRUE(tryCatch(all(transmises725 %in% names(LIBELLES_ENTREES)), error = function(e) FALSE)))
+assign(".engine_point_decimal", orig725, envir = env725)
+)---"
   .script <- tempfile(fileext = ".R")
   writeLines(c(
     'suppressMessages(library(shiny))',
@@ -1808,7 +2018,7 @@ liaison_auto <- TRUE
     '             seed = 20260831, delta_apriori = FALSE, theta_equiv = 0.10,',
     '             methode = "premium", nature_donnees = "brutes", profondeur = 8,',
     '             date_reference = DATE_REFERENCE_TESTS)',
-    .bloc_155, .bloc_212, .bloc_199, .bloc_240, .bloc_498, .bloc_236, .bloc_412, .bloc_483, .bloc_499, .bloc_497, .bloc_518, .bloc_556, .bloc_569, .bloc_567, .bloc_636, .bloc_634, .bloc_637), .script)
+    .bloc_155, .bloc_212, .bloc_199, .bloc_240, .bloc_498, .bloc_236, .bloc_412, .bloc_483, .bloc_499, .bloc_497, .bloc_518, .bloc_556, .bloc_569, .bloc_567, .bloc_636, .bloc_634, .bloc_637, .bloc_725), .script)
   # Processus fils lance depuis la racine du depot : app.R y source
   # R/engine.R par chemin relatif. --vanilla ignore .Renviron et .Rprofile :
   # les bibliotheques de ce processus (.libPaths()) lui sont transmises par
@@ -1825,8 +2035,8 @@ liaison_auto <- TRUE
                         setwd(.ici)
                       })
   .lignes <- grep("^ASSERT\t", .sortie, value = TRUE)
-  verifier("processus Shiny (partie 2 sur 2) : 193 assertions rendues", length(.lignes) == 193L)
-  if (length(.lignes) != 193L) cat(utils::tail(.sortie, 10), sep = "\n")
+  verifier("processus Shiny (partie 2 sur 2) : 237 assertions rendues", length(.lignes) == 237L)
+  if (length(.lignes) != 237L) cat(utils::tail(.sortie, 10), sep = "\n")
   for (.l in strsplit(.lignes, "\t", fixed = TRUE))
     verifier(paste("Application :", .l[2]), identical(.l[3], "TRUE"))
   # Scenarios du processus fils que leur libelle seul dit sautes : sa sortie

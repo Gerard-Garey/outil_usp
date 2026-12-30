@@ -475,16 +475,70 @@ html_repere_profondeur <- function(res) {
          paste(.echap_html(rp), collapse = "<br>"), "</div>")
 }
 
-# Signal du bloc Etat (#498) : l'alpha du panneau differe de celui du dernier
-# calcul, dont dependent les verdicts affiches ; le texte invite a relancer
-# les calculs, sans rien recalculer. NULL : alpha identique, ou l'un des deux
-# n'est pas un nombre fini (champ du panneau vide ou en cours de saisie,
-# resultat sans alpha) : aucune valeur du panneau a comparer.
-texte_alpha_divergent <- function(alpha_resultat, alpha_panneau) {
-  nombre <- function(x) is.numeric(x) && length(x) == 1L && is.finite(x)
-  if (!nombre(alpha_resultat) || !nombre(alpha_panneau) || alpha_panneau == alpha_resultat)
-    return(NULL)
-  "\u03b1 du panneau diff\u00e9rent de celui du dernier calcul : relancer les calculs"
+# Resultat perime (issue #725, qui etend a toute entree le signal d'alpha de
+# #498). Libelles des entrees comparees : le nom est celui de l'argument de
+# run_engine() ; l'application n'en construit aucune autre (entrees_panneau()
+# d'app.R). Un nom absent d'ici serait signale sous son nom d'argument, jamais
+# tu.
+LIBELLES_ENTREES <- c(
+  methode = "methode", annexe = "annexe", segment = "segment", xt = "x_t", yt = "y_t",
+  triangle = "triangle", date_reference = "date de reference",
+  reassurance_np = "reassurance non proportionnelle",
+  cdd_qualifiante = "couverture qualifiante", activite_perequation = "perequation",
+  nature_donnees = "nature des donnees", sigma_standard = "sigma standard manuel",
+  T = "profondeur T", B = "B", alpha = "\u03b1", seed = "graine",
+  theta_equiv = "marge theta", delta_equiv = "marge Delta")
+ENTREES_NON_COMPARABLES <- "entrees non comparables"
+
+# Libelles des entrees du panneau (saisie) qui different de celles du calcul
+# affiche (calcul), listes nommees d'arguments de run_engine() ; character(0)
+# si aucune. Comparaison telle quelle, par identical(), apres la seule
+# conversion entier -> double (le champ du navigateur rend 99 en entier) :
+# aucune tolerance, aucun calcul. Jamais de succes par comparaison vide : liste
+# absente, vide ou non nommee (noms manquants ou repetes) :
+# ENTREES_NON_COMPARABLES ; nom present d'un seul cote, ou valeur de longueur
+# nulle : signale. NULL des deux cotes est une valeur transmise ("non
+# declaree", "non saisi") : egalite. Methode differente : "methode" seule, les
+# autres entrees n'etant pas celles de la meme methode.
+entrees_differentes <- function(calcul, saisie) {
+  nommee <- function(l) is.list(l) && length(l) > 0L && !is.null(names(l)) &&
+    all(!is.na(names(l)) & nzchar(names(l))) && !anyDuplicated(names(l))
+  if (!nommee(calcul) || !nommee(saisie)) return(ENTREES_NON_COMPARABLES)
+  normaliser <- function(v) { if (is.integer(v)) storage.mode(v) <- "double"; v }
+  egale <- function(n) n %in% names(calcul) && n %in% names(saisie) &&
+    (is.null(calcul[[n]]) || length(calcul[[n]]) > 0L) &&
+    identical(normaliser(calcul[[n]]), normaliser(saisie[[n]]))
+  noms <- union(names(calcul), names(saisie))
+  diff <- noms[!vapply(noms, egale, logical(1))]
+  if ("methode" %in% diff) diff <- "methode"
+  lib <- unname(LIBELLES_ENTREES[diff])
+  lib[is.na(lib)] <- diff[is.na(lib)]
+  lib
+}
+
+# Texte unique du signal (bloc Etat et tete des onglets) ; NULL si aucune
+# entree ne differe. Le resultat affiche n'est pas retire.
+texte_resultat_perime <- function(libelles) {
+  if (!length(libelles)) return(NULL)
+  sprintf(paste("Resultat perime : calcule avec d'autres entrees que celles",
+                "actuellement saisies (%s). Relancer les calculs."),
+          paste(libelles, collapse = ", "))
+}
+
+# Nom des fichiers exportes d'un resultat (issue #725), seul assembleur :
+# usp_<objet>_<methode>[_<annexe>-<segment>]_<horodatage>.<extension>, lus dans
+# res$metadata, jamais dans le panneau. Le rapport fige garde son nom, sans
+# segment (avec_segment = FALSE) ; segment ou annexe absents de metadata :
+# aucune mention. Hors lettres, chiffres, "." et "-", un caractere devient "-".
+nom_fichier_export <- function(res, objet, extension, avec_segment = TRUE) {
+  m <- res$metadata
+  sur <- function(x) gsub("[^A-Za-z0-9.-]+", "-", as.character(x))
+  present <- function(x) length(x) == 1L && !is.na(x)
+  segment <- if (avec_segment && present(m[["annexe"]]) && present(m[["segment"]]))
+    sur(paste0(m[["annexe"]], "-", m[["segment"]]))
+  paste0(paste(c("usp", objet, sur(m[["methode"]]), segment,
+                 format(m[["horodatage"]], "%Y%m%d_%H%M%S")), collapse = "_"),
+         ".", extension)
 }
 
 # Commentaire du moteur replie (#178, point 1 ; regle structurelle de #517) :
