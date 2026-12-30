@@ -965,7 +965,8 @@ minuscule ou en majuscule une fois retirés les blancs de bord de la classe \cod
 nom \code{NA} ou non UTF-8 ne la désignant jamais~; liste des positions citées dans un motif de
 lecture, cinq au plus, suivies du nombre des autres, commune aux motifs des lignes et colonnes
 vides, des en-têtes en double, de la colonne \code{i}, des cellules non numériques des colonnes
-\code{xt}, \code{yt} et~$t$ et du triangle, des cellules renseignées sous la diagonale, de
+\code{xt}, \code{yt} et~$t$ et du triangle, des cellules renseignées sous la diagonale, des
+en-têtes numériques des années de développement, des colonnes en plus d'un triangle, de
 la suite d'en-têtes en chiffres romains et des lignes déplacées par le rangement par~$t$, ainsi que des motifs du contrat de forme du classeur (\code{.xlsx\_cinq()}, relations, désignation de la feuille, balises de relation)~; motifs de refus des valeurs de la
 colonne \code{i} (entiers croissants de pas~1, sans vide, départ libre), vides et non entières ou non numériques
 cumulées, puis valeurs répétées, ordre non croissant ou écart supérieur à~1, exclusifs dans cet
@@ -983,12 +984,15 @@ finie~» (\code{NA}, \code{NaN}, $\pm\infty$ ou valeur qui diffère de son arron
 \code{NA}), pour la colonne~$t$ et la colonne \code{i}~; les règles propres à chaque colonne
 (doublons, ordre, pas) restent dans \code{engine\_lire\_donnees\_csv()} et
 \code{.motifs\_colonne\_i()} \\
-\code{.entetes\_}\newline\code{developpement()},\newline \code{.motif\_colonne\_}\newline\code{annees()} &
-en-têtes hors colonne \code{i}~; colonnes en nombres hors colonne \code{i}, indicateur d'en-tête
-sans chiffre, positions & motif de refus d'en-têtes numériques dont le pas n'est pas constant et
+\code{.entetes\_}\newline\code{developpement()},\newline \code{.motif\_colonne\_}\newline\code{annees()},\newline
+\code{.motif\_colonne\_}\newline\code{en\_plus()} &
+en-têtes hors colonne \code{i}~; pour les deux autres, colonnes en nombres hors colonne \code{i},
+indicateur d'en-tête sans chiffre, positions & motif de refus d'en-têtes numériques dont le pas n'est pas constant et
 strictement positif, avertissement si tous sont compris entre 1900 et 2100~; motif de refus de la
 première colonne, d'en-tête vide ou sans chiffre, qui porte sur toutes les lignes, cinq au moins,
-des entiers croissants de pas~1 (§\ref{sec:controles}) \\
+des entiers croissants de pas~1~; motif de refus de toute colonne d'en-tête vide ou sans chiffre,
+un autre en-tête en portant un, renseignée sur toutes les lignes, cinq au moins, si une autre
+colonne l'est aussi (§\ref{sec:controles}) \\
 \code{engine\_lire\_triangle()} & \code{data.frame} ou matrice (une ligne par année de
 survenance) & \code{\$ok}, \code{\$erreurs}, \code{\$avertissements},
 \code{\$avertissements\_lecture}, \code{\$triangle}, \code{\$I}, \code{\$J}~; BOM retiré du
@@ -1005,7 +1009,9 @@ d'en-têtes en chiffres romains quand le I de la suite est la colonne \code{i}, 
 en-têtes des années de développement contrôlés par \code{.entetes\_}\allowbreak\code{developpement()}, cellule non numérique refusée avec
 sa position, une cellule renseignée d'une colonne ni numérique, ni texte, ni facteur (logique,
 date\ldots) l'étant de même, colonne d'années d'accident d'un autre en-tête que \code{i} refusée par
-\code{.motif\_colonne\_}\allowbreak\code{annees()}, puis \code{mw\_valider\_triangle()}, appelé sans segment ni annexe~;
+\code{.motif\_colonne\_}\allowbreak\code{annees()}, puis colonne en plus (total, primes, charge
+ultime) refusée par \code{.motif\_colonne\_}\allowbreak\code{en\_plus()}, puis
+\code{mw\_valider\_triangle()}, appelé sans segment ni annexe~;
 \code{\$avertissements\_lecture}, seuls avertissements propres au fichier lu~: le motif des
 cellules renseignées sous la diagonale (\code{.mw\_avert\_sous\_diagonale()}), puis celui des
 en-têtes en millésimes, mêmes textes que
@@ -4996,7 +5002,8 @@ La méthode Merz--Wüthrich en compte donc \textbf{deux}, appelées à deux mome
 distincts de la chaîne. \code{mw\_valider\_triangle()} s'exécute \emph{avant}
 l'ajustement et ne lit aucune grandeur estimée~: elle porte sur les données fournies
 (dimensions, complétude de la partie observée, positivité des cumulés, domaine numérique des
-cellules observées, noms de ligne, cellules renseignées sous la diagonale, signalées sans refus,
+cellules observées, noms de ligne, cellules renseignées sous la diagonale, signalées sans refus
+(sauf, à la lecture d'un fichier, par la règle de la colonne en plus décrite ci-dessous),
 géométrie d'un trapèze $I > J$, signalée sans refus),
 puis sur le barème, le
 segment et l'annexe transmis, dont une valeur invalide est une erreur bloquante, sans erreur~R. Ce second contrôle vient après celui des cellules, qu'il ne masque pas~: les
@@ -5102,12 +5109,33 @@ refusée la première colonne d'en-tête vide ou sans chiffre qui porte, sur tou
 au moins, des entiers croissants de pas~1 (\code{.motif\_colonne\_}\allowbreak\code{annees()}~;
 mesuré~: trapèze de contrôle, colonne \code{annee} de 2017 à 2024, $\sigma_{\mathrm{USP}}$ qui
 vaudrait $0{,}0589$ au lieu de $0{,}0476$). Des montants de cette forme sous un tel en-tête sont
-refusés aussi, le motif indiquant le remède dans chaque cas. Ces deux règles sont des précautions
+refusés aussi, le motif indiquant le remède dans chaque cas. De même, une colonne étrangère au
+triangle (total, primes, charge ultime), laissée à côté d'un trapèze, serait lue comme une année de
+développement. Est refusée, après la règle précédente et où qu'elle soit placée, toute colonne autre
+que \code{i} qui réunit quatre conditions~: son en-tête est vide ou sans chiffre~; un autre en-tête
+au moins porte un chiffre~; elle est renseignée sur toutes les lignes, cinq au moins~; une autre
+colonne au moins l'est aussi (\code{.motif\_colonne\_}\allowbreak\code{en\_plus()}~; mesuré~:
+trapèze de contrôle suivi d'une colonne «~Total~», $\sigma_{\mathrm{USP}}$ qui vaudrait
+$0{,}0417$ au lieu de $0{,}0476$~; six premières années de développement du triangle de
+\code{tests/donnees/}\allowbreak\code{triangle\_mw\_volatil.csv}, $0{,}0635$ au lieu de
+$0{,}2547$). Dans un triangle, en effet, seule la première année de développement est renseignée sur
+toutes les lignes. Contrepartie~: un triangle juste est refusé aussi quand des valeurs projetées
+sous la diagonale y remplissent une seconde colonne et qu'une colonne pleine a un en-tête sans
+chiffre~: en-têtes «~N~», «~N+1~», \ldots, dès que la seule diagonale suivante est projetée,
+ou dernière colonne «~ultime~» complétée. Il suffit de renommer la colonne que cite le motif
+(«~N~» en \code{j0}, «~ultime~» en \code{j5} pour le trapèze de contrôle)~: le triangle est
+lu, avec le même $\sigma_{\mathrm{USP}}$ et l'avertissement des cellules sous la diagonale (mesuré).
+Ces trois règles sont des précautions
 de l'outil, sans ancrage dans le texte. Limites, où un $\sigma_{\mathrm{USP}}$ faux reste rendu
 (mesuré)~: un trapèze sans en-tête dont la première ligne de montants est en progression
 arithmétique, ou porte une cellule qui ne se lit pas comme un nombre~; un trapèze dont la colonne
-d'années a un en-tête qui porte un chiffre (\code{annee1}), ou des années qui ne se suivent pas, avec
-le seul avertissement des cellules sous la diagonale~; un triangle \textbf{carré} transposé, une
+d'années a un en-tête qui porte un chiffre (\code{annee1}), ou, si aucun autre en-tête n'en porte,
+des années qui ne se suivent pas, avec
+le seul avertissement des cellules sous la diagonale~; un trapèze suivi d'une colonne en plus dont
+l'en-tête porte un chiffre («~Total 2024~»), qui a une case vide sous la diagonale, ou dont aucun
+autre en-tête ne porte de chiffre ($0{,}0417$ au lieu de $0{,}0476$ dans les trois cas), avec le même avertissement,
+ou qui n'est renseignée que sur les premières lignes (charge ultime des deux premières années
+d'accident~: $0{,}0474$ au lieu de $0{,}0476$), sans avertissement à la lecture~; un triangle \textbf{carré} transposé, une
 ligne par année de développement, que rien ne distingue d'un triangle droit hors des en-têtes en
 millésimes ou d'une colonne d'années au sens ci-dessus (triangle de contrôle transposé, en-têtes
 \code{j0} à \code{j7}~: $0{,}0743$ au lieu de $0{,}0498$, sans message). Un trapèze transposé est
@@ -6488,7 +6516,8 @@ motif distinct d'une cellule manquante. \\
 Cellules sous la diagonale & aucune cellule $i + j > I$ renseignée d'une valeur numérique,
 quelle qu'elle soit (\code{NaN} et \code{Inf} compris)~; une cellule non numérique d'un fichier
 (texte, «~\code{NA}~» et «~\code{NaN}~» compris) y est refusée avant ce contrôle par
-\code{engine\_lire\_triangle()} & \textbf{Avertissement}, non bloquant, convention de l'outil sans source
+\code{engine\_lire\_triangle()}, qui refuse aussi, avant lui, un triangle auquel s'applique la règle
+de la colonne en plus (ci-dessus) & \textbf{Avertissement}, non bloquant, convention de l'outil sans source
 réglementaire~: une telle cellule peut trahir des valeurs projetées saisies dans la partie non
 observée~; elle n'est ni lue par le calcul, ni restituée dans \code{res\$triangle}, ni comptée
 parmi les cellules observées (\code{.run\_engine\_mw()} la met à \code{NA} après la validation).
@@ -23115,7 +23144,8 @@ fichiers~: \code{engine\_lire\_csv()}, \code{engine\_lire\_donnees\_csv()}, \cod
 \code{engine\_lire\_triangle()}, en-têtes de la colonne~$t$ et de la colonne \code{i} par
 \code{.entete\_designe()}, suite d'en-têtes en chiffres romains par \code{.suite\_entetes\_romains()}, valeurs de la colonne \code{i} par \code{.motifs\_colonne\_i()}, en-têtes des années de
 développement par \code{.entetes\_}\allowbreak\code{developpement()}, colonne d'années d'un autre
-en-tête par \code{.motif\_colonne\_}\allowbreak\code{annees()}, lignes et colonnes vides par
+en-tête par \code{.motif\_colonne\_}\allowbreak\code{annees()}, colonne en plus par
+\code{.motif\_colonne\_}\allowbreak\code{en\_plus()}, lignes et colonnes vides par
 \code{.retirer\_lignes\_}\allowbreak\code{colonnes\_vides()}, ligne~1 sans valeur d'un CSV par
 \code{.ligne1\_sans\_valeur()}, \code{engine\_lire\_xlsx()} (feuille résolue par
 \code{.xlsx\_fichier\_}\allowbreak\code{feuille()}, chemin qui sort par
