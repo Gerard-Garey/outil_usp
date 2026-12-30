@@ -138,8 +138,9 @@ TITRE_GRILLE_PERIMEE <- paste("Calcul non lance : la grille de saisie est en cou
 # (JOURNAL_GRILLE_PERIMEE, ecrit au refus).
 MOTIF_GRILLE_PERIMEE <- "La grille de saisie est en cours de mise a jour ; relancer les calculs."
 JOURNAL_GRILLE_PERIMEE <- paste("Clic refuse : la grille affichee n'a pas encore ete relue apres",
-                                "le dernier import ou la derniere reinitialisation (champ cache",
-                                "de version absent ou different de la version courante)")
+                                "le dernier import, la derniere reinitialisation ou le dernier",
+                                "ajout ou retrait de ligne (champ cache de version absent ou",
+                                "different de la version courante)")
 
 # Champ cache de version de la grille (issue #637) : rendu dans la grille de
 # saisie avec la valeur de version_grille(), il est lie par le navigateur dans
@@ -395,8 +396,8 @@ charger_mw <- function() {
 # Bornes du champ T (numericInput "profondeur"), partagees avec la garde de
 # l'apercu apres import (profondeur_attendue_import(), issue #183) : une
 # seule source, pour que la garde ne puisse pas attendre une valeur que le
-# champ refuse. Definies avant charger_mw(), qui les lit au demarrage
-# (refus_dimension_triangle(), issue #212).
+# champ refuse. Definies avant l'appel de charger_mw(), qui les lit au
+# demarrage (refus_dimension_triangle(), issue #212).
 PROFONDEUR_MIN <- 5L
 PROFONDEUR_MAX <- 40L
 
@@ -1186,7 +1187,8 @@ server <- function(input, output, session) {
   triangle  <- reactiveVal(TRIANGLE_INIT)    # methode Merz-Wuthrich
   resultat  <- reactiveVal(NULL)
   # Version de la grille de saisie (issue #155, constat c) : incrementee par
-  # "Reinitialiser les donnees" et par un import abouti. Une reactiveVal ne
+  # "Reinitialiser les donnees", par un import abouti et par l'ajout ou le
+  # retrait d'une ligne (issue #722, voir ces observateurs). Une reactiveVal ne
   # se reinvalide pas si la nouvelle valeur est identical() a l'ancienne :
   # sans ce compteur, reinitialiser des donnees qui valent deja le jeu par
   # defaut ne relancait pas le rendu de la grille (mesure par testServer),
@@ -1430,7 +1432,12 @@ server <- function(input, output, session) {
   # fin de grille (la plus recente), retrait de la derniere ligne. Les
   # valeurs saisies sont relues avant le redimensionnement, sans quoi le
   # nouveau rendu de la grille les remplacerait par celles de donnees().
-  # Le retrait d'une ligne renseignee est notifie avec ses valeurs.
+  # Le retrait d'une ligne renseignee est notifie avec ses valeurs, ecrites
+  # sans perte (.num_fr_exact()) : la notification en est la seule trace.
+  # version_grille() est incrementee avec donnees() (issue #722) : Shiny garde
+  # la derniere valeur recue d'un champ retire de l'ecran, et la ligne ajoutee
+  # apres un retrait etait lue avec la valeur retiree tant que le navigateur
+  # n'avait pas renvoye le champ vide.
   saisie_courante <- function() {
     sa <- lire_saisie()
     data.frame(t = seq_along(sa$xt), xt = sa$xt, yt = sa$yt)
@@ -1443,6 +1450,7 @@ server <- function(input, output, session) {
     }
     d <- saisie_courante()
     donnees(rbind(d, data.frame(t = nrow(d) + 1L, xt = NA_real_, yt = NA_real_)))
+    version_grille(version_grille() + 1L)
   })
   observeEvent(input$retirer_annee, {
     if (!grille_a_jour()) {
@@ -1453,16 +1461,17 @@ server <- function(input, output, session) {
     if (!is.na(d$xt[n]) || !is.na(d$yt[n]))
       # Virgule decimale (#236) : les deux valeurs sont separees par " ; ".
       showNotification(sprintf("Ligne t = %d retiree (x_t = %s ; y_t = %s).", n,
-                               .num_fr_defaut(d$xt[n]), .num_fr_defaut(d$yt[n])),
+                               .num_fr_exact(d$xt[n]), .num_fr_exact(d$yt[n])),
                        type = "warning", duration = 8)
     donnees(d[-n, , drop = FALSE])
+    version_grille(version_grille() + 1L)
   })
 
   output$grille_donnees <- renderUI({
     # Dependance au compteur (issue #155, constat c), reportee dans le rendu
-    # (attribut data-version) : chaque reinitialisation ou import produit un
-    # rendu distinct du precedent, dont les champs portent les valeurs de
-    # donnees() ou de triangle().
+    # (attribut data-version) : chaque reinitialisation, import, ajout ou
+    # retrait de ligne produit un rendu distinct du precedent, dont les champs
+    # portent les valeurs de donnees() ou de triangle().
     version <- version_grille()
     if (est_mw()) {
       # Grille de la dimension du triangle courant (#567, etape 6 de S6) :
@@ -1526,13 +1535,13 @@ server <- function(input, output, session) {
   # visible du moteur), jamais une valeur stockee substituee en silence.
   outputOptions(output, "grille_donnees", suspendWhenHidden = FALSE)
 
-  # Version de la grille liee par le navigateur (issue #637). Un import ou
-  # une reinitialisation ecrit triangle() ou donnees() et incremente
-  # version_grille() tout de suite ; les champs de la nouvelle grille ne sont
-  # recus qu'apres son rendu et sa liaison par le navigateur (232 a 304 ms
-  # mesures au navigateur, issue #637). Dans cette fenetre, les champs c_i_j
-  # et x_i / y_i recus sont ceux de la grille precedente. Le champ cache
-  # CHAMP_VERSION_GRILLE, rendu dans la grille avec la valeur de
+  # Version de la grille liee par le navigateur (issue #637). Un import,
+  # une reinitialisation, un ajout ou un retrait de ligne (issue #722) ecrit
+  # triangle() ou donnees() et incremente version_grille() tout de suite ; les
+  # champs de la nouvelle grille ne sont recus qu'apres son rendu et sa liaison
+  # par le navigateur (232 a 304 ms mesures, issue #637). Dans cette fenetre,
+  # les champs c_i_j et x_i / y_i recus sont ceux de la grille precedente. Le
+  # champ cache CHAMP_VERSION_GRILLE, rendu dans la grille avec la valeur de
   # version_grille() et lie dans le meme lot que ses champs, dit si les champs
   # recus sont ceux de la grille courante. Fonction unique, consultee par
   # tous les lecteurs de la grille : clic de "Relancer les calculs", recopie
@@ -1606,11 +1615,12 @@ server <- function(input, output, session) {
     prec <- methode_grille()
     methode_grille(input$methode)
     if (is.null(prec)) return()
-    # Grille non encore liee apres un import ou une reinitialisation (issue
-    # #637, variante H1) : les champs recus sont ceux de la grille precedente ;
-    # les recopier remettrait triangle() ou donnees() a l'ancien jeu, sans
-    # message. Pas de recopie : la valeur stockee (l'import ou le jeu
-    # reinitialise, que la grille affiche) est gardee.
+    # Grille non encore liee apres un import, une reinitialisation (issue
+    # #637, variante H1), un ajout ou un retrait de ligne (#722) : les
+    # champs recus sont ceux de la grille precedente ; les recopier
+    # remettrait triangle() ou donnees() a l'ancien jeu, sans message. Pas
+    # de recopie : la valeur stockee (l'import, le jeu reinitialise ou les
+    # lignes relues par le bouton, que la grille affiche) est gardee.
     if (!grille_a_jour()) return()
     if (identical(prec, "reserve2")) {
       triangle(champs_triangle(base = triangle()))

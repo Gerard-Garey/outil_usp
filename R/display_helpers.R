@@ -58,6 +58,11 @@ COUL <- list(trait = "#B03A2E", pt = "#00468C", env = "#C8DCFA",
 # Formateur par defaut : reproduit format(x) et cat(x) (digits =
 # getOption("digits")), en virgule decimale.
 .num_fr_defaut <- function(x) .num_fr(x, digits = getOption("digits"))
+# Valeur saisie restituee sans perte, en virgule decimale : 15 chiffres
+# significatifs s'ils se relisent en la meme valeur, sinon 17, qui restituent
+# tout double (regle de .xlsx_nombre(), moteur). x : une valeur, NA admis.
+.num_fr_exact <- function(x)
+  .num_fr(x, if (is.finite(x) && as.double(sprintf("%.15g", x)) != x) "%.17g" else "%.15g")
 
 fmt_nb <- function(v, d = 4) ifelse(is.finite(v), .num_fr(v, paste0("%.", d, "f")), "\u2013")
 # p-value (#323, #479) : quatre decimales a partir de 1e-4, trois chiffres

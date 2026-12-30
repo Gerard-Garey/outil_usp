@@ -7,7 +7,7 @@
 #  de S8) pour raccourcir le chemin critique d'un lot de la CI : ce fichier
 #  lance un second processus R, qui rejoue seize des vingt-deux blocs
 #  testServer (#155, #212, #199, #240, #498, #236, #412, #483, #499, #497,
-#  #518, #556, #569, #567, #636, #637) ; les six autres (#212 garde, #236 base,
+#  #518, #556, #569, #567, #636, #637 et #722) ; les six autres (#212 garde, #236 base,
 #  #226, #380, #488, #504)
 #  et les assertions hors processus sont dans test_application.R. Chaque bloc
 #  garde son texte et son ordre relatif ; les aides communes de la grille
@@ -1542,6 +1542,81 @@ testServer(app, {
   a("series, grille reinitialisee liee : clic, un appel de run_engine(), calcul sur le jeu par defaut (#637)",
     isTRUE(resultat()$ok) && n_run637 == n0 + 1L && identical(resultat()$donnees$xt, d0$xt))
 })
+# Ajout et retrait de ligne (issue #722) : Shiny garde x_8 et y_8 apres le
+# retrait ; la ligne ajoutee ensuite les relisait avant la liaison de sa grille.
+saisie722 <- function(d) { i <- seq_len(nrow(d))
+  c(setNames(as.list(d$xt), paste0("x_", i)), setNames(as.list(d$yt), paste0("y_", i))) }
+# Retrait lie, ajout, puis (non lie) apercu, clic, changement de methode, export.
+testServer(app, {
+  do.call(session$setInputs, modifyList(base, list(reinit = 1)))
+  d0 <- donnees(); v0 <- version_grille()
+  do.call(session$setInputs, saisie722(d0)); lier637(session, v0)
+  session$setInputs(retirer_annee = 1)
+  a("retrait d'une ligne : version_grille() incrementee, grille non a jour, rendue avec la nouvelle version (#722)",
+    nrow(donnees()) == 7L && identical(version_grille(), v0 + 1L) && !grille_a_jour() &&
+      a_version637(grille_html(output), v0 + 1L))
+  lier637(session, version_grille())
+  session$setInputs(ajouter_annee = 1)
+  a("ajout d'une ligne : version_grille() incrementee, ligne 8 vide, valeur retiree encore recue par le serveur (#722)",
+    nrow(donnees()) == 8L && identical(version_grille(), v0 + 2L) && !grille_a_jour() &&
+      is.na(donnees()$xt[8]) && is.na(donnees()$yt[8]) &&
+      identical(input$x_8, d0$xt[8]) && identical(input$y_8, d0$yt[8]))
+  n0 <- n_run637
+  session$setInputs(go = 1)
+  a("retrait, ajout, clic sans liaison : refus motive, aucun appel de run_engine(), aucun resultat (#722)",
+    is.null(resultat()) && perime637(dernier_refus()) && n_run637 == n0)
+  a("retrait, ajout, apercu sans liaison : rendu annule (shiny.output.cancel) (#722)",
+    inherits(apercu(output), "shiny.output.cancel"))
+  notifs637 <<- character(0)
+  e <- suppressMessages(tryCatch(output$dl_donnees, error = function(e) e))
+  a("retrait, ajout, export sans liaison : refuse avec notification (#722)",
+    inherits(e, "error") && length(notifs637) == 1L && startsWith(notifs637, "Export impossible"))
+  session$setInputs(methode = "reserve1")
+  a("retrait, ajout, changement de methode sans liaison : valeur retiree non recopiee, sept annees gardees (#722)",
+    nrow(donnees()) == 8L && identical(donnees()$xt, c(d0$xt[1:7], NA)) &&
+      identical(donnees()$yt, c(d0$yt[1:7], NA)))
+  # Grille liee : le navigateur renvoie la ligne 8 vide, puis saisie.
+  session$setInputs(methode = "premium", x_8 = NA_real_, y_8 = NA_real_)
+  lier637(session, version_grille())
+  session$setInputs(go = 2)
+  a("retrait, ajout, grille liee, ligne vide : refus \"non lance\" du moteur, aucun appel de run_engine() (#722)",
+    is.null(resultat()) && identical(dernier_refus()$titre, ea$TITRE_NON_LANCE) && n_run637 == n0)
+  session$setInputs(x_8 = 125, y_8 = 90, go = 3)
+  a("retrait, ajout, grille liee, ligne saisie : un appel de run_engine(), calcul sur la nouvelle valeur (#722)",
+    isTRUE(resultat()$ok) && n_run637 == n0 + 1L && identical(resultat()$donnees$xt, c(d0$xt[1:7], 125)))
+})
+# Double ajout sans liaison ; retraits : valeurs exactes, retour sur une ligne.
+testServer(app, {
+  do.call(session$setInputs, modifyList(base, list(reinit = 1)))
+  d0 <- donnees(); x8 <- 1234567.89; y8 <- 0.1 + 0.2
+  do.call(session$setInputs, saisie722(transform(d0, xt = c(xt[1:7], x8), yt = c(yt[1:7], y8))))
+  lier637(session, version_grille())
+  notifs637 <<- character(0)
+  session$setInputs(retirer_annee = 1)
+  n1 <- notifs637
+  lus <- if (length(n1) == 1L) as.double(sub(",", ".", fixed = TRUE,
+    regmatches(n1, gregexpr("[0-9]+,[0-9]+", n1))[[1]])) else numeric(0)
+  a("retrait : valeurs retirees annoncees sans perte, relues a l'identique, virgule decimale (#722)",
+    identical(n1, "Ligne t = 8 retiree (x_t = 1234567,89 ; y_t = 0,30000000000000004).") &&
+      identical(lus, c(x8, y8)))
+  lier637(session, version_grille())
+  notifs637 <<- character(0); v <- version_grille()
+  session$setInputs(ajouter_annee = 1)
+  premier <- notifs637
+  session$setInputs(ajouter_annee = 2)
+  a("double ajout sans liaison : une seule ligne ajoutee, vide, second clic refuse avec notification (#722)",
+    nrow(donnees()) == 8L && is.na(donnees()$xt[8]) && is.na(donnees()$yt[8]) &&
+      identical(donnees()$xt[1:7], d0$xt[1:7]) && length(premier) == 0L &&
+      identical(notifs637, ea$NOTIFICATION_GRILLE_PERIMEE) && identical(version_grille(), v + 1L))
+  session$setInputs(x_8 = NA_real_, y_8 = NA_real_); lier637(session, version_grille())
+  notifs637 <<- character(0)
+  for (k in 2:8) { session$setInputs(retirer_annee = k); lier637(session, version_grille()) }
+  v <- version_grille(); une <- nrow(donnees())
+  session$setInputs(retirer_annee = 9)
+  a("retrait sur la derniere ligne restante : sans effet, version_grille() inchangee, grille a jour (#722)",
+    une == 1L && nrow(donnees()) == 1L && identical(version_grille(), v) && grille_a_jour() &&
+      length(notifs637) == 6L)
+})
 assign(".engine_point_decimal", orig637, envir = env637)
 rm("showNotification", envir = ea)
 liaison_auto <- TRUE
@@ -1613,8 +1688,8 @@ liaison_auto <- TRUE
                         setwd(.ici)
                       })
   .lignes <- grep("^ASSERT\t", .sortie, value = TRUE)
-  verifier("processus Shiny (partie 2 sur 2) : 167 assertions rendues", length(.lignes) == 167L)
-  if (length(.lignes) != 167L) cat(utils::tail(.sortie, 10), sep = "\n")
+  verifier("processus Shiny (partie 2 sur 2) : 178 assertions rendues", length(.lignes) == 178L)
+  if (length(.lignes) != 178L) cat(utils::tail(.sortie, 10), sep = "\n")
   for (.l in strsplit(.lignes, "\t", fixed = TRUE))
     verifier(paste("Application :", .l[2]), identical(.l[3], "TRUE"))
   # Scenarios du processus fils que leur libelle seul dit sautes : sa sortie
