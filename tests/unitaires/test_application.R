@@ -228,28 +228,31 @@ verifier("app.R definit segment_recevable(), TITRE_APERCU_REFUS, profondeur_cohe
   list(valeur = v, avertissement = w)
 }
 .entrees <- list("abc", "1a", " 1", "", "99999999999", "1e3", "-1", "1.5", NA, NA_character_,
-                 NA_integer_, NULL, character(0), c("1", "2"), list("1"), TRUE, 1.5, Inf, "Inf")
+                 NA_integer_, NULL, character(0), c("1", "2"), list("1"), TRUE, 1.5, Inf, "Inf",
+                 # Cles mal formees, hors catalogue ou d'une autre annexe (#723).
+                 "1", 1, "II", "II-", "-3", "II3", "II-03", "II-3 ", "ii-3", "II-13", "XIV-3",
+                 "NA-NA", c("II-1", "II-2"), list("II-1"))
 .r <- lapply(.entrees, function(s) .sans_avert(.env$segment_recevable(s, "II")))
-verifier("segment_recevable() : aucun avertissement R sur 19 valeurs inattendues de input$segment (#183)",
-         !any(vapply(.r, `[[`, logical(1), "avertissement")))
+verifier("segment_recevable() : aucun avertissement R sur 33 valeurs inattendues de input$segment (#183, #723)",
+         length(.r) == 33L && !any(vapply(.r, `[[`, logical(1), "avertissement")))
 verifier("segment_recevable() : valeurs inattendues -> NULL (aucun segment transmis)",
          all(vapply(.r, function(x) is.null(x$valeur), logical(1))))
 .r_annexe <- lapply(list(NA, NULL, "XX", c("II", "XIV"), list("II")),
-                    function(a) .sans_avert(.env$segment_recevable("1", a)))
+                    function(a) .sans_avert(.env$segment_recevable("II-1", a)))
 verifier("segment_recevable() : annexe inattendue -> NULL, sans avertissement",
          all(vapply(.r_annexe, function(x) is.null(x$valeur) && !x$avertissement, logical(1))))
 # Valeurs atteignables par l'interface : choix de selectInput("segment"),
-# as.character(SEGMENTS$segment) de l'annexe courante.
+# SEGMENTS$cle de l'annexe courante (#723).
 .ok_catalogue <- all(vapply(seq_len(nrow(SEGMENTS)), function(i)
-  identical(.env$segment_recevable(as.character(SEGMENTS$segment[i]), SEGMENTS$annexe[i]),
-            as.integer(SEGMENTS$segment[i])), logical(1)))
-verifier("segment_recevable() : chaque segment du catalogue rendu en entier dans son annexe",
-         .ok_catalogue)
-verifier("segment_recevable() : segment absent de l'annexe courante -> NULL (\"12\" en annexe XIV)",
+  identical(.env$segment_recevable(paste0(SEGMENTS$annexe[i], "-", SEGMENTS$segment[i]), SEGMENTS$annexe[i]),
+            list(segment = as.integer(SEGMENTS$segment[i]), annexe = SEGMENTS$annexe[i])) &&
+    is.null(.env$segment_recevable(SEGMENTS$cle[i], setdiff(c("II", "XIV"), SEGMENTS$annexe[i]))),
+  logical(1)))
+verifier("segment_recevable() : chaque cle du catalogue rend son numero entier et son annexe dans son annexe, NULL dans l'autre (#723)",
+         nrow(SEGMENTS) == 16L && !anyDuplicated(SEGMENTS$cle) && .ok_catalogue)
+verifier("segment_recevable() : segment absent de l'annexe courante -> NULL (\"XIV-12\" en annexe XIV)",
          !12 %in% SEGMENTS$segment[SEGMENTS$annexe == "XIV"] &&
-           is.null(.env$segment_recevable("12", "XIV")))
-verifier("segment_recevable() : numerique 1 accepte comme \"1\" (annexe II)",
-         identical(.env$segment_recevable(1, "II"), 1L))
+           is.null(.env$segment_recevable("XIV-12", "XIV")))
 
 # Constat 2 : T refuse par le moteur, titre qui ne parle pas des donnees ;
 # le texte de l'erreur reste celui du moteur.
@@ -1680,17 +1683,17 @@ testServer(app, {
   ap <- apercu504(output)
   a("avant clic, methode hors des choix du panneau : aucun motif, apercu rendu sans erreur R (#504, (d2))",
     identical(motifs_declarations(), character(0)) && is.character(ap))
-  session$setInputs(methode = "premium", segment = "99")
+  session$setInputs(methode = "premium", segment = "II-99")
   ap <- apercu504(output)
   a("avant clic, segment hors de l'annexe : motif de date du moteur, apercu rendu sans erreur R (#504, (d2))",
     identical(motifs_declarations(), dv) && is.character(ap) && pos504(ap, dv) > 0L)
-  session$setInputs(annexe = "XX", segment = "1")
+  session$setInputs(annexe = "XX", segment = "XX-1")
   ap <- apercu504(output)
   a("avant clic, annexe inconnue : motif de date du moteur, apercu rendu sans erreur R (#504, (d2))",
     identical(motifs_declarations(), dv) && is.character(ap) && pos504(ap, dv) > 0L)
   # Refus "non lance" (series) : motifs de la date en tete, puis ceux des
   # donnees, dans l'ordre du moteur.
-  session$setInputs(annexe = "II", x_1 = -5, go = 1)
+  session$setInputs(annexe = "II", segment = "II-1", x_1 = -5, go = 1)
   ref <- dernier_refus()
   vd <- engine_valider_serie_retenue(replace(d504$xt, 1L, -5), d504$yt, T = 8,
                                      methode = "premium", nature_donnees = "brutes",
@@ -1741,7 +1744,7 @@ testServer(app, {
     'xt <- c(98.10, 101.30, 104.20, 102.25, 109.34, 114.64, 118.41, 121.28, 132.40, 131.22)',
     'yt <- c(71.05,  66.40,  68.97,  76.76,  83.49,  95.38,  88.96,  70.22,  78.89, 117.37)',
     'testServer(app, {',
-    '  session$setInputs(annexe = "II", segment = "1", sigma_manuel = FALSE, B = 99,',
+    '  session$setInputs(annexe = "II", segment = "II-1", sigma_manuel = FALSE, B = 99,',
     '                    alpha = 0.10, seed = 20260831, delta_apriori = FALSE,',
     '                    theta_equiv = 0.10, methode = "premium", nature_donnees = "brutes",',
     '                    profondeur = 8, date_reference = DATE_REFERENCE_TESTS, reinit = 1)',
@@ -1838,7 +1841,7 @@ testServer(app, {
     'apercu <- function(output) tryCatch(as.character(output$validation_live$html),',
     '                                    error = function(e) e)',
     'garde <- function(avant, apres) inherits(apres, "shiny.output.cancel") || identical(apres, avant)',
-    'base <- list(annexe = "II", segment = "1", sigma_manuel = FALSE, B = 99, alpha = 0.10,',
+    'base <- list(annexe = "II", segment = "II-1", sigma_manuel = FALSE, B = 99, alpha = 0.10,',
     '             seed = 20260831, delta_apriori = FALSE, theta_equiv = 0.10,',
     '             methode = "premium", nature_donnees = "brutes", profondeur = 8,',
     '             date_reference = DATE_REFERENCE_TESTS)',

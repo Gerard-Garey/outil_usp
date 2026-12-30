@@ -7,7 +7,7 @@
 #  de S8) pour raccourcir le chemin critique d'un lot de la CI : ce fichier
 #  lance un second processus R, qui rejoue seize des vingt-deux blocs
 #  testServer (#155, #212, #199, #240, #498, #236, #412, #483, #499, #497,
-#  #518, #556, #569, #567, #636, #637 et #722) ; les six autres (#212 garde, #236 base,
+#  #518, #556, #569, #567, #636, #637, #722 et #723) ; les six autres (#212 garde, #236 base,
 #  #226, #380, #488, #504)
 #  et les assertions hors processus sont dans test_application.R. Chaque bloc
 #  garde son texte et son ordre relatif ; les aides communes de la grille
@@ -1265,7 +1265,7 @@ testServer(app, {
 testServer(app, {
   do.call(session$setInputs, c(base, list(reinit = 1)))
   do.call(session$setInputs, saisie634)
-  session$setInputs(annexe = "XIV", segment = "1")
+  session$setInputs(annexe = "XIV", segment = "XIV-1")
   dv <- engine_valider_declarations("premium", 1L, "XIV", "brutes", DATE_REFERENCE_TESTS)$erreurs
   ap <- apercu(output)
   a("XIV-1 : question montree (output$perequation_requise TRUE, lu au moteur), aucun choix : non declaree (NULL) ; motif d'absence du moteur avant le clic, dans l'apercu (#634)",
@@ -1359,12 +1359,12 @@ testServer(app, {
       grepl(txt634(r), as.character(output$tab_param_std), fixed = TRUE) &&
       grepl(txt634(r), h, fixed = TRUE) && !grepl(debut_avert634, h, fixed = TRUE) &&
       identical(resume670(), simple670(r$validation$avertissements)))
-  session$setInputs(segment = "2")
+  session$setInputs(segment = "XIV-2")
   a("XIV-2, \"Non soumise\" reste dans le panneau masque : question masquee, non transmise (NULL), aucun motif (#634)",
     identical(output$perequation_requise, FALSE) && is.null(declaration_saisie("activite_perequation")) &&
       identical(motifs_declarations(), character(0)))
   # Reserve no 2 (premier appel de run_engine()), XIV-1.
-  session$setInputs(segment = "1", methode = "reserve2", reinit = 2)
+  session$setInputs(segment = "XIV-1", methode = "reserve2", reinit = 2)
   tri <- ea$triangle_defaut(8); k <- which(mw_cellules_observees(tri), arr.ind = TRUE)
   do.call(session$setInputs, setNames(as.list(tri[k]), sprintf("c_%d_%d", k[, 1] - 1L, k[, 2] - 1L)))
   session$setInputs(activite_perequation = "en_partie", go = 6)
@@ -1617,6 +1617,95 @@ testServer(app, {
     une == 1L && nrow(donnees()) == 1L && identical(version_grille(), v) && grille_a_jour() &&
       length(notifs637) == 6L)
 })
+# Cle annexe-segment controlee au clic, bloc Etat (issue #723). Arguments
+# recus par run_engine() : lus dans son cadre a son premier appel.
+args723 <- list()
+assign(".engine_point_decimal", function(envir = parent.frame()) {
+  if (identical(sys.call(-1)[[1]], quote(run_engine))) {
+    n_run637 <<- n_run637 + 1L
+    f <- parent.frame()
+    args723 <<- list(segment = get("segment", envir = f), annexe = get("annexe", envir = f))
+  }
+  orig637(envir)
+}, envir = env637)
+etat723 <- function(output) as.character(output$etat$html)
+testServer(app, {
+  do.call(session$setInputs, modifyList(base, list(segment = "II-3", reinit = 1)))
+  do.call(session$setInputs, saisie722(donnees())); lier637(session, version_grille())
+  a("bloc Etat, rien lance : \"Aucun calcul lance.\" (#723)",
+    grepl("Aucun calcul lance.", etat723(output), fixed = TRUE))
+  li <- as.character(output$choix_segment$html)
+  s2 <- SEGMENTS[SEGMENTS$annexe == "II", ]
+  a("liste des segments : cle du catalogue en valeur, numero et libelle entiers (#723)",
+    nrow(s2) == 12L && all(vapply(seq_len(12L), function(i) grepl(
+      sprintf('<option value="II-%d"%s>%d - %s</option>', i, if (i == 1L) " selected" else "", i,
+              htmltools::htmlEscape(s2$libelle[i])), li, fixed = TRUE), NA)))
+  session$setInputs(go = 1)
+  et <- etat723(output); res723 <- resultat()
+  a("II-3, clic : run_engine() appele avec 3L et \"II\" ; bloc Etat : methode, annexe, segment et libelle du resultat (#723)",
+    isTRUE(resultat()$ok) && identical(args723, list(segment = 3L, annexe = "II")) &&
+      grepl("<b>Methode</b> = Risque de prime (section B)<", et, fixed = TRUE) &&
+      grepl("<b>Annexe</b> = II<", et, fixed = TRUE) &&
+      grepl(paste0("<b>Segment</b> = 3 - ", s2$libelle[3], "<"), et, fixed = TRUE))
+  n0 <- n_run637; notifs637 <<- character(0); journal723 <- character(0)
+  session$setInputs(annexe = "XIV")
+  a("II-3 puis annexe XIV, nouvelle liste non liee : apercu et declaration de perequation sans segment, bloc Etat inchange (lu dans le resultat) (#723)",
+    is.null(segment_apercu()) && identical(annexe_apercu(), "II") &&
+      identical(output$perequation_requise, FALSE) && is.character(apercu(output)) &&
+      identical(etat723(output), et))
+  withCallingHandlers(session$setInputs(go = 2), message = function(m) {
+    journal723 <<- c(journal723, conditionMessage(m)); invokeRestart("muffleMessage") })
+  perime723 <- function(r) identical(r$titre, ea$TITRE_SEGMENT_PERIME) &&
+    identical(r$motifs, ea$MOTIF_SEGMENT_PERIME) && identical(r$explication, ea$EXPLICATION_RETRAIT)
+  a("II-3 puis annexe XIV, clic sans liaison : refus motive, notification, journal (cle et annexe recues), run_engine() non appele (#723)",
+    is.null(resultat()) && perime723(dernier_refus()) && n_run637 == n0 &&
+      identical(notifs637, "Calcul non lance : liste des segments en cours de mise a jour, relancer les calculs.") &&
+      length(journal723) == 1L && grepl(ea$JOURNAL_SEGMENT_PERIME, journal723, fixed = TRUE) &&
+      grepl('segment recu : "II-3" ; annexe du panneau : "XIV"', journal723, fixed = TRUE))
+  a("bloc Etat apres refus : \"Calcul refuse\", non \"Aucun calcul lance.\" (#723)",
+    grepl("Calcul refuse : aucun resultat n'est produit (voir le bandeau).",
+          gsub("&#39;", "'", etat723(output), fixed = TRUE), fixed = TRUE) &&
+      !grepl("Aucun calcul lance", etat723(output), fixed = TRUE))
+  # Cles irrecevables, methodes lognormale puis Merz-Wuthrich, annexe XIV.
+  cles <- list("", "3", "XIV", "XIV-", "XIV-03", "XIV-12", "II-3", NA_character_, NULL, c("XIV-1", "XIV-2"))
+  k <- 10
+  refusees <- function() vapply(seq_along(cles), function(i) {
+    session$setInputs(segment = "XIV-3"); do.call(session$setInputs, list(segment = cles[[i]]))
+    dernier_refus(NULL); resultat(res723); k <<- k + 1
+    suppressMessages(session$setInputs(go = k))
+    is.null(resultat()) && perime723(dernier_refus()) }, NA)
+  ln <- refusees()
+  a("cle vide, sans annexe, mal formee, hors catalogue, d'une autre annexe, NA, absente ou double : refus, run_engine() non appele, series (#723)",
+    length(ln) == 10L && all(ln) && n_run637 == n0)
+  session$setInputs(segment = "XIV-3", go = 30)
+  et <- etat723(output)
+  a("XIV-3, clic : run_engine() appele une fois avec 3L et \"XIV\", bloc Etat du segment 3 de l'annexe XIV (#723)",
+    isTRUE(resultat()$ok) && n_run637 == n0 + 1L && identical(args723, list(segment = 3L, annexe = "XIV")) &&
+      grepl("<b>Annexe</b> = XIV<", et, fixed = TRUE) &&
+      grepl("<b>Segment</b> = 3 - Indemnisation des travailleurs et reass. proportionnelle<", et, fixed = TRUE))
+  sans <- resultat(); sans$metadata[c("methode", "annexe", "segment", "libelle_segment")] <- NULL
+  resultat(sans); session$flushReact()
+  et <- etat723(output)
+  a("bloc Etat, champs absents de metadata : tirets (#723)",
+    all(vapply(c("Methode", "Annexe", "Segment"), function(x)
+      grepl(sprintf("<b>%s</b> = \u2013<", x), et, fixed = TRUE), NA)))
+  session$setInputs(methode = "reserve2", reinit = 2)
+  do.call(session$setInputs, champs637(triangle())); lier637(session, version_grille())
+  n1 <- n_run637; mw <- refusees()
+  session$setInputs(segment = "XIV-3", go = 40)
+  a("reserve no 2 : memes cles refusees, run_engine() non appele ; XIV-3 : un appel avec 3L et \"XIV\", methode au bloc Etat (#723)",
+    length(mw) == 10L && all(mw) && isTRUE(resultat()$ok) && n_run637 == n1 + 1L &&
+      identical(args723, list(segment = 3L, annexe = "XIV")) &&
+      grepl("<b>Methode</b> = Risque de reserve 2 - Merz-Wuthrich (section D)<", etat723(output), fixed = TRUE))
+  # Defaut de calcul intercepte : issue de run_engine() passee a conserver().
+  suppressMessages(conserver(list(ok = FALSE, validation = list(erreurs = "motif", erreur_r = list(
+    message = "m", appel = "a", origine = "o", pile = "p")))))
+  session$flushReact()
+  a("bloc Etat apres un defaut de calcul : \"Defaut de calcul\", ni refus ni \"Aucun calcul lance.\" (#723)",
+    is.null(resultat()) && identical(dernier_refus()$titre, ea$TITRE_DEFAUT) &&
+      grepl("Defaut de calcul : aucun resultat", etat723(output), fixed = TRUE) &&
+      !grepl("Calcul refuse|Aucun calcul lance", etat723(output)))
+})
 assign(".engine_point_decimal", orig637, envir = env637)
 rm("showNotification", envir = ea)
 liaison_auto <- TRUE
@@ -1667,7 +1756,7 @@ liaison_auto <- TRUE
     'apercu <- function(output) tryCatch(as.character(output$validation_live$html),',
     '                                    error = function(e) e)',
     'garde <- function(avant, apres) inherits(apres, "shiny.output.cancel") || identical(apres, avant)',
-    'base <- list(annexe = "II", segment = "1", sigma_manuel = FALSE, B = 99, alpha = 0.10,',
+    'base <- list(annexe = "II", segment = "II-1", sigma_manuel = FALSE, B = 99, alpha = 0.10,',
     '             seed = 20260831, delta_apriori = FALSE, theta_equiv = 0.10,',
     '             methode = "premium", nature_donnees = "brutes", profondeur = 8,',
     '             date_reference = DATE_REFERENCE_TESTS)',
@@ -1688,8 +1777,8 @@ liaison_auto <- TRUE
                         setwd(.ici)
                       })
   .lignes <- grep("^ASSERT\t", .sortie, value = TRUE)
-  verifier("processus Shiny (partie 2 sur 2) : 178 assertions rendues", length(.lignes) == 178L)
-  if (length(.lignes) != 178L) cat(utils::tail(.sortie, 10), sep = "\n")
+  verifier("processus Shiny (partie 2 sur 2) : 189 assertions rendues", length(.lignes) == 189L)
+  if (length(.lignes) != 189L) cat(utils::tail(.sortie, 10), sep = "\n")
   for (.l in strsplit(.lignes, "\t", fixed = TRUE))
     verifier(paste("Application :", .l[2]), identical(.l[3], "TRUE"))
   # Scenarios du processus fils que leur libelle seul dit sautes : sa sortie

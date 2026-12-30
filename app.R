@@ -117,9 +117,11 @@ FICHIER_MW <- "usp_donnees_MW.csv"     # methode Merz-Wuthrich (reserve 2)
 # Un cinquieme libelle, TITRE_GRILLE_PERIMEE (issue #637), ne vient pas du
 # moteur : le clic est refuse avant toute lecture des donnees, la grille du
 # navigateur n'etant pas encore liee a la derniere version (voir
-# grille_a_jour() dans le serveur).
-# Hors TITRE_GRILLE_PERIMEE (motif MOTIF_GRILLE_PERIMEE, ecrit par
-# l'interface), le motif detaille vient toujours du moteur ; ces libelles ne
+# grille_a_jour() dans le serveur). Un sixieme, TITRE_SEGMENT_PERIME (issue
+# #723), est de meme nature : le segment recu n'est pas de l'annexe du panneau
+# (segment_recevable()).
+# Hors ces deux titres (motifs MOTIF_GRILLE_PERIMEE et MOTIF_SEGMENT_PERIME,
+# ecrits par l'interface), le motif detaille vient toujours du moteur ; ces libelles ne
 # font que le presenter. Une pile d'appels n'est jamais affichee : elle va au journal.
 TITRE_NON_LANCE <- paste("Calcul non lance : les donnees saisies n'ont pas passe",
                          "les controles de validite du moteur.")
@@ -141,6 +143,15 @@ JOURNAL_GRILLE_PERIMEE <- paste("Clic refuse : la grille affichee n'a pas encore
                                 "le dernier import, la derniere reinitialisation ou le dernier",
                                 "ajout ou retrait de ligne (champ cache de version absent ou",
                                 "different de la version courante)")
+
+# Memes textes pour la liste des segments (issue #723). La liste redessinee
+# revient au premier segment de l'annexe : le motif demande de le verifier.
+TITRE_SEGMENT_PERIME <- paste("Calcul non lance : la liste des segments est en cours de",
+                              "mise a jour ; aucun resultat n'est produit.")
+MOTIF_SEGMENT_PERIME <- paste("La liste des segments est en cours de mise a jour ; verifier le",
+                              "segment affiche, puis relancer les calculs.")
+JOURNAL_SEGMENT_PERIME <- paste("Clic refuse : le segment recu n'est pas une cle du catalogue",
+                                "SEGMENTS dans l'annexe du panneau")
 
 # Champ cache de version de la grille (issue #637) : rendu dans la grille de
 # saisie avec la valeur de version_grille(), il est lie par le navigateur dans
@@ -173,9 +184,9 @@ journaliser <- function(contexte, lignes)
 # livrable ne puisse porter un sigma_USP ou des verdicts obtenus sur d'autres
 # donnees que celles actuellement saisies.
 # EXPLICATION_RETRAIT seule pour le refus de grille perimee (issue #637,
-# revue d'app-review, mineur 2) : ni les donnees ni les parametres n'y sont
-# en cause, la consigne de correction serait hors sujet ; le motif dit
-# deja de relancer les calculs.
+# revue d'app-review, mineur 2) et de segment perime (issue #723) : ni les
+# donnees ni les parametres n'y sont en cause, la consigne de correction
+# serait hors sujet ; le motif dit deja de relancer les calculs.
 EXPLICATION_RETRAIT <- paste(
   "Aucun resultat n'est affiche. Le resultat du calcul precedent a ete retire",
   "de l'ecran et des exports, pour qu'aucun livrable ne porte un sigma_USP ou",
@@ -183,6 +194,15 @@ EXPLICATION_RETRAIT <- paste(
 EXPLICATION_REFUS <- paste(
   EXPLICATION_RETRAIT,
   "Corrigez les donnees ou les parametres, puis relancez les calculs.")
+
+# Texte du bloc Etat sans resultat affiche (issue #723) : ref est le dernier
+# refus (dernier_refus()), NULL si aucun calcul n'a ete demande. Memes
+# formules que les notifications.
+texte_etat_sans_resultat <- function(ref) {
+  if (is.null(ref)) return("Aucun calcul lance.")
+  paste(if (identical(ref$titre, TITRE_DEFAUT)) "Defaut de calcul" else "Calcul refuse",
+        ": aucun resultat n'est produit (voir le bandeau).")
+}
 
 DONNEES_DEFAUT <- data.frame(
   t  = 1:8,
@@ -1050,23 +1070,20 @@ ui <- fluidPage(
 # choisissent ce qui est transmis au moteur et quand l'apercu s'affiche.
 # ---------------------------------------------------------------------------
 
-# Segment transmis a l'apercu : numero entier si la valeur saisie designe un
-# segment de l'annexe a du catalogue SEGMENTS, NULL sinon (segment non encore
-# choisi, absent de l'annexe courante, valeur inattendue). La valeur est
-# comparee comme chaine aux numeros du catalogue AVANT toute conversion :
-# as.integer() sur une chaine non numerique, ou hors de l'intervalle des
-# entiers, emettait un avertissement R (issue #183, constat 1).
-# Changement de comportement assume : les ecritures non canoniques d'un
-# numero du catalogue ("01", "1.0", "1e3"...), que as.integer() convertissait
-# auparavant, ne designent plus de segment (NULL). Elles sont inatteignables
-# depuis l'interface : selectInput("segment") ne renvoie que les choix
-# as.character(SEGMENTS$segment).
-segment_recevable <- function(s, a) {
-  if (!is.atomic(s) || length(s) != 1L || is.na(s) ||
+# Segment et annexe transmis au moteur : couple lu dans la cle du catalogue
+# (SEGMENTS$cle, "XIV-3") que rend le champ Segment, si l'annexe de la cle est
+# celle du panneau ; NULL sinon (champ non encore recu, cle d'une autre annexe
+# le temps que la liste suive un changement de perimetre, valeur inattendue).
+# Seule lecture de la cle (issue #723) : le numero seul existait dans les deux
+# annexes, et le segment 3 de l'annexe II etait calcule comme celui de
+# l'annexe XIV. La cle est comparee comme chaine au catalogue, sans
+# conversion, donc sans avertissement R (issue #183, constat 1).
+segment_recevable <- function(cle, a) {
+  if (!is.atomic(cle) || length(cle) != 1L || is.na(cle) ||
       !is.atomic(a) || length(a) != 1L || is.na(a)) return(NULL)
-  num <- SEGMENTS$segment[SEGMENTS$annexe == a]
-  i <- match(as.character(s), as.character(num))
-  if (is.na(i)) NULL else as.integer(num[i])
+  i <- match(as.character(cle), SEGMENTS$cle)
+  if (is.na(i) || SEGMENTS$annexe[i] != as.character(a)) return(NULL)
+  list(segment = as.integer(SEGMENTS$segment[i]), annexe = SEGMENTS$annexe[i])
 }
 
 # Methode transmise a engine_valider_declarations() avant le clic (issue
@@ -1296,10 +1313,12 @@ server <- function(input, output, session) {
   # Retour anticipe de observeEvent(input$go) : on retire le resultat du
   # calcul precedent (il ne correspond plus aux donnees affichees, et il ne
   # doit plus pouvoir etre exporte) et on enregistre le motif, qui provient du
-  # moteur (sauf MOTIF_GRILLE_PERIMEE, ecrit par l'interface). Aucune regle
+  # moteur (sauf MOTIF_GRILLE_PERIMEE et MOTIF_SEGMENT_PERIME, ecrits par
+  # l'interface). Aucune regle
   # metier ici : l'interface ne fait que restituer.
   # explication : texte place sous les motifs dans le bandeau (EXPLICATION_REFUS
-  # par defaut ; EXPLICATION_RETRAIT pour la grille perimee, issue #637).
+  # par defaut ; EXPLICATION_RETRAIT pour la grille ou le segment perimes, issues
+  # #637 et #723).
   refuser <- function(titre, motifs, explication = EXPLICATION_REFUS) {
     # La selection est gardee (#380, decision du 27/10/2026) : TB() exige un
     # resultat, et selection_reportee() la filtre au calcul suivant.
@@ -1400,13 +1419,13 @@ server <- function(input, output, session) {
 
   # Liste des segments de l'annexe choisie. Les libelles et les numeros
   # proviennent du catalogue SEGMENTS de engine.R : aucune valeur reglementaire
-  # n'est saisie en dur dans l'interface.
+  # n'est saisie en dur dans l'interface. Valeur des choix : la cle du
+  # catalogue (annexe et numero, "XIV-3"), lue par segment_recevable() (#723).
   output$choix_segment <- renderUI({
     tab <- SEGMENTS[SEGMENTS$annexe == input$annexe, ]
     selectInput("segment",
                 sprintf("Segment (annexe %s)", input$annexe),
-                setNames(as.character(tab$segment),
-                         paste0(tab$segment, " - ", substr(tab$libelle, 1, 40))))
+                setNames(tab$cle, paste0(tab$segment, " - ", tab$libelle)))
   })
 
   # --- Grille de saisie (interface pure) -----------------------------------
@@ -1638,14 +1657,18 @@ server <- function(input, output, session) {
   # Validation en direct : l'appel est fait au moteur, pas reimplemente ici.
   # Segment et annexe transmis comme au clic (issue #131) : l'avertissement
   # de credibilite partielle lit le bareme du segment. Segment non encore
-  # choisi (NULL ou vide au demarrage) ou absent de l'annexe courante (le
+  # choisi (NULL ou vide au demarrage) ou d'une autre annexe (le
   # temps que la liste des segments suive un changement d'annexe) : aucun
   # segment n'est transmis, le moteur lit alors le bareme court par
-  # convention et le dit, au lieu d'un refus transitoire. L'annexe n'est
+  # convention et le dit, au lieu d'un refus transitoire (le clic, lui,
+  # est refuse, #723). L'annexe n'est
   # transmise qu'avec un segment (sans segment, elle ne determine rien).
-  # Garde de la conversion : segment_recevable() (issue #183, constat 1).
-  segment_apercu <- function() segment_recevable(input$segment, input$annexe)
-  annexe_apercu <- function() if (is.null(segment_apercu())) "II" else input$annexe
+  # segment_saisi() : couple (segment, annexe) du panneau, NULL s'il n'est pas
+  # recevable ; seul lecteur d'input$segment pour l'apercu, les declarations
+  # et le clic.
+  segment_saisi <- function() segment_recevable(input$segment, input$annexe)
+  segment_apercu <- function() segment_saisi()$segment
+  annexe_apercu <- function() if (is.null(s <- segment_saisi())) "II" else s$annexe
   # Profondeur attendue apres un import de series (issue #183, constat 3) :
   # posee par l'import a n si n est dans les bornes du champ T
   # (profondeur_attendue_import()), levee au premier evenement du champ T,
@@ -1857,6 +1880,20 @@ server <- function(input, output, session) {
       showNotification("Calcul non lance : grille en cours de mise a jour, relancer les calculs.",
                        type = "error", duration = 10); return()
     }
+    # Segment d'une autre annexe que celle du panneau, absent ou hors
+    # catalogue (issue #723) : refus motive, aucun appel de run_engine() ;
+    # mesure avant correction (navigateur, II-3 puis annexe XIV) : sigma_USP
+    # de XIV-3 rendu sous un panneau montrant XIV-1.
+    sg <- segment_saisi()
+    if (is.null(sg)) {
+      refuser(TITRE_SEGMENT_PERIME, MOTIF_SEGMENT_PERIME, EXPLICATION_RETRAIT)
+      recu <- function(v) if (is.null(v)) "absent" else paste(deparse(v), collapse = " ")
+      journaliser(JOURNAL_SEGMENT_PERIME,
+                  sprintf("segment recu : %s ; annexe du panneau : %s",
+                          recu(input$segment), recu(input$annexe)))
+      showNotification("Calcul non lance : liste des segments en cours de mise a jour, relancer les calculs.",
+                       type = "error", duration = 10); return()
+    }
     if (est_mw()) {
       # Segment et annexe transmis comme a l'apercu (issue #131).
       m <- lire_triangle()
@@ -1876,7 +1913,7 @@ server <- function(input, output, session) {
         # les deux appels : leur refus par le moteur (ok = FALSE, motifs en tete de
         # validation$erreurs) est restitue par conserver(), sans regle ici.
         res <- try(run_engine(methode = "reserve2", triangle = m,
-                              segment = as.integer(input$segment), annexe = input$annexe,
+                              segment = sg$segment, annexe = sg$annexe,
                               sigma_standard = if (isTRUE(input$sigma_manuel)) input$sigma_std else NULL,
                               B = input$B, alpha = input$alpha, seed = input$seed,
                               date_reference = date_saisie(),
@@ -1925,7 +1962,7 @@ server <- function(input, output, session) {
                                              "des tirages compl\u00e9mentaires peuvent prolonger le calcul"),
                              value = 0.4, {
         res <- try(run_engine(xt = sa$xt, yt = sa$yt, methode = input$methode,
-                              segment = as.integer(input$segment), annexe = input$annexe,
+                              segment = sg$segment, annexe = sg$annexe,
                               sigma_standard = if (isTRUE(input$sigma_manuel)) input$sigma_std else NULL,
                               T = input$profondeur, B = input$B, alpha = input$alpha,
                               seed = input$seed,
@@ -2014,7 +2051,8 @@ server <- function(input, output, session) {
 
   output$etat <- renderUI({
     r <- resultat()
-    if (is.null(r)) return(div(style = "color:#7F8C8D", "Aucun calcul lance."))
+    if (is.null(r))
+      return(div(style = "color:#7F8C8D", texte_etat_sans_resultat(dernier_refus())))
     m <- r$metadata
     # Ligne de #240 (Q-A4-12 (B)) : p-values Monte-Carlo conditionnelles au
     # regime interieur de delta estime ou marginales, texte de
@@ -2023,6 +2061,13 @@ server <- function(input, output, session) {
     # objet sans p_mc_regime. Texte echappe par tags.
     lig_mc <- texte_p_mc_regime(r)
     tagList(
+      # Methode, annexe et segment du resultat affiche (issue #723), lus dans
+      # res$metadata, jamais dans le panneau ; libelle de CHOIX_METHODE.
+      div(HTML(sprintf("<b>Methode</b> = %s", .ou_tiret(m$methode, function(x)
+        .txt(names(CHOIX_METHODE)[match(x, CHOIX_METHODE)]))))),
+      div(HTML(sprintf("<b>Annexe</b> = %s", .ou_tiret(m$annexe)))),
+      div(HTML(sprintf("<b>Segment</b> = %s", .ou_tiret(m[["segment"]], function(x)
+        paste(.txt(x), "-", .ou_tiret(m$libelle_segment)))))),
       # Date de reference du calcul et texte applicable du resultat affiche
       # (issue #504, ADR 0019, point 7), lus dans res$metadata, jamais dans
       # le panneau ; champ absent ou NA : tiret (.ou_tiret(), qui echappe).
