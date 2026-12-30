@@ -2747,7 +2747,32 @@ plot_mw_contributions <- function(pd) {
        y = c(max(0, min(C1) - 0.28 * ey), max(C1) + 0.15 * ey))
 }
 
-plot_mw_regressions <- function(pd, max_panneaux = 9) {
+# Limite d'affichage des petits multiples : panneaux traces par
+# plot_mw_regressions(), dans l'ordre de pd$regressions.
+MAX_PANNEAUX_REGRESSIONS <- 9L
+
+# Phrase nommant les colonnes de pd$regressions au-dela de la limite
+# d'affichage (#729), et celles d'entre elles qui sont dans pd$origine, dont
+# l'ordonnee a l'origine est donc testee. Lecture seulement : aucune regle
+# d'eligibilite du moteur n'est reprise ici. NULL si tout est trace.
+.note_colonnes_non_tracees <- function(pd, max_panneaux = MAX_PANNEAUX_REGRESSIONS) {
+  j <- unlist(lapply(pd$regressions, function(e) e$j))
+  hors <- j[seq_along(j) > max_panneaux]
+  if (!length(hors)) return(NULL)
+  testees <- hors[hors %in% pd$origine$j]
+  liste <- function(x) paste(x, collapse = ", ")
+  paste0(
+    "Graphique des r&eacute;gressions limit&eacute; &agrave; ", max_panneaux, " panneaux : ",
+    if (length(hors) > 1L) paste("les colonnes de d&eacute;veloppement j =", liste(hors),
+                                 "ne sont pas trac&eacute;es")
+    else paste("la colonne de d&eacute;veloppement j =", hors, "n'est pas trac&eacute;e"),
+    if (length(testees))
+      paste0(" ; ", if (length(testees) < length(hors)) "parmi elles, " else "",
+             "l'ordonn&eacute;e &agrave; l'origine est test&eacute;e en j = ", liste(testees)),
+    ".")
+}
+
+plot_mw_regressions <- function(pd, max_panneaux = MAX_PANNEAUX_REGRESSIONS) {
   L <- pd$regressions
   if (is.null(L) || !length(L)) return(.vide("Regressions indisponibles"))
   L <- L[seq_len(min(length(L), max_panneaux))]
@@ -2766,7 +2791,10 @@ plot_mw_regressions <- function(pd, max_panneaux = 9) {
     }
     return(invisible())
   }
-  ps <- lapply(L, function(e) {
+  # Titres d'axes aux seuls panneaux du bord : C(i,j+1) dans la colonne de
+  # gauche, C(i,j) sous le dernier panneau de chacune des trois colonnes.
+  ps <- lapply(seq_along(L), function(k) {
+    e <- L[[k]]
     w <- .fenetre_regression(e$C0, e$C1)
     xr <- w$x                                   # les droites traversent la fenetre
     p <- plotly::plot_ly()
@@ -2780,15 +2808,20 @@ plot_mw_regressions <- function(pd, max_panneaux = 9) {
     p <- plotly::add_markers(p, x = e$C0, y = e$C1, text = paste("i =", e$i),
           marker = list(size = 7, color = COUL$pt), showlegend = FALSE,
           hovertemplate = "%{text}<br>C(i,j) = %{x:,.0f}<br>C(i,j+1) = %{y:,.0f}<extra></extra>")
+    # Etiquette ancree a gauche et en haut : ancrage automatique, elle
+    # debordait sur les graduations dans les colonnes centrale et de droite.
     plotly::layout(p,
-      xaxis = list(range = w$x, gridcolor = "#EEEEEE", zeroline = FALSE),
-      yaxis = list(range = w$y, gridcolor = "#EEEEEE", zeroline = FALSE),
+      xaxis = list(range = w$x, gridcolor = "#EEEEEE", zeroline = FALSE,
+                   title = if (k + 3L > length(L)) "C(i,j)" else ""),
+      yaxis = list(range = w$y, gridcolor = "#EEEEEE", zeroline = FALSE,
+                   title = if (k %% 3L == 1L) "C(i,j+1)" else ""),
       annotations = list(list(text = sprintf("j = %d  (n = %d)", e$j, e$n),
         showarrow = FALSE, xref = "paper", yref = "paper", x = 0.02, y = 0.97,
+        xanchor = "left", yanchor = "top",
         font = list(size = 11, color = COUL$pt))))
   })
   p <- plotly::subplot(ps, nrows = ceiling(length(ps) / 3), margin = 0.045,
-                       titleX = FALSE, titleY = FALSE)
+                       titleX = TRUE, titleY = TRUE)
   # Titre sur deux lignes, le complement en <sup> : sur une ligne, il debordait
   # des deux cotes a 330 px de large (#500).
   plotly::layout(p, separators = .SEPARATEURS_PLOTLY, title = .titre_plotly(
@@ -3217,12 +3250,15 @@ note_surface <- function(pd) {
 # corrigees pour la multiplicite, et le verdict est celui de la ligne M1 du
 # moteur. Lettre et lecture de l'outil distinguees selon regulatory (#409) :
 # la droite sans constante est la lettre de D(2)(h)(iii), le facteur f_j
-# commun aux annees de survenance la lecture de l'outil (D(4)(c)). Resultat
+# commun aux annees de survenance la lecture de l'outil (D(4)(c)). Derniere
+# ligne : colonnes non tracees du graphique des regressions, lues dans
+# pd$regressions (.note_colonnes_non_tracees(), #729). Resultat
 # anterieur a #404 (colonnes absentes) : phrases du niveau et de la plus
 # petite p omises.
 note_m1 <- function(pd) {
   d <- pd$origine
-  if (is.null(d) || !nrow(d)) return(NULL)
+  hors <- .note_colonnes_non_tracees(pd)
+  if (is.null(d) || !nrow(d)) return(hors)
   w <- d[d$plus_petite_p %in% TRUE, , drop = FALSE]
   niv <- .qq_niveau_txt(d$niveau[1L])
   paste(c(
@@ -3253,7 +3289,9 @@ note_m1 <- function(pd) {
     paste("Ces lectures colonne par colonne ne sont pas corrig&eacute;es pour la",
           "multiplicit&eacute; et ne portent pas de verdict : le verdict est celui de la",
           "ligne &laquo; Nullite de l'ordonnee a l'origine, colonne par colonne &raquo;",
-          "de la famille M1 des tests (combinaison de Fisher des colonnes).")),
+          "de la famille M1 des tests (combinaison de Fisher des colonnes)."),
+    # Derniere ligne, au plus pres du graphique des regressions (#729).
+    if (!is.null(hors)) paste0("<br><b>", hors, "</b>")),
     collapse = " ")
 }
 

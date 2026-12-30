@@ -4085,4 +4085,71 @@ verifier("texte_identite_code() : champ absent, NULL ou NA -> tiret, identite NU
              all(regexpr(":", c(lig_584, l0, l1), fixed = TRUE) == 22L) })
 
 
+## --- Regressions par colonne : colonnes non tracees (issue #729) -------------
+# Triangle 15 x 15 construit sans tirage : treize colonnes a au moins deux
+# facteurs (j = 0 a 12), neuf panneaux traces ; l'ordonnee a l'origine est
+# testee jusqu'a j = 11 (trois facteurs au moins).
+tri729 <- local({
+  n <- 15L; m <- matrix(NA_real_, n, n); m[, 1] <- 1000 + 40 * seq_len(n)
+  for (j in seq_len(n - 1L)) {
+    i <- seq_len(n - j)
+    m[i, j + 1L] <- round(m[i, j] * (1 + 2 * exp(-0.5 * j)) * (1 + 0.02 * sin(7 * i + 3 * j)), 2)
+  }
+  m
+})
+res729 <- run_engine(methode = "reserve2", triangle = tri729, segment = 1, B = 99,
+                     date_reference = DATE_REFERENCE_TESTS)
+pd729 <- res729$plots_data
+phrase729 <- paste0("Graphique des r&eacute;gressions limit&eacute; &agrave; 9 panneaux : les colonnes de ",
+                    "d&eacute;veloppement j = 9, 10, 11, 12 ne sont pas trac&eacute;es ; parmi elles, ",
+                    "l'ordonn&eacute;e &agrave; l'origine est test&eacute;e en j = 9, 10, 11.")
+verifier("Regressions, triangle 15 x 15 : colonnes non tracees nommees, derniere ligne de note_m1() (#729)",
+         identical(vapply(pd729$regressions, function(e) as.numeric(e$j), 0), as.numeric(0:12)) &&
+           identical(as.numeric(pd729$origine$j), as.numeric(0:11)) &&
+           identical(.note_colonnes_non_tracees(pd729), phrase729) &&
+           endsWith(note_m1(pd729), paste0("<br><b>", phrase729, "</b>")))
+verifier("Regressions, T = 8 (six colonnes) : aucune mention de colonne non tracee (#729)",
+         length(res_mw$plots_data$regressions) == 6L &&
+           is.null(.note_colonnes_non_tracees(res_mw$plots_data)) &&
+           !grepl("trac&eacute;e", note_m1(res_mw$plots_data), fixed = TRUE))
+# Colonne non tracee a deux facteurs (cas T = 12) : nommee, sans rien dire
+# d'un test ; table d'origine vide : la phrase est rendue seule.
+verifier("Regressions : colonne non tracee sans test de l'ordonnee a l'origine, nommee sans le dire testee ; note reduite a la phrase si aucune colonne n'est testee (#729)",
+         identical(.note_colonnes_non_tracees(list(regressions = pd729$regressions[1:10],
+                                                   origine = pd729$origine[pd729$origine$j <= 8, ])),
+                   "Graphique des r&eacute;gressions limit&eacute; &agrave; 9 panneaux : la colonne de d&eacute;veloppement j = 9 n'est pas trac&eacute;e.") &&
+           identical(note_m1(list(regressions = pd729$regressions, origine = NULL)),
+                     .note_colonnes_non_tracees(list(regressions = pd729$regressions))))
+verifier("Regressions : limite d'affichage ecrite une seule fois, defaut de plot_mw_regressions() et de la phrase (#729)",
+         identical(MAX_PANNEAUX_REGRESSIONS, 9L) &&
+           identical(formals(plot_mw_regressions)$max_panneaux, quote(MAX_PANNEAUX_REGRESSIONS)) &&
+           identical(formals(.note_colonnes_non_tracees)$max_panneaux, quote(MAX_PANNEAUX_REGRESSIONS)))
+rapport729 <- function(interactif) {
+  f <- tempfile(fileext = ".html"); on.exit(unlink(f))
+  rapport_html(res729, NULL, f, interactif = interactif, identite = idt); lire(f)
+}
+verifier("Rapport fige, triangle 15 x 15 (graphiques figes) : la phrase des colonnes non tracees une fois (#729)",
+         compte(rapport729(FALSE), phrase729) == 1L)
+if (requireNamespace("plotly", quietly = TRUE) && requireNamespace("htmltools", quietly = TRUE)) {
+  verifier("Rapport fige, triangle 15 x 15 (graphiques interactifs) : la phrase des colonnes non tracees une fois (#729)",
+           compte(rapport729(TRUE), phrase729) == 1L)
+  # Titres d'axes : C(i,j+1) sur les trois panneaux de gauche, C(i,j) sous les
+  # trois du bas ; etiquettes "j = k" ancrees a gauche et en haut de chacun.
+  verifier("Regressions, plotly : titres d'axes C(i,j) (trois panneaux du bas) et C(i,j+1) (trois de gauche), etiquettes ancrees dans leur panneau (#729)",
+           {
+             L <- suppressWarnings(plotly::plotly_build(plot_mw_regressions(pd729)))$x$layout
+             titres <- function(lettre) {
+               a <- sort(grep(paste0("^", lettre, "axis[0-9]*$"), names(L), value = TRUE))
+               a <- a[order(as.integer(paste0("0", sub("^.axis", "", a))))]
+               unname(vapply(a, function(k) {
+                 t <- L[[k]]$title; if (is.list(t)) t <- t$text; if (is.null(t)) "" else t }, ""))
+             }
+             identical(titres("x"), c(rep("", 6), rep("C(i,j)", 3))) &&
+               identical(titres("y"), rep(c("C(i,j+1)", "", ""), 3)) &&
+               length(L$annotations) == 9L &&
+               all(vapply(L$annotations, function(a) identical(a$xanchor, "left") &&
+                            identical(a$yanchor, "top"), NA))
+           })
+}
+
 fin_fichier()
