@@ -1091,12 +1091,12 @@ testServer(app, {
   # Legende plotly du graphique des facteurs (#567, constat d'app-review sur
   # rendu reel : a y = -0,30, la premiere des trois entrees du trapeze
   # recouvrait le titre de l'axe j a 395 px) : y = -0,55 a trois entrees
-  # (trapeze calcule ci-dessus), y = -0,30 inchange a deux entrees (carre
-  # par defaut 8 x 8, plots_data construit par les fonctions du moteur).
+  # (trapeze calcule ci-dessus), y = -0,45 a deux entrees (carre par defaut
+  # 8 x 8, plots_data construit par les fonctions du moteur ; #736).
   if (requireNamespace("plotly", quietly = TRUE)) {
     leg567 <- function(pd) {
       b <- suppressWarnings(plotly::plotly_build(plot_mw_facteurs(pd)))$x
-      list(y = b$layout$legend$y,
+      list(y = b$layout$legend$y, o = b$layout$legend$orientation,
            n = sum(vapply(b$data, function(t) !identical(t$showlegend, FALSE), NA)))
     }
     pd_carre567 <- local({
@@ -1104,8 +1104,9 @@ testServer(app, {
       mw_plots_data(aj, mw_residus(aj), list(sigma_boot = numeric(0)), mw_msep(aj), alpha = 0.10)
     })
     lt <- leg567(r$plots_data); lc <- leg567(pd_carre567)
-    a("graphique des facteurs, plotly : legende a y = -0,55 pour les trois entrees du trapeze calcule, y = -0,30 inchange pour les deux entrees du carre 8 x 8 (#567)",
-      identical(lt$n, 3L) && identical(lt$y, -0.55) && identical(lc$n, 2L) && identical(lc$y, -0.30))
+    a("graphique des facteurs, plotly : legende verticale, y = -0,55 pour les trois entrees du trapeze calcule, y = -0,45 pour les deux entrees du carre 8 x 8 (#567, #736)",
+      identical(lt$n, 3L) && identical(lt$y, -0.55) && identical(lc$n, 2L) && identical(lc$y, -0.45) &&
+        identical(lt$o, "v") && identical(lc$o, "v"))
   } else a("graphique des facteurs, plotly : legende du trapeze et du carre : saute (plotly absent)", TRUE)
   t_av <- triangle()
   notifs567 <<- character(0)

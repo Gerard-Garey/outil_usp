@@ -3079,7 +3079,7 @@ if (requireNamespace("plotly", quietly = TRUE)) {
   # Nom de trace plotly de T-5 coupe par <br> apres "regle de minimum"
   # (reserve d'app-review sur #310, jointe a #311) : compare a T-5 une fois
   # <br> remplace par une espace.
-  verifier("Graphique des facteurs, plotly : deux sous-graphiques a axe j partage, f_j en haut, sigma_j (axe depuis 0) et T-5 en bas, legende horizontale sous le trace (#310)",
+  verifier("Graphique des facteurs, plotly : deux sous-graphiques a axe j partage, f_j en haut, sigma_j (axe depuis 0) et T-5 en bas, legende verticale sous le trace (#310, #736)",
            {
              b <- b310(pd310); L <- b$layout
              nm <- vapply(b$data, function(t) if (is.null(t$name)) "" else t$name, "")
@@ -3094,7 +3094,7 @@ if (requireNamespace("plotly", quietly = TRUE)) {
                identical(j1$marker$color, COUL$regle) &&
                min(unlist(L$yaxis$domain)) > max(unlist(L$yaxis2$domain)) &&
                identical(unlist(L$yaxis2$range)[1], 0) &&
-               identical(L$legend$orientation, "h") && identical(L$legend$y, -0.30)
+               identical(L$legend$orientation, "v") && identical(L$legend$y, -0.45)
            })
   verifier("Graphique des facteurs, plotly : legende T-5 coupee en deux lignes apres 'regle de minimum' (largeur < 395 px, #311)",
            {
@@ -4086,13 +4086,13 @@ verifier("texte_identite_code() : champ absent, NULL ou NA -> tiret, identite NU
 
 
 ## --- Legende du graphique des facteurs apres agrandissement (C2-5, I m-3) ---
-# La verification au navigateur (recouvrement nul apres 1 366 -> 1 920 px) ne
-# se rejoue pas ici : on fige l'orientation qui l'assure.
-verifier("Legende du graphique des facteurs, plotly : verticale pour les trois entrees d'un trapeze (hauteur independante de la largeur, pas de recouvrement du titre d'axe a l'agrandissement), horizontale pour le carre (C2-5, I m-3)",
+# La verification au navigateur (recouvrement nul aux largeurs mesurees) ne
+# se rejoue pas ici : on fige l'orientation et le decalage qui l'assurent.
+verifier("Legende du graphique des facteurs, plotly : verticale pour le trapeze (y = -0,55) et pour le carre (y = -0,45), hauteur independante de la largeur, sans recouvrement du titre d'axe (C2-5, I m-3, #736)",
          !requireNamespace("plotly", quietly = TRUE) || {
            lg <- function(pd) suppressWarnings(plotly::plotly_build(plot_mw_facteurs(pd)))$x$layout$legend
            identical(lg(pd567)$orientation, "v") && identical(lg(pd567)$y, -0.55) &&
-             identical(lg(pd310)$orientation, "h")
+             identical(lg(pd310)$orientation, "v") && identical(lg(pd310)$y, -0.45)
          })
 
 ## --- Lignes de repere des graphiques d'influence (C2-5, 6 m-1) ---------------

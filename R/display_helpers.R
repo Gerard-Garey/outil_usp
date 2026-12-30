@@ -2288,8 +2288,8 @@ plot_mw_qq <- function(pd) {
 .LEGENDE_SIGMA_REGLE <- "sigma_(J-1) fixe par la regle de minimum (annexe XVII, D(5)(d)(ii)), non estime"
 # Legende plotly coupee en deux lignes apres "regle de minimum" : sur une
 # ligne, elle est tronquee sous environ 395 px de large (constat
-# d'app-review sur #310, non remesure ici, plotly absent) ; legende placee
-# a y = -0.30 pour la seconde ligne.
+# d'app-review sur #310, non remesure ici, plotly absent) ; position de la
+# legende : voir plot_mw_facteurs().
 .LEGENDE_SIGMA_REGLE_PLOTLY <- sub("regle de minimum ", "regle de minimum<br>",
                                    .LEGENDE_SIGMA_REGLE, fixed = TRUE)
 plot_mw_facteurs <- function(pd) {
@@ -2397,21 +2397,21 @@ plot_mw_facteurs <- function(pd) {
                        margin = 0.03)
   # Haut de la legende sous le titre de l'axe j. plotly.js agrandit la marge
   # basse pour loger la legende (la marge b = 80 n'est qu'un minimum), et le
-  # decalage y, fraction de la zone de trace, diminue avec elle. Deux entrees
-  # (carre) : y = -0,30, rendu inchange. Trois entrees (trapeze, #567), dont
-  # deux sur deux lignes, plus hautes : a y = -0,30, la premiere recouvrait le
-  # titre de l'axe ; y = -0,55 l'en ecarte (mesure d'app-review, puis du
-  # correctif, sous Chromium, plotly.js 2.25.2, figure de 330 px de haut,
-  # largeurs 270 a 584 px). Trois entrees : legende verticale. Horizontale, ses
-  # entrees passaient sur une ligne a l'agrandissement de la fenetre, et
-  # plotly.js 2.11.1 la placait avec la marge basse d'avant : elle recouvrait
-  # le titre de l'axe j (1 366 a 1 920 px, mesure sous Chromium). Verticale, sa
-  # hauteur ne depend pas de la largeur.
+  # decalage y, fraction de la zone de trace, diminue avec elle. Legende
+  # verticale dans les deux cas : sa hauteur ne depend pas de la largeur.
+  # Horizontale, ses entrees changeaient de rangee avec la largeur et elle
+  # recouvrait le titre de l'axe j (trapeze : 1 366 a 1 920 px ; carre, a
+  # y = -0,30 : 7 px des l'ouverture du rapport a 584 px, 16 px a 458 px,
+  # #736). Trois entrees (trapeze, #567), dont deux sur deux lignes : y = -0,55.
+  # Deux entrees (carre) : y = -0,45 (mesure sous Chromium, plotly.js 2.11.1 et
+  # 2.28.0, figure de 330 px de haut, largeurs 328 a 584 px : 4 px sous le
+  # titre de l'axe, deux panneaux de 61 px ; a y = -0,35, 6 px de
+  # recouvrement).
   plotly::layout(p, separators = .SEPARATEURS_PLOTLY,
                  title = .titre_plotly(titre_plotly),
                  showlegend = TRUE,
-                 legend = list(orientation = if (deux) "v" else "h", x = 0, xanchor = "left",
-                               y = if (deux) -0.55 else -0.30,
+                 legend = list(orientation = "v", x = 0, xanchor = "left",
+                               y = if (deux) -0.55 else -0.45,
                                yanchor = "top", font = list(size = 10)),
                  paper_bgcolor = COUL$fond, plot_bgcolor = COUL$fond,
                  margin = list(t = .marge_sous_titre(1L), b = 80))
