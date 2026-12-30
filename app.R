@@ -1435,9 +1435,15 @@ server <- function(input, output, session) {
         "calcule, avec un resultat faux.",
         "Le fichier d'echange est <code>", FICHIER_MW, "</code>.")))
     else
-      helpText(HTML(paste("Methode risque de prime : x_t = primes acquises, y_t = pertes",
-        "agregees. Methode risque de reserve 1 : x_t = provision d'ouverture,",
-        "y_t = paiements de l'exercice + meilleure estimation de cloture.",
+      helpText(HTML(paste("Methode risque de prime : x_t = primes acquises de l'annee",
+        "d'accident t ; y_t = pertes agregees : pour les seuls sinistres survenus dans",
+        "cette annee, paiements de l'annee + meilleure estimation de la provision a la",
+        "fin de cette meme annee, non reestimee depuis (annexe XVII, B(1)(a), lecture",
+        "retenue par l'outil). Methode risque de reserve 1 : x_t = meilleure",
+        "estimation, au debut de l'exercice t, de la provision pour sinistres a payer ;",
+        "y_t = pour ces memes sinistres seulement (aucun sinistre survenu pendant",
+        "l'exercice), paiements de l'exercice + meilleure estimation de la provision a",
+        "la fin de l'exercice (annexe XVII, C(1)(a)).",
         "Le fichier d'echange est <code>", FICHIER_LN, "</code>.")))
   })
 

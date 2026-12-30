@@ -665,6 +665,13 @@ testServer(app, {
 testServer(app, {
   do.call(session$setInputs, c(base, list(reinit = 1)))
   d0 <- donnees()
+  # Texte valide mot pour mot (actuary, regulatory) : les restrictions de
+  # B(1)(a) (prime) et de C(1)(a) (reserve no 1) sur y_t.
+  a("aide de saisie des methodes lognormales : y_t restreint aux sinistres survenus dans l'annee (prime) et aux sinistres a payer en debut d'exercice (reserve no 1) (#686)",
+    grepl(paste("Methode risque de prime : x_t = primes acquises de l'annee d'accident t ; y_t = pertes agregees : pour les seuls sinistres survenus dans cette annee, paiements de l'annee + meilleure estimation de la provision a la fin de cette meme annee, non reestimee depuis (annexe XVII, B(1)(a), lecture retenue par l'outil).",
+                "Methode risque de reserve 1 : x_t = meilleure estimation, au debut de l'exercice t, de la provision pour sinistres a payer ; y_t = pour ces memes sinistres seulement (aucun sinistre survenu pendant l'exercice), paiements de l'exercice + meilleure estimation de la provision a la fin de l'exercice (annexe XVII, C(1)(a)).",
+                "Le fichier d'echange est"),
+          gsub("[[:space:]]+", " ", as.character(output$aide_donnees$html)), fixed = TRUE))
   session$setInputs(fichier_import = depot(c("xt,yt", paste(2015:2022, 100:107, 60:67, sep = ","))))
   a("import de series 'xt,yt' dont les lignes portent une colonne d'annees de plus : refuse au motif du moteur, series courantes gardees, aucune colonne ignoree en silence (#518)",
     identical(statut_import()$ok, FALSE) && identical(donnees(), d0) &&
@@ -2176,8 +2183,8 @@ rm("showNotification", envir = ea)
                         setwd(.ici)
                       })
   .lignes <- grep("^ASSERT\t", .sortie, value = TRUE)
-  verifier("processus Shiny (partie 2 sur 2) : 262 assertions rendues", length(.lignes) == 262L)
-  if (length(.lignes) != 262L) cat(utils::tail(.sortie, 10), sep = "\n")
+  verifier("processus Shiny (partie 2 sur 2) : 263 assertions rendues", length(.lignes) == 263L)
+  if (length(.lignes) != 263L) cat(utils::tail(.sortie, 10), sep = "\n")
   for (.l in strsplit(.lignes, "\t", fixed = TRUE))
     verifier(paste("Application :", .l[2]), identical(.l[3], "TRUE"))
   # Scenarios du processus fils que leur libelle seul dit sautes : sa sortie
