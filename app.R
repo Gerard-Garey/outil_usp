@@ -140,9 +140,10 @@ TITRE_GRILLE_PERIMEE <- paste("Calcul non lance : la grille de saisie est en cou
 # (JOURNAL_GRILLE_PERIMEE, ecrit au refus).
 MOTIF_GRILLE_PERIMEE <- "La grille de saisie est en cours de mise a jour ; relancer les calculs."
 JOURNAL_GRILLE_PERIMEE <- paste("Clic refuse : la grille affichee n'a pas encore ete relue apres",
-                                "le dernier import, la derniere reinitialisation ou le dernier",
-                                "ajout ou retrait de ligne (champ cache de version absent ou",
-                                "different de la version courante)")
+                                "le dernier import, la derniere reinitialisation, le dernier",
+                                "ajout ou retrait de ligne ou le dernier changement de methode",
+                                "(champ cache de version absent ou different de la version",
+                                "courante)")
 
 # Memes textes pour la liste des segments (issue #723). La liste redessinee
 # revient au premier segment de l'annexe : le motif demande de le verifier.
@@ -1204,8 +1205,9 @@ server <- function(input, output, session) {
   triangle  <- reactiveVal(TRIANGLE_INIT)    # methode Merz-Wuthrich
   resultat  <- reactiveVal(NULL)
   # Version de la grille de saisie (issue #155, constat c) : incrementee par
-  # "Reinitialiser les donnees", par un import abouti et par l'ajout ou le
-  # retrait d'une ligne (issue #722, voir ces observateurs). Une reactiveVal ne
+  # "Reinitialiser les donnees", par un import abouti, par l'ajout ou le
+  # retrait d'une ligne et par un changement de methode (issue #722, voir ces
+  # observateurs). Une reactiveVal ne
   # se reinvalide pas si la nouvelle valeur est identical() a l'ancienne :
   # sans ce compteur, reinitialiser des donnees qui valent deja le jeu par
   # defaut ne relancait pas le rendu de la grille (mesure par testServer),
@@ -1556,7 +1558,8 @@ server <- function(input, output, session) {
 
   # Version de la grille liee par le navigateur (issue #637). Un import,
   # une reinitialisation, un ajout ou un retrait de ligne (issue #722) ecrit
-  # triangle() ou donnees() et incremente version_grille() tout de suite ; les
+  # triangle() ou donnees() et incremente version_grille() tout de suite, comme
+  # un changement de methode, qui redessine la grille ; les
   # champs de la nouvelle grille ne sont recus qu'apres son rendu et sa liaison
   # par le navigateur (232 a 304 ms mesures, issue #637). Dans cette fenetre,
   # les champs c_i_j et x_i / y_i recus sont ceux de la grille precedente. Le
@@ -1628,7 +1631,11 @@ server <- function(input, output, session) {
   # (outputOptions de grille_donnees, #636). Import et
   # reinitialisation ecrivent donnees() ou triangle() puis redessinent la
   # grille : ils remplacent toujours la saisie, la recopie ne s'executant
-  # qu'au changement de methode.
+  # qu'au changement de methode. version_grille() est incrementee a chaque
+  # changement, recopie faite ou non (issue #722) : sinon, une grille non liee
+  # (ligne ajoutee, reinitialisation), quittee puis reprise, passait pour a
+  # jour des que la grille de l'autre methode, de meme version, etait liee, et
+  # ses champs perimes entraient dans le calcul.
   methode_grille <- reactiveVal(NULL)   # methode dont la grille est affichee
   observeEvent(input$methode, {
     prec <- methode_grille()
@@ -1640,7 +1647,9 @@ server <- function(input, output, session) {
     # remettrait triangle() ou donnees() a l'ancien jeu, sans message. Pas
     # de recopie : la valeur stockee (l'import, le jeu reinitialise ou les
     # lignes relues par le bouton, que la grille affiche) est gardee.
-    if (!grille_a_jour()) return()
+    a_jour <- grille_a_jour()
+    version_grille(version_grille() + 1L)
+    if (!a_jour) return()
     if (identical(prec, "reserve2")) {
       triangle(champs_triangle(base = triangle()))
     } else {

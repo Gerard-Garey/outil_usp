@@ -1617,6 +1617,54 @@ testServer(app, {
     une == 1L && nrow(donnees()) == 1L && identical(version_grille(), v) && grille_a_jour() &&
       length(notifs637) == 6L)
 })
+# Changement de methode, grille non liee (issue #722) : la grille du triangle,
+# liee entre-temps, ne valide pas les champs perimes des series.
+aller_retour722 <- function(session, triangle, version) {
+  session$setInputs(methode = "reserve2")
+  do.call(session$setInputs, champs637(triangle())); lier637(session, version())
+  session$setInputs(methode = "premium")
+}
+testServer(app, {
+  v00 <- version_grille()
+  do.call(session$setInputs, base)
+  premier <- identical(version_grille(), v00)
+  session$setInputs(reinit = 1)
+  d0 <- donnees()
+  do.call(session$setInputs, saisie722(d0)); lier637(session, version_grille())
+  session$setInputs(retirer_annee = 1); lier637(session, version_grille())
+  session$setInputs(ajouter_annee = 1)
+  n0 <- n_run637
+  aller_retour722(session, triangle, version_grille)
+  a("retrait lie, ajout non lie, aller-retour par la reserve no 2 liee, clic sans liaison : refus motive, run_engine() non appele, ligne 8 vide (#722)",
+    { session$setInputs(go = 1)
+      identical(input$x_8, d0$xt[8]) && is.null(resultat()) && perime637(dernier_refus()) &&
+        n_run637 == n0 && identical(donnees()$xt, c(d0$xt[1:7], NA)) })
+  # Reinitialisation non liee, champs perimes a 999, meme suite.
+  session$setInputs(reinit = 2)
+  do.call(session$setInputs, saisie722(transform(d0, xt = 999))); lier637(session, version_grille())
+  session$setInputs(reinit = 3)
+  aller_retour722(session, triangle, version_grille)
+  session$setInputs(go = 2)
+  a("reinitialisation non liee, meme aller-retour, clic sans liaison : refus motive, run_engine() non appele, jeu par defaut garde (#722)",
+    identical(input$x_1, 999) && is.null(resultat()) && perime637(dernier_refus()) &&
+      n_run637 == n0 && identical(donnees(), ea$DONNEES_DEFAUT))
+  # Aller-retour ordinaire, grille liee a chaque etape : saisie gardee (#497).
+  do.call(session$setInputs, saisie722(d0)); lier637(session, version_grille())
+  session$setInputs(x_1 = 110, y_2 = 80); v <- version_grille()
+  t2 <- triangle(); t2[1, 1] <- 12345
+  session$setInputs(methode = "reserve2")
+  do.call(session$setInputs, champs637(triangle())); lier637(session, version_grille())
+  session$setInputs(c_0_0 = 12345)
+  session$setInputs(methode = "premium")
+  h <- grille_html(output)
+  a("aller-retour, grille liee a chaque etape : version_grille() incrementee a chaque changement, non au premier passage ; series et triangle saisis gardes (#722, #497)",
+    premier && identical(version_grille(), v + 2L) && a_version637(h, v + 2L) &&
+      identical(donnees()$xt, c(110, d0$xt[-1])) && identical(donnees()$yt, replace(d0$yt, 2L, 80)) &&
+      a_val(h, "x_1", "110") && identical(triangle(), t2))
+  lier637(session, version_grille()); session$setInputs(go = 3)
+  a("aller-retour ordinaire, grille reliee, clic : un appel de run_engine(), calcul sur la saisie (#722)",
+    isTRUE(resultat()$ok) && n_run637 == n0 + 1L && identical(resultat()$donnees$xt, c(110, d0$xt[-1])))
+})
 # Cle annexe-segment controlee au clic, bloc Etat (issue #723). Arguments
 # recus par run_engine() : lus dans son cadre a son premier appel.
 args723 <- list()
@@ -1777,8 +1825,8 @@ liaison_auto <- TRUE
                         setwd(.ici)
                       })
   .lignes <- grep("^ASSERT\t", .sortie, value = TRUE)
-  verifier("processus Shiny (partie 2 sur 2) : 189 assertions rendues", length(.lignes) == 189L)
-  if (length(.lignes) != 189L) cat(utils::tail(.sortie, 10), sep = "\n")
+  verifier("processus Shiny (partie 2 sur 2) : 193 assertions rendues", length(.lignes) == 193L)
+  if (length(.lignes) != 193L) cat(utils::tail(.sortie, 10), sep = "\n")
   for (.l in strsplit(.lignes, "\t", fixed = TRUE))
     verifier(paste("Application :", .l[2]), identical(.l[3], "TRUE"))
   # Scenarios du processus fils que leur libelle seul dit sautes : sa sortie

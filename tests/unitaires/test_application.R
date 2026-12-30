@@ -1592,7 +1592,7 @@ testServer(app, {
     isTRUE(resultat()$ok) && identical(resultat()$metadata$reassurance_np, FALSE))
   # Reserve no 1 (second appel de run_engine()) : CDD transmise, reassurance
   # NP non affichee non transmise.
-  session$setInputs(methode = "reserve1", cdd_qualifiante = "oui", go = 3)
+  session$setInputs(methode = "reserve1", cdd_qualifiante = "oui"); session$setInputs(go = 3)
   r1 <- resultat()
   a("reserve no 1 : CDD \"oui\" transmise TRUE, reassurance NP non transmise (NA), date transmise (#504)",
     isTRUE(r1$ok) && identical(r1$metadata$cdd_qualifiante, TRUE) &&
@@ -1810,7 +1810,7 @@ testServer(app, {
     '      grepl(paste0("md5 R/engine.R       : ", ea$IDENTITE_CODE$md5_engine, "\\n"), output$tab_meta, fixed = TRUE) &&',
     '      grepl(paste0("md5 charger_moteur.R : ", ea$IDENTITE_CODE$md5_chargeur, "\\n"), output$tab_meta, fixed = TRUE) &&',
     '      grepl(paste0("Version de l\'outil   : ", ea$IDENTITE_CODE$version, " (DESCRIPTION)"), output$tab_meta, fixed = TRUE))',
-    '  session$setInputs(methode = "reserve1", go = 2)',
+    '  session$setInputs(methode = "reserve1"); session$setInputs(go = 2)',
     '  lib1 <- libelle_derogation(resultat(), "profondeur")',
     '  a("journal (reserve no 1) : libelle du moteur, exercices fournis (#136)",',
     '    grepl("exercices fournis", lib1, fixed = TRUE) &&',
