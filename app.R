@@ -2340,9 +2340,12 @@ server <- function(input, output, session) {
                  fluidRow(column(12, sortie_graphique("g_qq", "420px")))),
         tabPanel("Surface objectif", br(),
                  div(class = "bloc", uiOutput("note_surface")),
-                 fluidRow(column(7, sortie_graphique("g_surface", "520px")),
-                          column(5, sortie_graphique("g_coupe", "250px"),
-                                    sortie_graphique("g_profil", "250px")))),
+                 # Surface en pleine largeur, coupe et profil dessous, comme
+                 # dans le rapport fige (#728) : en colonne de 7/12, la
+                 # graduation 150 et le titre de l'axe vertical etaient coupes.
+                 sortie_graphique("g_surface", "520px"),
+                 fluidRow(column(6, sortie_graphique("g_coupe", "250px")),
+                          column(6, sortie_graphique("g_profil", "250px")))),
         tabPanel("Influence et leviers", br(),
                  div(class = "bloc", uiOutput("note_influence")),
                  fluidRow(column(6, sortie_graphique("g_inf_lev", "380px")),

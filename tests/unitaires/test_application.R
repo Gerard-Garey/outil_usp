@@ -1016,6 +1016,26 @@ verifier("onglet_m5_mw() : mw_qq a 420 px de haut (comme g_qq, pas aplati), mw_b
 verifier("app.R : output$onglets_graphiques appelle onglet_m5_mw() une fois (reserve2) et ne porte aucun tabPanel() M5 en ligne (#582)",
          length(.og_582) == 1L && length(.appels(.og_582, "onglet_m5_mw")) == 1L && !length(.tp_m5))
 
+## --- Surface de l'objectif en pleine largeur (issue #728) ----------------------
+# En column(7), la graduation 150 se lisait "50" et le titre de l'axe vertical
+# manquait jusqu'a 1 366 px de fenetre. Meme lecture de l'arbre que #582 :
+# l'onglet est evalue avec les releves a la place de la mise en page ; la
+# surface n'est dans aucune colonne, coupe et profil sont dessous, chacun en
+# demi-largeur, comme dans le rapport fige.
+.tp728 <- Filter(function(cl) identical(cl[[2]], "Surface objectif"), .appels(.og_582, "tabPanel"))
+.env728 <- new.env(parent = .env582)
+.env728$div <- function(...) NULL
+.env728$uiOutput <- function(id) NULL
+.on728 <- if (length(.tp728) == 1L) tryCatch(eval(.tp728[[1]], .env728), error = function(e) e)
+verifier("app.R, onglet Surface objectif : g_surface (520 px) en pleine largeur, puis g_coupe et g_profil (250 px) dessous en demi-largeur (#728)",
+         {
+           k <- Filter(Negate(is.null), .on728$contenu)
+           length(k) == 2L && identical(k[[1]]$sortie, "g_surface") && identical(k[[1]]$hauteur, "520px") &&
+             identical(vapply(k[[2]]$ligne, function(cl) cl$largeur, 0), c(6, 6)) &&
+             identical(vapply(k[[2]]$ligne, function(cl) cl$contenu[[1]]$sortie, ""), c("g_coupe", "g_profil")) &&
+             identical(vapply(k[[2]]$ligne, function(cl) cl$contenu[[1]]$hauteur, ""), c("250px", "250px"))
+         })
+
 ## --- Titre de calibration et etiquettes "t = k" de la grille (issue #583) -------
 # (a) Titre selon la methode de l'objet affiche (res$metadata$methode), pas
 # selon input$methode : titre_chaine_calibration() est une fonction de
