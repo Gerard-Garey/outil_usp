@@ -1,6 +1,7 @@
 ###############################################################################
 #  tests/tableau_lecture_fichiers.R  --  TABLEAUX AVANT / APRES DE LA BRANCHE
-#  C2-3 (lecture des fichiers) : une section par issue (#717 a #721)
+#  C2-3 (lecture des fichiers) : une section par issue (#717 a #721), et une
+#  seconde pour #718 (718-colonne-en-plus)
 #
 #  OUTIL HORS CI, sur le modele de tests/tableau_p_values_et_lois.R : ni
 #  batterie de tests, ni generateur de references ; lance ni par la CI, ni par
@@ -36,6 +37,9 @@
 #      deja entrees peut donc s'y meler : chaque section controle qu'il ne le
 #      fait pas (#718 : tableau lu identique au bit, avant et apres, pour chaque
 #      fichier ; seule l'interpretation differe) ou dit en quoi il le fait ;
+#    - 718-colonne-en-plus : meme moteur d'avant ; tableau lu identique au bit,
+#      et la regle passe apres les autres de #718 : un refus a son motif n'est du
+#      a aucune autre. L'exception (regle = "annees") a son paragraphe ;
 #    - rejeu : git worktree add --detach DOSSIER COMMIT_DE_L_ISSUE, puis la
 #      commande imprimee au paragraphe Provenance, lancee dans DOSSIER.
 #
@@ -59,6 +63,17 @@
 #      colonne d'annees sous un autre en-tete que i (regle = "annees") ; etat
 #      d'avant declare et controle comme au #717.
 #
+#  Section 718-colonne-en-plus (total, primes, charge ultime... a cote d'un
+#  triangle ; seconde extension de #718), CSV et classeur :
+#    sain : tableau, resultat et avertissements de lecture identical() ;
+#    refuse_apres : refuse apres par le motif de la colonne en plus, aux positions
+#      declarees ; etat d'avant declare et controle comme au #717 ("juste" :
+#      sigma_USP egal au bit a celui du meme fichier, colonne renommee) ;
+#    limite : sigma_USP faux, identique avant et apres.
+#  Depuis cette regle, la phrase de la section #718 sur les annees non
+#  consecutives ne vaut plus que si aucun autre en-tete ne porte de chiffre ;
+#  elle est gardee, le tableau vise la portant.
+#
 #  Section #719 (integrite de l'archive d'un classeur), voie "classeur" :
 #    sain : corpus, exports de l'outil, formes d'archive legitimes ; identical() ;
 #    refuse_apres : comme au #717, motif de #719. Classeurs alteres par
@@ -80,7 +95,8 @@
 #      resultat et motif identical() a ceux du fichier en clair ;
 #    refuse : refuse avant et apres, meme reference citee.
 #
-#  Ajouter une section : un element de SECTIONS nomme par le numero de l'issue,
+#  Ajouter une section : un element de SECTIONS nomme par le numero de l'issue
+#  (suivi d'un tiret et d'un objet pour une seconde section de la meme issue),
 #  liste(titre, avant, md5, md5_app, executer) ; md5_app NULL si le moteur
 #  d'avant porte engine_lire_csv(). executer(AVANT, APRES), deux lecteurs
 #  rendus par lecteur(), rend list(lignes, blocs, temoins, negatifs, jugements,
@@ -95,7 +111,7 @@
 #  sont compares exactement a l'attendu.
 #
 #  Usage (racine du depot, LC_ALL=C.UTF-8 sous Linux) :
-#      Rscript tests/tableau_lecture_fichiers.R --issue N
+#      Rscript tests/tableau_lecture_fichiers.R --issue SECTION
 #          [--avant SHA --md5-avant MD5] [--sortie CHEMIN [--remplacer]]
 #  Sortie markdown sur la console ; --sortie l'ecrit aussi dans CHEMIN, apres
 #  garde_ecrasement() de tests/outils_tests.R, et seulement si tous les
@@ -688,6 +704,263 @@ section_718 <- function(AVANT, APRES) {
        jugements = list(juger_sain, juger_avert, juger_refus))
 }
 
+# --- Section #718-colonne-en-plus : total, primes... a cote d'un triangle -----------------
+section_718_colonne_en_plus <- function(AVANT, APRES) {
+  n_f <- 0L
+  don <- function(...) file.path(RACINE, "tests", "donnees", ...)
+  # m : cellules en texte, titres en ligne 1 ; memes octets sur tout systeme.
+  lignes_csv <- function(m) apply(m, 1L, paste, collapse = ",")
+  csv <- function(type, m, ...) {
+    n_f <<- n_f + 1L; f <- file.path(DOSSIER, sprintf("p%02d.csv", n_f))
+    writeBin(charToRaw(paste0(paste(lignes_csv(m), collapse = "\n"), "\n")), f)
+    list(type = type, voie = "application", objet = "triangle", fichiers = f, ...)
+  }
+  # Classeur ecrit par le moteur d'avant depuis les memes cellules.
+  classeur <- function(type, m, ...) {
+    n_f <<- n_f + 1L; f <- file.path(DOSSIER, sprintf("p%02d.xlsx", n_f))
+    AVANT$moteur$engine_ecrire_xlsx(utils::read.csv(text = lignes_csv(m), check.names = FALSE), f)
+    list(type = type, voie = "classeur", objet = "triangle", fichiers = f, ...)
+  }
+  existant <- function(f, voie = "application", objet = "triangle") list(type = "sain", voie = voie, objet = objet, fichiers = f)
+  cellules <- function(n) {
+    m <- do.call(rbind, strsplit(paste0(gsub("\"", "", readLines(don(n)), fixed = TRUE), ",$"), ",", fixed = TRUE))
+    if (nrow(m) != 9L || !identical(m[1L, 1L], "i")) pv_refuser(n, " : 8 annees d'accident et une colonne i attendues")
+    m[, -ncol(m)]
+  }
+  TRI <- cellules("triangle_mw.csv"); TRA <- cellules("triangle_mw_trapeze.csv")
+  T87 <- TRI[, 1:8]; V86 <- cellules("triangle_mw_volatil.csv")[, 1:7]
+  # Colonne (titre, valeurs v) placee apres la colonne k ; en fin par defaut.
+  ajouter <- function(m, titre, v, k = ncol(m)) cbind(m[, seq_len(k)], c(titre, v), m[, -seq_len(k)], deparse.level = 0)
+  titrer <- function(m, h) { m[1L, -1L] <- h; m }
+  # Colonne i remplacee par une colonne d'annees v, sous le titre donne.
+  annees <- function(m, titre, v) { m[, 1L] <- c(titre, v); m }
+  nombres <- function(m) { x <- suppressWarnings(as.numeric(m[-1L, -1L])); dim(x) <- dim(m[-1L, -1L]); x }
+  en_texte <- function(x) format(x, digits = 15, trim = TRUE)
+  total <- function(m) en_texte(rowSums(nombres(m), na.rm = TRUE))
+  dernier <- function(m) apply(nombres(m), 1L, function(x) utils::tail(x[!is.na(x)], 1L))
+  # Triangle complete de ses projections (Chain-Ladder) ou ou(ligne, colonne, nombre de lignes) est vrai ; partout par defaut.
+  completer <- function(m, ou = NULL) {
+    x <- nombres(m); n <- nrow(x); p <- x
+    for (j in 2:ncol(x)) { k <- which(!is.na(x[, j])); v <- which(is.na(x[, j]))
+      p[v, j] <- round(p[v, j - 1L] * sum(x[k, j]) / sum(x[k, j - 1L]), 2) }
+    pose <- is.na(x) & (if (is.null(ou)) TRUE else ou(row(x), col(x), n))
+    y <- m[-1L, -1L]; y[pose] <- en_texte(p[pose]); m[-1L, -1L] <- y; m
+  }
+  diagonale <- function(l, k, n) l + k == n + 2L
+  derniere <- function(l, k, n) k == max(k)
+  PRIMES <- c(5000, 5200, 5100, 5400, 5600, 5500, 5900, 6100); ULTIME <- en_texte(round(dernier(TRA) * 1.02, 2))
+  NON_SUIVIES <- c(2015, 2017:2023)
+  J <- function(k, fin = NULL) c(paste0("j", 0:k), fin)
+  N <- function(k, premier = "N") c(premier, paste0("N+", 1:k))
+  exporte <- function(n, ext) {
+    f <- file.path(DOSSIER, paste0("export_plus_", sub("csv$", ext, n))); d <- utils::read.csv(don(n))
+    if (ext == "csv") AVANT$moteur$engine_ecrire_csv(d, f) else AVANT$moteur$engine_ecrire_xlsx(d, f); f
+  }
+  rev <- function(...) file.path(RACINE, "docs", "revues", ...)
+  corpus <- sort(grep("triangle", list.files(don("classeurs"), "\\.xlsx$", recursive = TRUE), value = TRUE))
+  CORPUS <- stats::setNames(lapply(don("classeurs", corpus), existant, voie = "classeur", objet = "triangle_lu"), sprintf("`%s`", corpus))
+  ref_tra <- "`tests/donnees/triangle_mw_trapeze.csv`"; ref_tri <- "`tests/donnees/triangle_mw.csv`"
+  # Refus apres : etat d'avant, positions citees, fichier de reference.
+  faux <- function(m, pos, ref = ref_tra, f = csv, ...) f("refuse_apres", m, avant = "faux", pos = pos, sans_faute = ref, ...)
+  juste <- function(m, pos, ref, f = csv) f("refuse_apres", m, avant = "juste", pos = pos, sans_faute = ref)
+  deja <- function(m, pos, ref = ref_tri, f = csv) f("refuse_apres", m, avant = "refuse", pos = pos, sans_faute = ref)
+  limite <- function(m, avert) csv("limite", m, avert = avert, sans_faute = ref_tra)
+  CAS <- c(list(
+    # Lus faux avant.
+    "trap\u00e8ze 8 \u00d7 6 du d\u00e9p\u00f4t, \u00ab Total \u00bb en fin" = faux(ajouter(TRA, "Total", total(TRA)), "8"),
+    "classeur, m\u00eame trap\u00e8ze, \u00ab Total \u00bb en fin" = faux(ajouter(TRA, "Total", total(TRA)), "8", f = classeur),
+    "trap\u00e8ze 8 \u00d7 7, \u00ab Total \u00bb en fin" = faux(ajouter(T87, "Total", total(T87)), "9", "trap\u00e8ze 8 \u00d7 7, sans colonne en plus"),
+    "trap\u00e8ze 8 \u00d7 6 volatil, \u00ab Total \u00bb en fin" = faux(ajouter(V86, "Total", total(V86)), "8", "trap\u00e8ze 8 \u00d7 6 volatil, sans colonne en plus"),
+    "trap\u00e8ze, \u00ab Primes \u00bb en fin" = faux(ajouter(TRA, "Primes", PRIMES), "8"),
+    "trap\u00e8ze, \u00ab Primes \u00bb juste apr\u00e8s i" = faux(ajouter(TRA, "Primes", PRIMES, 1L), "2"),
+    "trap\u00e8ze, \u00ab Primes \u00bb avant i" = faux(cbind(c("Primes", PRIMES), TRA), "1"),
+    "trap\u00e8ze, \u00ab Provisions \u00bb au milieu" = faux(ajouter(TRA, "Provisions", PRIMES, 4L), "5"),
+    "trap\u00e8ze, \u00ab Ultime \u00bb en fin (dernier cumul \u00d7 1,02)" = faux(ajouter(TRA, "Ultime", ULTIME), "8"),
+    "trap\u00e8ze, colonne sans titre en fin (dernier cumul r\u00e9p\u00e9t\u00e9)" = faux(ajouter(TRA, "", en_texte(dernier(TRA))), "8"),
+    "classeur, trap\u00e8ze, colonne sans titre en fin (dernier cumul r\u00e9p\u00e9t\u00e9)" = faux(ajouter(TRA, "", en_texte(dernier(TRA))), "8", f = classeur),
+    "trap\u00e8ze, \u00ab Total \u00bb puis \u00ab Primes \u00bb" = faux(ajouter(ajouter(TRA, "Total", total(TRA)), "Primes", PRIMES), "8, 9"),
+    "trap\u00e8ze, titres 0 \u00e0 5, \u00ab Total \u00bb en fin" = faux(ajouter(titrer(TRA, 0:5), "Total", total(TRA)), "8"),
+    "trap\u00e8ze sans colonne i, \u00ab Total \u00bb en fin" = faux(ajouter(TRA, "Total", total(TRA))[, -1L], "7"),
+    "trap\u00e8ze, titres N, N+1\u2026 N+5, \u00ab Total \u00bb en fin" = faux(ajouter(titrer(TRA, N(5)), "Total", total(TRA)), "2, 8"),
+    "trap\u00e8ze, colonne \u00ab annee \u00bb au lieu de i, ann\u00e9es non cons\u00e9cutives (2015, puis 2017 \u00e0 2023)" = faux(annees(TRA, "annee", NON_SUIVIES), "1"),
+    "trap\u00e8ze, colonne \u00ab annee \u00bb au lieu de i, 1 \u00e0 8, et \u00ab Total \u00bb en fin" = faux(ajouter(annees(TRA, "annee", 1:8), "Total", total(TRA)), "1", regle = "annees"),
+    # Contrepartie : lus justement avant.
+    "trap\u00e8ze compl\u00e9t\u00e9, titres N, N+1\u2026 N+5" = juste(titrer(completer(TRA), N(5)), "2", "trap\u00e8ze compl\u00e9t\u00e9, \u00ab N \u00bb renomm\u00e9 \u00ab j0 \u00bb"),
+    "classeur, trap\u00e8ze compl\u00e9t\u00e9, titres N, N+1\u2026 N+5" = juste(titrer(completer(TRA), N(5)), "2", "trap\u00e8ze compl\u00e9t\u00e9, \u00ab N \u00bb renomm\u00e9 \u00ab j0 \u00bb", classeur),
+    "trap\u00e8ze, seule la diagonale suivante projet\u00e9e, titres N, N+1\u2026 N+5" = juste(titrer(completer(TRA, diagonale), N(5)), "2", "trap\u00e8ze, seule la diagonale suivante projet\u00e9e, \u00ab N \u00bb renomm\u00e9 \u00ab j0 \u00bb"),
+    "trap\u00e8ze compl\u00e9t\u00e9, titres j0\u2026 j4, ultime" = juste(titrer(completer(TRA), J(4, "ultime")), "7", "trap\u00e8ze compl\u00e9t\u00e9, titres j0 \u00e0 j5"),
+    "trap\u00e8ze, seule la derni\u00e8re colonne compl\u00e9t\u00e9e, titres j0\u2026 j4, ultime" = juste(titrer(completer(TRA, derniere), J(4, "ultime")), "7", "trap\u00e8ze, seule la derni\u00e8re colonne compl\u00e9t\u00e9e, titres j0 \u00e0 j5"),
+    "triangle carr\u00e9 compl\u00e9t\u00e9, titres N, N+1\u2026 N+7" = juste(titrer(completer(TRI), N(7)), "2", "triangle carr\u00e9 compl\u00e9t\u00e9, \u00ab N \u00bb renomm\u00e9 \u00ab j0 \u00bb"),
+    "triangle carr\u00e9 compl\u00e9t\u00e9, titres j0\u2026 j6, ultime" = juste(titrer(completer(TRI), J(6, "ultime")), "9", "triangle carr\u00e9 compl\u00e9t\u00e9, titres j0 \u00e0 j7"),
+    # Deja refuses.
+    "triangle carr\u00e9, \u00ab Total \u00bb en fin" = deja(ajouter(TRI, "Total", total(TRI)), "10"),
+    "classeur, triangle carr\u00e9, \u00ab Total \u00bb en fin" = deja(ajouter(TRI, "Total", total(TRI)), "10", f = classeur),
+    "triangle carr\u00e9, \u00ab Primes \u00bb juste apr\u00e8s i" = deja(ajouter(TRI, "Primes", PRIMES, 1L), "2"),
+    # Limites.
+    "trap\u00e8ze, \u00ab Total 2024 \u00bb en fin" = limite(ajouter(TRA, "Total 2024", total(TRA)), TRUE),
+    "trap\u00e8ze, \u00ab Colonne8 \u00bb en fin (total)" = limite(ajouter(TRA, "Colonne8", total(TRA)), TRUE),
+    "trap\u00e8ze, \u00ab annee1 \u00bb au lieu de i, 2017 \u00e0 2024" = limite(annees(TRA, "annee1", 2017:2024), TRUE),
+    "trap\u00e8ze, \u00ab Total \u00bb avec une case vide" = limite(ajouter(TRA, "Total", replace(total(TRA), 8L, "")), TRUE),
+    "trap\u00e8ze, \u00ab Ultime \u00bb rempli sur les deux premi\u00e8res lignes" = limite(ajouter(TRA, "Ultime", replace(ULTIME, 3:8, "")), FALSE),
+    "trap\u00e8ze, titres a \u00e0 f, sans chiffre, et \u00ab Total \u00bb" = limite(ajouter(titrer(TRA, letters[1:6]), "Total", total(TRA)), TRUE),
+    "trap\u00e8ze, titres a \u00e0 f, sans chiffre, et \u00ab annee \u00bb non cons\u00e9cutive" = limite(titrer(annees(TRA, "annee", NON_SUIVIES), letters[1:6]), TRUE),
+    # Sains.
+    "`tests/donnees/triangle_mw.csv`" = existant(don("triangle_mw.csv")),
+    "`tests/donnees/triangle_mw_trapeze.csv`" = existant(don("triangle_mw_trapeze.csv")),
+    "`tests/donnees/triangle_mw_volatil.csv`" = existant(don("triangle_mw_volatil.csv")),
+    "`tri_x13.csv` (revue du 29/11/2026)" = existant(rev("20261129-a5-cloture", "mesures", "pa3", "tri_x13.csv")),
+    "`tri_x16.csv` (revue du 29/11/2026)" = existant(rev("20261129-a5-cloture", "mesures", "pa3", "tri_x16.csv")),
+    "`trapeze_degenere.csv` (revue du 26/12/2026)" = existant(rev("20261226-revue-version-4.0.0-2", "mesures", "interface", "trapeze_degenere.csv")),
+    "export CSV du triangle" = existant(exporte("triangle_mw.csv", "csv")),
+    "export CSV du trap\u00e8ze" = existant(exporte("triangle_mw_trapeze.csv", "csv")),
+    "export Excel du triangle" = existant(exporte("triangle_mw.csv", "xlsx"), "classeur"),
+    "export Excel du trap\u00e8ze" = existant(exporte("triangle_mw_trapeze.csv", "xlsx"), "classeur"),
+    "trap\u00e8ze 8 \u00d7 7, sans colonne en plus" = csv("sain", T87),
+    "trap\u00e8ze 8 \u00d7 6 volatil, sans colonne en plus" = csv("sain", V86),
+    "trap\u00e8ze sans colonne i" = csv("sain", TRA[, -1L]),
+    "trap\u00e8ze, titres 0 \u00e0 5" = csv("sain", titrer(TRA, 0:5)),
+    "trap\u00e8ze, titres N, N+1\u2026 N+5" = csv("sain", titrer(TRA, N(5))),
+    "classeur, trap\u00e8ze, titres N, N+1\u2026 N+5" = classeur("sain", titrer(TRA, N(5))),
+    "triangle carr\u00e9, titres N, N+1\u2026 N+7" = csv("sain", titrer(TRI, N(7))),
+    "trap\u00e8ze, titres j0\u2026 j4, ultime" = csv("sain", titrer(TRA, J(4, "ultime"))),
+    "trap\u00e8ze, titres 0 \u00e0 4, ultime" = csv("sain", titrer(TRA, c(0:4, "ultime"))),
+    "trap\u00e8ze, titres a \u00e0 f, sans chiffre" = csv("sain", titrer(TRA, letters[1:6])),
+    "trap\u00e8ze, un titre vide au milieu" = csv("sain", titrer(TRA, c(0, 1, "", 3:5))),
+    "trap\u00e8ze sans colonne i, premier titre vide" = csv("sain", titrer(TRA, c("", 1:5))[, -1L]),
+    "trap\u00e8ze compl\u00e9t\u00e9, titres j0 \u00e0 j5" = csv("sain", completer(TRA)),
+    "trap\u00e8ze compl\u00e9t\u00e9, titres a \u00e0 f, sans chiffre" = csv("sain", titrer(completer(TRA), letters[1:6])),
+    "trap\u00e8ze, seule la diagonale suivante projet\u00e9e, titres j0 \u00e0 j5" = csv("sain", completer(TRA, diagonale)),
+    "trap\u00e8ze, seule la derni\u00e8re colonne compl\u00e9t\u00e9e, titres j0 \u00e0 j5" = csv("sain", completer(TRA, derniere)),
+    "triangle carr\u00e9 compl\u00e9t\u00e9, titres j0 \u00e0 j7" = csv("sain", completer(TRI)),
+    # Fichiers de la contrepartie, colonne renommee.
+    "trap\u00e8ze compl\u00e9t\u00e9, \u00ab N \u00bb renomm\u00e9 \u00ab j0 \u00bb" = csv("sain", titrer(completer(TRA), N(5, "j0"))),
+    "trap\u00e8ze, seule la diagonale suivante projet\u00e9e, \u00ab N \u00bb renomm\u00e9 \u00ab j0 \u00bb" = csv("sain", titrer(completer(TRA, diagonale), N(5, "j0"))),
+    "triangle carr\u00e9 compl\u00e9t\u00e9, \u00ab N \u00bb renomm\u00e9 \u00ab j0 \u00bb" = csv("sain", titrer(completer(TRI), N(7, "j0")))),
+    CORPUS)
+
+  attendu <- function(k) if (identical(k$regle, "annees"))
+    sprintf("Colonne %s du fichier : des entiers qui se suivent, ", k$pos) else
+    sprintf("Colonne(s) %s du fichier : une valeur sur toutes les lignes, sous un en-tete vide ou sans chiffre, ", k$pos)
+  juger_avert <- function(a, b) c(juger_sain(a, b), motifs("avertissements de lecture differents" = !identical(a$avert, b$avert)))
+  # k : cas ; ref : essai d'apres du fichier sans la colonne en plus, ou renommee.
+  juger_refus <- function(a, b, ref, k) {
+    e <- motifs("fichier de reference sans sigma_USP" = !is.finite(ref$sigma),
+                "tableau non lu ou lu autrement : effet d'une autre issue mele" = !isTRUE(a$lu) || presque_vide(a) || !identical(a$tableau, b$tableau))
+    if (length(e)) return(e)
+    etat <- if (!is.finite(a$sigma)) "refuse" else if (identical(a$sigma, ref$sigma)) "juste" else "faux"
+    motifs("etat d'avant autre que declare" = !identical(etat, k$avant),
+           "avertissement de la diagonale absent avant" = etat != "refuse" && !isTRUE(startsWith(a$avert, "Cellule(s) renseignee(s) sous la diagonale")),
+           "motif ou colonnes cites inattendus" = is.finite(b$sigma) || !isTRUE(startsWith(b$motif, attendu(k))))
+  }
+  juger_limite <- function(a, b, ref, avert) c(juger_avert(a, b), motifs(
+    "sigma_USP absent ou juste : n'est pas une limite" = !is.finite(b$sigma) || identical(b$sigma, ref$sigma),
+    "avertissement autre que declare" = !identical(length(b$avert) > 0L, avert)))
+
+  noms <- names(CAS)
+  if (anyDuplicated(noms)) pv_refuser("cas en double")
+  plan <- expand.grid(cas = noms, moteur = c("avant", "apres"), stringsAsFactors = FALSE)
+  cles <- paste(plan$moteur, plan$cas)
+  r <- executer_tout(stats::setNames(seq_along(cles), cles), function(i)
+    essayer(if (plan$moteur[i] == "avant") AVANT else APRES, CAS[[plan$cas[i]]]))
+  A <- function(n) r[[paste("avant", n)]]; P <- function(n) r[[paste("apres", n)]]
+  R <- function(n) P(CAS[[n]]$sans_faute)
+  du_type <- function(t) setdiff(noms[vapply(CAS, `[[`, "", "type") == t], names(CORPUS))
+  releve <- function(ns, juge) unlist(lapply(ns, function(n) relever(n, juge(n))))
+  SAINS <- du_type("sain"); REFUSES <- du_type("refuse_apres"); LIMITES <- du_type("limite")
+  etat <- vapply(CAS[REFUSES], `[[`, "", "avant")
+  FAUX <- REFUSES[etat == "faux"]; JUSTES <- REFUSES[etat == "juste"]; DEJA <- REFUSES[etat == "refuse"]
+  autre <- vapply(FAUX, function(n) identical(CAS[[n]]$regle, "annees"), NA)
+  sain <- function(n) juger_avert(A(n), P(n))
+  refus <- function(n) juger_refus(A(n), P(n), R(n), CAS[[n]])
+  reste <- function(n) juger_limite(A(n), P(n), R(n), CAS[[n]]$avert)
+  lus <- names(CORPUS)[vapply(names(CORPUS), function(n) isTRUE(P(n)$resultat$ok), NA)]
+  blocs <- list(
+    "lus faux avant : refus\u00e9s par la nouvelle r\u00e8gle, colonnes cit\u00e9es exactes" = list(n = sum(!autre), attendu = 16L, echecs = releve(FAUX[!autre], refus)),
+    "lu faux avant : refus\u00e9 par la r\u00e8gle de la colonne d'ann\u00e9es" = list(n = sum(autre), attendu = 1L, echecs = releve(FAUX[autre], refus)),
+    "lus justement avant : refus\u00e9s, m\u00eame \u03c3_USP au bit une fois la colonne renomm\u00e9e" = list(n = length(JUSTES), attendu = 7L, echecs = releve(JUSTES, refus)),
+    "d\u00e9j\u00e0 refus\u00e9s : motif nouveau" = list(n = length(DEJA), attendu = 3L, echecs = releve(DEJA, refus)),
+    "limites : encore lus faux, r\u00e9sultat et avertissements identiques au bit" = list(n = length(LIMITES), attendu = 7L, echecs = releve(LIMITES, reste)),
+    "triangles sains : tableau, r\u00e9sultat et avertissements identiques au bit" = list(n = length(SAINS), attendu = 30L, echecs = releve(SAINS, sain)),
+    "dont triangles sains \u00e0 \u03c3_USP rendu" = list(n = sum(vapply(SAINS, function(n) is.finite(P(n)$sigma), NA)), attendu = 30L, echecs = NULL),
+    "classeurs de triangle du corpus : tableau et interpr\u00e9tation identiques au bit" = list(n = length(CORPUS), attendu = 7L, echecs = releve(names(CORPUS), sain)),
+    "dont classeurs accept\u00e9s" = list(n = length(lus), attendu = 5L, echecs = NULL))
+
+  # Cas negatifs : essais reels alteres d'une seule chose, ou pris l'un pour l'autre.
+  n0 <- ref_tra; nf <- FAUX[1L]; kf <- CAS[[nf]]; nl <- LIMITES[1L]
+  vide <- function(e) modifier(e, "tableau", e$tableau[0L, ])
+  illisible <- list(lu = FALSE, sigma = NA_real_, motif = "x", avert = character(0))
+  negatifs <- list(
+    "fichier non lu apr\u00e8s" = neg("lecture refusee apres", juger_avert(A(n0), illisible)),
+    "fichier non lu avant" = neg("lecture refusee avant", juger_avert(illisible, P(n0))),
+    "tableaux sans ligne" = neg("tableau ou resultat presque vide", juger_avert(vide(A(n0)), vide(P(n0)))),
+    "une cellule lue autrement" = neg("tableaux lus differents", juger_avert(A(n0), modifier(P(n0), list("tableau", "j0", 2L), "310"))),
+    "\u03c3_USP d\u00e9cal\u00e9 de deux \u00e9carts machine" = neg("resultats ou motifs differents",
+      juger_avert(A(n0), modifier(P(n0), "sigma", P(n0)$sigma * (1 + 2 * .Machine$double.eps)))),
+    "avertissement perdu apr\u00e8s" = neg("avertissements de lecture differents", juger_avert(A(nl), modifier(P(nl), "avert", character(0)))),
+    "fichier \u00e0 refuser, lu apr\u00e8s comme avant" = neg("motif ou colonnes cites inattendus", juger_refus(A(nf), A(nf), R(nf), kf)),
+    "refus citant une autre colonne" = neg("motif ou colonnes cites inattendus", juger_refus(A(nf), P(nf), R(nf), modifier(kf, "pos", "7"))),
+    "refus au motif de l'autre r\u00e8gle" = neg("motif ou colonnes cites inattendus", juger_refus(A(nf), P(nf), R(nf), c(kf, regle = "annees"))),
+    "lecture fausse d\u00e9clar\u00e9e juste" = neg("etat d'avant autre que declare", juger_refus(A(nf), P(nf), R(nf), modifier(kf, "avant", "juste"))),
+    "avertissement d'avant absent" = neg("avertissement de la diagonale absent avant", juger_refus(modifier(A(nf), "avert", character(0)), P(nf), R(nf), kf)),
+    "refus venu de la lecture du fichier (autre issue)" = neg("tableau non lu ou lu autrement : effet d'une autre issue mele", juger_refus(A(nf), illisible, R(nf), kf)),
+    "r\u00e9f\u00e9rence sans \u03c3_USP" = neg("fichier de reference sans sigma_USP", juger_refus(A(nf), P(nf), P(nf), kf)),
+    "fichier juste d\u00e9clar\u00e9 limite" = neg(c("sigma_USP absent ou juste : n'est pas une limite", "avertissement autre que declare"), juger_limite(A(n0), P(n0), P(n0), TRUE)))
+  temoins <- list(sain(n0), sain(nl), refus(nf), refus(JUSTES[1L]), refus(DEJA[1L]), reste(nl))
+
+  resultat <- function(e) if (is.finite(e$sigma)) cel(e$sigma, 10) else "refus\u00e9"
+  Tn <- function(e) if (is.na(e$T)) "\u2014" else e$T
+  citees <- function(n) paste(if (grepl(",", CAS[[n]]$pos, fixed = TRUE)) "colonnes" else "colonne", sub(", ", " et ", CAS[[n]]$pos, fixed = TRUE))
+  table_refus <- function(ns, sans) c(
+    entete("Fichier", "Triangle lu avant", "\u03c3_USP avant", sans, "Apr\u00e8s", "Colonnes cit\u00e9es par le motif"),
+    vapply(ns, function(n) ligne_md(n, Tn(A(n)), resultat(A(n)), cel(R(n)$sigma, 10), resultat(P(n)), citees(n)), ""), "")
+  SANS <- "\u03c3_USP sans la colonne en plus"; vol <- FAUX[4L]
+  lignes <- c(
+    "## Ce qui change",
+    "",
+    "Une colonne \u00ab Total \u00bb, \u00ab Primes \u00bb ou \u00ab Ultime \u00bb laiss\u00e9e \u00e0 c\u00f4t\u00e9 d'un triangle \u00e9tait lue comme une ann\u00e9e de d\u00e9veloppement de plus. Quand le triangle a plus d'ann\u00e9es d'accident que de d\u00e9veloppement (trap\u00e8ze), l'outil rendait un \u03c3_USP faux.",
+    "",
+    sprintf("**\u03c3_USP faux jusqu'\u00e0 quatre fois trop bas** dans ces essais : %s au lieu de %s, avec \u00ab Total \u00bb \u00e0 c\u00f4t\u00e9 d'un triangle volatil (paragraphe 1). Le seul avertissement de lecture \u00e9tait celui des cellules sous la diagonale, qui n'en dit pas la cause.", cel(A(vol)$sigma), cel(R(vol)$sigma)),
+    "",
+    "**Ces fichiers sont maintenant refus\u00e9s.** Une colonne est refus\u00e9e si les quatre conditions sont r\u00e9unies :", "",
+    "1. son titre est vide ou ne contient aucun chiffre ;",
+    "2. un autre titre au moins contient un chiffre ;",
+    "3. elle est remplie sur toutes les lignes, cinq au moins ;",
+    "4. une autre colonne au moins est remplie aussi sur toutes les lignes.", "",
+    "Raison : dans un triangle, seule la premi\u00e8re ann\u00e9e de d\u00e9veloppement est remplie sur toutes les lignes.",
+    "",
+    "**La contrepartie, \u00e0 regarder** : des triangles justes sont refus\u00e9s aussi, quand des valeurs projet\u00e9es y remplissent une seconde colonne et qu'une colonne pleine a un titre sans chiffre, comme \u00ab N \u00bb ou \u00ab ultime \u00bb (paragraphe 2). Il suffit de renommer cette colonne, comme le motif le dit, pour retrouver le m\u00eame \u03c3_USP au bit.",
+    "",
+    "Certaines colonnes en plus ne sont pas reconnues et donnent encore un \u03c3_USP faux (paragraphe 4). Hors ces deux cas, colonne en plus et contrepartie du paragraphe 2, les triangles essay\u00e9s sont lus comme avant, avec le m\u00eame r\u00e9sultat au bit (paragraphe 5).",
+    "",
+    "**L'effet des autres corrections de la branche ne se m\u00eale pas \u00e0 celui-ci** : le moteur d'avant est celui de `main`, mais le tableau lu est identique avant et apr\u00e8s pour chaque fichier (contr\u00f4l\u00e9). La nouvelle r\u00e8gle passe apr\u00e8s celles des titres et de la colonne d'ann\u00e9es (tableau de #718) : un fichier refus\u00e9 par son motif ne l'\u00e9tait donc par aucune autre. Un seul fichier rel\u00e8ve d'une autre r\u00e8gle, celui du paragraphe 1 bis.",
+    "",
+    "## 1. Lus avec une valeur fausse avant, refus\u00e9s apr\u00e8s", "", table_refus(FAUX[!autre], SANS),
+    "- \u00ab N \u00bb, premi\u00e8re ann\u00e9e de d\u00e9veloppement, est cit\u00e9 avec \u00ab Total \u00bb : son titre n'a pas de chiffre non plus. Seule la colonne en plus est \u00e0 retirer.",
+    "- La colonne \u00ab annee \u00bb aux ann\u00e9es non cons\u00e9cutives est refus\u00e9e par cette nouvelle r\u00e8gle. Le tableau de #718 la donnait pour non reconnue ; ce n'est plus vrai quand un autre titre contient un chiffre.", "",
+    "## 1 bis. Refus\u00e9 par une autre r\u00e8gle", "", table_refus(FAUX[autre], SANS),
+    "Les ann\u00e9es s'y suivent de 1 en 1 : le motif de la colonne d'ann\u00e9es (tableau de #718) sort d'abord. Une fois cette colonne titr\u00e9e \u00ab i \u00bb, \u00ab Total \u00bb est refus\u00e9 \u00e0 son tour, comme \u00e0 la premi\u00e8re ligne du paragraphe 1.", "",
+    "## 2. Contrepartie : lus justement avant, refus\u00e9s apr\u00e8s", "", table_refus(JUSTES, "\u03c3_USP apr\u00e8s, colonne renomm\u00e9e"),
+    "Colonne renomm\u00e9e : \u00ab N \u00bb en \u00ab j0 \u00bb ; \u00ab ultime \u00bb en \u00ab j5 \u00bb (trap\u00e8ze) ou \u00ab j7 \u00bb (triangle carr\u00e9).", "",
+    "## 3. D\u00e9j\u00e0 refus\u00e9s : le motif seul change", "",
+    entete("Fichier", "Motif avant", "Apr\u00e8s, colonnes cit\u00e9es par le nouveau motif"),
+    vapply(DEJA, function(n) ligne_md(n, A(n)$motif, citees(n)), ""), "",
+    "Le motif d'avant ne disait pas que la colonne en plus \u00e9tait la cause.", "",
+    "## 4. Limites : encore lus avec une valeur fausse", "",
+    entete("Fichier", "Triangle lu", "\u03c3_USP avant", "\u03c3_USP apr\u00e8s", SANS, "Avertissement \u00e0 la lecture"),
+    vapply(LIMITES, function(n) ligne_md(n, Tn(P(n)), resultat(A(n)), resultat(P(n)), cel(R(n)$sigma, 10),
+                                         if (length(P(n)$avert)) "cellules sous la diagonale" else "**aucun**"), ""), "",
+    "Trois causes : un titre avec chiffre, une colonne incompl\u00e8te, ou aucun titre avec chiffre dans tout le fichier.", "",
+    "## 5. Triangles sains", "",
+    entete("Fichier", "Triangle", "\u03c3_USP avant", "\u03c3_USP apr\u00e8s", "Tableau, r\u00e9sultat et avertissements identiques"),
+    vapply(SAINS, function(n) ligne_md(n, Tn(P(n)), resultat(A(n)), resultat(P(n)), oui(!length(sain(n)))), ""), "",
+    sprintf("Classeurs de triangle du corpus (`tests/donnees/classeurs/`) : %d lus, dont %d accept\u00e9s et %d refus\u00e9s, avant comme apr\u00e8s ; tableau et interpr\u00e9tation identiques, sans calcul.",
+            length(CORPUS), length(lus), length(CORPUS) - length(lus)), "",
+    "## 6. Texte complet du motif", "", P(nf)$motif, "")
+  list(lignes = lignes, blocs = blocs, temoins = temoins, negatifs = negatifs,
+       parametres = sprintf("r\u00e9serve n\u00b0 2, segment II-1 ; B = %d ; graine %d ; alpha = 0,10 ; date de r\u00e9f\u00e9rence %s", B_MESURE, GRAINE, OT$DATE_REFERENCE_TESTS),
+       jugements = list(juger_sain, juger_avert, juger_refus, juger_limite))
+}
+
 # --- Section #719 : somme de controle et taille des parties d'un classeur ----------------
 section_719 <- function(AVANT, APRES) {
   don <- function(...) file.path(RACINE, "tests", "donnees", ...)
@@ -1207,6 +1480,9 @@ SECTIONS <- list(
   "718" = list(titre = "triangle, refus d'un fichier sans ligne d'en-t\u00eate (issue #718)",
                avant = "a3d7f5c2018d88f8b867fe9a156c9213467c9008", md5 = "72cb92b59a10ca68718f6bebde8f2174",
                md5_app = "d39c79ca9dec8d34c7c622912589f25c", executer = section_718),
+  "718-colonne-en-plus" = list(titre = "triangle, refus d'une colonne en plus : total, primes, charge ultime\u2026 (issue #718)",
+               avant = "a3d7f5c2018d88f8b867fe9a156c9213467c9008", md5 = "72cb92b59a10ca68718f6bebde8f2174",
+               md5_app = "d39c79ca9dec8d34c7c622912589f25c", executer = section_718_colonne_en_plus),
   "719" = list(titre = "classeur alt\u00e9r\u00e9, somme de contr\u00f4le et taille des parties lues (issue #719)",
                avant = "a3d7f5c2018d88f8b867fe9a156c9213467c9008", md5 = "72cb92b59a10ca68718f6bebde8f2174",
                md5_app = "d39c79ca9dec8d34c7c622912589f25c", executer = section_719),
