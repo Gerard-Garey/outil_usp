@@ -7157,11 +7157,12 @@ de sa variance, dans un sens ou dans l'autre, sous le plan mesuré (§\ref{sec:t
 négligeable alors que la colonne observée est dispersée, elle rendrait la colonne simulée
 déterministe, les données observées étant alors de probabilité nulle sous la loi de référence. Le
 choix repose sur une mesure sous un plan, à $T = 8$, et non sur un théorème
-(§\ref{sec:trapeze-niveau})~: sur les mêmes triangles, il ramène le niveau de la pente relative
-sur $8\times7$ à celui du carré dont le trapèze est la troncature, ne dégrade celui d'aucune ligne
+(§\ref{sec:trapeze-niveau})~: sur les mêmes triangles, il réduit, sur $8\times7$, l'excès de rejet de la
+pente relative que donnerait la valeur de la règle, ne dégrade le niveau d'aucune ligne
 sur $8\times5$ et $8\times6$ au-delà d'une marge fixée avant la mesure, ne laisse aucune
 distorsion matérielle libérale dans un cas à règle nulle, et laisse la couverture de l'intervalle
-bootstrap pratiquement inchangée. Pour chaque triangle
+bootstrap pratiquement inchangée. Que le $8\times7$ ait alors le niveau du carré n'est pas un résultat de
+cette mesure, mais une conséquence du calcul (carré privé de sa dernière colonne, ci-dessous, dont la condition y est tenue). Pour chaque triangle
 tiré, mêmes appels à
 \code{sample()}, dans le même ordre~; seul le retirage d'un triangle simulé à cumul non
 strictement positif peut dépendre de l'écart type de la colonne $J-1$. Vivier,
@@ -7207,6 +7208,21 @@ $8\times6$, constat de simulation de §\ref{sec:trapeze-niveau}, avec son plan e
 entrée (D(2)(c)) et dont le niveau n'est mesuré sous aucun plan. La réduction ne vaut ni pour la
 MSEP, ni pour $\sigma_{\mathrm{USP}}$, ni pour \code{sigma\_boot} et l'intervalle bootstrap, où la
 variance de la colonne $J-1$ qui entre dans la MSEP reste celle de la règle de minimum.
+
+\emph{Carré privé de sa dernière colonne~: même batterie, par construction.} Avec la convention ci-dessus, un triangle carré
+$n\times n$ et le trapèze $n\times(n-1)$ obtenu en lui retirant sa dernière colonne ont les mêmes statistiques
+observées. À tirages égaux, et tant qu'aucun triangle simulé du carré n'est retiré pour sa seule dernière
+cellule (cumul non strictement positif), leurs treize statistiques sont aussi identiques dans chaque réplication, donc
+leurs p-values, p de famille et p globale comprises, et leurs verdicts. Il suffit que \code{bootstrap\$cumuls\_retires}
+soit \code{FALSE} sur le carré. À tirages différents, l'égalité est en loi si un tel retrait est impossible~; s'il
+est possible, les lois de référence diffèrent, d'autant moins qu'il est rare. C'est une propriété du calcul, non une approximation statistique
+ni un constat de simulation. La dernière
+colonne du carré ne porte qu'un facteur individuel, donc aucun résidu~; tirée la dernière, elle n'alimente
+aucune autre cellule. La colonne précédente a, dans les deux triangles, les mêmes résidus et est tirée
+avec la même variance, première ligne de D(5)(d)(ii), qui est l'estimateur direct du trapèze. La propriété ne vaut ni pour la MSEP, ni pour
+$\sigma_{\mathrm{USP}}$, ni pour \code{sigma\_boot} et l'intervalle bootstrap, ni pour l'estimation et le commentaire
+des lignes de~M6. Elle ne vaut que pour la colonne à un seul facteur~: un $8\times7$ et un $8\times6$ n'ont pas la même
+batterie. L'égalité à tirages égaux et le contre-exemple du $8\times6$ sont contrôlés par le test unitaire cité ci-dessus.
 
 \emph{Redressement du vivier par le levier.} Les résidus de Mack ne sont pas d'échelle unitaire. Sous le modèle de Mack à
 $\sigma_j$ connu, conditionnellement aux cumuls $C(\cdot,j)$ de la colonne, avec
@@ -17237,8 +17253,10 @@ l'en-tête du fichier de sortie par les empreintes du moteur et du script, et ne
 état~: sur le moteur que décrit ce document, les contrôles d'intégrité du script l'arrêtent avant
 tout tirage, notamment parce que la simulation avec la valeur de la règle, à laquelle il compare la
 convention, n'y est pas celle du moteur. Le constat ne se transpose ni à d'autres paramètres ni à
-d'autres géométries, sauf un trapèze à colonne $J-1$ dégénérée, qui se ramène exactement à la
-géométrie plus courte d'une colonne (section~\ref{sec:boot-mw})~; aucun théorème ni aucune littérature retrouvée ne couvre ces tests bootstrap
+d'autres géométries, à deux exceptions près, exactes par construction (section~\ref{sec:boot-mw})~: un
+trapèze à colonne $J-1$ dégénérée se ramène à la géométrie plus courte d'une colonne, et le $8\times7$ a la
+batterie du carré $8\times8$ dont il est la troncature (aucun triangle simulé n'a été retiré dans cette mesure), de sorte que leurs taux ci-dessous estiment la même
+quantité et ne diffèrent que par les tirages~; aucun théorème ni aucune littérature retrouvée ne couvre ces tests bootstrap
 à $T = 8$. L'erreur Monte-Carlo en $B$ ($0{,}0069$ environ à $p = 0{,}05$) fait partie de la
 procédure mesurée, celle en nombre de triangles est lue dans les intervalles (Clopper--Pearson à
 95~\%, McNemar exact à 90~\% pour un écart apparié)~; l'écart au test idéal est l'erreur
@@ -17250,16 +17268,19 @@ n'est classée sur les trois trapèzes~; trois réserves~:
   pour $\rho = 0{,}049$ (écart non tranché, côté conservateur)~; $0{,}014$ $[0{,}008~;~0{,}023]$,
   distorsion matérielle conservatrice, dans le cas à règle nulle~; taux identiques sous les deux
   simulations de la colonne $J-1$. Un \code{OK} de la ligne est une preuve faible~;
-\item \emph{pente relative} (fiche~\ref{mw:m1}), \textbf{libérale sur $8\times7$}~: à $0{,}05$,
-  $0{,}0605$ sous N comme sous E pour $\rho = 0{,}048$ (écart mineur), soit un excès sur le témoin
-  de $+0{,}008$ $[0{,}003~;~0{,}012]$ (N) et $+0{,}0175$ $[0{,}012~;~0{,}021]$ (E), du même ordre
-  que celui du carré sur les mêmes triangles ($+0{,}0075$ et $+0{,}0125$)~; rien de tel sur
-  $8\times5$ ni $8\times6$. Mécanisme, \emph{appuyé par une mesure appariée sous le plan}~: la
+\item \emph{pente relative} (fiche~\ref{mw:m1}), \textbf{libérale sur $8\times7$, plus faiblement sur
+  $8\times6$}~: sur $8\times7$, à $0{,}05$, $0{,}0605$ sous N comme sous E pour $\rho = 0{,}048$ (écart
+  mineur), soit un excès sur le témoin de $+0{,}008$ $[0{,}003~;~0{,}012]$ (N) et $+0{,}0175$
+  $[0{,}012~;~0{,}021]$ (E)~; à $0{,}10$, seuil par défaut, $+0{,}014$ $[0{,}009~;~0{,}017]$ et $+0{,}017$
+  $[0{,}012~;~0{,}020]$. Le carré, de même niveau par construction, donne à $0{,}05$ $+0{,}0075$ et
+  $+0{,}0125$ sous d'autres tirages. Sur $8\times6$, l'excès est plus faible~: à $0{,}10$, $+0{,}008$
+  $[0{,}002~;~0{,}013]$ (N, taux $0{,}1075$, classe compatible) et $+0{,}0065$ $[0{,}001~;~0{,}011]$ (E, taux
+  $0{,}1125$, écart mineur)~; à $0{,}05$, $+0{,}0055$ $[0{,}001~;~0{,}009]$ sous E, non établi sous N.
+  Aucun excès n'est décelé sur $8\times5$. Mécanisme, \emph{appuyé par une mesure appariée sous le plan}~: la
   pente relative, de poids $C(i,j)\,\hat f_j^2/\hat\sigma_j^2$, n'est pas invariante par un
   changement d'échelle d'une seule colonne~; simulée avec la valeur de la règle, qui sous-estime
-  ici fortement $\sigma^2_{J-1}$ (ci-dessus), la colonne $J-1$ porterait l'excès à $+0{,}0195$ (N)
-  et $+0{,}0275$ (E)~; la convention aligne la ligne sur le carré, aux deux seuils et sous les deux
-  lois. Par quart du rapport de la règle à l'estimateur direct (lecture descriptive faite après la
+  ici fortement $\sigma^2_{J-1}$ (ci-dessus), la colonne $J-1$ du $8\times7$ porterait l'excès à $+0{,}0195$ (N)
+  et $+0{,}0275$ (E) à $0{,}05$~; la convention lui rend la loi de référence du carré. Par quart du rapport de la règle à l'estimateur direct (lecture descriptive faite après la
   mesure, N et E réunis, à $0{,}05$), l'excès sur le témoin passe, de la valeur de la règle à la
   convention, de $+0{,}062$ à $+0{,}024$ dans le premier quart et de $+0{,}013$ à $+0{,}027$ dans
   le dernier. Une \code{ALERTE} ou un \code{ECHEC} de la ligne peut donc surestimer la preuve, sur
@@ -17270,6 +17291,8 @@ n'est classée sur les trois trapèzes~; trois réserves~:
   convention réduit en revanche la dépendance de la ligne au rapport de la règle à l'estimateur
   direct (même lecture descriptive par quart).
 \end{itemize}
+D'autres cellules sont classées en écart mineur (homogénéité de $f_j$, ordonnée à l'origine, exposant
+de variance, suites, entre autres)~: voir le tableau du fichier cité.
 
 \emph{Couverture de l'intervalle bootstrap} (même plan~; percentile à 90~\% de \code{res\$ic\_bootstrap},
 à la transformation affine du mélange près~; cible $\sigma_A$, $\sqrt{\mathrm{MSEP}}/\hat R$ du
@@ -17695,8 +17718,8 @@ souvent sous un plan à cumuls plus dispersés (rubrique~7)~; aucune des deux ne
 triangle de contrôle dont la ligne~$0$ est multipliée par $10^{-14}$, la ligne est \code{OK}
 (section~\ref{sec:boot-mw}, qui donne les p-values et leurs conditions de mesure)~; ce verdict
 n'atteste pas l'adéquation du triangle, dont la ligne d'hétéroscédasticité rejette la structure de
-variance M2. Sur un trapèze, son niveau est libéral sur le $8\times7$ du plan mesuré, d'un excès de
-l'ordre de celui du carré~: une \code{ALERTE} ou un \code{ECHEC} peut y surestimer la preuve (§\ref{sec:trapeze-niveau}). Membre, quand elle est de type test, de la p de famille de M1 et de la p globale
+variance M2. Son niveau est libéral sur le $8\times7$ du plan mesuré, qui a par construction la batterie
+du carré, et plus faiblement sur le $8\times6$~: une \code{ALERTE} ou un \code{ECHEC} peut y surestimer la preuve (§\ref{sec:trapeze-niveau}). Membre, quand elle est de type test, de la p de famille de M1 et de la p globale
 (fiches~\ref{fiche:p-famille} et~\ref{fiche:p-globale}), par sa p-value de Monte-Carlo~; verdict
 inchangé.
 \Pertinence
