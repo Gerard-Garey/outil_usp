@@ -24,7 +24,7 @@ Version 4.0.0, `Version` 4.1.0 dans `DESCRIPTION` : de `3dae8bb` (inchangé) à 
 **Réponses du mainteneur à l'ouverture** (31/12/2026, outil de questions) :
 1. *Ouvrir la revue ?* « Oui, ouvrir ».
 2. *Ajouter à l'audit les fiches d'agents et les skills `audit-main-gpt` et `periode-gpt` ?* « Oui, les ajouter » : à l'étape 7, `audit` relit le diff des branches de correction, et en entier `.claude/agents/`, `.claude/skills/audit-main-gpt/` et `.claude/skills/periode-gpt/`.
-3. *Question ouverte de l'ADR 0023 (annotation du 26/12/2026, point 1)* : « Un seul report ». Si la revue précédente n'a pas mené l'audit complet, la suivante le mène avant sa première séance. À écrire dans l'ADR 0023 et dans `docs/agents/revue-de-version.md`, sur la présente branche. Sans effet sur la présente revue, l'audit complet ayant eu lieu sur #688.
+3. *Question ouverte de l'ADR 0023 (annotation du 26/12/2026, point 1)* : « Un seul report ». Si la revue précédente n'a pas mené l'audit complet, la suivante le mène avant sa première séance. À écrire dans l'ADR 0023 et dans `docs/agents/revue-de-version.md`, sur la présente branche. Sans effet sur la présente revue, l'audit complet ayant eu lieu sur #688. ADR 0023 annoté. Reste à confirmer à l'étape 3, avant d'amender la procédure : les conséquences tirées par `architect` (une seule séance, pour les étapes 4 et 7 ; corrections relues par la revue finale) et l'ordre des étapes 4 et 7 entre elles.
 
 **Export hors du dépôt**, à refaire par une session qui reprend : pour chaque PR ci-dessus et #688, `gh api repos/Gerard-Garey/outil_usp/pulls/<n>`, `issues/<n>/comments`, `pulls/<n>/comments`, `pulls/<n>/reviews` ; pour chaque issue fermée, `issues/<n>` et `issues/<n>/comments`.
 
