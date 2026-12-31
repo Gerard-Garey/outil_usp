@@ -1,0 +1,4 @@
+const u = require('./commun.js'); const S = process.env.SORTIES, E = process.env.ETIQ;
+(async () => { const { nav, p } = await u.ouvrir({ l: 390, h: 900 }); await u.base(p, 999); await u.calculer(p); await u.onglet(p, 'Calibration'); await u.pause(1000);
+ console.log(E, 'page Calibration a 390 :', await p.evaluate(() => [document.documentElement.scrollWidth, [...document.querySelectorAll('.tab-pane.active table')].filter(e => e.offsetParent).map(t => t.closest('.shiny-html-output').id + ' ' + Math.round(t.getBoundingClientRect().right))])); await p.screenshot({ path: `${S}/calib390-${E}.png`, fullPage: true });
+ await u.onglet(p, 'Descriptif et journal'); const [d] = await Promise.all([p.waitForEvent('download'), p.click('#dl_tests')]); await d.saveAs(`${S}/${E}-app-tests.csv`); console.log(d.suggestedFilename()); await nav.close(); })();

@@ -1,6 +1,6 @@
 # C2-6, empreinte et textes : pièces (31/12/2026, PR #746)
 
-> *Rédigé par la session principale (IA).* La revue finale complète n'est pas encore faite.
+> *Rédigé par la session principale (IA).* Revue finale complète faite le 31/12/2026 à la tête `a8d1c7d3`, conforme : `audit` en `high`, `app-review` sur Opus, `/code-review` (aucun constat important, pas de pièce).
 
 | Pièce | Contenu |
 |---|---|
@@ -18,5 +18,8 @@
 | `regulatory-3-relecture-732.md` | motifs relus par une consultation neuve : conformes |
 | `audit-6-relecture-finale-732.md`, `actuary-6-relecture-finale-732.md` | dernier état de #732 (`7dc0aed7`) : prêt pour le visa |
 | `audit-4-issue-702.md` | preuve de compatibilité et test de fraîcheur (`85093939`) : conforme |
+| `audit-7-revue-finale.md` | revue finale, tout le diff : conforme, trois mineurs écartés |
+| `app-review-1-revue-finale.md` | revue finale de l'interface, au navigateur : conforme |
+| `scripts-app-review/` | scripts de cette mesure ; les chemins du rapport vers `/tmp` désignent leur emplacement d'origine |
 
 Visa de #732 : tableau `docs/tableaux/20261231-issue732-series-ts.md`, commit visé `7dc0aed7`, le 31/12/2026 ; code entré par `e74c134e`.
