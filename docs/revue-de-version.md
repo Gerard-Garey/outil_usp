@@ -2,7 +2,7 @@
 
 > *Tenu par la session principale (IA).* Fichier temporaire, dont l'état final est versé dans `docs/revues/` avant son retrait (`docs/agents/revue-de-version.md`, étape 9).
 >
-> **Étape en cours** : 5, première séance, ouverte le 31/12/2026 : CV-1 à CV-9 tranchés ; CV-10 à CV-16 et les défauts mineurs restent à soumettre. Une session qui reprend refait l'export de l'étape 1, qui est hors du dépôt.
+> **Étape en cours** : 5, première séance, ouverte le 31/12/2026 : CV-1 à CV-13 tranchés ; CV-14 à CV-16 et les défauts mineurs restent à soumettre. Une session qui reprend refait l'export de l'étape 1, qui est hors du dépôt.
 
 ## 1. Périmètre
 
@@ -269,10 +269,10 @@ Lectures : une relance ciblée d'`actuary-approfondi` et une de `coder-approfond
 | CV-7 | 1 | `actuary` (AP-1) | décision à reconfirmer | normale | Mann-Kendall au-delà de 8 années, alertes à tort plus fréquentes dans un ordre défavorable des volumes (D-16) | **Garder la règle et écrire l'indication** (solution 1) (31/12/2026) | `docwriter`, passage de la branche ; mesure jointe à #676 |
 | CV-8 | 1 | `actuary` (AP-2), `architect` (O-6) | décision à reconfirmer | normale | Chiffres du document sans script versionné, sans règle (D-113, D-202) | **Écrire la règle** (solution 1) (31/12/2026) | `docs/latex/CONVENTIONS.md` (étape 6) |
 | CV-9 | 1 | `regulatory` (G-1) | décision à reconfirmer | normale | L'aide de saisie des réserves ne dit pas que les montants doivent être nets de réassurance (D-174) | **Compléter l'aide** (solution 1) (31/12/2026) | issue à créer (étape 6) ; texte de `regulatory` relu par `actuary` |
-| CV-10 | 1 | `regulatory` (G-2), `actuary` (AD-1) | décision à reconfirmer | normale | Péréquation en réserve n° 2, limite absente du document (D-110) | | |
-| CV-11 | 1 | `regulatory` (G-3) | décision à reconfirmer | normale | La date de consultation des sources ne couvre pas le règlement délégué (D-116) | | |
-| CV-12 | 1 | `architect` (O-2) | décision à reconfirmer | normale | Consigne de sélectivité, écrite dans aucune règle (D-33) | | |
-| CV-13 | 1 | `architect` (O-3) | décision à reconfirmer | normale | Quatre pratiques suivies, absentes des règles (D-90, D-180, D-181, D-202) | | |
+| CV-10 | 1 | `regulatory` (G-2), `actuary` (AD-1) | décision à reconfirmer | normale | Péréquation en réserve n° 2, limite absente du document (D-110) | **L'écrire au document** (solution 1) (31/12/2026) | `docwriter`, passage de la branche ; relu par `regulatory` |
+| CV-11 | 1 | `regulatory` (G-3) | décision à reconfirmer | normale | La date de consultation des sources ne couvre pas le règlement délégué (D-116) | **Ajouter le règlement à la liste d'E11** (solution 1) (31/12/2026) | `docs/latex/CONVENTIONS.md` (étape 6) ; date posée au gel (#678) |
+| CV-12 | 1 | `architect` (O-2) | décision à reconfirmer | normale | Consigne de sélectivité, écrite dans aucune règle (D-33) | **L'écrire avec un plancher** (solution 2) (31/12/2026) | règles du projet (étape 6) |
+| CV-13 | 1 | `architect` (O-3) | décision à reconfirmer | normale | Quatre pratiques suivies, absentes des règles (D-90, D-180, D-181, D-202) | **Les écrire aux règles** (solution 1) (31/12/2026) | `CLAUDE.md` et skill `verifier-reproductibilite` (étape 6) |
 | CV-14 | 1 | `architect` (O-4) | décision à reconfirmer | normale | Plafond d'une reprise de la documentation, dépassé dans les trois branches qui ont touché le document (D-26, D-66, D-112, D-123) | | |
 | CV-15 | 1 | `architect` (O-5) | décision à reconfirmer | normale | La trace d'un visa cite un commit qui disparaît (D-24, D-142) | | |
 | CV-16 | 1 | `architect` (question du lot O-), session | décision à reconfirmer | normale | Le script de couverture de l'intervalle bootstrap ne se relance plus (D-34) | | |
