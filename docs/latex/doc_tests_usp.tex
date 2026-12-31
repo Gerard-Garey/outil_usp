@@ -5370,12 +5370,15 @@ tête)~; calcul refusé par le moteur (\code{ok = FALSE} sans
 \code{validation\$erreur\_r}, dont le refus de la seule date de référence ou des seules
 déclarations)~; défaut de calcul (\code{ok = FALSE} avec
 \code{validation\$erreur\_r})~; erreur d'usage (\code{run\_engine()} a levé une erreur R, dont le
-texte, écrit par le moteur, nomme l'argument rejeté). Un cinquième titre, propre à l'interface,
-refuse le clic quand la grille de saisie affichée n'a pas encore été relue par l'application
-après un import ou une réinitialisation (champ caché de version de la grille, comparé à la
-version courante), avant toute lecture des données et sans appel de \code{run\_engine()}~: son
-motif, «~\code{La grille de saisie est en cours de mise a jour ; relancer les calculs.}~», est
-écrit par l'interface, et les données importées sont conservées. Hors ce cas, le motif affiché
+texte, écrit par le moteur, nomme l'argument rejeté). Deux autres titres, propres à l'interface,
+refusent le clic sans appel de \code{run\_engine()}. L'un, avant toute lecture des données, quand la grille de saisie
+affichée n'a pas encore été relue par l'application après un import, une réinitialisation, l'ajout ou le
+retrait d'une ligne ou un changement de méthode (champ caché de version de la grille, comparé à la
+version courante)~: «~\code{La grille de saisie est en cours de mise a jour ; relancer les calculs.}~».
+L'autre, quand le segment reçu n'est pas une clé de l'annexe affichée, la liste des segments n'ayant pas encore suivi
+un changement d'annexe (\code{segment\_recevable()})~: «~\code{La liste des segments est en cours de mise a jour ;
+verifier le segment affiche, puis relancer les calculs.}~». Ces deux motifs sont écrits par l'interface~; la saisie
+en cours et les données importées sont conservées. Hors ces deux cas, le motif affiché
 vient toujours du moteur~; le diagnostic d'un défaut de calcul (message R, appel, origine, pile) n'est écrit que
 dans le journal de la session R, jamais à l'écran. Un champ $\alpha$, graine ou $\sigma$ standard (saisie libre
 cochée) laissé vide est transmis comme \code{NA} et s'affiche en erreur d'usage~; un champ $T$ vide
@@ -5394,7 +5397,9 @@ sont affichés avant le clic, en tête de ceux des données, sans règle dans l'
 $(B, \alpha)$ saisi ne satisfait pas $B + 1 > 4/\alpha$, un bandeau d'avertissement l'annonce
 avant le clic, avec le texte d'\code{engine\_motif\_b\_alpha()}, sans règle dans l'interface~; le
 bouton «~Relancer les calculs~» reste actif et le clic produit l'erreur d'usage de même texte. La notification «~Calculs terminés~» n'est émise qu'après un calcul
-abouti. Les avertissements d'un calcul abouti sont repris dans un bandeau replié, dont le résumé
+abouti. Dès qu'une entrée du panneau diffère de celles du calcul affiché, un signal, en tête des onglets et au bloc
+d'état, dit le résultat périmé et nomme ces entrées, sans le retirer. Le bloc d'état donne la méthode, l'annexe et le
+segment du résultat, lus dans \code{\$metadata}~; après un refus ou un défaut de calcul, il le dit. Les avertissements d'un calcul abouti sont repris dans un bandeau replié, dont le résumé
 donne leur nombre et signale la déclaration de péréquation quand l'activité est déclarée entièrement
 soumise. À la lecture d'un fichier, enfin, l'application ne montre jamais un message de R~: un
 fichier que R ne lit pas comme tableau (CSV vide, fichier d'extension \code{.xlsx} qui n'est pas un classeur) est signalé par un
@@ -5407,7 +5412,8 @@ recevabilité du moteur, dimension hors borne) a une seule forme, «~\code{Impor
 (<EXT>) refuse ; donnees courantes conservees. Motif :}~» suivi du message fixe, du texte du
 moteur ou des motifs (\code{<nom>}~: nom du fichier, suivi, pour un classeur
 lu qui a plusieurs feuilles, de celui de la feuille lue, comme dans le statut d'un import abouti~; \code{<EXT>}~: extension en capitales, XLSX, XLSM ou CSV), et une seule notification («~\code{Import refuse ; donnees courantes conservees :
-voir le statut d'import.}~»), les données courantes n'étant pas modifiées~; l'interprétation d'un tableau lu reste au moteur
+voir le statut d'import.}~»), les données courantes n'étant pas modifiées~; le statut d'un import abouti ne dit que la lecture du fichier, non la
+recevabilité des données, et reste attaché à leur nature, séries ou triangle~; l'interprétation d'un tableau lu reste au moteur
 (\code{engine\_lire\_donnees\_csv()}, \code{engine\_lire\_triangle()})~: le CSV est lu en texte par \code{engine\_lire\_csv()},
 sans conversion des cellules ni colonne prise pour noms de ligne, lignes vides et en-têtes vides gardés, cellule «~\code{NA}~» gardée
 comme chaîne, de sorte que nombres, cellules vides et lignes et colonnes vides sont jugés par le
@@ -11246,13 +11252,12 @@ $49{,}0~\%$ --- ont un $\hat\pi_t^{*}$ constant (constat de simulation, graine
 
 \medskip
 \begin{encadre}
-\textbf{Usage recommandé.} La base $z_t$ reste celle du dossier~: c'est la seule
-sur laquelle les p-values exactes et asymptotiques sont valides (à l'exception
-de la p-value exacte des suites sur $u_t$, calculée seulement lorsque
-$\hat\pi_t$ est constant, où la ligne n'apporte rien de plus que son homologue
-sur $z_t$ et ne la retient pas), et c'est elle
+\textbf{Usage recommandé.} Pour les tests calculés sur les deux bases, la base $z_t$ est celle du
+dossier~: c'est elle
 qui teste les hypothèses dans le modèle réglementaire, dont elle reprend la pondération
-$\hat\pi_t$ (B(5)(d), C(5)(d)). La base $u_t$ est
+$\hat\pi_t$ (B(5)(d), C(5)(d)). Les p-values exactes n'y sont attribuées qu'à $\hat\pi_t$ constant
+(règle~R7)~; ailleurs, la p-value retenue est de Monte-Carlo, et aucune p-value asymptotique n'est retenue
+sur l'une ou l'autre base, la qualité de ces approximations à $T = 8$ n'étant pas établie. La base $u_t$ est
 un \emph{contrôle de cohérence de la pondération}, \textbf{sous la condition
 que cette pondération existe}~: elle vérifie que les conclusions
 d'indépendance et de stabilité ne sont pas un artefact des poids $\hat\pi_t$.
@@ -11264,9 +11269,10 @@ homologues sur $z_t$~: elles ne doivent pas être lues comme cinq vérifications
 supplémentaires (voir « Ce contrôle est sans objet lorsque $\hat\pi_t$ est
 constant », plus haut dans cette sous-section, et le champ \code{detail} de ces
 lignes, qui porte la réserve)~; le moteur les restitue alors en diagnostic,
-sans verdict (règle~R15, section~\ref{sec:nature}). Les deux bases sont calculées systématiquement par le moteur et
-figurent toutes deux dans l'export~; la bascule de l'application ne fait que
-filtrer l'affichage.
+sans verdict (règle~R15, section~\ref{sec:nature}), et la ligne sur $z_t$ fait foi, qu'elle porte ou non un
+verdict. Les deux bases sont calculées systématiquement par le moteur et
+figurent toutes deux dans l'export~; dans l'application, une case par ligne choisit les lignes affichées,
+celles de la base $u_t$ étant décochées par défaut, sans effet sur le calcul.
 \end{encadre}
 
 \subsection{Variantes principales et secondaires}
