@@ -7918,7 +7918,10 @@ usp_tests <- function(fit, boot, alpha = 0.10,
     add(fam, "Asymetrie (D'Agostino, T >= 8)", "D'Agostino (1970), Biometrika 57",
         fonction = "test_dagostino_skew",
         type = "non applicable", estim_nom = "asymetrie", estim = jb$skew,
-        detail = sprintf("T = %d < 8 : transformation normalisante non definie", T))
+        # A T >= 8, la cause est un rapport 0/0 et non T (#733).
+        detail = if (T < 8) sprintf("T = %d < 8 : transformation normalisante non definie", T)
+                 else paste("coefficient d'asymetrie non defini (moment centre d'ordre 2 des residus",
+                            "nul : residus constants) : test non applicable"))
   ak <- test_anscombe_kurt(z)
   motif_ak_pi <- paste("approximation a n fini etablie pour un echantillon i.i.d. normal,",
                        "sans objet a pi_t variable (z = P epsilon non i.i.d.) ; aucune",
@@ -18561,15 +18564,22 @@ mw_tests <- function(aj, boot, alpha = 0.10, figes = NULL) {
       estim_nom = "t(i,j) de la cellule du minimum", estim = ca$t,
       p_as = ca$p, mc_nom = "MinP4",
       libelle_p_as = "borne de Bonferroni min(1, N_t M)",
-      # #514 (specification d'actuary, W14 ; Q-3) : deux phrases ; la
-      # cellule du minimum (i, j, n_j) n'est plus restituee (t de la cellule
-      # en estim).
-      detail = sprintf(paste(
-        "Un ECHEC ou une ALERTE signale une cellule aberrante du triangle (plus petit",
-        "residu studentise externe) parmi les N_t = %d cellules des colonnes n_j >= %d, %d",
-        "cellule(s) des colonnes n_j = 3 non couverte(s). A lire avec \"Cellules",
-        "aberrantes multiples (ESD generalise)\"."),
-        ca$N_t, MW_NJ_MIN_CELLULE, n_nj3))
+      # #514 (specification d'actuary, W14) : deux phrases. #733 (textes
+      # d'actuary, decision CV-31, qui renverse sur ce point la decision Q-3
+      # de #514) : la cellule de plus petite p-value est nommee, indices i et
+      # j a partir de 0 ; proposition omise si la statistique n'est pas
+      # definie, parenthese omise a n_nj3 = 0 (n_nj3 vaut 0 ou 3 : au plus une
+      # colonne a trois facteurs).
+      detail = paste0(
+        sprintf(paste("Un ECHEC ou une ALERTE signale une cellule aberrante du triangle parmi les",
+                      "N_t = %d cellules des colonnes n_j >= %d"), ca$N_t, MW_NJ_MIN_CELLULE),
+        if (n_nj3 > 0L)
+          sprintf(" (les %d cellules de la colonne n_j = 3 ne sont pas couvertes)", n_nj3) else "",
+        if (is.finite(ca$stat)) sprintf(paste0(
+          ", la plus petite p-value de Student des residus studentises externes etant celle de ",
+          "la cellule (i = %d, j = %d), facteur C(i,j+1)/C(i,j)"),
+          as.integer(ca$i), as.integer(ca$j)) else "",
+        ". A lire avec \"Cellules aberrantes multiples (ESD generalise)\"."))
   # Rosner sur residus de Mack : diagnostic par decision (Q-D1-Fi-7, decision
   # du mainteneur du 19/10/2026, contre la recommandation de retrait ; visa du
   # 21/10/2026 pour le passage OK -> INFO). Le cadre i.i.d. normal de Rosner

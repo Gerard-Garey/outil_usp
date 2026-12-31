@@ -248,6 +248,22 @@ verifier("Anscombe-Glynn (#485) : usp_tests(), z constant a T = 40, pi_t constan
                                        "residus constants) ; aucune p-value de Monte-Carlo prevue : test",
                                        "non applicable"))
          })
+# D'Agostino (#733, textes d'actuary) : a T >= 8, statistique non finie par
+# residus constants (0/0) ; le motif "T < 8" ne vaut que pour T < 8.
+verifier("D'Agostino (#733) : usp_tests(), z constant a T = 8 -> non applicable, motif residus constants ; T = 7 -> motif T < 8 inchange",
+         {
+           det <- function(n, z = NULL) {
+             f <- usp_ajuster(x_485[1:n], y_485[1:n]); if (!is.null(z)) f$z <- z
+             Filter(function(e) identical(e$test, "Asymetrie (D'Agostino, T >= 8)"),
+                    suppressWarnings(usp_tests(f, boot_fictif_485(f), methode = "premium")))[[1]]
+           }
+           l8 <- det(8L, rep(0, 8)); l7 <- det(7L)
+           identical(l8$type, "non applicable") && identical(l8$verdict, "INFO") &&
+             identical(l8$detail, paste("coefficient d'asymetrie non defini (moment centre d'ordre 2",
+                                        "des residus nul : residus constants) : test non applicable")) &&
+             identical(l7$type, "non applicable") &&
+             identical(l7$detail, "T = 7 < 8 : transformation normalisante non definie")
+         })
 verifier("Anscombe-Glynn (#485) : usp_tests(), pi_t variable et Z non definie -> motif pi_t, H0, H1 et stat_nom presents, loi NA (#533), stat NA",
          {
            xv <- seq(50, 400, length.out = 40); yv <- 0.6 * xv

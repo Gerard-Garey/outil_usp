@@ -1817,14 +1817,14 @@ verifier("M4 (#300) : ligne de mw_tests() = entree MinP4 du catalogue (statistiq
                "construction de l'outil : minimum des p de Student entre colonnes de degres de liberte",
                "differents, colonnes n_j >= 4, p-value Monte-Carlo sur le modele de Mack")) &&
              identical(x$loi, "Student(n_j - 2) par cellule sous le modele auxiliaire gaussien, borne de Bonferroni -> Monte-Carlo") &&
-             # Texte de #514 (specification finale d'actuary ; Q-3 : cellule du
-             # minimum retiree du detail, t de la cellule en estim).
+             # Texte de #733 (textes d'actuary ; CV-31 : cellule de plus petite
+             # p-value nommee, decision Q-3 de #514 renversee sur ce point).
              startsWith(x$detail, paste(
-               "Un ECHEC ou une ALERTE signale une cellule aberrante du triangle (plus petit",
-               "residu studentise externe) parmi les N_t = 22 cellules des colonnes n_j >= 4, 3",
-               "cellule(s) des colonnes n_j = 3 non couverte(s). A lire avec \"Cellules",
+               "Un ECHEC ou une ALERTE signale une cellule aberrante du triangle parmi les N_t = 22",
+               "cellules des colonnes n_j >= 4 (les 3 cellules de la colonne n_j = 3 ne sont pas",
+               "couvertes), la plus petite p-value de Student des residus studentises externes etant",
+               "celle de la cellule (i = 0, j = 2), facteur C(i,j+1)/C(i,j). A lire avec \"Cellules",
                "aberrantes multiples (ESD generalise)\".")) &&
-             !grepl("Minimum en cellule", x$detail, fixed = TRUE) &&
              !grepl(format(x$p_mc), x$detail, fixed = TRUE) && !grepl(format(x$err_mc), x$detail, fixed = TRUE)
          })
 verifier("M4 (#300) : reserve2, p_mc 0,898, Bonferroni 1, verdict OK ; B effectif = B",
@@ -1832,6 +1832,40 @@ verifier("M4 (#300) : reserve2, p_mc 0,898, Bonferroni 1, verdict OK ; B effecti
            x <- lig300("Cellule aberrante du triangle (residus studentises externes)")
            isTRUE(round(x$p_mc, 3) == 0.898) && identical(x$p_asymptotique, 1) && identical(x$verdict, "OK") &&
              identical(unname(res300$bootstrap$B_effectif[["MinP4"]]), 999)
+         })
+# Conditions d'affichage du detail (#733, textes d'actuary) : parenthese sur
+# la colonne n_j = 3 omise sans cellule non couverte (aucune colonne n_j = 3,
+# ou colonne n_j = 3 degeneree) ; proposition sur la cellule omise si la
+# statistique n'est pas definie.
+detail733 <- function(m) {
+  a <- mw_ajuster(m); L <- mw_tests(a, mw_bootstrap(a, B = 19))
+  list(ca = mw_test_cellule_aberrante(a), detail = Filter(function(l) identical(l$test,
+    "Cellule aberrante du triangle (residus studentises externes)"), L)[[1]]$detail)
+}
+debut733 <- function(N_t) sprintf(paste("Un ECHEC ou une ALERTE signale une cellule aberrante du",
+  "triangle parmi les N_t = %d cellules des colonnes n_j >= 4"), N_t)
+cellule733 <- function(ca) sprintf(paste(
+  ", la plus petite p-value de Student des residus studentises externes etant celle de la",
+  "cellule (i = %d, j = %d), facteur C(i,j+1)/C(i,j)"), ca$i, ca$j)
+FIN_733 <- ". A lire avec \"Cellules aberrantes multiples (ESD generalise)\"."
+verifier("M4 (#733) : triangle 8 x 5 (aucune colonne n_j = 3) et colonne n_j = 3 degeneree -> cellule nommee, parenthese n_j = 3 omise",
+         {
+           t5 <- tri_r2[, 1:5]
+           td3 <- tri_r2; td3[1:3, 6] <- td3[1:3, 5] * 1.05
+           ok <- vapply(list(t5, td3), function(m) {
+             d <- detail733(m)
+             is.finite(d$ca$stat) && !grepl("n_j = 3", d$detail, fixed = TRUE) &&
+               grepl(paste0(debut733(d$ca$N_t), cellule733(d$ca), FIN_733), d$detail, fixed = TRUE)
+           }, logical(1))
+           all(ok) && 4L %in% .mw_ensembles_figes(mw_ajuster(td3))$degeneres
+         })
+verifier("M4 (#733) : influence non bornee (tri_nb300, statistique non definie) -> aucune cellule nommee comme celle de la plus petite p-value, motif d'add() en tete",
+         {
+           d <- detail733(tri_nb300)
+           is.na(d$ca$stat) && startsWith(d$detail, "Monte-Carlo indisponible : ") &&
+             !grepl("la plus petite p-value", d$detail, fixed = TRUE) &&
+             grepl(paste0(debut733(9L), " (les 3 cellules de la colonne n_j = 3 ne sont pas couvertes)",
+                          FIN_733), d$detail, fixed = TRUE)
          })
 # Texte de #514 (specification finale d'actuary ; Q-3 : rangs des residus
 # declares retires), qui remplace la phrase fixe du premier complement de la
