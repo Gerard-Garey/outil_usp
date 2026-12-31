@@ -2,7 +2,7 @@
 
 > *Tenu par la session principale (IA).* Fichier temporaire, dont l'état final est versé dans `docs/revues/` avant son retrait (`docs/agents/revue-de-version.md`, étape 9).
 >
-> **Étape en cours** : 5, première séance close le 31/12/2026 : CV-1 à CV-16 et les défauts mineurs tranchés ; alerte des corrections retenues à soumettre (14, au-delà de dix). Une session qui reprend refait l'export de l'étape 1, qui est hors du dépôt.
+> **Étape en cours** : 6, corriger le fond, ouverte le 31/12/2026 : séance close, plan de correction refusé, issues #749 à #763 créées. Une session qui reprend refait l'export de l'étape 1, qui est hors du dépôt.
 
 ## 1. Périmètre
 
@@ -260,22 +260,22 @@ Lectures : une relance ciblée d'`actuary-approfondi` et une de `coder-approfond
 
 | N° | Séance | Relevé par | Nature et gravité | Importance | Objet | Décision du mainteneur (date) | Suite |
 |---|---|---|---|---|---|---|---|
-| CV-1 | 1 | `actuary` (AL-1) | défaut, majeur | normale | Lignes et colonnes masquées d'un classeur, lues sans message (D-60) | **Refuser le classeur** (solution 1) (31/12/2026) | issue à créer (étape 6), circuit 1 ; tableau avant / après et visa ; limite du CSV filtré au document |
-| CV-2 | 1 | `architect` (O-1) | défaut, majeur | normale | L'issue du gel ne reprend pas ce que les décisions du 31/12 lui renvoient (D-87, D-91, #678) | **Compléter et règle** (solution 2) (31/12/2026) | #678 à compléter ; renvois de `CLAUDE.md` et de la procédure ; règle à écrire |
-| CV-3 | 1 | `actuary` (AP-3) | défaut, majeur | normale | Une rubrique 7 porte deux chiffres sans source relançable, contre ce que le document affirme (D-7, D-113) | **Sortir les deux chiffres** (solution 1) (31/12/2026) | `docwriter`, passage de la branche |
+| CV-1 | 1 | `actuary` (AL-1) | défaut, majeur | normale | Lignes et colonnes masquées d'un classeur, lues sans message (D-60) | **Refuser le classeur** (solution 1) (31/12/2026) | #749 ; circuit 1 ; tableau avant / après et visa ; limite du CSV filtré au document |
+| CV-2 | 1 | `architect` (O-1) | défaut, majeur | normale | L'issue du gel ne reprend pas ce que les décisions du 31/12 lui renvoient (D-87, D-91, #678) | **Compléter et règle** (solution 2) (31/12/2026) | #750 ; #678 à compléter ; renvois de `CLAUDE.md` et de la procédure ; règle à écrire |
+| CV-3 | 1 | `actuary` (AP-3) | défaut, majeur | normale | Une rubrique 7 porte deux chiffres sans source relançable, contre ce que le document affirme (D-7, D-113) | **Sortir les deux chiffres** (solution 1) (31/12/2026) | #751 ; `docwriter`, passage de la branche |
 | CV-4 | 1 | `architect` (T-1), `actuary` (AL-2) | décision à reconfirmer | normale | Numéro 4.1.0, à confirmer sur la liste entière de ce qui change (D-70, D-88) | **Garder 4.1.0** (solution 1), liste montrée, refus de CV-1 compris (31/12/2026) | ADR 0023 et 0024 à annoter ; liste au message de l'étiquette (#678) |
-| CV-5 | 1 | `architect` (T-2) | décision à reconfirmer | normale | Preuve de compatibilité avec 4.0.0, exigée sans date de fin (D-89, D-90, D-91) | **Fin à l'étiquette** (solution 1) (31/12/2026) | ADR 0024 à annoter ; critère à ajouter à #678 |
+| CV-5 | 1 | `architect` (T-2) | décision à reconfirmer | normale | Preuve de compatibilité avec 4.0.0, exigée sans date de fin (D-89, D-90, D-91) | **Fin à l'étiquette** (solution 1) (31/12/2026) | #752 ; ADR 0024 à annoter ; critère à ajouter à #678 |
 | CV-6 | 1 | `architect` (T-3) | décision à reconfirmer | normale | Aucun classeur écrit par Excel n'a été essayé (D-58, D-60, ADR 0020) | **Maintenir** (solution 1) : aucun essai sur classeur Excel (31/12/2026) | ligne au § 4 de la feuille de route (étape 9) |
-| CV-7 | 1 | `actuary` (AP-1) | décision à reconfirmer | normale | Mann-Kendall au-delà de 8 années, alertes à tort plus fréquentes dans un ordre défavorable des volumes (D-16) | **Garder la règle et écrire l'indication** (solution 1) (31/12/2026) | `docwriter`, passage de la branche ; mesure jointe à #676 |
-| CV-8 | 1 | `actuary` (AP-2), `architect` (O-6) | décision à reconfirmer | normale | Chiffres du document sans script versionné, sans règle (D-113, D-202) | **Écrire la règle** (solution 1) (31/12/2026) | `docs/latex/CONVENTIONS.md` (étape 6) |
-| CV-9 | 1 | `regulatory` (G-1) | décision à reconfirmer | normale | L'aide de saisie des réserves ne dit pas que les montants doivent être nets de réassurance (D-174) | **Compléter l'aide** (solution 1) (31/12/2026) | issue à créer (étape 6) ; texte de `regulatory` relu par `actuary` |
-| CV-10 | 1 | `regulatory` (G-2), `actuary` (AD-1) | décision à reconfirmer | normale | Péréquation en réserve n° 2, limite absente du document (D-110) | **L'écrire au document** (solution 1) (31/12/2026) | `docwriter`, passage de la branche ; relu par `regulatory` |
-| CV-11 | 1 | `regulatory` (G-3) | décision à reconfirmer | normale | La date de consultation des sources ne couvre pas le règlement délégué (D-116) | **Ajouter le règlement à la liste d'E11** (solution 1) (31/12/2026) | `docs/latex/CONVENTIONS.md` (étape 6) ; date posée au gel (#678) |
-| CV-12 | 1 | `architect` (O-2) | décision à reconfirmer | normale | Consigne de sélectivité, écrite dans aucune règle (D-33) | **L'écrire avec un plancher** (solution 2) (31/12/2026) | règles du projet (étape 6) |
-| CV-13 | 1 | `architect` (O-3) | décision à reconfirmer | normale | Quatre pratiques suivies, absentes des règles (D-90, D-180, D-181, D-202) | **Les écrire aux règles** (solution 1) (31/12/2026) | `CLAUDE.md` et skill `verifier-reproductibilite` (étape 6) |
-| CV-14 | 1 | `architect` (O-4) | décision à reconfirmer | normale | Plafond d'une reprise de la documentation, dépassé dans les trois branches qui ont touché le document (D-26, D-66, D-112, D-123) | **Seconde reprise de droit, bornée** (solution 2) (31/12/2026) | `CLAUDE.md`, règle 9 (étape 6) ; ADR 0010 à annoter (étape 9) |
-| CV-15 | 1 | `architect` (O-5) | décision à reconfirmer | normale | La trace d'un visa cite un commit qui disparaît (D-24, D-142) | **Commit d'entrée et md5 entiers** (solution 1) (31/12/2026) | `CLAUDE.md` et skill (étape 6) ; branche `claude/regeneration-732` supprimable par le mainteneur |
-| CV-16 | 1 | `architect` (question du lot O-), session | décision à reconfirmer | normale | Le script de couverture de l'intervalle bootstrap ne se relance plus (D-34) | **Réparer** (solution 1) (31/12/2026) | issue à créer (étape 6), circuit 3 ; second script à essayer |
+| CV-7 | 1 | `actuary` (AP-1) | décision à reconfirmer | normale | Mann-Kendall au-delà de 8 années, alertes à tort plus fréquentes dans un ordre défavorable des volumes (D-16) | **Garder la règle et écrire l'indication** (solution 1) (31/12/2026) | #753 ; `docwriter`, passage de la branche ; mesure jointe à #676 |
+| CV-8 | 1 | `actuary` (AP-2), `architect` (O-6) | décision à reconfirmer | normale | Chiffres du document sans script versionné, sans règle (D-113, D-202) | **Écrire la règle** (solution 1) (31/12/2026) | #754 ; `docs/latex/CONVENTIONS.md` (étape 6) |
+| CV-9 | 1 | `regulatory` (G-1) | décision à reconfirmer | normale | L'aide de saisie des réserves ne dit pas que les montants doivent être nets de réassurance (D-174) | **Compléter l'aide** (solution 1) (31/12/2026) | #755 ; texte de `regulatory` relu par `actuary` |
+| CV-10 | 1 | `regulatory` (G-2), `actuary` (AD-1) | décision à reconfirmer | normale | Péréquation en réserve n° 2, limite absente du document (D-110) | **L'écrire au document** (solution 1) (31/12/2026) | #756 ; `docwriter`, passage de la branche ; relu par `regulatory` |
+| CV-11 | 1 | `regulatory` (G-3) | décision à reconfirmer | normale | La date de consultation des sources ne couvre pas le règlement délégué (D-116) | **Ajouter le règlement à la liste d'E11** (solution 1) (31/12/2026) | #757 ; `docs/latex/CONVENTIONS.md` (étape 6) ; date posée au gel (#678) |
+| CV-12 | 1 | `architect` (O-2) | décision à reconfirmer | normale | Consigne de sélectivité, écrite dans aucune règle (D-33) | **L'écrire avec un plancher** (solution 2) (31/12/2026) | #758 ; règles du projet (étape 6) |
+| CV-13 | 1 | `architect` (O-3) | décision à reconfirmer | normale | Quatre pratiques suivies, absentes des règles (D-90, D-180, D-181, D-202) | **Les écrire aux règles** (solution 1) (31/12/2026) | #759 ; `CLAUDE.md` et skill `verifier-reproductibilite` (étape 6) |
+| CV-14 | 1 | `architect` (O-4) | décision à reconfirmer | normale | Plafond d'une reprise de la documentation, dépassé dans les trois branches qui ont touché le document (D-26, D-66, D-112, D-123) | **Seconde reprise de droit, bornée** (solution 2) (31/12/2026) | #760 ; `CLAUDE.md`, règle 9 (étape 6) ; ADR 0010 à annoter (étape 9) |
+| CV-15 | 1 | `architect` (O-5) | décision à reconfirmer | normale | La trace d'un visa cite un commit qui disparaît (D-24, D-142) | **Commit d'entrée et md5 entiers** (solution 1) (31/12/2026) | #761 ; `CLAUDE.md` et skill (étape 6) ; branche `claude/regeneration-732` supprimable par le mainteneur |
+| CV-16 | 1 | `architect` (question du lot O-), session | décision à reconfirmer | normale | Le script de couverture de l'intervalle bootstrap ne se relance plus (D-34) | **Réparer** (solution 1) (31/12/2026) | #762 ; circuit 3 ; second script à essayer |
 
 Preuves complètes : rapports du dossier `docs/revues/20261231-revue-version-4.0.0-3/`, sous le numéro d'origine. Deux constats relevés par deux relecteurs n'en font qu'un (CV-4, CV-8, CV-10).
 
@@ -391,7 +391,7 @@ Preuves complètes : rapports du dossier `docs/revues/20261231-revue-version-4.0
 - **Solutions** : (1) réparer le contrôle des graines, comme #741 ; (2) l'écrire en tête des scripts et au suivi ; (3) maintenir.
 - **Avis du ou des relecteurs** : session : (1), même correction que #741, sans effet sur les valeurs publiées.
 
-**Décompte à la fin de la séance** (31/12/2026) : trois défauts (CV-1 à CV-3), sous le seuil. Quatorze corrections retenues, toutes sauf CV-4 et CV-6, maintenus : au-delà de dix, l'alerte est soumise au mainteneur. Une seule change un résultat (CV-1).
+**Décompte à la fin de la séance** (31/12/2026) : trois défauts (CV-1 à CV-3), sous le seuil. Quatorze corrections retenues, toutes sauf CV-4 et CV-6, maintenus : au-delà de dix, alerte soumise au mainteneur, qui refuse un plan de correction (« Non, tout ici ») : les corrections se font sur cette branche. Une seule change un résultat (CV-1).
 
 ## 4. Défauts mineurs
 
@@ -404,7 +404,7 @@ Décision du mainteneur (31/12/2026) : écrire au document les deux limites qui 
 | `actuary-2` | m-3 `docs/latex/doc_tests_usp.tex:4579-4581` : à T = 13 le document ne cite que deux paires d'ex æquo (0,127). Une paire donne 0,113 et un triplet 0,111 (mesure 2) : le dépassement du seuil ne tient pas au seul cas cité. Avec deux paires, il vient de la variance corrigée des ex æquo, appliquée au Z observé seul (comparaison des S : 0,0987). | laissé (ADR 0018) |
 | `actuary-2` | m-5 `R/engine.R:8342-8347` (`loi_ind_r`) : « r_t i.i.d. » est écrit aussi dans la bande de tolérance, où π̂ n'est constant qu'à la tolérance près. | laissé (ADR 0018) |
 | `actuary-2` | m-6 `docs/latex/doc_tests_usp.tex:19702` et `20669` : « sans script versionné » alors que les scripts sont versés, non relançables (AP-2, point 3). | laissé (ADR 0018) |
-| `actuary-3` | m-1 `docs/latex/doc_tests_usp.tex:5826` (et `:6387`, paragraphe d'`usp_lire_vecteur()`) : la limite du vecteur en ligne à virgules décimales n'est pas écrite, alors que D-42 la dit écrite et qu'`audit-1-issue-717.md` (m-1) la demandait. Remesuré : `104,2,102,25,…` est lu en dix valeurs, `ok = TRUE`, σ_USP = 0,4835391791 au lieu de 0,0888170304, avec deux avertissements non bloquants (ratio, amplitude des volumes). | **corrigé** : limite écrite au document |
+| `actuary-3` | m-1 `docs/latex/doc_tests_usp.tex:5826` (et `:6387`, paragraphe d'`usp_lire_vecteur()`) : la limite du vecteur en ligne à virgules décimales n'est pas écrite, alors que D-42 la dit écrite et qu'`audit-1-issue-717.md` (m-1) la demandait. Remesuré : `104,2,102,25,…` est lu en dix valeurs, `ok = TRUE`, σ_USP = 0,4835391791 au lieu de 0,0888170304, avec deux avertissements non bloquants (ratio, amplitude des volumes). | **corrigé** : limite écrite au document, #763 |
 | `actuary-3` | m-2 `docs/tableaux/20261231-issue732-series-ts.md`, section 3 : le détail des lignes changées n'est donné que pour un des trois cas (23 lignes à T = 5 et 26 lignes du cas corrigé en décompte seul). | laissé (ADR 0018) |
 | `actuary-3` | m-3 Même fichier, ligne « Graphique des réserves du triangle `mts` : indisponible → tracé » : absente de l'introduction et de la ligne E-31/12 (visa de #732). | laissé (ADR 0018) |
 | `actuary-3` | m-4 `R/engine.R:14521-14527` : l'avertissement des cellules sous la diagonale dit ces cellules « ni lues par le calcul » et n'évoque que des valeurs projetées. Dans les limites restantes (colonne étrangère au titre portant un chiffre), le haut de la colonne est lu ; le signal égare, ce qu'`actuary-9` relevait (§ 1). | laissé (ADR 0018) |
@@ -445,7 +445,7 @@ Décision du mainteneur (31/12/2026) : écrire au document les deux limites qui 
 | `regulatory-2` | 5. `docs/exigences.md:120` : la liste des déclarations « dont dépend le paramètre standard » omet la nature des données (brutes ou nettes), obligatoire en primes, sans présélection, et qui désigne le paramètre remplacé. | laissé (ADR 0018) |
 | `regulatory-2` | 6. `doc_tests_usp.tex:2892-2896` : les trois raisons de la lecture « entièrement soumise » ne reprennent pas le lien le plus direct, écrit dans l'ADR 0024 (E3) : l'art. 149(5) renvoie à l'art. 104(7) de la directive, qui exige des « méthodes standardisées ». | laissé (ADR 0018) |
 | `actuary-2b` | m-7 `doc_tests_usp.tex:9203-9206` et `:9697` : ligne de Mann-Kendall, « T ≤ 49 » et niveau mesuré à T = 8 seulement, sans le dire (lié à CV-7) | laissé (ADR 0018) |
-| `actuary-3b` | m-8 un CSV coupé dans sa dernière valeur est lu sans message (0,1111274840 au lieu de 0,1114524114) ; limite non écrite au `.tex` | **corrigé** : limite écrite au document |
+| `actuary-3b` | m-8 un CSV coupé dans sa dernière valeur est lu sans message (0,1111274840 au lieu de 0,1114524114) ; limite non écrite au `.tex` | **corrigé** : limite écrite au document, #763 |
 
 ## 5. Audit de version
 
