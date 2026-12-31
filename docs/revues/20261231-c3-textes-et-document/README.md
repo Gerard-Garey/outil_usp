@@ -14,3 +14,4 @@
 | `regulatory-1-relecture-du-diff.md` | relecture réglementaire du diff : conforme sous trois corrections mineures (R-1 à R-3) ; directive comparée à sa consolidation du 30.1.2027 |
 | `docwriter-2-reprise.md` | reprise unique, bornée aux réserves : deux commits, deux écarts aux textes dictés |
 | `actuary-3-relecture-de-la-reprise.md` | relecture en place de la reprise et des textes posés à l'ADR 0001, à l'ADR 0024, à `CONTEXT.md` et aux exigences : validé avec trois réserves mineures |
+| `audit-2-revue-finale.md` | revue finale, tout le diff, en `high` : conforme avec réserves (M-1 à corriger avant le PDF ; M-2, M-3 facultatifs) |

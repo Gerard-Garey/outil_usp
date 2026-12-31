@@ -30,7 +30,7 @@ date: 2026-12-25
 
 - L'article 149, paragraphe 5, **permet** de remplacer ces écarts-types par des paramètres propres, et l'autorité de contrôle **peut l'exiger** (seconde phrase, avec l'art. 110 de la directive). Cette seconde phrase ne change aucun nombre ; elle interdit d'écrire que ces paramètres propres ne sont pas prévus.
 - **Lecture retenue par l'outil** : pour une activité entièrement soumise, la méthode de l'annexe XVII s'applique au segment 1 de l'annexe XIV, avec l'écart-type de l'acte d'exécution comme paramètre standard à remplacer.
-- **Lecture adverse (D-5)** : le silence des articles 218 et 220 et de l'annexe XVII sur l'article 149 laisse ce paramètre sans méthode, d'où le refus. Elle est **écartée par décision** du mainteneur (CV-10) ; **le texte ne la dément pas**. Le dossier doit le dire ainsi. *[31/12/2026 : exact pour le règlement délégué ; deux textes de procédure l'éclairent, voir l'annotation du 31 décembre 2026 (bis) en fin d'ADR.]*
+- **Lecture adverse (D-5)** : le silence des articles 218 et 220 et de l'annexe XVII sur l'article 149 laisse ce paramètre sans méthode, d'où le refus. Elle est **écartée par décision** du mainteneur (CV-10) ; **le texte ne la dément pas**. Le dossier doit le dire ainsi. *[31/12/2026 : exact pour le règlement délégué ; deux autres textes l'éclairent, voir l'annotation du 31 décembre 2026 (bis) en fin d'ADR.]*
 - Deux formulations antérieures de `regulatory` sont corrigées par lui le 25/12 et ne doivent pas être reprises : celle de RP-1, reprise dans CV-10, qui présentait la chaîne comme se lisant sans interprétation (c'est vrai du périmètre, E6, non du rattachement, E4) ; celle de RP-2, qui donnait pour vérifiée l'inclusion d'un réassureur en quote-part (seule la mention de la réassurance proportionnelle par l'acte l'est, point D-4).
 - Les valeurs viennent de l'**article 1er, points a) et b), du règlement d'exécution (UE) 2015/2013** (JO L 295 du 12.11.2015, p. 9), non de l'article 149, qui organise la substitution. L'acte vise « l'assurance frais médicaux et la réassurance proportionnelle y afférente soumises au système de péréquation des risques en matière de santé aux Pays-Bas », et s'adresse aux « entreprises d'assurance et de réassurance » ; l'article 149, § 3 et § 4, ne nomme que les entreprises d'assurance : les deux textes se citent ensemble.
 - Ce que CV-10 retient **n'est pas** l'option « (b) minimale » de l'ADR 0022 telle qu'elle y est écrite : celle-ci appliquait la méthode à un sous-périmètre de données (« activités soumises seulement ») que A(2) ne connaît pas. Ici, l'objet est l'activité de l'entreprise dans le segment entier.
@@ -427,11 +427,11 @@ Les lignes Q3 et Q4 du point 1 gardent les mots sous lesquels le mainteneur a d�
 
 **Effet sur les résultats** : aucun par cette annotation.
 
-## Annotation du 31 décembre 2026 (bis) — lecture « activité entièrement soumise » : motivation complétée par deux textes de procédure (CV-6, #692)
+## Annotation du 31 décembre 2026 (bis) — lecture « activité entièrement soumise » : motivation complétée par deux autres textes (CV-6, #692)
 
 > *Rédigée par l'agent architect (IA) sur `claude/textes-et-document` (branche C3). La lecture est de `regulatory` (`docs/revues/20261226-revue-version-4.0.0-2/regulatory-2-relecture-et-matrice.md`, G-2) ; les textes n'ont pas été relus pour la présente annotation. Le texte qui précède n'est pas réécrit.*
 
-**Origine.** Le Contexte motive la lecture par l'art. 149 et par le silence des art. 218 et 220 et de l'annexe XVII. `regulatory` relève que deux textes de procédure n'en avaient pas été rapprochés. Décision du mainteneur du 26/12/2026 (CV-6) : lecture inchangée, motivation complétée.
+**Origine.** Le Contexte motive la lecture par l'art. 149 et par le silence des art. 218 et 220 et de l'annexe XVII. `regulatory` relève que deux autres textes n'en avaient pas été rapprochés. Décision du mainteneur du 26/12/2026 (CV-6) : lecture inchangée, motivation complétée.
 
 **Ce que disent ces textes.**
 - **Règlement d'exécution (UE) 2015/498, art. 6, a)** (relu en entier par `regulatory`) : l'approbation peut être révoquée quand l'entreprise « a cessé de respecter les conditions énoncées à l'article 101 de la directive 2009/138/CE et aux articles 218, 219 et 220 » du règlement délégué. `regulatory` note que la règle vaut pour tout paramètre propre, sans exception pour l'art. 149 ; il porte sur la révocation, non sur l'octroi.
