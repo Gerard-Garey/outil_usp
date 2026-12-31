@@ -45,8 +45,8 @@
 \newcommand{\annee}{2026}
 % Date d'établissement du document, figée au jour où la version est établie
 % (seule la page de garde s'y ancre) ; ne se recalcule pas.
-\newcommand{\datedoc}{30~décembre 2026}
-\newcommand{\versiondoc}{5.9}
+\newcommand{\datedoc}{31~décembre 2026}
+\newcommand{\versiondoc}{5.10}
 % Date de la dernière consultation consignée des sources dont le document
 % constate l'état (introduction de la partie III, sec:biblio), distincte de
 % \datedoc ; ne se recalcule pas.
@@ -496,7 +496,7 @@ Toute logique quantitative~; \code{R/engine.R} n'en dépend pas \\
 \code{app.R} & Saisie, déclenchement, stockage réactif, agencement des onglets &
 Tout calcul statistique ou actuariel \\
 \code{R/display\_helpers.R} & Formatage des nombres et des tableaux, tracés à
-partir de \code{res\$plots\_data}, rapport HTML figé d'un résultat
+partir de \code{res\$plots\_data}, règles et script d'impression des graphiques, rapport HTML figé d'un résultat
 (\code{rapport\_html()}) et identité du code qu'il restitue
 (\code{identite\_code()}) & Tout calcul de statistique, de p-value ou
 de paramètre \\
@@ -552,9 +552,12 @@ isolé dans une session R vierge.
 Le \emph{rapport figé}, produit par \code{rapport\_html()}, est un fichier HTML
 unique, sans ressource externe, qui fige l'objet renvoyé par \code{run\_engine()}
 tel qu'il est en mémoire, et jamais la saisie en cours~; il ne relance aucun
-calcul et refuse un résultat que le moteur a rejeté. Son en-tête porte quatre empreintes md5, chacune sur sa ligne~: celle
+calcul et refuse un résultat que le moteur a rejeté. À graphiques interactifs, il porte les règles et le script
+d'impression de l'application (\code{CSS\_IMPRESSION\_GRAPHES}, \code{JS\_IMPRESSION\_GRAPHES})~: à l'impression, la surface
+en trois dimensions est remplacée par son image, ou par une mention si l'image n'est pas prête~; à graphiques en images, il ne
+porte aucun script. Son en-tête porte quatre empreintes md5, chacune sur sa ligne~: celle
 des données du calcul et celle de l'objet résultat, calculées par \code{engine\_empreinte()}
-(la seconde est stable sur une même machine et dépend de la plateforme,
+(la seconde, md5 d'un texte canonique de l'objet hors horodatage et durée, est stable sur une même machine et dépend de la plateforme,
 §\ref{sec:graines}), et celles des octets de \code{R/engine.R} et de
 \code{R/charger\_moteur.R}, une par fichier, sans empreinte composite, le résultat dépendant
 aussi du chargeur, qui fixe la chaîne d'environnements du moteur~; ces deux
@@ -751,7 +754,8 @@ valeur hors du domaine numérique, d'une
 marge du TOST hors domaine, d'une nature des données absente ou non recevable et d'un barème,
 segment ou annexe invalide (sans erreur R)~; avertissement de crédibilité partielle sur
 $c(T, \text{barème appliqué}) < 1$ (§\ref{sec:controles}), d'un ratio $y_t/x_t$
-hors de la plage plausible, de volumes $x_t$ constants (\code{usp\_volumes\_constants()}) et de pertes $y_t$ constantes (\code{usp\_pertes\_constantes()}) \\
+hors de la plage plausible, de volumes $x_t$ constants (\code{usp\_volumes\_constants()}) et de pertes $y_t$ constantes (\code{usp\_pertes\_constantes()})~; formes admises de
+\code{xt} et \code{yt}~: §\ref{sec:controles} \\
 \code{DOMAINE\_NUMERIQUE\_MIN},\newline \code{DOMAINE\_NUMERIQUE\_MAX},\newline
 \code{RATIO\_PLAUSIBLE\_MIN},\newline \code{RATIO\_PLAUSIBLE\_MAX} & constantes ($10^{-50}$~;
 $10^{50}$~; $0{,}1$~; $5$) & domaine numérique $[10^{-50}\,;10^{50}]$ de chaque valeur de $x_t$
@@ -765,7 +769,7 @@ d'\code{usp\_controle\_donnees()}~; conventions de l'outil, sans source régleme
 \code{engine\_valider\_}\newline\code{serie\_retenue()} & \code{xt}, \code{yt}, $T$ et les
 arguments\newline d'\code{engine\_valider\_}\newline\code{donnees()} & \code{\$xt}, \code{\$yt} (les $T$ années les plus
 récentes si $T$ est accepté), \code{\$validation}~; étape~1 de \code{run\_engine()} (profondeur,
-troncature, validation), qui l'appelle, et que l'application appelle pour valider la même série
+forme des séries, troncature, validation), qui l'appelle, et que l'application appelle pour valider la même série
 avant le calcul~; série non tronquée si $T$ est refusé (motifs de profondeur en tête des
 erreurs, avertissements retirés, longueur retenue manquante) ou si $x_t$ et $y_t$ n'ont pas la
 même longueur (refus par le motif de longueur d'\code{engine\_valider\_donnees()})
@@ -857,7 +861,8 @@ de ligne déclaré d'encodage \code{"bytes"}, par un motif propre, un par ligne,
 nom, ce nom étant exclu des contrôles de nom manquant et de doublon, ses caractères n'étant pas
 déterminés~; avertissement de géométrie d'un trapèze $I > J$, en tête des avertissements
 (§\ref{sec:controles})~; avertissement des cellules $i + j > I$ renseignées, non lues par le calcul~;
-avertissement de crédibilité partielle sur $c(I + 1, \text{barème appliqué}) < 1$ \\
+avertissement de crédibilité partielle sur $c(I + 1, \text{barème appliqué}) < 1$~; refus d'une matrice
+d'entiers sur 64 bits (\code{integer64}) aux valeurs illisibles, le paquet \code{bit64} n'étant pas chargé \\
 \code{mw\_cellules\_}\newline\code{observees()} & \code{tri} & matrice logique de la dimension de
 \code{tri}, \code{TRUE} si et seulement si $i + j \le I$ (cellules observées, $j \le \min(I - i, J)$
 sur un trapèze), sans lire les valeurs~; règle lue par la grille de saisie de l'application~;
@@ -1828,7 +1833,9 @@ jackknife et la transmet à \code{engine\_influence()} par
 (fiche~\ref{fiche:jackknife}) \\
 \code{usp\_profil()} & \code{fit}, \code{n} (41 points) & profils en $\delta$ et $\gamma$ (le
 rapport de vraisemblance aux bornes relève de \code{usp\_lr\_delta()})~; objectif \code{NA} aux seuls points de
-grille dont l'optimisation lève une erreur R, mêmes champs et mêmes grilles \\
+grille dont l'optimisation lève une erreur R, mêmes champs et mêmes grilles~; le profil en $\gamma$ est
+obtenu, à chaque point, par une seule recherche en $\delta$, qui peut s'arrêter sur un minimum local~: il peut dépasser le
+minimum, et n'est ni affiché ni lu par un autre calcul \\
 \code{usp\_segment\_infos()}, \code{usp\_bareme\_segment()} & segment, annexe &
 libellé, $\sigma$ standard brut et de réserve, facteur \code{np\_standard}, barème, erreur
 d'usage pour un segment qui n'est pas un nombre scalaire fini entier sans attribut
@@ -1908,8 +1915,8 @@ lignes de \code{res\$plots\_data\$qq2ech} (section~\ref{sec:notations},
 «~Graphie des textes produits par le moteur~») \\
 \code{.engine\_point\_}\newline\code{decimal()} & \code{envir} (cadre de l'appelant) & aucune
 valeur~; appelée en première instruction de chacun des dix-neuf points d'entrée que l'application
-appelle directement, pose \code{options(OutDec = ".")} et enregistre dans le cadre de l'appelant
-la restauration de l'option antérieure, exécutée à sa sortie, normale ou sur erreur~; erreur si
+appelle directement, pose \code{options(OutDec = ".", scipen = 0, digits = 7)} et enregistre dans le cadre de l'appelant
+la restauration des options antérieures, exécutée à sa sortie, normale ou sur erreur~; erreur si
 elle est appelée au niveau global, où la restauration serait sans effet~; aucun calcul
 (section~\ref{sec:notations}, «~Graphie des textes produits par le moteur~») \\
 \code{usp\_parametre()} & \code{fit}, $\sigma_{\text{std}}$, barème &
@@ -2580,7 +2587,7 @@ reprend ces 28 colonnes telles quelles \\
 \code{run\_engine()} & entrées utilisateur, dont \code{nature\_donnees} (obligatoire pour
 \code{premium}), \code{date\_reference} (obligatoire), \code{reassurance\_np},
 \code{cdd\_qualifiante} et \code{activite\_perequation} (exigées là où elles agissent,
-§\ref{sec:segments}), $T$ (contrôlé par \code{engine\_valider\_}\newline\code{profondeur()}~; les $T$
+§\ref{sec:segments}), séries sous une forme admise (§\ref{sec:controles}), $T$ (contrôlé par \code{engine\_valider\_}\newline\code{profondeur()}~; les $T$
 années les plus récentes des $n$ fournies sont retenues, $n$ étant consigné dans
 \code{\$metadata\$n\_fournies}) et
 \code{bareme} (\code{NULL}~: barème du segment~; valeur saisie~: dérogation déclarée,
@@ -2804,9 +2811,12 @@ articles~209 à~211, renvoi que l'article~117, paragraphe~3, ne fait pas lui-mê
 de façon inclusive~: un traité non proportionnel qui couvre plusieurs segments, dont celui-ci,
 suffit. Le texte admet aussi une lecture restrictive, qui exigerait une couverture propre au
 segment~; l'outil ne la retient pas, sans que le texte la tranche. L'outil demande donc à l'entreprise,
-sans que le texte l'exige, de décrire dans son dossier la couverture qu'elle déclare, propre à ce
+sans que l'article~117, paragraphe~3, l'exige, de décrire dans son dossier la couverture qu'elle déclare, propre à ce
 segment ou commune à plusieurs segments, en nommant alors ces segments~; il ne recueille ni ne
-contrôle cette description. Aux segments 1, 4 et~5,
+contrôle cette description. L'article~219, paragraphe~1, point~e)~ii), demande de son côté de documenter
+le choix des hypothèses utilisées pour élaborer et ajuster les données, «~y compris les ajustements en
+ce qui concerne les créances de réassurance~»~: ce point vaut pour toutes les données~; cette mention y concerne l'ajustement des données nettes, seules
+sur lesquelles la déclaration agit. Il ne dit rien du contenu de la description demandée ici. Aux segments 1, 4 et~5,
 sans $\sigma$ standard saisi, déclarée présente à tort, la réassurance abaisse $\sigma_{\mathrm{USP}}$ de $(1-c) \times 0{,}2 \times \sigma_{\text{brut}}$
 (sens non prudent)~; déclarée absente à tort, elle l'élève d'autant (sens prudent). Avec un
 $\sigma$ standard saisi, $\sigma_{\mathrm{USP}}$ n'en dépend pas~; seule change la valeur
@@ -2883,7 +2893,17 @@ réserve, au lieu de $5~\%$ et $5{,}7~\%$. Trois raisons~: l'article~149, paragr
 remplaçables les écarts-types des activités soumises~; ces écarts-types prennent, dans le calcul de
 l'article~148, la place de ceux du segment, que l'article~218, paragraphe~1, point~c), rend
 remplaçables~; quand toute l'activité du segment est soumise, le segment, périmètre de
-l'annexe~XVII, et l'activité soumise coïncident. Cette lecture n'est pas énoncée par le règlement.
+l'annexe~XVII, et l'activité soumise coïncident. Deux autres textes éclairent cette lecture, sans l'énoncer ni la trancher. L'approbation peut être
+révoquée quand l'entreprise «~a cessé de respecter les conditions énoncées à
+l'article~101 de la directive 2009/138/CE et aux articles~218, 219 et~220~» du règlement délégué
+(règlement d'exécution (UE)~2015/498, article~6, point~a))~; ce texte porte sur la révocation, non sur
+l'octroi, et ne met pas à part l'article~149. L'article~R.~352-5 (V) du code des assurances désigne le
+sous-ensemble remplaçable comme «~un sous-ensemble des paramètres précisés à l'article~218~». L'outil en
+tire, par raisonnement, qu'un paramètre propre doit être l'un de ceux de l'article~218~; l'article~149,
+paragraphe~5, en permettant un pour les activités soumises, ce paramètre est alors celui de
+l'article~218, paragraphe~1, point~c), dont l'acte d'exécution fixe la valeur standard. On peut objecter
+que l'écart-type de l'acte n'est pas précisé à l'article~218~; ces deux textes appuieraient alors la
+lecture contraire. La lecture retenue n'est pas énoncée par le règlement.
 La lecture contraire, selon laquelle le silence des articles~218 et~220 et de l'annexe~XVII exclut
 le calcul, est écartée par l'outil~; le texte ne la dément pas. Le reste de la méthode est
 inchangé~: barème court (section~G, paragraphe~2, qui vise tous les segments de l'annexe~XIV),
@@ -2932,14 +2952,27 @@ sur la table~; l'outil ne connaît ni acte qui modifie le règlement d'exécutio
 autre système désigné.
 
 \noindent
-\emph{Exigences de données d'une activité entièrement soumise.} Ces trois exigences sont celles de
-l'outil, non du règlement~; elles sont à la charge de l'entreprise, et l'outil ne les vérifie pas~:
-les années retenues dans le calcul relèvent toutes de ce régime (à défaut, les années antérieures sont à écarter, exclusion à justifier et à documenter~:
-profondeur~$T$ réduite en primes et en réserve n\textsuperscript{o}~1, triangle réduit avant d'être
-fourni en réserve n\textsuperscript{o}~2, où l'outil ne tronque pas~; si moins de cinq années
-relèvent de ce régime, l'exigence ne peut pas être tenue)~; les montants sont pris après effets du système de péréquation~; les flux de ce système
-sont traités comme dans la mesure de volume à laquelle $\sigma_{\mathrm{USP}}$ est appliqué. Leur
-motif est la cohérence des deux termes du mélange~: l'article~149, paragraphe~2, points~b) et~c),
+\emph{Exigences de données d'une activité entièrement soumise.} Ces trois exigences sont à la charge
+de l'entreprise, et l'outil ne les vérifie pas. La première applique à ce cas deux exigences du
+règlement~: des données représentatives du risque des douze mois à venir (B(2)(a), C(2)(a), D(2)(a)),
+et cohérentes quand elles proviennent de périodes différentes mais servent à la même estimation
+(article~19, paragraphe~2, point~b), rendu applicable par l'article~219, paragraphe~1, point~a))~; le
+règlement n'y nomme pas les systèmes de péréquation, et la règle stricte, toutes les années sous ce
+régime, est celle de l'outil. Les deux autres sont celles de l'outil~: le règlement ne les énonce pas.
+Elles s'écrivent ainsi~: les années retenues dans le calcul relèvent toutes de ce régime (à défaut, les
+années antérieures sont à écarter, exclusion à justifier et à documenter~; si moins de cinq années
+relèvent de ce régime, l'exigence ne peut pas être tenue)~; les montants sont pris après effets du
+système de péréquation~; les flux de ce système sont traités comme dans la mesure de volume à laquelle
+$\sigma_{\mathrm{USP}}$ est appliqué. Écarter des années n'a pas le même effet selon la méthode. En
+primes et en réserve n\textsuperscript{o}~1, la profondeur~$T$ est réduite~; en réserve
+n\textsuperscript{o}~1, une année est un exercice, dont la provision d'ouverture porte encore des
+sinistres d'années d'accident antérieures~: un exercice postérieur au changement de régime peut donc
+rester mêlé. En réserve n\textsuperscript{o}~2, le triangle est réduit avant d'être fourni, l'outil ne
+tronquant pas~: les conditions de dimension de D(2)(b), (c) et~(e) valent pour le triangle réduit, un
+carré privé de ses premières années d'accident perdant autant d'années de développement, et D(2)(d)
+s'applique à sa nouvelle première année d'accident (section~\ref{sec:mw},
+p.~\pageref{sec:troncature-triangle}). Le motif des deux dernières exigences est la cohérence des deux
+termes du mélange~: l'article~149, paragraphe~2, points~b) et~c),
 définit l'estimation qui sert à déterminer l'écart-type de l'acte, dans les bornes de ce paragraphe,
 à partir de montants de sinistres et de provisions qui comprennent les effets du système (il ne le
 précise pas pour la prime acquise)~; l'annexe~XVII ne dit rien de ces effets pour les données. La
@@ -4222,8 +4255,8 @@ ces textes comme le modèle suivant (lecture retenue par l'outil)~: $Y_t \mid x_
   \qquad \delta\in[0,1],\ \ \sigma = \beta e^{\gamma},
 \]
 les $Y_t$ étant, en méthode de primes, indépendants conditionnellement à la série des $x_t$. En
-méthode de réserve n\textsuperscript{o}~1, la définition des données contredit cette indépendance,
-et l'outil suppose la factorisation séquentielle énoncée à la fin de cette sous-section (volumes
+méthode de réserve n\textsuperscript{o}~1, la définition des données contredit en général cette indépendance (non si les
+sinistres à payer à l'ouverture sont tous éteints dans l'exercice, le terme que $y_t$ et $x_{t+1}$ partagent étant alors nul), et l'outil suppose la factorisation séquentielle énoncée à la fin de cette sous-section (volumes
 prédéterminés). L'annexe~XVII n'énonce ni l'une ni l'autre~: ce sont des hypothèses de l'outil, que
 suppose la forme additive en~$t$ du montant à minimiser de B(6) et C(6).
 Sous ce modèle, $\psi_t = \ln\big(1 + \operatorname{Var}(Y_t \mid x_t)/\mathbb{E}[Y_t \mid x_t]^2\big) = 1/\pi_t$,
@@ -4899,10 +4932,10 @@ verdict du script est inversé en conséquence (la ligne de Fisher, diagnostic, 
 tests, avec ses motifs d'indisponibilité et son préfixe «~\code{TEST INOPERANT}~», champ
 \code{detail} des contrôles de qualité des données (section~\ref{sec:controles}), messages de
 validation, libellés des dérogations et des étapes de calibration, motifs des graphiques --- sont
-écrits en ASCII, sans accents, et leurs nombres avec le point décimal de R, quelle que soit
-l'option de session qui fixe le séparateur décimal (\code{getOption("OutDec")}, dont la valeur
-par défaut est le point~; l'interface et le rapport figé la posent
-à la virgule le temps d'un tracé de graphique en base~R). La garantie est posée à la racine~:
+écrits en ASCII, sans accents, et leurs nombres avec le point décimal de R et sous une écriture qui ne dépend pas des
+options de session~: séparateur décimal (\code{getOption("OutDec")}, le point par défaut~; l'interface et le rapport figé la posent
+à la virgule le temps d'un tracé de graphique en base~R), seuil de la notation scientifique (\code{scipen}) et
+nombre de chiffres (\code{digits}). La garantie est posée à la racine~:
 chacun des dix-neuf points d'entrée du moteur que l'application appelle directement
 (\code{run\_engine()}, les lecteurs \code{engine\_lire\_csv()}, \code{engine\_lire\_xlsx()},
 \code{engine\_lire\_donnees\_csv()} et \code{engine\_lire\_triangle()}, les écrivains
@@ -4912,16 +4945,16 @@ chacun des dix-neuf points d'entrée du moteur que l'application appelle directe
 \code{engine\_motif\_b\_alpha()}, \code{engine\_table\_tests()}, \code{engine\_derogations()},
 \code{engine\_empreinte()}, \code{engine\_regle\_verdicts()},
 \code{engine\_parametre\_standard()}, \code{engine\_valider\_declarations()} et
-\code{mw\_cellules\_}\allowbreak\code{observees()}) pose l'option au point en première instruction, par
-\code{.engine\_point\_}\allowbreak\code{decimal()}, et restaure en sortie celle de l'appelant, y compris sur
-erreur~; le moteur ne modifie donc pas l'option de l'appelant. \code{format()},
-\code{paste()}, \code{as.character()} et \code{sprintf("\%s")} suivent cette option, non les
+\code{mw\_cellules\_}\allowbreak\code{observees()}) fixe ces trois options en première instruction, à leurs valeurs par défaut dans R, par
+\code{.engine\_point\_}\allowbreak\code{decimal()}, et restaure en sortie celles de l'appelant, y compris sur
+erreur~; le moteur ne modifie donc pas les options de l'appelant. \code{format()},
+\code{paste()}, \code{as.character()} et \code{sprintf("\%s")} suivent l'option de séparateur décimal, non les
 formats numériques de \code{sprintf()} (mesuré en R~4.3.3~: sous \code{options(OutDec = ",")},
 $0{,}25$ s'écrit «~\code{0,25}~» par les quatre premiers et «~\code{0.25}~» par
 \code{sprintf("\%.2f")})~; tous les appels de \code{format()} du moteur
 qui produisent du texte (notamment commentaires de \code{mw\_tests()}, refus et avertissements
 de \code{mw\_valider\_ajustement()}, libellés d'\code{engine\_derogations()}, messages d'usage)
-fixent en outre le point décimal (argument \code{decimal.mark}), ce qui protège aussi l'appel
+fixent en outre le point décimal (argument \code{decimal.mark}), ce qui protège aussi, pour ce seul point, l'appel
 direct d'une fonction qui n'est pas un point d'entrée, et les noms des quantiles bootstrap
 (\code{res\$ic\_bootstrap}, \code{res\$ic\_bootstrap\_restreint}, noms de ligne de
 \code{res\$plots\_data\$qq2ech}), que \code{stats::quantile()} forme par \code{format()}, sont
@@ -5175,6 +5208,19 @@ triangle totalement dégénéré compris (mesuré sur le triangle
 \code{total\_exact} ci-dessous)~; destinée à un appel direct de la fonction hors de la chaîne,
 elle est inatteignable depuis \code{run\_engine()}.
 
+\emph{Formes admises des séries.} $x_t$ et $y_t$ sont chacun un vecteur numérique, une matrice à une seule colonne ou
+à une seule ligne, ou une série \code{ts} annuelle~: le moteur n'en lit que les valeurs, dans l'ordre, et le résultat
+est celui du vecteur de ces valeurs (\code{.engine\_valeurs\_simples()}). Sont refusés, avec un motif, avant toute
+inversion et toute troncature (\code{.engine\_defauts\_forme()})~: une matrice à plusieurs lignes et plusieurs
+colonnes~; une série \code{ts} de fréquence différente de~1~; deux séries \code{ts} de même longueur dont les bornes
+diffèrent de plus de \code{TOL\_PERIODE\_TS} $= 10^{-5}$, l'appariement par rang mariant alors des exercices
+différents~; une série \code{ts} avec \code{plus\_recent\_en\_dernier = FALSE}, contraire à ses dates (contrôle de
+\code{run\_engine()} seule)~; une série de classe \code{zoo} ou \code{xts}, dont l'outil ne lit pas les dates~; un
+vecteur d'entiers sur 64 bits (\code{integer64}) quand le paquet \code{bit64} n'est pas chargé, ses valeurs étant alors
+illisibles (paquet chargé, il est converti par valeur). Un triangle garde ses dimensions et ses noms, sans autre
+attribut. Limite~: une seule série \code{ts} est appariée par rang à l'autre série, sans contrôle de ses dates, et les noms d'un vecteur ne sont
+pas lus.
+
 Ce \emph{refus de données} n'est que l'un des trois régimes de sortie de \code{run\_engine()}
 autres qu'un calcul abouti, à ne pas confondre~:
 \begin{itemize}[itemsep=2pt]
@@ -5199,7 +5245,7 @@ autres qu'un calcul abouti, à ne pas confondre~:
   du risque de réserve n\textsuperscript{o}~2, \code{triangle} pour les méthodes lognormales ---, qui
   serait sinon ignoré sans message (une valeur par défaut n'est pas un argument fourni)~;
   \code{plus\_recent\_en\_dernier}, pour les méthodes lognormales, logique scalaire non \code{NA}
-  sans attribut (\code{1} ou \code{0} refusés)~; \code{segment} (avec
+  sans attribut (\code{1} ou \code{0} refusés~; \code{FALSE} avec une série \code{ts} est un refus de données, ci-dessus)~; \code{segment} (avec
   \code{annexe}), nombre scalaire fini entier sans attribut (\code{.segment\_verifie()}), le texte (\code{"1"}) étant refusé sans conversion~: une
   conversion silencieuse masquerait l'erreur de l'appelant, un segment inconnu de l'annexe ou
   l'absence à la fois de \code{segment} et de \code{sigma\_standard} étant refusés~;
@@ -5346,12 +5392,15 @@ tête)~; calcul refusé par le moteur (\code{ok = FALSE} sans
 \code{validation\$erreur\_r}, dont le refus de la seule date de référence ou des seules
 déclarations)~; défaut de calcul (\code{ok = FALSE} avec
 \code{validation\$erreur\_r})~; erreur d'usage (\code{run\_engine()} a levé une erreur R, dont le
-texte, écrit par le moteur, nomme l'argument rejeté). Un cinquième titre, propre à l'interface,
-refuse le clic quand la grille de saisie affichée n'a pas encore été relue par l'application
-après un import ou une réinitialisation (champ caché de version de la grille, comparé à la
-version courante), avant toute lecture des données et sans appel de \code{run\_engine()}~: son
-motif, «~\code{La grille de saisie est en cours de mise a jour ; relancer les calculs.}~», est
-écrit par l'interface, et les données importées sont conservées. Hors ce cas, le motif affiché
+texte, écrit par le moteur, nomme l'argument rejeté). Deux autres titres, propres à l'interface,
+refusent le clic sans appel de \code{run\_engine()}. L'un, avant toute lecture des données, quand la grille de saisie
+affichée n'a pas encore été relue par l'application après un import, une réinitialisation, l'ajout ou le
+retrait d'une ligne ou un changement de méthode (champ caché de version de la grille, comparé à la
+version courante)~: «~\code{La grille de saisie est en cours de mise a jour ; relancer les calculs.}~».
+L'autre, quand le segment reçu n'est pas une clé de l'annexe affichée, la liste des segments n'ayant pas encore suivi
+un changement d'annexe (\code{segment\_recevable()})~: «~\code{La liste des segments est en cours de mise a jour ;
+verifier le segment affiche, puis relancer les calculs.}~». Ces deux motifs sont écrits par l'interface~; la saisie
+en cours et les données importées sont conservées. Hors ces deux cas, le motif affiché
 vient toujours du moteur~; le diagnostic d'un défaut de calcul (message R, appel, origine, pile) n'est écrit que
 dans le journal de la session R, jamais à l'écran. Un champ $\alpha$, graine ou $\sigma$ standard (saisie libre
 cochée) laissé vide est transmis comme \code{NA} et s'affiche en erreur d'usage~; un champ $T$ vide
@@ -5370,7 +5419,9 @@ sont affichés avant le clic, en tête de ceux des données, sans règle dans l'
 $(B, \alpha)$ saisi ne satisfait pas $B + 1 > 4/\alpha$, un bandeau d'avertissement l'annonce
 avant le clic, avec le texte d'\code{engine\_motif\_b\_alpha()}, sans règle dans l'interface~; le
 bouton «~Relancer les calculs~» reste actif et le clic produit l'erreur d'usage de même texte. La notification «~Calculs terminés~» n'est émise qu'après un calcul
-abouti. Les avertissements d'un calcul abouti sont repris dans un bandeau replié, dont le résumé
+abouti. Dès qu'une entrée du panneau diffère de celles du calcul affiché, un signal, en tête des onglets et au bloc
+d'état, dit le résultat périmé et nomme ces entrées, sans le retirer. Le bloc d'état donne la méthode, l'annexe et le
+segment du résultat, lus dans \code{\$metadata}~; après un refus ou un défaut de calcul, il le dit. Les avertissements d'un calcul abouti sont repris dans un bandeau replié, dont le résumé
 donne leur nombre et signale la déclaration de péréquation quand l'activité est déclarée entièrement
 soumise. À la lecture d'un fichier, enfin, l'application ne montre jamais un message de R~: un
 fichier que R ne lit pas comme tableau (CSV vide, fichier d'extension \code{.xlsx} qui n'est pas un classeur) est signalé par un
@@ -5383,7 +5434,8 @@ recevabilité du moteur, dimension hors borne) a une seule forme, «~\code{Impor
 (<EXT>) refuse ; donnees courantes conservees. Motif :}~» suivi du message fixe, du texte du
 moteur ou des motifs (\code{<nom>}~: nom du fichier, suivi, pour un classeur
 lu qui a plusieurs feuilles, de celui de la feuille lue, comme dans le statut d'un import abouti~; \code{<EXT>}~: extension en capitales, XLSX, XLSM ou CSV), et une seule notification («~\code{Import refuse ; donnees courantes conservees :
-voir le statut d'import.}~»), les données courantes n'étant pas modifiées~; l'interprétation d'un tableau lu reste au moteur
+voir le statut d'import.}~»), les données courantes n'étant pas modifiées~; le statut d'un import abouti ne dit que la lecture du fichier, non la
+recevabilité des données, et reste attaché à leur nature, séries ou triangle~; l'interprétation d'un tableau lu reste au moteur
 (\code{engine\_lire\_donnees\_csv()}, \code{engine\_lire\_triangle()})~: le CSV est lu en texte par \code{engine\_lire\_csv()},
 sans conversion des cellules ni colonne prise pour noms de ligne, lignes vides et en-têtes vides gardés, cellule «~\code{NA}~» gardée
 comme chaîne, de sorte que nombres, cellules vides et lignes et colonnes vides sont jugés par le
@@ -6907,7 +6959,7 @@ $\widehat{M} = (\hat\delta,\hat\gamma,\hat\beta)$ et d'une statistique $S$ dont 
 $H_0$ est inconnue ou mal approchée. L'hypothèse de validité, non testée, est que $\widehat{M}$
 constitue une approximation suffisante du vrai modèle sous $H_0$ (bootstrap \emph{paramétrique},
 par opposition au rééchantillonnage non paramétrique). Dans la branche lognormale, les volumes sont
-en outre tenus pour fixés, ce que la définition des données contredit en réserve
+en outre tenus pour fixés, ce que la définition des données contredit en général en réserve
 n\textsuperscript{o}~1 (section~\ref{sec:t8}).
 \Hzero
 Celle du test sous-jacent, inchangée~: la statistique $S$ a été calculée sur des données conformes
@@ -7052,7 +7104,8 @@ permutation et de randomisation --- les $B$ valeurs simulées et la valeur obser
 échangeables sous $H_0$. Si la loi de $S$ est continue, le rang de $S_{\text{obs}}$ est alors
 uniforme sur $\{1,\dots,B+1\}$, et le rejet pour $\hat p_{\text{MC}} \le \alpha$ est
 \textbf{exactement} de niveau $\alpha$, pour une p-value unilatérale dès que $\alpha(B+1)$ est
-entier (Dwass, 1957~; Hope, 1968), pour la p-value bilatérale, double de la plus petite des deux
+entier (argument de rang ci-dessus~; références usuelles, Dwass, 1957, et Hope, 1968, avec leur portée à la
+section~\ref{sec:biblio}), pour la p-value bilatérale, double de la plus petite des deux
 p-values unilatérales, dès que $\alpha(B+1)/2$ est entier~; avec des ex \ae quo comptés contre
 l'observé, le niveau est au plus $\alpha$. La règle des verdicts, stricte ($p < \alpha$), donne
 le niveau $(\alpha(B+1) - 1)/(B+1)$ pour une p-value unilatérale et $(\alpha(B+1) - 2)/(B+1)$
@@ -7157,11 +7210,12 @@ de sa variance, dans un sens ou dans l'autre, sous le plan mesuré (§\ref{sec:t
 négligeable alors que la colonne observée est dispersée, elle rendrait la colonne simulée
 déterministe, les données observées étant alors de probabilité nulle sous la loi de référence. Le
 choix repose sur une mesure sous un plan, à $T = 8$, et non sur un théorème
-(§\ref{sec:trapeze-niveau})~: sur les mêmes triangles, il ramène le niveau de la pente relative
-sur $8\times7$ à celui du carré dont le trapèze est la troncature, ne dégrade celui d'aucune ligne
+(§\ref{sec:trapeze-niveau})~: sur les mêmes triangles, il réduit, sur $8\times7$, l'excès de rejet de la
+pente relative que donnerait la valeur de la règle, ne dégrade le niveau d'aucune ligne
 sur $8\times5$ et $8\times6$ au-delà d'une marge fixée avant la mesure, ne laisse aucune
 distorsion matérielle libérale dans un cas à règle nulle, et laisse la couverture de l'intervalle
-bootstrap pratiquement inchangée. Pour chaque triangle
+bootstrap pratiquement inchangée. Que le $8\times7$ ait alors le niveau du carré n'est pas un résultat de
+cette mesure, mais une conséquence du calcul (carré privé de sa dernière colonne, ci-dessous, dont la condition y est tenue). Pour chaque triangle
 tiré, mêmes appels à
 \code{sample()}, dans le même ordre~; seul le retirage d'un triangle simulé à cumul non
 strictement positif peut dépendre de l'écart type de la colonne $J-1$. Vivier,
@@ -7207,6 +7261,21 @@ $8\times6$, constat de simulation de §\ref{sec:trapeze-niveau}, avec son plan e
 entrée (D(2)(c)) et dont le niveau n'est mesuré sous aucun plan. La réduction ne vaut ni pour la
 MSEP, ni pour $\sigma_{\mathrm{USP}}$, ni pour \code{sigma\_boot} et l'intervalle bootstrap, où la
 variance de la colonne $J-1$ qui entre dans la MSEP reste celle de la règle de minimum.
+
+\emph{Carré privé de sa dernière colonne~: même batterie, par construction.} Avec la convention ci-dessus, un triangle carré
+$n\times n$ et le trapèze $n\times(n-1)$ obtenu en lui retirant sa dernière colonne ont les mêmes statistiques
+observées. À tirages égaux, et tant qu'aucun triangle simulé du carré n'est retiré pour sa seule dernière
+cellule (cumul non strictement positif), leurs treize statistiques sont aussi identiques dans chaque réplication, donc
+leurs p-values, p de famille et p globale comprises, et leurs verdicts. Il suffit que \code{bootstrap\$cumuls\_retires}
+soit \code{FALSE} sur le carré. À tirages différents, l'égalité est en loi si un tel retrait est impossible~; s'il
+est possible, les lois de référence diffèrent, d'autant moins qu'il est rare. C'est une propriété du calcul, non une approximation statistique
+ni un constat de simulation. La dernière
+colonne du carré ne porte qu'un facteur individuel, donc aucun résidu~; tirée la dernière, elle n'alimente
+aucune autre cellule. La colonne précédente a, dans les deux triangles, les mêmes résidus et est tirée
+avec la même variance, première ligne de D(5)(d)(ii), qui est l'estimateur direct du trapèze. La propriété ne vaut ni pour la MSEP, ni pour
+$\sigma_{\mathrm{USP}}$, ni pour \code{sigma\_boot} et l'intervalle bootstrap, ni pour l'estimation et le commentaire
+des lignes de~M6. Elle ne vaut que pour la colonne à un seul facteur~: un $8\times7$ et un $8\times6$ n'ont pas la même
+batterie, hors le cas d'une colonne $J-1$ dégénérée (alinéa précédent). L'égalité à tirages égaux et le contre-exemple du $8\times6$ sont contrôlés par le test unitaire cité ci-dessus.
 
 \emph{Redressement du vivier par le levier.} Les résidus de Mack ne sont pas d'échelle unitaire. Sous le modèle de Mack à
 $\sigma_j$ connu, conditionnellement aux cumuls $C(\cdot,j)$ de la colonne, avec
@@ -7604,7 +7673,7 @@ $\sigma_\varepsilon^2$ (homoscédasticité)~; (iv)~ils suivent la loi $\mathcal{
 le moteur~: à volumes constants au sens d'\code{usp\_volumes\_constants()}, ou quand \code{lm()}
 écarte $x_t$ pour colinéarité, les lignes concernées sont non applicables
 (sous-section~\ref{sec:modele-auxiliaire-regles}). En réserve n\textsuperscript{o}~1, la
-condition~(i) n'est pas seulement non testée~: la définition des données la contredit
+condition~(i) n'est pas seulement non testée~: la définition des données la contredit en général
 (section~\ref{sec:notations}, p.~\pageref{sec:volumes-predetermines}). Avec $\hat b = S_{xy}/S_{xx}$,
 $\hat a = \bar y - \hat b\,\bar x$ et $\hat s^2 = \mathrm{SCR}/(T-2)$, on note
 $\widehat{\mathrm{se}}(\hat b) = \hat s/\sqrt{S_{xx}}$ et
@@ -8426,9 +8495,8 @@ applicable)~; le commentaire porte, le cas échéant, le motif Monte-Carlo en t�
 posé par \code{add()}, puis le texte propre à la ligne, puis la phrase «~\code{Diagnostic par
 decision, sans verdict ni p-value retenue :} \ldots{} \code{fait foi.}~», qui nomme par son libellé
 la ligne dont relève l'hypothèse (pour Smirnov, les lignes de la famille~B, «~\code{font foi}~»)~; le champ \code{variante}, qui ne règle que l'affichage
-par défaut, est inchangé. Les p-values ne sont pas écartées pour leur qualité --- la p-value de
-Monte-Carlo de ces lignes a le niveau mesuré à la section~\ref{sec:calibration-mc}, sauf Bartels,
-absente de cette mesure et dont le niveau est à la fiche~\ref{fiche:bartels} ---~: c'est la
+par défaut, est inchangé. Les p-values ne sont pas écartées pour leur qualité --- le niveau de la p-value de
+Monte-Carlo de ces lignes est mesuré à la section~\ref{sec:calibration-mc} ---~: c'est la
 domination, la désignation d'une seule ligne ou le rattachement qui retire le verdict, et aucune
 autre voie n'est substituée.
 \emph{Ce que la règle ne fait pas}~: une puissance faible ôte sa valeur de preuve à un \code{OK},
@@ -8819,7 +8887,19 @@ de l'ordre de la granularité.
   bord~1 fait en outre attribuer une loi qui n'est alors qu'approchée.
   L'utilisateur dont le jeu conduit à $\hat\delta = 1$ lit donc une p-value exacte dont le niveau
   conditionnel à ce classement n'est pas garanti égal à $\alpha$~; la p-value de Monte-Carlo, marginale à
-  $\hat\delta$ au bord (variante V3h) et simulée sous le même modèle ajusté, ne corrige pas cet effet (alinéa suivant). La loi de permutation de
+  $\hat\delta$ au bord (variante V3h) et simulée sous le même modèle ajusté, ne corrige pas cet effet (alinéa suivant). Une
+  p-value de Monte-Carlo conditionnelle au régime du bord (variante V3b, section~\ref{sec:calibration-mc})
+  le corrige sur J2~: sachant $\hat\delta^{*} = 1$ (722 réplications sous le modèle ajusté), au seuil $0{,}10$,
+  Mann--Kendall rejette dans $0{,}0305$ $[0{,}0192~;~0{,}0458]$ des cas avec la p-value marginale et dans
+  $0{,}0803$ $[0{,}0616~;~0{,}1026]$ avec la p-value conditionnelle, pour une taille lissée de $0{,}0711$.
+  L'outil ne la retient pas au bord~: sur J2 et J3, elle y est conservatrice en moyenne pour les huit statistiques
+  d'hétéroscédasticité, de valeurs aberrantes et d'asymétrie (non pour Goldfeld--Quandt, qu'elle y rapproche du seuil), et elle y
+  perd de la puissance sous les alternatives mesurées (règle retenue, section~\ref{sec:calibration-mc}). Ainsi, sur J2, le taux de Breusch--Pagan
+  studentisé, seul test de~H2, passe de $0{,}1205$ $[0{,}0976~;~0{,}1465]$ à $0{,}0554$
+  $[0{,}0399~;~0{,}0747]$ (sur J1, de $0{,}128$ à $0{,}110$, plus près du seuil). En outre, le niveau de cette p-value conditionnelle n'est mesuré
+  dans aucun ordre des volumes défavorable à Mann--Kendall, où l'écart de la p-value exacte, celle que cette ligne
+  retient au bord~1, est libéral (constats de simulation, tableau~T1~bis de \code{docs/tableaux/}\allowbreak\code{20261018-}\allowbreak\code{issue229-p-conditionnelle-regime.md}).
+  La loi de permutation de
   Pitman de la pente est exacte à $T \le 9$ sous sa propre hypothèse nulle
   d'échangeabilité, à volumes fixés (même réserve), quel que soit le régime de $\hat\pi_t$, mais non sous le modèle
   réglementaire, que cette hypothèse exclut (second fondement, section~\ref{sec:nature},
@@ -8859,8 +8939,8 @@ de l'ordre de la granularité.
   n'est pas établi, quel que soit $\hat\delta$. Ce sont celles de la
   section~\ref{sec:volumes-constants}, qui régressent sur le volume ou partitionnent par lui~:
   nullité de la constante (\code{test\_intercept()}), TOST (\code{test\_tost\_intercept()}), test de
-  Pitman sur la pente (\code{usp\_permutation\_pente()}), test de Student sur la pente, Fisher et
-  $R^2$ (\code{test\_lm\_complet()}~; le $R^2$ n'a pas de p-value), RESET (\code{test\_reset()}),
+  Pitman sur la pente (\code{usp\_permutation\_pente()}), test de Student sur la pente et Fisher
+  (\code{test\_lm\_complet()}~; le $R^2$ de la même régression, sans p-value, n'a pas de niveau), RESET (\code{test\_reset()}),
   Spearman ratio contre volume et Smirnov (\code{usp\_tests()}), Breusch--Pagan studentisé
   (\code{test\_breusch\_pagan()}) et original (\code{test\_breusch\_pagan\_original()}), White
   (\code{test\_white()}), Goldfeld--Quandt (\code{test\_goldfeld\_quandt()}) et Brown--Forsythe
@@ -8873,15 +8953,16 @@ de l'ordre de la granularité.
   source lue ne traite ce point pour l'annexe~XVII. Les natures \code{exacte} de Spearman ratio
   contre volume et \code{exacte par permutation} de la pente, comme la p-value exacte de Smirnov,
   supposent les volumes fixés~: elles ne sont pas fondées en section~C.
-  \emph{(b)~Lignes que ce mécanisme ne touche pas à $\delta = 1$.} Sous la factorisation
+  \emph{(b)~Lignes dont la statistique garde sa loi à $\delta = 1$.} Sous la factorisation
   séquentielle, la loi de $r_t$ sachant le passé ne dépend alors ni de~$t$ ni des volumes~: les
   $r_t$ sont i.i.d., quelle que soit la dépendance des volumes au passé (résultat exact, argument
   élémentaire). À $\hat\pi_t$ constant, les vingt-trois autres statistiques
   d'\code{USP\_CATALOGUE\_MC} ne lisent que les $r_t$, ou les $z_t$, alors fonction affine des
   $\ln r_t$~: Spearman ratio contre temps, Mann--Kendall, Cox--Stuart, tests de normalité
   de~H3, Durbin--Watson, Ljung--Box, suites, Bartels, sup-F, OLS-CUSUM, Grubbs, et les variantes sur
-  ratios bruts. Leur loi y est celle qu'elles ont à volumes fixés~; seul le classement par le régime
-  de $\hat\delta$, qui lit les volumes, peut ne pas y être le même.
+  ratios bruts. Leur loi y est celle qu'elles ont à volumes fixés. Le niveau de la ligne, lui, dépend aussi du
+  classement par le régime de $\hat\delta$ et, pour une p-value de Monte-Carlo, d'une loi de référence qui mêle les
+  réajustements de tous les régimes, donc lit les volumes~: il peut ne pas y être le même, et n'est pas mesuré.
   \emph{(c)~À $\delta < 1$}, $\pi_t$ dépend de $x_t$, et le bootstrap paramétrique à volumes fixés
   n'est fondé en section~C pour aucune ligne~: l'utilisateur, qui ne connaît que $\hat\delta$, ne peut
   écarter ce cas. L'intervalle bootstrap de $\sigma_{\mathrm{USP}}$, simulé de même, appelle la même
@@ -8964,8 +9045,9 @@ de l'ordre de la granularité.
   (section~\ref{sec:nature}, diagnostics par décision). Leur niveau à $T = 8$ n'est établi par aucun résultat publié~; mesuré sous quatre
   plans, il est compatible avec la référence ou en écart mineur du côté conservateur~; leur
   puissance, mesurée sous plans pour une partie des familles et des alternatives, est le plus
-  souvent faible, les familles ne sont pas spécifiques, et celle de D., M2, C., G. et M4 n'est pas
-  mesurée (tête de la section~\ref{sec:lecture-conjointe}).
+  souvent faible, les familles ne sont pas spécifiques, et celle de D. et de M2 n'est pas mesurée contre
+  les écarts qu'elles visent~; C., G. et M4 n'ont pas de ligne de famille
+  (tête de la section~\ref{sec:lecture-conjointe}).
   \item \textbf{Ce qu'aucune méthode ne restitue.} Ni le bootstrap ni les lois
   exactes n'augmentent la \emph{puissance}. À $T = 8$, l'ensemble du dispositif
   reste très peu puissant~: une p-value élevée n'est pas une validation
@@ -9636,7 +9718,7 @@ Spearman & $\hat\rho_s$ & $\mathcal{N}$ / $t(T-2)$ & Convergence en loi &
 Non établie dans la littérature consultée & Indépendance, absence d'ex \ae quo &
 Loi de permutation exacte employée à $\hat\pi_t$ constant, $T \le 9$, sans ex \ae quo~; Monte-Carlo sinon \\
 
-Smirnov (diagnostic) & $D$ & \emph{Aucune} employée~: loi combinatoire exacte à $T$ fini (\code{ks.test()}, sans ex \ae quo)~; loi limite de Kolmogorov de $\lambda D$ non calculée & --- & Sans objet &
+Smirnov (diagnostic) & $D$ & \emph{Aucune} employée à $T < 200$~: loi combinatoire exacte à $T$ fini (\code{ks.test()}, sans ex \ae quo)~; loi limite de Kolmogorov de $\lambda D$ non calculée & --- & Sans objet &
 $z$ échangeable ($\hat\pi_t$ constant), partition par les $x_t$, ceux-ci fixés (non fondé en réserve
 n\textsuperscript{o}~1, §\ref{sec:t8}) & Exacte à $\hat\pi_t$ constant, $p_{\min} = 2/70$~; aucune p-value retenue (diagnostic par décision, fiche~\ref{fiche:smirnov}) \\
 
@@ -11195,13 +11277,12 @@ $49{,}0~\%$ --- ont un $\hat\pi_t^{*}$ constant (constat de simulation, graine
 
 \medskip
 \begin{encadre}
-\textbf{Usage recommandé.} La base $z_t$ reste celle du dossier~: c'est la seule
-sur laquelle les p-values exactes et asymptotiques sont valides (à l'exception
-de la p-value exacte des suites sur $u_t$, calculée seulement lorsque
-$\hat\pi_t$ est constant, où la ligne n'apporte rien de plus que son homologue
-sur $z_t$ et ne la retient pas), et c'est elle
+\textbf{Usage recommandé.} Pour les tests calculés sur les deux bases, la base $z_t$ est celle du
+dossier~: c'est elle
 qui teste les hypothèses dans le modèle réglementaire, dont elle reprend la pondération
-$\hat\pi_t$ (B(5)(d), C(5)(d)). La base $u_t$ est
+$\hat\pi_t$ (B(5)(d), C(5)(d)). Les p-values exactes n'y sont attribuées qu'à $\hat\pi_t$ constant
+(règle~R7)~; ailleurs, la p-value retenue est de Monte-Carlo, et aucune p-value asymptotique n'est retenue
+sur l'une ou l'autre base, la qualité de ces approximations à $T = 8$ n'étant pas établie. La base $u_t$ est
 un \emph{contrôle de cohérence de la pondération}, \textbf{sous la condition
 que cette pondération existe}~: elle vérifie que les conclusions
 d'indépendance et de stabilité ne sont pas un artefact des poids $\hat\pi_t$.
@@ -11213,9 +11294,10 @@ homologues sur $z_t$~: elles ne doivent pas être lues comme cinq vérifications
 supplémentaires (voir « Ce contrôle est sans objet lorsque $\hat\pi_t$ est
 constant », plus haut dans cette sous-section, et le champ \code{detail} de ces
 lignes, qui porte la réserve)~; le moteur les restitue alors en diagnostic,
-sans verdict (règle~R15, section~\ref{sec:nature}). Les deux bases sont calculées systématiquement par le moteur et
-figurent toutes deux dans l'export~; la bascule de l'application ne fait que
-filtrer l'affichage.
+sans verdict (règle~R15, section~\ref{sec:nature}), et la ligne sur $z_t$ fait foi, qu'elle porte ou non un
+verdict. Les deux bases sont calculées systématiquement par le moteur et
+figurent toutes deux dans l'export~; dans l'application, une case par ligne choisit les lignes affichées,
+celles de la base $u_t$ étant décochées par défaut, sans effet sur le calcul.
 \end{encadre}
 
 \subsection{Variantes principales et secondaires}
@@ -11479,7 +11561,7 @@ de référence). \emph{Pourquoi
 pondérer}~: la régression non pondérée ignore l'hypothèse~H2, que le modèle ajusté quantifie
 (R.\,J. Carroll et D.~Ruppert, 1988, section~\ref{sec:biblio}). Hypothèses non testées~:
 $\varepsilon_t$ indépendants, normaux, de variance $\sigma_\varepsilon^2/w_t$ à poids
-\emph{connus}, $x_t$ exogènes (contredit en réserve n\textsuperscript{o}~1, section~\ref{sec:t8})~;
+\emph{connus}, $x_t$ exogènes (contredit en général en réserve n\textsuperscript{o}~1, section~\ref{sec:t8})~;
 poids \emph{estimés} et pertes lognormales, aucune n'est vérifiée
 exactement. Nécessite $T \ge 3$
 et $S_{xx} > 0$. Si les poids ne sont pas finis et strictement positifs, ou si $t_a$ n'est pas
@@ -11530,7 +11612,7 @@ p de Student non retenue (règle~(a) de la procédure générale~; repli interdi
 \emph{Seuil de rejet de la constante.} La première phrase du commentaire porte la parenthèse
 «~\code{(constante detectee seulement si |a| >=} \ldots~\code{\% de la moyenne de y, seuil de Student
 approche)}~»~: $c_\alpha = t_{1-\alpha/2,\,T-2}\,\widehat{\mathrm{se}}(\hat
-a_w)$, rapporté à $\bar y$ et arrondi à l'unité, plus petite valeur de $|\hat a_w|$ pour laquelle
+a_w)$, rapporté à $\bar y$ et écrit à l'unité à partir de 10~\%, à deux chiffres significatifs en deçà, plus petite valeur de $|\hat a_w|$ pour laquelle
 la p-value de Student, restituée et non retenue, passe sous $\alpha$~; absente quand la ligne est non applicable ou diagnostic. \emph{Statut}~: approximation sous une loi
 elle-même approchée (rubrique~4)~; ni le seuil exact de la p-value retenue, de Monte-Carlo, ni
 une «~constante détectable~» au sens d'une puissance fixée (rubrique~7). Mesuré et recoupé par une régression \code{lm(y \textasciitilde\ x, weights = w)} indépendante~: $123~\%$ de $\bar y$ sur le jeu de contrôle et $12~\%$ sur le jeu à
@@ -12207,12 +12289,11 @@ calculée, à la différence des lignes de la régression de $y_t$ sur $x_t$, no
 $\hat\rho_s = -1$. Le rejet n'est pas un artefact~: des pertes constantes sous des volumes
 variables contredisent $\mathbb{E}[Y_t] = \beta x_t$, ce que disent cette ligne et RESET, seules
 lignes de~H1 sur le volume calculées dans ce régime~; type et verdict sont conservés. Pour qu'on ne
-le prenne pas pour un effet de la saisie dégénérée, le commentaire a pour première phrase le
-texte fixe «~\code{Pertes y\_t constantes (voir l'avertissement sur les donnees) : le ratio varie en
+le prenne pas pour un effet de la saisie dégénérée, le commentaire porte, après la mention de régime
+s'il y en a une, le texte fixe «~\code{Pertes y\_t constantes (voir l'avertissement sur les donnees) : le ratio varie en
 sens inverse du volume, et un ECHEC ou une ALERTE traduit des pertes non proportionnelles au
 volume.}~», sans nombre (mesuré sur les volumes du jeu de contrôle et $y_t = 80$, $B = 99$~:
-$\hat\rho_s = -1$, p exacte $2/8!$, \code{ECHEC}, phrase présente~; RESET y est \code{ECHEC} à son
-plancher et les lignes de la régression non applicables).
+p exacte $2/8!$, \code{ECHEC}~; RESET y est \code{ECHEC} à son plancher).
 
 \emph{Renvoi croisé avec la ligne de la constante} (fiche~\ref{fiche:student-constante}). Sous $y_t = a + b\,x_t$, $\mathbb{E}[r_t] = b + a/x_t$~: une constante non nulle est
 l'une des alternatives de la variante volume, sans lui être spécifique et sans qu'elle l'estime~;
@@ -12309,7 +12390,7 @@ retenue~; verdict inchangé.
 
 \textbf{Table.} Tableau~\ref{tab:pmin}, dernière colonne~: aucune bascule de $T = 5$ à $T = 12$.
 
-\textbf{Pertinence à $T = 8$.} Ligne de type test dans tous les régimes ($p_{\min} \ll \alpha$). \emph{Puissance de la p-value exacte, jeu de contrôle} (volet~A, J1, $\hat\pi_t$ constant, 20\,000 séries par point, $\alpha = 0{,}10$~; protocole et fichier au tableau~\ref{tab:tracabilite-puissance})~: niveau $0{,}060$ pour une taille exacte de $0{,}0610$, loi discrète conservatrice~; AR(1) stationnaire, $0{,}014$ à $\rho = -0{,}5$ (sous le niveau, l'alternance réduisant $|S|$), $0{,}187$ à $0{,}5$ et $0{,}389$ à $0{,}9$~; tendance de 1~; 2~; 3 écarts-types, $0{,}136$~; $0{,}352$~; $0{,}622$, la plus puissante des lignes du volet~A contre la tendance de 2 et 3 écarts-types~; rupture de 2 écarts-types après l'année~4, $0{,}410$~; écart-type multiplié par 2 sur les gros volumes, $0{,}067$, à peine plus que le niveau. \emph{P-value retenue après réajustement} (volet~B, J1~/ J2, 500 réplications par point, $B = 999$, \code{docs/tableaux/}\allowbreak\code{20261018-}\allowbreak\code{issue116-chaine-J1.md} et \code{-J2.md}, à l'état du moteur consigné en tête du fichier~; taux des verdicts \code{ALERTE} ou \code{ECHEC}, aucun test inopérant, 0 sur 500 par point, $[0~;~0{,}007]$)~: niveau $0{,}074$~/ $0{,}064$~; AR(1) à $\rho = 0{,}5$, $0{,}208$~/ $0{,}192$~; à $0{,}9$, $0{,}406$~/ $0{,}378$~; tendance de 2 écarts-types, $0{,}342$~/ $0{,}292$~; rupture de 2 écarts-types après l'année~4, $0{,}422$~/ $0{,}436$. Mesures hors modèle réglementaire. Niveau de la p-value retenue sous le modèle ajusté ($R = 2\,000$, $B = 999$, section~\ref{sec:calibration-mc}), exacte où $\hat\pi^{*}_t$ est constant et de Monte-Carlo ailleurs~: J1, $0{,}0695$ à $0{,}10$ et $0{,}0375$ à $0{,}05$~; J2, $0{,}062$ et $0{,}029$~; compatible avec les références mélangées ($0{,}0661$ et $0{,}0324$ sur J1, $0{,}0674$ et $0{,}0327$ sur J2), de même que la p-value de Monte-Carlo seule contre sa taille lissée ($0{,}0711$ et $0{,}0336$)~; sur J2, au bord~1, la p-value de Monte-Carlo rejette à $0{,}10$ dans $0{,}0305$ des réplications (taux conditionnel, sans référence exacte), d'où son conservatisme. Niveau de la p-value conditionnelle au régime de $\hat\delta$ (V3h, tableau~T1 de \code{docs/tableaux/}\allowbreak\code{20261010-}\allowbreak\code{issue229-p-conditionnelle-regime.md}~; conditions du tableau et cas de J1 à la section~\ref{sec:calibration-mc})~: J2, $0{,}0635$ $[0{,}0532~;~0{,}0751]$ et $0{,}0295$ $[0{,}0225~;~0{,}0379]$, compatible aux deux seuils contre la taille lissée~; niveau du mélange exacte~/ Monte-Carlo non tabulé. Niveau de la p-value exacte \emph{sachant $\hat\pi_t$ constant} (section~\ref{sec:base-residus}, quatre plans)~: compatible sur les volumes de J1~; sur ceux de J2, $0{,}0173$ à $0{,}0197$ pour une taille de $0{,}0610$, et $0{,}0046$ à $0{,}0051$ pour $0{,}0312$, distorsion matérielle conservatrice. Le sens de l'écart dépend de l'ordre chronologique des volumes~: dans un ordre défavorable, petits volumes en milieu de période, le taux à $0{,}10$ est de $0{,}0978$ à $0{,}1061$ selon le plan, volumes de J1 compris (même section). Un \code{OK} n'établit pas l'absence de tendance~; sur des volumes disposés comme ceux de J2, il en est, dans ce régime, une preuve plus faible encore. Puissance et niveau n'ont été mesurés qu'à $T = 8$~; à $T > 8$, seule est établie la loi de $S$ pour des
+\textbf{Pertinence à $T = 8$.} Ligne de type test dans tous les régimes ($p_{\min} \ll \alpha$). \emph{Puissance de la p-value exacte, jeu de contrôle} (volet~A, J1, $\hat\pi_t$ constant, 20\,000 séries par point, $\alpha = 0{,}10$~; protocole et fichier au tableau~\ref{tab:tracabilite-puissance})~: niveau $0{,}060$ pour une taille exacte de $0{,}0610$, loi discrète conservatrice~; AR(1) stationnaire, $0{,}014$ à $\rho = -0{,}5$ (sous le niveau, l'alternance réduisant $|S|$), $0{,}187$ à $0{,}5$ et $0{,}389$ à $0{,}9$~; tendance de 1~; 2~; 3 écarts-types, $0{,}136$~; $0{,}352$~; $0{,}622$, la plus puissante des lignes du volet~A contre la tendance de 2 et 3 écarts-types~; rupture de 2 écarts-types après l'année~4, $0{,}410$~; écart-type multiplié par 2 sur les gros volumes, $0{,}067$, à peine plus que le niveau. \emph{P-value retenue après réajustement} (volet~B, J1~/ J2, 500 réplications par point, $B = 999$, \code{docs/tableaux/}\allowbreak\code{20261018-}\allowbreak\code{issue116-chaine-J1.md} et \code{-J2.md}, à l'état du moteur consigné en tête du fichier~; taux des verdicts \code{ALERTE} ou \code{ECHEC}, aucun test inopérant, 0 sur 500 par point, $[0~;~0{,}007]$)~: niveau $0{,}074$~/ $0{,}064$~; AR(1) à $\rho = 0{,}5$, $0{,}208$~/ $0{,}192$~; à $0{,}9$, $0{,}406$~/ $0{,}378$~; tendance de 2 écarts-types, $0{,}342$~/ $0{,}292$~; rupture de 2 écarts-types après l'année~4, $0{,}422$~/ $0{,}436$. Mesures hors modèle réglementaire. Niveau de la p-value retenue sous le modèle ajusté ($R = 2\,000$, $B = 999$, section~\ref{sec:calibration-mc}), exacte où $\hat\pi^{*}_t$ est constant et de Monte-Carlo ailleurs~: J1, $0{,}0695$ à $0{,}10$ et $0{,}0375$ à $0{,}05$~; J2, $0{,}062$ et $0{,}029$~; compatible avec les références mélangées ($0{,}0661$ et $0{,}0324$ sur J1, $0{,}0674$ et $0{,}0327$ sur J2), de même que la p-value de Monte-Carlo seule contre sa taille lissée ($0{,}0711$ et $0{,}0336$)~; sur J2, au bord~1, la p-value de Monte-Carlo rejette à $0{,}10$ dans $0{,}0305$ $[0{,}0192~;~0{,}0458]$ des réplications (taux conditionnel, sans référence exacte), d'où son conservatisme~; une p-value conditionnelle au régime du bord (V3b) y rejetterait dans $0{,}0803$ $[0{,}0616~;~0{,}1026]$, mais l'outil ne la retient pas (motifs~: section~\ref{sec:t8}). Niveau de la p-value conditionnelle au régime de $\hat\delta$ (V3h, tableau~T1 de \code{docs/tableaux/}\allowbreak\code{20261010-}\allowbreak\code{issue229-p-conditionnelle-regime.md}~; conditions du tableau et cas de J1 à la section~\ref{sec:calibration-mc})~: J2, $0{,}0635$ $[0{,}0532~;~0{,}0751]$ et $0{,}0295$ $[0{,}0225~;~0{,}0379]$, compatible aux deux seuils contre la taille lissée~; niveau du mélange exacte~/ Monte-Carlo non tabulé. Niveau de la p-value exacte \emph{sachant $\hat\pi_t$ constant} (section~\ref{sec:base-residus}, quatre plans)~: compatible sur les volumes de J1~; sur ceux de J2, $0{,}0173$ à $0{,}0197$ pour une taille de $0{,}0610$, et $0{,}0046$ à $0{,}0051$ pour $0{,}0312$, distorsion matérielle conservatrice. Le sens de l'écart dépend de l'ordre chronologique des volumes~: dans un ordre défavorable, petits volumes en milieu de période, le taux à $0{,}10$ est de $0{,}0978$ à $0{,}1061$ selon le plan, volumes de J1 compris (même section). Un \code{OK} n'établit pas l'absence de tendance~; sur des volumes disposés comme ceux de J2, il en est, dans ce régime, une preuve plus faible encore. Puissance et niveau n'ont été mesurés qu'à $T = 8$~; à $T > 8$, seule est établie la loi de $S$ pour des
 $r_t$ échangeables~: l'écart du niveau à cette loi, sachant $\hat\pi_t$ constant, n'y est pas mesuré.
 
 \textbf{Statut des valeurs.} $p_{\min}$, tailles exactes~: exactes (énumération)~; planchers de Monte-Carlo~: exacts pour les réplications tirées, fonction de $B$. Puissances~: constats de simulation hors modèle réglementaire. Niveau~: constat de simulation sous le modèle ajusté à J1 et à J2, intervalles de Clopper--Pearson dans les fichiers.
@@ -12850,8 +12931,10 @@ p exacte non attribuees}~»), porté par les effectifs, ne cite pas de p-value m
 n_2/(n_1+n_2)}$, $\mathbb{P}(\lambda D \le u) \to K(u) = 1 - 2\sum_{j \ge 1} (-1)^{j-1} e^{-2 j^2
 u^2}$.
 \Pval
-Exacte par énumération pour $n_1 n_2$ petit~; sinon $p \approx 2\sum_{j\ge1}
-(-1)^{j-1}\exp(-2 j^2 \lambda^2 D^2)$. P-value de Monte-Carlo (clé \code{Smirnov}, queue haute)
+Exacte par la loi combinatoire tant que $n_1 n_2 < 10\,000$~: \code{ks.test()} est appelé sans l'argument
+\code{exact}. À partir de 100 années par groupe ($T \ge 200$), il rend $p \approx 2\sum_{j\ge1}
+(-1)^{j-1}\exp(-2 j^2 \lambda^2 D^2)$, que le moteur range encore dans \code{p\_exacte} sous le libellé de la loi
+combinatoire~: limite connue de l'outil, sans effet sur un verdict. P-value de Monte-Carlo (clé \code{Smirnov}, queue haute)
 calculée. \textbf{Aucune n'est retenue}~: diagnostic par décision (section~\ref{sec:nature}),
 verdict \code{INFO}, famille \code{C.}~; p-value exacte (sous les conditions de la rubrique~6) et
 p-value de Monte-Carlo restituées ($0{,}771$ exacte et $0{,}765$ de Monte-Carlo sur le jeu de
@@ -12885,7 +12968,7 @@ difference de position (alternative de H1 plutot que de H2), pour information. D
 decision, sans verdict ni p-value retenue : les lignes de la famille B (H1), dont "Independance
 ratio S/P vs volume", font foi.}~», précédé, le cas échéant, de la mention de régime. Les
 p-values ne sont pas écartées pour leur qualité~: à $\hat\pi_t$ constant, la p-value exacte reste
-exacte au sens de l'outil.
+exacte au sens de l'outil, sous la réserve des volumes fixés, non fondée en réserve n\textsuperscript{o}~1.
 \emph{Mesures des p-values exacte et de Monte-Carlo restituées} (verdict aux états du moteur des
 fichiers, où la ligne est de type test, binaire à $\hat\pi_t$ constant~: \code{ECHEC} si $D = 1$, \code{OK} sinon). Volet~A (J1,
 $\hat\pi_t$ constant, 20\,000 séries par point, $\alpha = 0{,}10$~; protocole et fichier au
@@ -12943,8 +13026,8 @@ ci-dessous), \code{SOLUTION AU BORD} si \code{\$delta\_au\_bord} est vrai, et «
 domaine » sinon.
 \Usage
 Une solution \emph{au bord} signifie que les données ne permettent pas d'identifier un mélange
-interne des deux composantes de variance~: la vraisemblance est monotone en $\delta$ sur $[0,1]$
-et l'optimum est poussé sur une borne. Ce n'est pas une erreur mais un signal fort à documenter,
+interne des deux composantes de variance~: le minimum de l'objectif sur $[0,1]$ est atteint sur une borne, le plus souvent,
+mais non toujours, avec un profil monotone en $\delta$ (constat sur des jeux simulés, sans script versionné). Ce n'est pas une erreur mais un signal fort à documenter,
 car (i) l'écart-type asymptotique de $\hat\delta$ n'est alors pas défini de manière usuelle,
 (ii) le paramètre final peut varier fortement selon la borne retenue, et (iii) la théorie
 asymptotique standard des tests sur $\delta$ ne s'applique plus (voir la correction de Chernoff
@@ -13087,7 +13170,7 @@ Aucune forme analytique fermée. Transformation normalisante attribuée à Royst
 vérifié), telle que l'emploie \code{stats::shapiro.test()}, dont la documentation cite Royston
 (1995)~: pour
 $12 \le T \le 5000$, $\ln(1-W)$ est approximativement $\mathcal{N}(\mu_W, \sigma_W^2)$, où $\mu_W$
-et $\sigma_W$ sont des polynômes en $\ln T$~; pour $4 \le T \le 11$, la transformation utilisée
+et $\ln\sigma_W$ sont des polynômes en $\ln T$~; pour $4 \le T \le 11$, la transformation utilisée
 est $-\ln(\varsigma - \ln(1-W))$ avec $\varsigma$ dépendant de $T$.
 \Pval
 $p = 1 - \Phi\!\left(\dfrac{\ln(1-W) - \mu_W}{\sigma_W}\right)$ pour $T \ge 12$, avec la
@@ -13542,7 +13625,8 @@ Membre, quand elle est de type test, de la p de famille de H3 (famille D.) et de
 \emph{Biometrika}, 57(3), 1970, p.~679--681.}
 \Cadre
 Échantillon i.i.d. ; nécessite $T \ge 8$ pour que la transformation normalisante soit définie, le
-script marquant le test non applicable en-deçà.
+script marquant le test non applicable en-deçà~; il l'est aussi, avec un motif propre, quand tous les résidus sont égaux,
+$\sqrt{b_1}$ n'étant alors pas défini.
 \Hzero
 $H_0$ : coefficient d'asymétrie de la population nul.
 \Stat
@@ -13843,17 +13927,19 @@ qu'à un écart d'ordre $1 - \hat\delta$, ou de l'étendue relative des volumes,
 $\hat\pi_t$ exactement constant, qu'elle s'applique, sous le modèle restreint $\delta = 1$ quand
 $\hat\delta = 1$.
 \Usage
-Deux points d'implémentation méritent d'être signalés. \emph{Le centrage}~: la statistique est
+\emph{Le centrage}~: la statistique est
 calculée sur des résidus centrés, car la définition classique porte sur des résidus de moindres
 carrés, de moyenne nulle par construction. Les $z_t$ satisfont la contrainte
 $\sum_t\sqrt{\hat\pi_t}z_t = 0$ mais pas $\bar z = 0$~; sans centrage, le dénominateur serait
 majoré de $T\bar z^2$ et $\mathrm{DW}$ biaisée vers le bas. Le centrage rend en outre la
 statistique cohérente avec l'autocorrélation employée par les tests portmanteau.
-\emph{La p-value}~: elle est exacte, et non asymptotique, à $\hat\pi_t$ constant (rubrique~4)~;
-sous $\pi_t$ constant, son niveau est $\alpha$ par construction, la loi de $\mathrm{DW}$ étant
-continue, mais non conditionnellement à $\hat\pi_t$ constant. Le taux mesuré dans ce régime
-(section~\ref{sec:base-residus}) est compatible avec $\alpha$ sous quatre plans, dans l'ordre de leurs volumes, sauf un écart mineur
-conservateur ($0{,}0414$ $[0{,}0355~;~0{,}0479]$ à $0{,}05$, $\delta = 0$). Les bornes $d_L/d_U$, établies pour des résidus de moindres carrés, ne sont pas
+\emph{Le niveau}~: sous $\pi_t$ constant, il est $\alpha$ par construction, la loi de $\mathrm{DW}$ étant
+continue, mais non conditionnellement à $\hat\pi_t$ constant. Dans ce régime
+(section~\ref{sec:base-residus}, quatre plans), le taux est compatible avec $\alpha$ dans l'ordre
+des volumes de chaque plan, sauf un écart mineur
+conservateur ($0{,}0414$ $[0{,}0355~;~0{,}0479]$ à $0{,}05$, $\delta = 0$)~; dans un ordre défavorable, il
+dépasse $0{,}10$ sous trois plans, jusqu'à $0{,}1349$ $[0{,}1204~;~0{,}1504]$~: un rejet y prouve
+moins. Les bornes $d_L/d_U$, établies pour des résidus de moindres carrés, ne sont pas
 utilisées. Le test ne détecte par ailleurs qu'une dépendance d'ordre~1.
 
 Membre, quand elle est de type test, de la p de famille de H4 (famille E.) et de la p globale (fiches~\ref{fiche:p-famille} et~\ref{fiche:p-globale}), par sa p-value de Monte-Carlo, même lorsque la p-value exacte est retenue~; verdict inchangé.
@@ -14108,7 +14194,11 @@ $\varepsilon_t$, mais non conditionnellement à $\hat\pi_t$ constant (de $0{,}10
 volumes de J2 pour une taille de $0{,}0961$, écarts au plus mineurs, section~\ref{sec:base-residus}). Elle n'est membre ni de la p de
 famille de H4 ni de la p globale (fiches~\ref{fiche:p-famille} et~\ref{fiche:p-globale}).
 
-\emph{Mesures des p-values exacte et de Monte-Carlo restituées}, à l'état du moteur du fichier, où la
+\emph{Niveau de la p-value de Monte-Carlo sous le modèle ajusté} ($R = 2\,000$, $B = 999$,
+section~\ref{sec:calibration-mc})~: J1, $0{,}1025$ à $0{,}10$ et $0{,}0455$ à $0{,}05$~; J2, $0{,}1035$ et
+$0{,}0515$~; compatible avec la taille lissée ($0{,}0932$ et $0{,}0447$), sur des jeux qui partagent leurs innovations.
+
+\emph{Puissance des p-values exacte et de Monte-Carlo restituées}, à l'état du moteur du fichier, où la
 ligne était de type test et retenait la première à $\hat\pi_t$ constant, la seconde sinon. Constat de
 simulation sous plan, hors modèle réglementaire~: modèles ajustés à J1 et J2, alternatives du
 volet~B (tableau~\ref{tab:tracabilite-puissance}), 300 réplications par point, $B = 999$, mêmes séries
@@ -14116,7 +14206,7 @@ d'innovations sur J1 et J2
 (\code{docs/tableaux/}\allowbreak\code{20261128-}\allowbreak\code{issue48-familles-ln.md}, produit par
 \code{tests/puissance\_t8.R}, mode \code{-{}-familles}, à l'état du script consigné en tête du
 fichier~; la version courante du script ne mesure pas la ligne). Taux de p-value inférieure à
-$\alpha = 0{,}10$ (J1~/ J2)~: niveau $0{,}123$ $[0{,}088~;~0{,}166]$~/ $0{,}117$
+$\alpha = 0{,}10$ (J1~/ J2)~: au point nul, $0{,}123$ $[0{,}088~;~0{,}166]$~/ $0{,}117$
 $[0{,}083~;~0{,}159]$, compatible avec la taille exacte $0{,}0961$ (la p-value exacte calculée sur
 les innovations elles-mêmes rejette 37 fois sur 300~: l'écart vient de l'échantillon des séries)~;
 AR(1) à $\rho = 0{,}5$, $0{,}223$ $[0{,}177~;~0{,}275]$~/ $0{,}243$ $[0{,}196~;~0{,}296]$~; tendance
@@ -14354,7 +14444,8 @@ Résidus standardisés $z_t = \sqrt{\hat\pi_t}\,v_t$ et leur moyenne simple $\ba
 convergé ou non (fiche~\ref{fiche:foc})~: $\bar z$ est rivé par l'estimation. Cette contrainte
 pondérée ne se réduit à $\sum_t z_t = 0$ que si $\hat\pi_t$ est \emph{constant} ($\hat\delta = 1$
 ou volumes constants)~; à $\hat\delta = 0$ avec des volumes variables, elle ne tient pas. Le
-commentaire distingue ces trois situations et, à $\hat\pi_t$ déclaré constant, la constance exacte
+commentaire distingue deux cas, $\hat\pi_t$ tenu pour constant et $\hat\pi_t$ variable ($\hat\delta = 0$ à
+volumes variables, ou $\hat\delta$ intérieur), et, dans le premier, la constance exacte
 de la constance à la tolérance près.
 
 \emph{Décision de la constance de $\hat\pi_t$.} $\pi_t = 1/\ln\!\big(1 + e^{2\gamma}(\delta +
@@ -14410,9 +14501,9 @@ l'échantillon. Vérifié numériquement sur deux jeux sans rapport, à $T = 8$~
 \textcolor{financeblue}{\textbf{$\hat\delta$}} &
 \textcolor{financeblue}{\textbf{$t$ observé}} &
 \textcolor{financeblue}{\textbf{p nominale bilatérale}} \\
-Jeu de contrôle du dossier & 1 & $-5{,}3\cdot 10^{-16}$ & $1{,}0000000000$ \\
+Jeu de contrôle du dossier & 1 & $4{,}0\cdot 10^{-16}$ & $1{,}0000000000$ \\
 Jeu étranger, volumes $x_t$ constants\textsuperscript{(a)} & 0 &
-$-8{,}7\cdot 10^{-17}$ & $1{,}0000000000$ \\
+$-8{,}2\cdot 10^{-16}$ & $1{,}0000000000$ \\
 \end{tabular}
 \end{center}
 
@@ -14508,7 +14599,7 @@ démarrage à l'optimum satisfait la condition.
 \emph{Constance à la tolérance près.} Dans la bande de tolérance (fiche~\ref{fiche:centrage}),
 $\operatorname{Var}(z) = T/(T-1)$ ne tient qu'à \textbf{deux écarts} près~: la tolérance d'arrêt de
 l'optimiseur, et un écart d'ordre $(1 - \hat\delta)$, ou de l'étendue relative des volumes. Sur le
-jeu de contrôle~: la tolérance d'arrêt laisse $\sum_t z_t^2 - T = -5{,}4\cdot 10^{-6}$ sur
+jeu de contrôle~: la tolérance d'arrêt laisse $\sum_t z_t^2 - T = -5{,}1\cdot 10^{-8}$ sur
 l'ajustement~; à $\gamma$ annulant la dérivée à $10^{-14}$ près (\code{uniroot}), $-1{,}8\cdot
 10^{-15}$ à $\delta = 1$ mais $2{,}74\cdot 10^{-3}\,(1 - \delta)$ pour $1 - \delta$ de $10^{-8}$ à
 $10^{-6}$ (constat numérique, coefficient propre aux données)~; le \code{detail} renvoie à la
@@ -15338,7 +15429,7 @@ Membre, quand elle est de type test, de la p de famille de la stabilité (famill
 
 \textbf{Table.} Sans objet (loi continue).
 
-\textbf{Pertinence à $T = 8$.} Ligne de type test à $\hat\pi_t$ variable, diagnostic à $\hat\pi_t$ constant (règle~R15, rubrique~6), où sa p-value de Monte-Carlo reste calculée sans être retenue~; les mesures qui suivent sont celles de sa p-value de Monte-Carlo, retenue dans toutes les réplications à l'état du moteur consigné en tête de chaque fichier, où la ligne est de type test dans tous les régimes. $G \le (T-1)/\sqrt{T} = 2{,}475$ à $T = 8$ (borne algébrique, citée dans le commentaire de la ligne), qui vaut aussi pour les réplications, sans plancher propre. Puissance à $\alpha = 0{,}10$ sous des alternatives au modèle ajusté de J2 ($R = 1\,000$ jeux par scénario, \code{docs/tableaux/}\allowbreak\code{20261010-}\allowbreak\code{issue229-p-conditionnelle-puissance.md}, section~\ref{sec:calibration-mc}), p-value marginale V1 (retenue au bord)~/ conditionnelle V3h (retenue à $\hat\delta$ intérieur), sur l'ensemble des jeux et au régime intérieur~: contamination $\lambda = 3$, $0{,}427$ et $0{,}273$~/ $0{,}442$ et $0{,}378$~; $\lambda = 4$, $0{,}678$ et $0{,}380$~/ $0{,}698$ et $0{,}565$ (constat de simulation). \emph{Puissance contre une année contaminée} (volet~A, J1, $\hat\pi_t$ constant, $20\,000$ séries par point, $\alpha = 0{,}10$~; protocole et fichier au tableau~\ref{tab:tracabilite-puissance}), test à $\delta = 1$ imposé, sans réajustement, à $B$ infini~: référence idéalisée, non puissance de la p-value retenue~: 3~; 4~; 5 écarts-types, $0{,}503$~; $0{,}779$~; $0{,}936$ vers le haut, mais $0{,}175$~; $0{,}299$~; $0{,}457$ vers le bas~; niveau $0{,}099$. L'asymétrie tient à la convexité de l'exponentielle, qui fait passer de $\ln r_t$ à $r_t$~: un écart de $\lambda$ écarts-types de $\ln r_t$ vers le haut éloigne davantage le ratio que le même écart vers le bas~; ces écarts-types valent $\sqrt{1/\hat\pi} = 0{,}1438$ sur J1, et non $\hat\sigma$ (fiche~\ref{fiche:sup-f-ratios-bruts}), de sorte que ces taux ne se transposent pas à un autre jeu. Sur $z_t$ (fiche~\ref{fiche:grubbs}), les deux sens ont la même loi ($0{,}362$ et $0{,}353$ à 3 écarts-types). Autres alternatives~: rupture de 2~; 3 écarts-types après l'année~4, $0{,}061$~; $0{,}025$, et de 2 écarts-types après l'année~6, $0{,}151$~; écart-type multiplié par 2~; 3 les années de fort volume, $0{,}184$~; $0{,}285$~; effet de $B = 999$ au plus $0{,}0045$. Ces taux ne se comparent pas directement à ceux du fichier de puissance cités plus haut (J1 contre J2, sans réajustement, référence idéalisée). \emph{P-value retenue après réajustement} (volet~B, J1~/ J2, 500 réplications par point, $B = 999$, \code{docs/tableaux/}\allowbreak\code{20261018-}\allowbreak\code{issue116-chaine-J1.md} et \code{-J2.md}, à l'état du moteur consigné en tête du fichier~; aucun test inopérant, 0 sur 500 par point, $[0~;~0{,}007]$~; p-value de Monte-Carlo retenue dans toutes les réplications, V1 au bord, V3b à $\hat\delta^*$ intérieur)~: niveau $0{,}118$~/ $0{,}092$, contrôle de compatibilité seulement~; AR(1) à $\rho = 0{,}5$~: $0{,}072$~/ $0{,}074$~; à $\rho = 0{,}9$~: $0{,}044$~/ $0{,}070$~; tendance de 2 écarts-types~: $0{,}106$~/ $0{,}110$~; rupture de 2 écarts-types après l'année~4~: $0{,}068$~/ $0{,}054$. Constats hors modèle réglementaire, sans portée générale. Niveau de la p-value de Monte-Carlo sous le modèle ajusté ($R = 2\,000$, $B = 999$)~: J1, $0{,}1005$ à $\alpha = 0{,}10$ et $0{,}049$ à $0{,}05$~; J2, $0{,}0845$ et $0{,}039$, écart mineur conservateur aux deux seuils sur J2, la p-value marginale ne rejetant presque pas au régime intérieur (aucune des 75 réplications intérieures de J1, $0{,}032$ des 464 de J2). Niveau de la p-value conditionnelle au régime de $\hat\delta$ (V3h, tableau~T1 de \code{docs/tableaux/}\allowbreak\code{20261010-}\allowbreak\code{issue229-p-conditionnelle-regime.md}~; conditions du tableau et cas de J1 à la section~\ref{sec:calibration-mc})~: J2, $0{,}0985$ $[0{,}0858~;~0{,}1124]$ à $\alpha = 0{,}10$ et $0{,}0485$ $[0{,}0395~;~0{,}0588]$ à $0{,}05$, compatible.
+\textbf{Pertinence à $T = 8$.} Ligne de type test à $\hat\pi_t$ variable, diagnostic à $\hat\pi_t$ constant (règle~R15, rubrique~6), où sa p-value de Monte-Carlo reste calculée sans être retenue~; les mesures qui suivent sont celles de sa p-value de Monte-Carlo, retenue dans toutes les réplications à l'état du moteur consigné en tête de chaque fichier, où la ligne est de type test dans tous les régimes. $G \le (T-1)/\sqrt{T} = 2{,}475$ à $T = 8$ (borne algébrique), qui vaut aussi pour les réplications, sans plancher propre. Puissance à $\alpha = 0{,}10$ sous des alternatives au modèle ajusté de J2 ($R = 1\,000$ jeux par scénario, \code{docs/tableaux/}\allowbreak\code{20261010-}\allowbreak\code{issue229-p-conditionnelle-puissance.md}, section~\ref{sec:calibration-mc}), p-value marginale V1 (retenue au bord)~/ conditionnelle V3h (retenue à $\hat\delta$ intérieur), sur l'ensemble des jeux et au régime intérieur~: contamination $\lambda = 3$, $0{,}427$ et $0{,}273$~/ $0{,}442$ et $0{,}378$~; $\lambda = 4$, $0{,}678$ et $0{,}380$~/ $0{,}698$ et $0{,}565$ (constat de simulation). \emph{Puissance contre une année contaminée} (volet~A, J1, $\hat\pi_t$ constant, $20\,000$ séries par point, $\alpha = 0{,}10$~; protocole et fichier au tableau~\ref{tab:tracabilite-puissance}), test à $\delta = 1$ imposé, sans réajustement, à $B$ infini~: référence idéalisée, non puissance de la p-value retenue~: 3~; 4~; 5 écarts-types, $0{,}503$~; $0{,}779$~; $0{,}936$ vers le haut, mais $0{,}175$~; $0{,}299$~; $0{,}457$ vers le bas~; niveau $0{,}099$. L'asymétrie tient à la convexité de l'exponentielle, qui fait passer de $\ln r_t$ à $r_t$~: un écart de $\lambda$ écarts-types de $\ln r_t$ vers le haut éloigne davantage le ratio que le même écart vers le bas~; ces écarts-types valent $\sqrt{1/\hat\pi} = 0{,}1438$ sur J1, et non $\hat\sigma$ (fiche~\ref{fiche:sup-f-ratios-bruts}), de sorte que ces taux ne se transposent pas à un autre jeu. Sur $z_t$ (fiche~\ref{fiche:grubbs}), les deux sens ont la même loi ($0{,}362$ et $0{,}353$ à 3 écarts-types). Autres alternatives~: rupture de 2~; 3 écarts-types après l'année~4, $0{,}061$~; $0{,}025$, et de 2 écarts-types après l'année~6, $0{,}151$~; écart-type multiplié par 2~; 3 les années de fort volume, $0{,}184$~; $0{,}285$~; effet de $B = 999$ au plus $0{,}0045$. Ces taux ne se comparent pas directement à ceux du fichier de puissance cités plus haut (J1 contre J2, sans réajustement, référence idéalisée). \emph{P-value retenue après réajustement} (volet~B, J1~/ J2, 500 réplications par point, $B = 999$, \code{docs/tableaux/}\allowbreak\code{20261018-}\allowbreak\code{issue116-chaine-J1.md} et \code{-J2.md}, à l'état du moteur consigné en tête du fichier~; aucun test inopérant, 0 sur 500 par point, $[0~;~0{,}007]$~; p-value de Monte-Carlo retenue dans toutes les réplications, V1 au bord, V3b à $\hat\delta^*$ intérieur)~: niveau $0{,}118$~/ $0{,}092$, contrôle de compatibilité seulement~; AR(1) à $\rho = 0{,}5$~: $0{,}072$~/ $0{,}074$~; à $\rho = 0{,}9$~: $0{,}044$~/ $0{,}070$~; tendance de 2 écarts-types~: $0{,}106$~/ $0{,}110$~; rupture de 2 écarts-types après l'année~4~: $0{,}068$~/ $0{,}054$. Constats hors modèle réglementaire, sans portée générale. Niveau de la p-value de Monte-Carlo sous le modèle ajusté ($R = 2\,000$, $B = 999$)~: J1, $0{,}1005$ à $\alpha = 0{,}10$ et $0{,}049$ à $0{,}05$~; J2, $0{,}0845$ et $0{,}039$, écart mineur conservateur aux deux seuils sur J2, la p-value marginale ne rejetant presque pas au régime intérieur (aucune des 75 réplications intérieures de J1, $0{,}032$ des 464 de J2). Niveau de la p-value conditionnelle au régime de $\hat\delta$ (V3h, tableau~T1 de \code{docs/tableaux/}\allowbreak\code{20261010-}\allowbreak\code{issue229-p-conditionnelle-regime.md}~; conditions du tableau et cas de J1 à la section~\ref{sec:calibration-mc})~: J2, $0{,}0985$ $[0{,}0858~;~0{,}1124]$ à $\alpha = 0{,}10$ et $0{,}0485$ $[0{,}0395~;~0{,}0588]$ à $0{,}05$, compatible.
 
 \textbf{Statut des valeurs.} Plancher, borne de $G$~: exacts. Puissances (fichier de puissance, volets~A et~B) et niveau~: constats de simulation, hors modèle réglementaire ou sous le modèle ajusté~; volet~A~: référence idéalisée, effet de $B$ calculé exactement conditionnellement à la loi nulle simulée~; intervalles de Clopper--Pearson dans les fichiers de résultats.
 \end{fiche}
@@ -15932,7 +16023,7 @@ la concentration sur les années récentes. \\
 \code{plot\_spread()} & LN & H2 & Fiche dédiée. \\
 \code{plot\_qq2ech()} & LN & H2 & Fiche dédiée. \\
 \code{plot\_mw\_regressions()} & MW & M1 & Fiche dédiée. Petits multiples
-$C(i,j+1)$ contre $C(i,j)$, une vignette par année de développement. \\
+$C(i,j+1)$ contre $C(i,j)$, une vignette par année de développement, neuf au plus. \\
 \code{plot\_mw\_origine()} & MW & M1 & Fiche dédiée. Ordonnée à l'origine
 estimée par colonne, avec son intervalle de Student de niveau nominal $1 - \alpha$, lu dans
 \code{plots\_data\$origine}. \\
@@ -16111,8 +16202,11 @@ estimé~» donne $k^{\star}$ et le nombre de tirages retenus, lus dans le moteur
 ligne les niveaux, et un motif de bande du moteur y est restitué, précédé de «~enveloppe
 conditionnelle~:~». Sous la variante marginale (au bord, à volumes constants, sous
 \code{refit = FALSE}), l'enveloppe inconditionnelle est déjà celle de la loi de référence des
-p-values~: rien de plus n'est tracé ni écrit, le motif restant dans l'objet
-(\code{plots\_data\$enveloppes\_regime\$motif}). \emph{Régime rare}~: moins de 20 tirages retenus,
+p-values~: aucun contour n'est ajouté, le motif restant dans l'objet
+(\code{plots\_data\$enveloppes\_regime\$motif}). \emph{Aide de lecture} (\code{note\_bandes()}), sous chacun des deux
+graphiques, dans l'application et au rapport figé~: elle désigne la seule bande qui se lit, simultanée, conditionnelle sous la variante conditionnelle et
+inconditionnelle sous la variante marginale~; si cette bande manque, elle dit qu'aucune sortie ne se lit. Le texte
+est choisi sur la variante et sur les bandes tracées, sans calcul~; aucun n'est affiché sans bande. \emph{Régime rare}~: moins de 20 tirages retenus,
 aucune bande conditionnelle~; de 20 à 499, bande ponctuelle seule~; de 20 à 49, une bande
 ponctuelle existe alors que les p-values de Monte-Carlo manquent (\code{MOTIF\_MC\_REGIME\_RARE})~:
 elle décrit la loi de référence, elle n'atteste pas l'existence d'une p-value. \emph{Mesuré sur
@@ -16242,7 +16336,7 @@ Taux restitués, sur les réplications qui construisent les bandes~:
 proportion des lignes ayant au moins une valeur \emph{strictement} hors de la bande ponctuelle
 (taux \emph{in-sample}), à peine optimiste ($47{,}65~\%$ contre $48{,}45~\%$ par retrait de la ligne
 sur \code{premium}, mesure). Sous \code{refit = FALSE} (appel direct de \code{usp\_bootstrap()}), les
-résidus sont à paramètres fixes et l'enveloppe n'est plus celle d'Atkinson.
+résidus sont à paramètres fixes et la construction ci-dessus ne vaut plus.
 
 \emph{Mesures sur le jeu de contrôle}~:
 $B_{\text{eff}} = 999$, $k^{\star} = 7$~; largeur de la bande ponctuelle de $0{,}83$ à $1{,}12$ selon
@@ -16378,7 +16472,7 @@ attribuables à une année isolée, ce que le graphique ne prétend pas faire.
 \label{fiche:spread-location}%
 \refl{J.\,W. Tukey, \emph{Exploratory Data Analysis}, Addison-Wesley, 1977 ; lissage local de
 W.\,S. Cleveland, \emph{Robust locally weighted regression and smoothing scatterplots},
-\emph{JASA}, 74(368), 1979, p.~829--836 ; enveloppe de simulation~: A.\,C. Atkinson (1981) et
+\emph{JASA}, 74(368), 1979, p.~829--836 ; enveloppe de simulation, attribuée à A.\,C. Atkinson (1981, texte non relu)~; bande globale~:
 A.\,C. Davison, D.\,V. Hinkley (1997, § 4.2.4, éq.~(4.16) et~(4.17), p.~152--154),
 section~\ref{sec:biblio}.}
 \Cadre
@@ -16419,7 +16513,7 @@ simulation sous le modèle ajusté à deux jeux). Une pente visible ne se lit do
 
 \emph{Construction de l'enveloppe.} \code{engine\_enveloppe\_spread()} reprend la construction du
 QQ-plot (fiche~\ref{fiche:qqnorm}), sans tirage~: pour chaque ligne finie de
-\code{bootstrap\$z\_boot} (résidus réajustés, construction d'Atkinson~; graine \code{seed},
+\code{bootstrap\$z\_boot} (résidus réajustés, construction attribuée à Atkinson~; graine \code{seed},
 §\ref{sec:graines}), la courbe simulée est \code{lowess()} de $\big(x_t, \sqrt{|z^{*}_t|}\big)$, aux
 paramètres de la courbe observée~; une courbe non finie est écartée (garde inatteignable depuis
 \code{run\_engine()}). Soit $L$ la matrice $B_{\text{eff}} \times T$ des courbes retenues, colonnes
@@ -16455,7 +16549,7 @@ volumes constants (\code{usp\_volumes\_constants()}), aucune courbe, motif «~\c
 : graphique dispersion-niveau sans objet}~»~; sous $B_{\text{eff}} = 20$, aucune bande~; sous
 $B_{\text{eff}} = 500$, ou faute de $k$ admissible, bande ponctuelle seule, chaque cas avec son
 motif. Sous \code{refit = FALSE} (appel direct de \code{usp\_bootstrap()}), les $z^{*}$ sont à
-paramètres fixes et l'enveloppe n'est plus celle d'Atkinson.
+paramètres fixes et la construction ci-dessus ne vaut plus.
 
 \emph{Mesures sur les références} ($B = 999$, graine 20260831~; mêmes valeurs sur les quatre cas du
 jeu de contrôle, dont les $z^{*}$ sont identiques)~: jeu de contrôle, $k^{\star} = 9$, taux
@@ -16505,7 +16599,8 @@ compare les estimateurs pondérés par $C(i,j)^2$, par $C(i,j)$ et non pondéré
 Trois représentations, rattachées à l'hypothèse M1. La première est un ensemble
 de petits multiples~: pour chaque année de développement $j$, le nuage des
 couples $\big(C(i,j),\,C(i,j+1)\big)$, la droite $y = \hat f_j x$ et, à partir de trois points, la droite ajustée avec
-constante. La droite passant par l'origine, sans constante, traduit la lettre de
+constante, si $C(i,j)$ n'est pas constant sur la colonne (pente non identifiable sinon~: seuls le nuage et la droite
+$y = \hat f_j x$ sont tracés). La droite passant par l'origine, sans constante, traduit la lettre de
 l'annexe~XVII, D(2)(h)(iii)~; qu'elle ait le même facteur $f_j$ pour toutes les années de
 survenance, estimé par $\hat f_j$ de D(4)(c), est la lecture de l'outil, non la lettre du texte
 (encadré de la section~\ref{sec:mwm1}). La deuxième porte les ordonnées à l'origine estimées
@@ -16526,8 +16621,9 @@ l'ordonnée à l'origine~: \textbf{l'écart entre les deux droites \emph{est} le
 test}. Ils permettent en outre trois lectures qu'aucun test ne fournit~:
 identifier la colonne responsable d'un rejet, repérer le point qui l'entraîne, et
 constater le rétrécissement du nuage à mesure que $n_j$ décroît, rappel visuel
-que les dernières colonnes ne reposent que sur trois puis deux points (la dernière colonne de
-facteurs, qui n'en compte qu'un, n'a pas de panneau).
+que les dernières colonnes d'un carré ne reposent que sur trois puis deux points (la dernière colonne de
+facteurs, qui n'en compte qu'un, n'a pas de panneau)~; aucune colonne de facteurs d'un trapèze n'en compte qu'un~: la dernière en garde
+$I - J + 1 \ge 2$, soit deux sur un $8\times7$ et trois sur un $8\times6$.
 
 \medskip
 Le graphique des ordonnées à l'origine résume les mêmes informations sous forme
@@ -16570,9 +16666,11 @@ considéré~; des courbes qui divergent sur une colonne désignent celle où
 l'hypothèse de proportionnalité ou de variance est la plus fragile.
 
 \medskip
-Limite~: seules les neuf premières années de développement sont représentées en
-petits multiples, au-delà la lisibilité s'effondre. Les colonnes suivantes
-comptent de toute façon moins de trois observations et ne sont pas testées.
+Limite~: les petits multiples ont au plus neuf panneaux (\code{MAX\_PANNEAUX\_REGRESSIONS}), dans
+l'ordre des années de développement, la lisibilité s'effondrant au-delà. La dernière ligne de
+\code{note\_m1()}, dans l'application et au rapport figé, nomme alors les colonnes non tracées et, parmi
+elles, celles dont l'ordonnée à l'origine est testée~; à $T = 8$, toutes les colonnes d'au moins deux
+facteurs sont tracées.
 \end{fiche}
 
 \begin{fiche}{Influence et leviers du triangle (Merz--Wüthrich)}
@@ -17130,7 +17228,8 @@ tête des avertissements (§\ref{sec:controles})~: vérifier qu'aucune année de
 manque en fin de tableau, un triangle carré privé de ses dernières colonnes ayant la même forme,
 que rien ne distingue d'un vrai trapèze~; le calcul tient pour achevé à l'année~$J$ le
 développement des années $i = 0, \ldots, I - J$ (réserve nulle), hypothèse que l'entreprise doit
-justifier, D(2)(d) ne l'exigeant que de la première année d'accident. Tronquer le triangle exclut
+justifier, D(2)(d) ne l'exigeant que de la première année d'accident.
+\label{sec:troncature-triangle}Tronquer le triangle exclut
 des années d'accident~: cette exclusion est à justifier, l'article~219, paragraphe~1, point~a),
 rendant applicable l'article~19, paragraphe~1, point~b), selon lequel aucune donnée pertinente
 n'est exclue sans justification~; après l'exclusion des années les plus anciennes, D(2)(d)
@@ -17237,8 +17336,10 @@ l'en-tête du fichier de sortie par les empreintes du moteur et du script, et ne
 état~: sur le moteur que décrit ce document, les contrôles d'intégrité du script l'arrêtent avant
 tout tirage, notamment parce que la simulation avec la valeur de la règle, à laquelle il compare la
 convention, n'y est pas celle du moteur. Le constat ne se transpose ni à d'autres paramètres ni à
-d'autres géométries, sauf un trapèze à colonne $J-1$ dégénérée, qui se ramène exactement à la
-géométrie plus courte d'une colonne (section~\ref{sec:boot-mw})~; aucun théorème ni aucune littérature retrouvée ne couvre ces tests bootstrap
+d'autres géométries, à deux exceptions près, exactes par construction (section~\ref{sec:boot-mw})~: un
+trapèze à colonne $J-1$ dégénérée se ramène à la géométrie plus courte d'une colonne, et le $8\times7$ a la
+batterie du carré $8\times8$ dont il est la troncature (aucun triangle simulé n'a été retiré dans cette mesure), de sorte que leurs taux ci-dessous estiment la même
+quantité et ne diffèrent que par les tirages~; aucun théorème ni aucune littérature retrouvée ne couvre ces tests bootstrap
 à $T = 8$. L'erreur Monte-Carlo en $B$ ($0{,}0069$ environ à $p = 0{,}05$) fait partie de la
 procédure mesurée, celle en nombre de triangles est lue dans les intervalles (Clopper--Pearson à
 95~\%, McNemar exact à 90~\% pour un écart apparié)~; l'écart au test idéal est l'erreur
@@ -17250,16 +17351,19 @@ n'est classée sur les trois trapèzes~; trois réserves~:
   pour $\rho = 0{,}049$ (écart non tranché, côté conservateur)~; $0{,}014$ $[0{,}008~;~0{,}023]$,
   distorsion matérielle conservatrice, dans le cas à règle nulle~; taux identiques sous les deux
   simulations de la colonne $J-1$. Un \code{OK} de la ligne est une preuve faible~;
-\item \emph{pente relative} (fiche~\ref{mw:m1}), \textbf{libérale sur $8\times7$}~: à $0{,}05$,
-  $0{,}0605$ sous N comme sous E pour $\rho = 0{,}048$ (écart mineur), soit un excès sur le témoin
-  de $+0{,}008$ $[0{,}003~;~0{,}012]$ (N) et $+0{,}0175$ $[0{,}012~;~0{,}021]$ (E), du même ordre
-  que celui du carré sur les mêmes triangles ($+0{,}0075$ et $+0{,}0125$)~; rien de tel sur
-  $8\times5$ ni $8\times6$. Mécanisme, \emph{appuyé par une mesure appariée sous le plan}~: la
+\item \emph{pente relative} (fiche~\ref{mw:m1}), \textbf{libérale sur $8\times7$, plus faiblement sur
+  $8\times6$}~: sur $8\times7$, à $0{,}05$, $0{,}0605$ sous N comme sous E pour $\rho = 0{,}048$ (écart
+  mineur), soit un excès sur le témoin de $+0{,}008$ $[0{,}003~;~0{,}012]$ (N) et $+0{,}0175$
+  $[0{,}012~;~0{,}021]$ (E)~; à $0{,}10$, seuil par défaut, $+0{,}014$ $[0{,}009~;~0{,}017]$ et $+0{,}017$
+  $[0{,}012~;~0{,}020]$. Le carré, de même niveau par construction, donne à $0{,}05$ $+0{,}0075$ et
+  $+0{,}0125$ sous d'autres tirages. Sur $8\times6$, l'excès est plus faible (sans correction de multiplicité)~: à $0{,}10$, $+0{,}008$
+  $[0{,}002~;~0{,}013]$ (N, taux $0{,}1075$, classe compatible) et $+0{,}0065$ $[0{,}001~;~0{,}011]$ (E, taux
+  $0{,}1125$, écart mineur)~; à $0{,}05$, $+0{,}0055$ $[0{,}001~;~0{,}009]$ sous E, non établi sous N.
+  Aucun excès n'est décelé sur $8\times5$. Mécanisme, \emph{appuyé par une mesure appariée sous le plan}~: la
   pente relative, de poids $C(i,j)\,\hat f_j^2/\hat\sigma_j^2$, n'est pas invariante par un
   changement d'échelle d'une seule colonne~; simulée avec la valeur de la règle, qui sous-estime
-  ici fortement $\sigma^2_{J-1}$ (ci-dessus), la colonne $J-1$ porterait l'excès à $+0{,}0195$ (N)
-  et $+0{,}0275$ (E)~; la convention aligne la ligne sur le carré, aux deux seuils et sous les deux
-  lois. Par quart du rapport de la règle à l'estimateur direct (lecture descriptive faite après la
+  ici fortement $\sigma^2_{J-1}$ (ci-dessus), la colonne $J-1$ du $8\times7$ porterait l'excès à $+0{,}0195$ (N)
+  et $+0{,}0275$ (E) à $0{,}05$~; la convention lui rend la loi de référence du carré. Par quart du rapport de la règle à l'estimateur direct (lecture descriptive faite après la
   mesure, N et E réunis, à $0{,}05$), l'excès sur le témoin passe, de la valeur de la règle à la
   convention, de $+0{,}062$ à $+0{,}024$ dans le premier quart et de $+0{,}013$ à $+0{,}027$ dans
   le dernier. Une \code{ALERTE} ou un \code{ECHEC} de la ligne peut donc surestimer la preuve, sur
@@ -17270,6 +17374,8 @@ n'est classée sur les trois trapèzes~; trois réserves~:
   convention réduit en revanche la dépendance de la ligne au rapport de la règle à l'estimateur
   direct (même lecture descriptive par quart).
 \end{itemize}
+D'autres cellules sont classées en écart mineur (homogénéité de $f_j$, ordonnée à l'origine, exposant
+de variance, suites, entre autres)~: voir le tableau du fichier cité.
 
 \emph{Couverture de l'intervalle bootstrap} (même plan~; percentile à 90~\% de \code{res\$ic\_bootstrap},
 à la transformation affine du mélange près~; cible $\sigma_A$, $\sqrt{\mathrm{MSEP}}/\hat R$ du
@@ -17695,8 +17801,8 @@ souvent sous un plan à cumuls plus dispersés (rubrique~7)~; aucune des deux ne
 triangle de contrôle dont la ligne~$0$ est multipliée par $10^{-14}$, la ligne est \code{OK}
 (section~\ref{sec:boot-mw}, qui donne les p-values et leurs conditions de mesure)~; ce verdict
 n'atteste pas l'adéquation du triangle, dont la ligne d'hétéroscédasticité rejette la structure de
-variance M2. Sur un trapèze, son niveau est libéral sur le $8\times7$ du plan mesuré, d'un excès de
-l'ordre de celui du carré~: une \code{ALERTE} ou un \code{ECHEC} peut y surestimer la preuve (§\ref{sec:trapeze-niveau}). Membre, quand elle est de type test, de la p de famille de M1 et de la p globale
+variance M2. Son niveau est libéral sur le $8\times7$ du plan mesuré, qui a par construction la batterie
+du carré, et plus faiblement sur le $8\times6$~: une \code{ALERTE} ou un \code{ECHEC} peut y surestimer la preuve (§\ref{sec:trapeze-niveau}). Membre, quand elle est de type test, de la p de famille de M1 et de la p globale
 (fiches~\ref{fiche:p-famille} et~\ref{fiche:p-globale}), par sa p-value de Monte-Carlo~; verdict
 inchangé.
 \Pertinence
@@ -19454,13 +19560,13 @@ $H_0$ est libellée «~\code{sans objet : un residu de Mack par annee de survena
 construction}~» et $H_1$ «~\code{sans objet}~».
 \Stat
 $H$ de Kruskal--Wallis, sur $k-1$ degrés de liberté où $k$ est le nombre
-d'années de survenance comportant au moins un résidu.
-Fonction nommée~: \code{mw\_test\_homogeneite\_accident()}.
+d'années de survenance comportant au moins un résidu, calculée à partir de trois années et de six résidus~; en deçà, la
+ligne est non applicable, sous son $H_0$ ordinaire. Fonction nommée~: \code{mw\_test\_homogeneite\_accident()}.
 \Loi
 $\chi^2(k-1)$ asymptotique, approximation médiocre lorsque les groupes comptent
 une ou deux observations --- ce qui est le cas des dernières lignes du triangle.
 Loi de référence~: bootstrap de résidus. \emph{Un résidu par année de survenance} (une seule
-colonne garde des résidus, par exemple après exclusion des colonnes dégénérées)~:
+colonne garde des résidus, au moins six)~:
 tous les groupes sont de taille~1 et $H = N - 1$ par construction, quelle que soit la donnée~;
 la statistique est restituée, la p-value asymptotique ne l'est pas (\code{NA}), la loi est
 libellée «~\code{degeneree : H = N - 1 par construction}~», et le champ \code{detail}, réduit à la
@@ -19508,8 +19614,8 @@ l'independance de D(2)(h)(i).}~», suivie des lignes liées~; selon les données
 le texte de la règle~R1 ou le motif d'indisponibilité de la p-value de Monte-Carlo, le motif de
 l'absence de $p_{\min}$ (ex \ae quo) et les phrases fixes de \code{mw\_tests()} et d'\code{add()}
 (sections~\ref{sec:boot-mw} et~\ref{sec:nature}). Limite structurelle~: les groupes
-sont très déséquilibrés, la première ligne comptant $J - 1$ résidus (six sur le triangle de
-contrôle, $J = 7$) et la dernière un seul.
+sont très déséquilibrés, la première ligne comptant un résidu par colonne qui en porte (six sur le triangle de
+contrôle, cinq sur le trapèze $8\times6$) et la dernière un seul.
 
 Membre, quand elle est de type test, de la p de famille de M3 et de la p globale
 (fiches~\ref{fiche:p-famille} et~\ref{fiche:p-globale}), par sa p-value de Monte-Carlo~; verdict
@@ -19531,10 +19637,13 @@ $T$, moyenne des corrélations de Spearman $T_k$ pondérée par $I-k-1$, formule
 même annexe dans la version révisée du \emph{Claims Reserving Manual} (1997), \emph{op.\ cit.},
 p.~D6.42--D6.46~; C.~Spearman (1904), \emph{op.\ cit.} pour la corrélation de rang.}
 \Cadre
-Pour chaque paire de colonnes adjacentes $(k-1 \to k)$ et $(k \to k+1)$, on
-calcule la corrélation de rang de Spearman entre les facteurs individuels
+Pour chaque paire de colonnes adjacentes $(k-1 \to k)$ et $(k \to k+1)$ d'au moins trois facteurs
+communs, on calcule la corrélation de rang de Spearman entre les facteurs individuels
 observés sur les mêmes années de survenance. L'agrégation est pondérée par
-$n_k - 1$. Hypothèses non testées~: continuité, absence d'ex \ae quo~; les facteurs de chacune
+$n_k - 1$. \emph{Écart à la source.} La formule (G5) de Mack (1994, annexe~G) somme jusqu'à la paire de deux
+facteurs, de poids~1~; l'outil l'écarte, une corrélation de rang sur deux points ne pouvant valoir que
+$\pm 1$. La même règle s'applique à l'observé et aux réplications~: l'écart change la statistique, non la nature
+de la p-value. Sur le triangle de contrôle, $\hat\rho = 0{,}359$~; il vaudrait $0{,}269$ avec cette paire. Hypothèses non testées~: continuité, absence d'ex \ae quo~; les facteurs de chacune
 des deux colonnes sont aplatis séparément à \code{TOL\_EX\_AEQUO} au plancher~0 avant la garde
 $\mathrm{sd} = 0$ et \code{rank()}, des facteurs égaux à la tolérance près recevant le même rang
 (§\ref{sec:ex-aequo}). La paire $(k-1, k)$ est exclue si l'une de ses deux colonnes
@@ -19732,7 +19841,8 @@ exercice, $0{,}204$ contre $0{,}126$~; ordonnée à l'origine $\delta = 0{,}20$ 
 contre $0{,}159$~; autres cellules au même fichier)~; ces taux bruts ont des niveaux effectifs
 différents (environ $0{,}10$ et $0{,}05$)~: rapporté au taux sous $H_0$ de chaque plan, l'excès de
 Durbin--Watson n'est net que contre une ordonnée à l'origine sous P2 ($\delta = 0{,}10$ et
-$0{,}20$), les excès de Durbin--Watson et des suites différant ailleurs d'au plus $0{,}04$~; (iv)~sous $H_0$, leurs
+$0{,}20$)~; ailleurs, là où l'une ou l'autre dépasse sa référence de niveau, les deux excès diffèrent d'au plus
+$0{,}04$~; dans cinq autres cellules, où aucune ne la dépasse, celui des suites est plus élevé de $0{,}043$ à $0{,}095$~; (iv)~sous $H_0$, leurs
 p-values de Monte-Carlo sont corrélées (Spearman $0{,}398$, $0{,}391$ et $0{,}372$ sous P1, P2 et
 P3), et la part des triangles où les suites rejettent sans Durbin--Watson vaut $0{,}019$ sous P1
 (script \code{m\_fm\_b.R} de \code{docs/tableaux/}\allowbreak\code{20261023-}\allowbreak\code{fm-mesures.md},
@@ -19843,8 +19953,7 @@ son plancher et verdict \code{ECHEC} (\code{run\_engine()}, $B = 99$)~; la front
 résulte d'une annulation, et le classement peut différer d'une plateforme à l'autre~; les cas
 de référence en sont loin. Dans les deux régimes, le signal tient d'abord à la dispersion quasi
 nulle des autres cellules de la colonne, qui rend significatif n'importe quel écart de la cellule
-nommée~: un \code{ECHEC} de cette origine ne désigne pas une cellule aberrante au sens métier, et
-se lit avec le graphique d'influence.
+nommée~: un \code{ECHEC} de cette origine ne désigne pas une cellule aberrante au sens métier.
 \Hzero
 $H_0$~: aucun résidu de Mack aberrant --- toutes les cellules proviennent du même modèle~;
 $H_1$~: exactement un résidu aberrant (modèle de décalage de moyenne d'une cellule, dont la
@@ -19857,8 +19966,7 @@ d'\code{identical()}, à celles du candidat MinP4 du script de mesure
 \code{tests/puissance\_mw\_t8.R} (mode \code{--controle-i2prime}, triangle de contrôle et 420
 triangles contrôlés)~: les niveaux et puissances mesurés pour ce candidat (rubrique~7) sont ceux
 de la ligne. L'estimation restituée est le $t(i,j)$ de la cellule du minimum, que désignent les
-champs \code{i}, \code{j} et \code{n\_j} de \code{mw\_test\_cellule\_}\allowbreak\code{aberrante()}~;
-aucun nombre issu du bootstrap n'y figure.
+champs \code{i}, \code{j} et \code{n\_j} de \code{mw\_test\_cellule\_}\allowbreak\code{aberrante()}.
 \emph{Le minimum des p-values plutôt que le maximum des $|t(i,j)|$}~: les degrés de liberté vont
 de 2 à 5 selon la colonne retenue, et une même valeur de $|t|$ n'a pas le même sens d'une colonne
 à l'autre~; le maximum brut, mesuré comme candidat, ne rejette que dans $0{,}037$ des triangles à
@@ -19883,27 +19991,27 @@ modèle auxiliaire. Loi de référence retenue~: bootstrap de résidus.
 p-value de Monte-Carlo retenue (clé \code{MinP4}, rejet en queue basse), sans tirage
 supplémentaire~; la borne de Bonferroni est restituée en p non simulée
 (colonne \code{p\_asymptotique}, libellé «~\code{borne de Bonferroni min(1, N\_t M)}~»), jamais
-retenue. Aucune p-value exacte n'existe, $M$ n'ayant pas de loi exacte sous le modèle de Mack~;
-la borne de Bonferroni ne vaut que sous le modèle auxiliaire gaussien, et, sous le plan du
-triangle de contrôle (tableau~T6 du fichier de la rubrique~7), elle rejette sous $H_0$, aux
+retenue. Aucune p-value exacte n'existe (rubrique~4). Sous le plan du triangle de contrôle (tableau~T6 du
+fichier de la rubrique~7), la borne rejette sous $H_0$, aux
 seuils $0{,}10$ et $0{,}05$, dans $0{,}1065$ et $0{,}0595$ des cas sous erreurs gaussiennes
 (compatible), $0{,}1405$ et $0{,}090$ sous la loi E (écart mineur à $0{,}10$, distorsion
 matérielle du côté libéral à $0{,}05$), $0{,}256$ et $0{,}147$ sous la loi A (distorsion
 matérielle du côté libéral aux deux seuils)~: elle n'est pas utilisable
 comme p-value. Si la p-value de Monte-Carlo manque alors
 que la statistique observée est définie (réplications finies en nombre insuffisant), la borne
-existe mais n'est jamais retenue à la place de la p-value de Monte-Carlo prévue~: la ligne
-devient un diagnostic~; si la statistique observée n'est pas définie parce qu'une cellule a une influence non bornée, la borne
-ne l'est pas davantage et la ligne reste un test sans p-value retenue (rubrique~1). Sur le
+n'est jamais retenue à sa place~: la ligne devient un diagnostic~; si la statistique observée n'est pas
+définie parce qu'une cellule a une influence non bornée, la ligne reste un test sans p-value retenue (rubrique~1). Sur le
 triangle de contrôle~: p-value de Monte-Carlo $0{,}898$, erreur de Monte-Carlo $0{,}0096$, borne
 de Bonferroni $1$, verdict \code{OK}.
 \Usage
-Le moteur nomme la cellule du minimum, ce qui rend le résultat directement actionnable~: il
-s'agit typiquement d'un sinistre exceptionnel ou d'une erreur de saisie sur une année de
-développement donnée (désignation, rubrique~7). \textbf{Aucune exclusion de cellule ne doit être
+Le commentaire nomme la cellule du minimum, à contrôler en premier ($i = 0$, $j = 2$ sur le triangle de contrôle)~: son
+résidu portant sur $C(i,j+1)/C(i,j)$, l'une ou l'autre valeur peut être en cause, typiquement par un sinistre
+exceptionnel ou une erreur de saisie. Elle est nommée même sous un \code{OK}, sans être pour autant aberrante. Le
+graphique d'influence, qui désigne la cellule de plus grand $|\mathrm{DFBETAS}|$ et couvre des colonnes écartées ici, peut
+en désigner une autre ($i = 1$, $j = 4$ sur ce triangle). \textbf{Aucune exclusion de cellule ne doit être
 opérée sur ce seul fondement}~: la justification doit être métier. Un rejet n'est pas spécifique d'une cellule isolée~: une année de
 survenance atypique ou un effet calendaire fait aussi rejeter la ligne (rubrique~7)~; à lire avec
-M3 et avec le graphique d'influence (rubrique~1). Membre, quand elle est de type test, de la p globale
+M3. Membre, quand elle est de type test, de la p globale
 (fiche~\ref{fiche:p-globale})~; seul membre de M4, elle n'a pas de ligne de famille.
 \Pertinence
 \textbf{p-value minimale à $T = 8$.} Sans objet pour la loi de $M$, continue. Plancher de la p-value retenue, de Monte-Carlo~: $1/(B+1)$, soit $0{,}001$ à $B = 999$ (\code{engine\_p\_mc()}).
@@ -20578,8 +20686,10 @@ d'une ligne vaut environ $0{,}0095$ à $p = 0{,}10$ et $n = 999$. Deux témoins
 oracle significatifs de la mesure de calibration posent mécaniquement un profil d'alerte sur la
 méthode Merz--Wüthrich~; la section~\ref{sec:calib-mc-mw} l'explique~: constat documenté, sans modification du moteur, les lignes
 restant des diagnostics. Sur les cas de référence, le moteur courant donne à chaque ligne un nombre
-de membres de cette composition~; l'égalité de ses p-values avec celles de l'état mesuré n'a pas été
-contrôlée. \emph{Statut}~: constats de simulation sous ces quatre plans~;
+de membres de cette composition. En méthode lognormale, une seconde exécution, aux mêmes graines et à un
+état ultérieur du moteur, a rendu les mêmes p-values au bit près sur les 4\,000 jeux
+(section~\ref{sec:calibration-mc})~; l'égalité n'est établie ni pour la méthode Merz--Wüthrich, ni avec le moteur
+courant. \emph{Statut}~: constats de simulation sous ces quatre plans~;
 l'incertitude de Clopper--Pearson (fonction de $R$) et l'erreur de Monte-Carlo de chaque p
 (fonction de $n$) sont distinctes de l'erreur d'approximation en $T$, que la mesure ne borne pas.
 
@@ -20661,9 +20771,9 @@ aucun~; sur les cas lognormaux, B. en a quatre, D. six, E. trois ou cinq et F. t
 seul (Breusch--Pagan studentisé) et G. aucun. \emph{Présence dépendante des données}, à la différence des
 autres lignes de la table, toujours restituées (une ligne non applicable reste présente,
 \code{INFO})~: à volumes constants, la famille B. ne garde que Mann--Kendall et n'a pas de ligne,
-la table comptant alors une ligne de moins (mesuré par \code{run\_engine()} sur les pertes du jeu
-de contrôle avec $x_t = 110$, $B = 99$~; section~\ref{sec:volumes-constants})~; de même E.
-(Durbin--Watson seul) à $T = 5$, 6 et~7, $\hat\delta = 1$ (mesuré). L'absence ne cache
+la table comptant alors une ligne de moins (pertes du jeu de contrôle, $x_t = 110$, $B = 99$~;
+section~\ref{sec:volumes-constants})~; de même E. (Durbin--Watson seul) à $\hat\delta = 1$, à $T = 5$, et à $T = 6$
+et~7 si $\alpha \le 0{,}20$, plus petite p des suites (mesuré). L'absence ne cache
 aucune information.
 \Hzero
 $H_0^{(f)}$~: toutes les hypothèses nulles des tests membres de la famille sont vraies, sous le
@@ -20979,7 +21089,8 @@ simple, $0{,}098$ et $0{,}048$ au bilatéral à $B = 999$, écart négligeable d
 l'intervalle --- et, pour les sept statistiques à loi de référence discrète (suites, sur $z_t$
 et sur ratios bruts, Mann--Kendall, Spearman contre le volume et contre le temps, Smirnov et
 Cox--Stuart), la \emph{taille lissée} $P(p_{\mathrm{mc}} < \alpha)$ sous la loi échangeable à
-$T = 8$ sans ex \ae quo et $B = 999$, qui tient compte du bruit de Monte-Carlo autour des
+$T = 8$ sans ex \ae quo et $B = 999$~; établie sous échangeabilité, elle est approchée ici, le modèle étant réajusté
+dans chaque réplication, et tient compte du bruit de Monte-Carlo autour des
 atomes de la loi (suites~: $0{,}0571$ et $0{,}0097$~; Mann--Kendall~: $0{,}0711$ et
 $0{,}0336$~; Smirnov~: $0{,}0286$ aux deux seuils~; Spearman~: $0{,}0904$ et $0{,}0429$~;
 Cox--Stuart~: $0{,}0006$ et $0$). Au niveau des verdicts, pour les lignes à loi discrète, la
@@ -21028,10 +21139,10 @@ statistiques à loi de référence discrète sont compatibles avec leur taille l
 seuils~: à $0{,}10$, suites $0{,}0625$ et $0{,}0635$ (ratios bruts~: $0{,}062$ et $0{,}061$)
 contre $0{,}0571$, Mann--Kendall $0{,}074$ et $0{,}065$ contre $0{,}0711$, Spearman (contre le volume et contre le temps, sur les deux jeux) de
 $0{,}0885$ à $0{,}0965$ contre $0{,}0904$, Smirnov $0{,}0315$ et $0{,}0275$ contre $0{,}0286$,
-Cox--Stuart 0 sur $2\,000$ contre $0{,}0006$~; la statistique de Bartels, absente du moteur de la
-mesure, n'y est pas mesurée (taille lissée à $B = 999$~: $0{,}0932$ et $0{,}0447$, contre des
+Cox--Stuart 0 sur $2\,000$ contre $0{,}0006$~; la statistique de Bartels, absente du moteur de cette
+mesure, est mesurée par la seconde exécution décrite ci-après (taille lissée à $B = 999$~: $0{,}0932$ et $0{,}0447$, contre des
 tailles atteignables de $0{,}0961$ et $0{,}0470$~; référence que lui associe
-\code{tests/calibration\_mc\_t8.R})~; de même la ligne de Shapiro--Wilk à loi nulle
+\code{tests/calibration\_mc\_t8.R})~; est aussi compatible, dans cette première mesure, la ligne de Shapiro--Wilk à loi nulle
 simulée, dont la p-value retenue, exacte, n'existe qu'à $\hat\pi^{*}_t$ constant ($0{,}0945$
 sur les 995 réplications concernées de J1, $0{,}0914$ sur les 722 de J2). Au niveau des
 verdicts, les lignes qui portent une référence, au nombre de 34 sur chaque jeu (sont mises à
@@ -21100,6 +21211,20 @@ dans $0{,}554$ et $0{,}6065$ des jeux (fiche~\ref{fiche:p-globale}). La même so
 tableaux T1 à T3 de la mesure du niveau~: ce sont des constats sur cet état du moteur, qui ne
 remplacent pas les mesures ci-dessus, rattachées à l'état consigné en tête de leurs fichiers.
 
+\emph{Seconde exécution, statistique de Bartels comprise.} Le même script, sur les mêmes jeux et aux
+mêmes graines, a été exécuté à un état ultérieur du moteur, consigné en tête du fichier
+\code{docs/tableaux/}\allowbreak\code{20261226-}\allowbreak\code{issue297-}\allowbreak\code{calibration-}\allowbreak\code{famille-ln.md}
+(valeurs brutes de même préfixe). Les 192 colonnes communes aux deux fichiers de valeurs brutes y sont
+identiques au bit près sur les 4\,000 jeux~: preuve que le calcul est le même à ces deux états, non
+réplication indépendante. Cette preuve ne porte ni sur le moteur courant, postérieur, ni sur les méthodes de réserve.
+L'exécution ajoute la statistique de Bartels, dont la p-value est restituée sans être retenue. Sa p-value de
+Monte-Carlo est inférieure à $0{,}10$ dans $0{,}1025$ $[0{,}0895~;~0{,}1166]$ des jeux de J1 et $0{,}1035$
+$[0{,}0905~;~0{,}1177]$ de ceux de J2, et à $0{,}05$ dans $0{,}0455$ $[0{,}0368~;~0{,}0556]$ et $0{,}0515$
+$[0{,}0422~;~0{,}0621]$~: compatible avec la taille lissée ($0{,}0932$ et $0{,}0447$) sur les deux jeux et aux
+deux seuils. Les jeux de même rang de J1 et de J2 partagent leurs innovations (corrélation de $0{,}83$ entre les p-values
+de Bartels, 150 rejets communs à $0{,}10$, recalculés sur les valeurs brutes)~: ce ne sont pas deux
+confirmations indépendantes, et aucun taux réuni n'est donné.
+
 \emph{Par régime de $\hat\delta^{*}$.} Les taux conditionnels au régime du réajustement
 dépendent d'un événement fonction des données et n'ont pas de référence exacte, même pour une
 p-value parfaitement calibrée~: ils localisent un écart sans le juger. Trois constats.
@@ -21140,6 +21265,11 @@ la procédure, mais un utilisateur dont le jeu conduit à $\hat\pi_t$ constant l
 lignes, une fréquence de fausse alerte de l'ordre de $0{,}12$ à $0{,}13$ au seuil de $0{,}10$
 (constat sur J1). Sur J2, RESET rejette dans $0{,}028$ des 814 réplications au bord~0 et
 $0{,}125$ des 722 au bord~1, et White, à $0{,}05$, dans $0{,}020$ des réplications au bord~0.
+Pour Bartels (seconde exécution ci-dessus), seul J2 au bord~1 exclut la taille lissée, en écart mineur
+libéral~: $0{,}1191$ $[0{,}0964~;~0{,}1450]$ à $0{,}10$ et $0{,}0623$ $[0{,}0458~;~0{,}0825]$ à $0{,}05$ (722
+réplications). La p-value exacte y va dans le même sens ($0{,}1089$ et $0{,}0543$, section~\ref{sec:base-residus},
+plan~II), et une p-value exacte calculée sur les innovations, sans aucun ajustement, plus encore ($0{,}1178$ et
+$0{,}0617$, tableau~T5 du fichier de cette section)~: l'écart est attribué au tri des jeux par le régime, non à la p-value.
 
 \emph{Mesure diagnostique du régime intérieur.} Exécution en douze tranches combinées du script
 hors CI \code{tests/conservatisme\_interieur\_t8.R} (R~4.3.3 sous Ubuntu~24.04, BLAS et LAPACK de
@@ -21429,9 +21559,9 @@ discrétisation en $B$ comprise~; la littérature consultée ne le quantifie pas
 asymptotique du bootstrap est un résultat classique, non relu, pour le bootstrap non paramétrique
 d'échantillons i.i.d. (Bickel et Freedman, 1981~; Singh, 1981), dont la transposition au bootstrap
 paramétrique du présent modèle n'est pas démontrée (fiche~\ref{fiche:procedure-mc}), et
-l'exactitude à $B$ fini des tests de Monte-Carlo (Dwass, 1957~;
-Hope, 1968) suppose une loi nulle exactement simulable, ce qui n'est pas le cas à paramètres
-estimés (fiche~\ref{fiche:procedure-mc}).
+l'exactitude à $B$ fini des tests de Monte-Carlo (argument de rang de la fiche~\ref{fiche:procedure-mc}~; références
+usuelles, Dwass, 1957, et Hope, 1968, section~\ref{sec:biblio}) suppose une loi nulle exactement simulable, ce qui
+n'est pas le cas à paramètres estimés.
 
 \emph{Réajustement rapide des réplications.} Chaque réplication du bootstrap lognormal est
 réajustée par \code{usp\_ajuster\_rapide()} --- trois démarrages, depuis $(\hat\delta,\hat\gamma)$,
@@ -21755,8 +21885,8 @@ dont les $\hat f_j$ et les $\hat\sigma_j^2$, $\hat\sigma^2_{J-1}$ fixée par la 
 pour vrais et dont la première colonne est fixée. C'est un \emph{constat de simulation sous ce
 plan}, non un résultat général~: il ne se transpose ni à une autre géométrie de triangle ni à un
 autre paramétrage. Aucun théorème ne couvre ce test bootstrap à $T = 8$
-(section~\ref{sec:boot-mw})~; l'exactitude à $B$ fini des tests de Monte-Carlo (Dwass, 1957~;
-Hope, 1968, section~\ref{sec:biblio}) suppose des répliques tirées dans la loi nulle vraie, ce
+(section~\ref{sec:boot-mw})~; l'exactitude à $B$ fini des tests de Monte-Carlo (fiche~\ref{fiche:procedure-mc}~;
+références usuelles, Dwass, 1957, et Hope, 1968, section~\ref{sec:biblio}) suppose des répliques tirées dans la loi nulle vraie, ce
 que font les répliques du témoin «~oracle~» décrit ci-dessous, et non celles du bootstrap, tirées
 avec $\hat f_j$, $\hat\sigma_j^2$ et le vivier réestimés sur chaque triangle. «~Compatible~»
 signifie «~aucune distorsion détectée à la précision de la mesure~», jamais «~exact~».
@@ -22818,7 +22948,11 @@ partie~III).
   pertinentes sur la base de méthodes standardisées~; vérification par les autorités de contrôle
   de l'exhaustivité, de l'exactitude et du caractère approprié des données)~; article~101, auquel
   renvoie l'article~1\textsuperscript{er}, paragraphe~3, point~g), du règlement d'exécution
-  (UE)~2015/498. Relue sur EUR-Lex (CELEX 02009L0138-20250117).
+  (UE)~2015/498~; article~109~bis, paragraphes~4 et~5 (acte d'exécution sur les systèmes de péréquation
+  des risques en matière de santé, critères de ces systèmes), et article~110 (remplacement de paramètres
+  exigé par l'autorité de contrôle), cités à la section~\ref{sec:segments}. Relue sur EUR-Lex (CELEX
+  02009L0138-20250117)~; les articles~101, 104, dont le paragraphe~7, 109~bis et~110 ont été comparés à la
+  version consolidée du 30.1.2027, où ils sont identiques.
 
   \item Règlement délégué (UE)~2015/35 de la Commission du 10~octobre 2014 complétant la
   directive 2009/138/CE du Parlement européen et du Conseil sur l'accès aux activités de
@@ -22884,7 +23018,8 @@ partie~III).
   règlement délégué (UE)~2015/35~», et, au point~g), la justification du résultat le plus exact aux
   fins de l'article~101 de la directive 2009/138/CE), article~2 (exactitude des résultats~: méthode standardisée
   appropriée pour les données, hypothèses vérifiées, données pertinentes au regard du profil de
-  risque) et article~3, paragraphe~2 (examen des hypothèses par l'autorité de contrôle).
+  risque), article~3, paragraphe~2 (examen des hypothèses par l'autorité de contrôle), et article~6, point~a)
+  (révocation de l'approbation), cité à la section~\ref{sec:segments}.
   Relu sur la manifestation XHTML de l'Office des publications et, pour le point~f), sur EUR-Lex
   (HTML et PDF du \emph{Journal officiel}~; CELEX 32015R0498).
 
@@ -22970,7 +23105,7 @@ partie~III).
   n\textsuperscript{o}~2017-1765 du 26~décembre 2017 (article~1\textsuperscript{er}), en vigueur
   dans cette rédaction depuis le 31~décembre 2017. Versions en vigueur au \dateconsultation{}
   (Légifrance).
-  \emph{Portée.} Article~R.~352-5 (V), cité en page d'objet (ligne «~Transposition~»)~: ses trois
+  \emph{Portée.} Article~R.~352-5 (V), cité en page d'objet (ligne «~Transposition~») et à la section~\ref{sec:segments}~: ses trois
   premiers alinéas reprennent les trois alinéas de l'article~104, paragraphe~7, de la directive
   2009/138/CE cités en page d'objet, à deux adaptations près~: l'Autorité de contrôle prudentiel
   et de résolution y tient lieu des autorités de contrôle, et le sous-ensemble remplaçable y est
@@ -23069,7 +23204,7 @@ volume (fiches~\ref{fiche:student-constante} et~\ref{fiche:tost-constante}) &
 Seuil de rejet de la constante, phrase du commentaire de sa ligne (fiche~\ref{fiche:student-constante},
 rubrique~5) & \code{usp\_tests()} ($c_\alpha = t_{1-\alpha/2,\,T-2}\,\widehat{\mathrm{se}}(\hat a_w)$
 par \code{stats::qt()}, $\widehat{\mathrm{se}}(\hat a_w)$ lue sur la régression pondérée partagée de
-\code{.usp\_lm\_pondere()}, rapporté à $\bar y$ et arrondi à l'unité~; phrase absente sur les branches
+\code{.usp\_lm\_pondere()}, rapporté à $\bar y$, écrit à l'unité à partir de 10~\%, à deux chiffres significatifs en deçà~; phrase absente sur les branches
 non applicables, à $t_a$ non fini et sans p-value de Monte-Carlo finie de la constante) \\
 Équivalence non démontrable, règle~R14 (§\ref{sec:nature}, fiche~\ref{fiche:tost-constante}) & \code{usp\_tests()} (plancher et $\rho$ calculés une fois sur l'erreur-type et la
 marge de \code{test\_tost\_intercept()}, type \code{diagnostic} passé à \code{add()}~;
@@ -23143,6 +23278,7 @@ l'origine par \code{.mw\_phrase\_origine\_}\allowbreak\code{non\_identifiable()}
 Merz--Wüthrich~: leviers, DFBETA, DFBETAS et contributions par année de survenance
 (fiche~\ref{mw:influence}) & \code{mw\_influence()}, \code{mw\_contributions()} \\
 Contrôles de validité (§\ref{sec:controles}) & \code{engine\_valider\_donnees()}, \code{usp\_controle\_donnees()},
+formes admises des séries par \code{.engine\_defauts\_}\allowbreak\code{forme()} et \code{.engine\_valeurs\_}\allowbreak\code{simples()},
 \code{usp\_valider\_ajustement()} (après l'ajustement lognormal~; borne de $\gamma$
 par \code{usp\_gamma\_bord()}),
 \code{mw\_valider\_triangle()}, \code{mw\_valider\_ajustement()}, cellules observées d'un
@@ -23217,7 +23353,8 @@ Refus de données, erreur d'usage, défaut de calcul intercepté (§\ref{sec:con
 \code{.engine\_calcul\_protege()} (\code{validation\$erreur\_r}) \\
 Table auditable des tests & \code{engine\_table\_tests()} \\
 Empreintes md5 d'un résultat pour le rapport figé~: données du calcul
-(texte canonique, fonction des seules valeurs) et objet sérialisé (stable sur
+(texte canonique, fonction des seules valeurs) et objet résultat (texte canonique de ses valeurs, textes, noms et
+attributs, hors horodatage et durée~; stable sur
 une même machine, dépendant de la plateforme) & \code{engine\_empreinte()}~;
 non appelée par \code{run\_engine()}, sans tirage aléatoire \\
 \bottomrule

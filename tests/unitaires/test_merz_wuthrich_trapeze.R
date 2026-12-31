@@ -59,6 +59,9 @@
 #      J-1 degeneree compare au trapeze prive de sa derniere colonne, a
 #      tirages alignes (douze statistiques au bit, Alpha au facteur pres,
 #      p_mc et lignes de mw_tests()), avec cinq cas negatifs.
+#    - #691 (CV-5 ; AR-2) : carre n x n compare au trapeze n x (n-1), a
+#      tirages alignes (13 statistiques et p_mc au bit, lignes de mw_tests()),
+#      hors MSEP et sigma_boot ; temoin negatif : 8 x 7 contre 8 x 6.
 ###############################################################################
 
 if (!exists("verifier", mode = "function")) {
@@ -845,6 +848,37 @@ local({
                                tz_reduction(ttol, tol = 1e-8)))
              "repliques_12" %in% x && !any(c("garde", "seam", "observe_12", "Alpha_observe") %in% x)
            })
+
+  ## --- #691 : carre n x n et trapeze n x (n-1) -------------------------------
+  # CV-5 (docs/revues/20261226-revue-version-4.0.0-2/
+  # actuary-4-relecture-reserve1-trapeze-bandes-sources.md, AR-2) : un carre
+  # et le meme triangle prive de sa derniere colonne rendent la meme batterie
+  # de tests a tirages alignes (le 8 x 8 ne tire qu'une cellule dans sa
+  # derniere colonne, apres toutes les autres ; tz_reduction() la consomme sur
+  # le 8 x 7). L'egalite demande la colonne J-1 du trapeze simulee avec
+  # l'estimateur direct (variante V2 de #612). Elle ne vaut ni pour la MSEP,
+  # donc ni pour sigma_USP, ni pour sigma_boot (intervalle bootstrap). Elle
+  # demande aussi qu'aucun triangle simule du carre ne soit retire (#257) sur
+  # sa seule derniere cellule, que le trapeze ne tire pas : l'assertion exige
+  # ici aucun retirage.
+  # Temoin negatif : 8 x 7 contre 8 x 6, deux colonnes d'ecart avec le carre ;
+  # l'observe d'Alpha y reste le meme (memes colonnes n_j >= 3).
+  rc <- tz_reduction(tz_carre); rc7 <- tz_reduction(tz_jeux[["8x7"]])
+  verifier("#691 8 x 8 = 8 x 7, sans triangle retire : garde, substitution retablie, 13 statistiques (Alpha comprise) identical() a l'observe et dans les 99 replications, 13 p_mc identical()",
+           rc$a$I == rc$a$J && rc$at$J == rc$a$J - 1L && identical(length(rc$ok), 7L) && tous(rc) &&
+             isFALSE(rc$b$cumuls_retires) && isFALSE(rc$bt$cumuls_retires) &&
+             identical(rc$b$stats_obs, rc$bt$stats_obs) &&
+             identical(rc$b$stats_boot, rc$bt$stats_boot))
+  verifier("#691 8 x 8 = 8 x 7 : mw_tests(), 25 lignes ; famille, test, type, p_mc, p_retenue, nature_p et verdict identical() ligne a ligne",
+           { x <- lignes(rc); length(x) == 8L && all(x) })
+  verifier("#691 hors de la propriete : MSEP observee et sigma_boot du 8 x 8 differents de ceux du 8 x 7",
+           mw_msep(rc$a)$msep != mw_msep(rc$at)$msep &&
+             length(rc$b$sigma_boot) > 0L && length(rc$bt$sigma_boot) > 0L &&
+             !identical(rc$b$sigma_boot, rc$bt$sigma_boot))
+  verifier("#691 negatif : 8 x 7 contre 8 x 6, garde et substitution retablie ; 12 statistiques a l'observe, 12 statistiques et Alpha dans les replications, p_mc different (Alpha observe, a 1e-11, inchange)",
+           identical(faux(rc7), c("observe_12", "repliques_12", "Alpha_repliques", "p_mc")))
+  verifier("#691 negatif, lignes de mw_tests() : entre 8 x 7 et 8 x 6, p_mc, p_retenue et verdict different",
+           { x <- lignes(rc7); identical(names(x)[!x], c("p_mc", "p_retenue", "verdict")) })
 })
 
 verifier("m-1 et #620 : legendes usage_sigma des trois cas, noms sigma et sigma_residus, ASCII, coupees au premier \" : \" ; cas degenere : legende sigma du cas simulation (colonne simulee avec l'estimateur direct, #620)",
