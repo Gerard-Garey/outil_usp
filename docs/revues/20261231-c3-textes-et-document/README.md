@@ -11,3 +11,4 @@
 | `actuary-1-textes.txt` | les 81 remplacements du § 7 de cet avis, format du § 7 ; fait foi en cas d'écart |
 | `docwriter-1-passage.md` | passage unique sur le document : onze commits, textes écrits par `docwriter` (W1 à W9), contrôles |
 | `actuary-2-validation-du-diff.md` | validation du diff par une consultation neuve : validé avec six réserves (R1 à R4 au `.tex`, R5 et R6 à l'ADR 0001 et à `CONTEXT.md`) |
+| `regulatory-1-relecture-du-diff.md` | relecture réglementaire du diff : conforme sous trois corrections mineures (R-1 à R-3) ; directive comparée à sa consolidation du 30.1.2027 |

@@ -434,12 +434,12 @@ Les lignes Q3 et Q4 du point 1 gardent les mots sous lesquels le mainteneur a d�
 **Origine.** Le Contexte motive la lecture par l'art. 149 et par le silence des art. 218 et 220 et de l'annexe XVII. `regulatory` relève que deux textes de procédure n'en avaient pas été rapprochés. Décision du mainteneur du 26/12/2026 (CV-6) : lecture inchangée, motivation complétée.
 
 **Ce que disent ces textes.**
-- **Règlement d'exécution (UE) 2015/498, art. 6, a)** (relu en entier par `regulatory`) : l'approbation peut être révoquée quand l'entreprise « a cessé de respecter les conditions énoncées à l'article 101 de la directive 2009/138/CE et aux articles 218, 219 et 220 » du règlement délégué. `regulatory` note que la règle vaut pour tout paramètre propre, sans exception pour l'art. 149.
+- **Règlement d'exécution (UE) 2015/498, art. 6, a)** (relu en entier par `regulatory`) : l'approbation peut être révoquée quand l'entreprise « a cessé de respecter les conditions énoncées à l'article 101 de la directive 2009/138/CE et aux articles 218, 219 et 220 » du règlement délégué. `regulatory` note que la règle vaut pour tout paramètre propre, sans exception pour l'art. 149 ; il porte sur la révocation, non sur l'octroi.
 - **Code des assurances, art. R. 352-5 (V)** (cité par `regulatory` d'après le `.tex`, `sec:biblio` ; texte retrouvé dans la base LEGI le 27/12/2026, `docs/revues/20261227-c1-regles-de-travail/regulatory-1-date-des-sources.md`) : le sous-ensemble remplaçable est « un sous-ensemble des paramètres précisés à l'article 218 », et les modalités « sont précisées aux articles 218 à 220 ».
 
 **Ce que `regulatory` en déduit** (*raisonnement, non texte*). Pour une entreprise contrôlée par l'ACPR, un paramètre propre ne peut être approuvé que s'il est un paramètre de l'art. 218, calculé selon l'art. 220. La lecture de l'outil y répond : le paramètre remplacé est celui de l'art. 218, § 1, c), dont l'acte d'exécution fixe la valeur standard. La lecture adverse priverait d'effet l'art. 149, § 5.
 
-**Limite.** L'art. R. 352-5 peut être retourné : on peut soutenir que l'écart-type de l'acte n'est pas « précisé à l'article 218 ». Ces textes appuient la lecture, ils ne la tranchent pas : le rattachement (E4) reste une **interprétation**, et la lecture adverse reste écartée **par décision** (CV-10).
+**Limite.** L'art. R. 352-5 peut être retourné : on peut soutenir que l'écart-type de l'acte n'est pas « précisé à l'article 218 ». Ces textes n'appuient la lecture que joints à l'art. 149, § 5, et ne la tranchent pas : le rattachement (E4) reste une **interprétation**, et la lecture adverse reste écartée **par décision** (CV-10).
 
 **Ce qui ne change pas.** Les décisions, le contrat, le code, σ_USP et tout résultat.
 
