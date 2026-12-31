@@ -1828,7 +1828,9 @@ jackknife et la transmet à \code{engine\_influence()} par
 (fiche~\ref{fiche:jackknife}) \\
 \code{usp\_profil()} & \code{fit}, \code{n} (41 points) & profils en $\delta$ et $\gamma$ (le
 rapport de vraisemblance aux bornes relève de \code{usp\_lr\_delta()})~; objectif \code{NA} aux seuls points de
-grille dont l'optimisation lève une erreur R, mêmes champs et mêmes grilles \\
+grille dont l'optimisation lève une erreur R, mêmes champs et mêmes grilles~; le profil en $\gamma$ est
+obtenu, à chaque point, par une seule recherche en $\delta$, qui peut s'arrêter sur un minimum local~: il peut dépasser le
+minimum, et n'est ni affiché ni lu par un autre calcul \\
 \code{usp\_segment\_infos()}, \code{usp\_bareme\_segment()} & segment, annexe &
 libellé, $\sigma$ standard brut et de réserve, facteur \code{np\_standard}, barème, erreur
 d'usage pour un segment qui n'est pas un nombre scalaire fini entier sans attribut
@@ -12256,12 +12258,11 @@ calculée, à la différence des lignes de la régression de $y_t$ sur $x_t$, no
 $\hat\rho_s = -1$. Le rejet n'est pas un artefact~: des pertes constantes sous des volumes
 variables contredisent $\mathbb{E}[Y_t] = \beta x_t$, ce que disent cette ligne et RESET, seules
 lignes de~H1 sur le volume calculées dans ce régime~; type et verdict sont conservés. Pour qu'on ne
-le prenne pas pour un effet de la saisie dégénérée, le commentaire a pour première phrase le
-texte fixe «~\code{Pertes y\_t constantes (voir l'avertissement sur les donnees) : le ratio varie en
+le prenne pas pour un effet de la saisie dégénérée, le commentaire porte, après la mention de régime
+s'il y en a une, le texte fixe «~\code{Pertes y\_t constantes (voir l'avertissement sur les donnees) : le ratio varie en
 sens inverse du volume, et un ECHEC ou une ALERTE traduit des pertes non proportionnelles au
 volume.}~», sans nombre (mesuré sur les volumes du jeu de contrôle et $y_t = 80$, $B = 99$~:
-$\hat\rho_s = -1$, p exacte $2/8!$, \code{ECHEC}, phrase présente~; RESET y est \code{ECHEC} à son
-plancher et les lignes de la régression non applicables).
+p exacte $2/8!$, \code{ECHEC}~; RESET y est \code{ECHEC} à son plancher).
 
 \emph{Renvoi croisé avec la ligne de la constante} (fiche~\ref{fiche:student-constante}). Sous $y_t = a + b\,x_t$, $\mathbb{E}[r_t] = b + a/x_t$~: une constante non nulle est
 l'une des alternatives de la variante volume, sans lui être spécifique et sans qu'elle l'estime~;
@@ -14405,7 +14406,8 @@ Résidus standardisés $z_t = \sqrt{\hat\pi_t}\,v_t$ et leur moyenne simple $\ba
 convergé ou non (fiche~\ref{fiche:foc})~: $\bar z$ est rivé par l'estimation. Cette contrainte
 pondérée ne se réduit à $\sum_t z_t = 0$ que si $\hat\pi_t$ est \emph{constant} ($\hat\delta = 1$
 ou volumes constants)~; à $\hat\delta = 0$ avec des volumes variables, elle ne tient pas. Le
-commentaire distingue ces trois situations et, à $\hat\pi_t$ déclaré constant, la constance exacte
+commentaire distingue deux cas, $\hat\pi_t$ tenu pour constant et $\hat\pi_t$ variable ($\hat\delta = 0$ à
+volumes variables, ou $\hat\delta$ intérieur), et, dans le premier, la constance exacte
 de la constance à la tolérance près.
 
 \emph{Décision de la constance de $\hat\pi_t$.} $\pi_t = 1/\ln\!\big(1 + e^{2\gamma}(\delta +
@@ -14559,7 +14561,7 @@ démarrage à l'optimum satisfait la condition.
 \emph{Constance à la tolérance près.} Dans la bande de tolérance (fiche~\ref{fiche:centrage}),
 $\operatorname{Var}(z) = T/(T-1)$ ne tient qu'à \textbf{deux écarts} près~: la tolérance d'arrêt de
 l'optimiseur, et un écart d'ordre $(1 - \hat\delta)$, ou de l'étendue relative des volumes. Sur le
-jeu de contrôle~: la tolérance d'arrêt laisse $\sum_t z_t^2 - T = -5{,}4\cdot 10^{-6}$ sur
+jeu de contrôle~: la tolérance d'arrêt laisse $\sum_t z_t^2 - T = -5{,}1\cdot 10^{-8}$ sur
 l'ajustement~; à $\gamma$ annulant la dérivée à $10^{-14}$ près (\code{uniroot}), $-1{,}8\cdot
 10^{-15}$ à $\delta = 1$ mais $2{,}74\cdot 10^{-3}\,(1 - \delta)$ pour $1 - \delta$ de $10^{-8}$ à
 $10^{-6}$ (constat numérique, coefficient propre aux données)~; le \code{detail} renvoie à la
@@ -15389,7 +15391,7 @@ Membre, quand elle est de type test, de la p de famille de la stabilité (famill
 
 \textbf{Table.} Sans objet (loi continue).
 
-\textbf{Pertinence à $T = 8$.} Ligne de type test à $\hat\pi_t$ variable, diagnostic à $\hat\pi_t$ constant (règle~R15, rubrique~6), où sa p-value de Monte-Carlo reste calculée sans être retenue~; les mesures qui suivent sont celles de sa p-value de Monte-Carlo, retenue dans toutes les réplications à l'état du moteur consigné en tête de chaque fichier, où la ligne est de type test dans tous les régimes. $G \le (T-1)/\sqrt{T} = 2{,}475$ à $T = 8$ (borne algébrique, citée dans le commentaire de la ligne), qui vaut aussi pour les réplications, sans plancher propre. Puissance à $\alpha = 0{,}10$ sous des alternatives au modèle ajusté de J2 ($R = 1\,000$ jeux par scénario, \code{docs/tableaux/}\allowbreak\code{20261010-}\allowbreak\code{issue229-p-conditionnelle-puissance.md}, section~\ref{sec:calibration-mc}), p-value marginale V1 (retenue au bord)~/ conditionnelle V3h (retenue à $\hat\delta$ intérieur), sur l'ensemble des jeux et au régime intérieur~: contamination $\lambda = 3$, $0{,}427$ et $0{,}273$~/ $0{,}442$ et $0{,}378$~; $\lambda = 4$, $0{,}678$ et $0{,}380$~/ $0{,}698$ et $0{,}565$ (constat de simulation). \emph{Puissance contre une année contaminée} (volet~A, J1, $\hat\pi_t$ constant, $20\,000$ séries par point, $\alpha = 0{,}10$~; protocole et fichier au tableau~\ref{tab:tracabilite-puissance}), test à $\delta = 1$ imposé, sans réajustement, à $B$ infini~: référence idéalisée, non puissance de la p-value retenue~: 3~; 4~; 5 écarts-types, $0{,}503$~; $0{,}779$~; $0{,}936$ vers le haut, mais $0{,}175$~; $0{,}299$~; $0{,}457$ vers le bas~; niveau $0{,}099$. L'asymétrie tient à la convexité de l'exponentielle, qui fait passer de $\ln r_t$ à $r_t$~: un écart de $\lambda$ écarts-types de $\ln r_t$ vers le haut éloigne davantage le ratio que le même écart vers le bas~; ces écarts-types valent $\sqrt{1/\hat\pi} = 0{,}1438$ sur J1, et non $\hat\sigma$ (fiche~\ref{fiche:sup-f-ratios-bruts}), de sorte que ces taux ne se transposent pas à un autre jeu. Sur $z_t$ (fiche~\ref{fiche:grubbs}), les deux sens ont la même loi ($0{,}362$ et $0{,}353$ à 3 écarts-types). Autres alternatives~: rupture de 2~; 3 écarts-types après l'année~4, $0{,}061$~; $0{,}025$, et de 2 écarts-types après l'année~6, $0{,}151$~; écart-type multiplié par 2~; 3 les années de fort volume, $0{,}184$~; $0{,}285$~; effet de $B = 999$ au plus $0{,}0045$. Ces taux ne se comparent pas directement à ceux du fichier de puissance cités plus haut (J1 contre J2, sans réajustement, référence idéalisée). \emph{P-value retenue après réajustement} (volet~B, J1~/ J2, 500 réplications par point, $B = 999$, \code{docs/tableaux/}\allowbreak\code{20261018-}\allowbreak\code{issue116-chaine-J1.md} et \code{-J2.md}, à l'état du moteur consigné en tête du fichier~; aucun test inopérant, 0 sur 500 par point, $[0~;~0{,}007]$~; p-value de Monte-Carlo retenue dans toutes les réplications, V1 au bord, V3b à $\hat\delta^*$ intérieur)~: niveau $0{,}118$~/ $0{,}092$, contrôle de compatibilité seulement~; AR(1) à $\rho = 0{,}5$~: $0{,}072$~/ $0{,}074$~; à $\rho = 0{,}9$~: $0{,}044$~/ $0{,}070$~; tendance de 2 écarts-types~: $0{,}106$~/ $0{,}110$~; rupture de 2 écarts-types après l'année~4~: $0{,}068$~/ $0{,}054$. Constats hors modèle réglementaire, sans portée générale. Niveau de la p-value de Monte-Carlo sous le modèle ajusté ($R = 2\,000$, $B = 999$)~: J1, $0{,}1005$ à $\alpha = 0{,}10$ et $0{,}049$ à $0{,}05$~; J2, $0{,}0845$ et $0{,}039$, écart mineur conservateur aux deux seuils sur J2, la p-value marginale ne rejetant presque pas au régime intérieur (aucune des 75 réplications intérieures de J1, $0{,}032$ des 464 de J2). Niveau de la p-value conditionnelle au régime de $\hat\delta$ (V3h, tableau~T1 de \code{docs/tableaux/}\allowbreak\code{20261010-}\allowbreak\code{issue229-p-conditionnelle-regime.md}~; conditions du tableau et cas de J1 à la section~\ref{sec:calibration-mc})~: J2, $0{,}0985$ $[0{,}0858~;~0{,}1124]$ à $\alpha = 0{,}10$ et $0{,}0485$ $[0{,}0395~;~0{,}0588]$ à $0{,}05$, compatible.
+\textbf{Pertinence à $T = 8$.} Ligne de type test à $\hat\pi_t$ variable, diagnostic à $\hat\pi_t$ constant (règle~R15, rubrique~6), où sa p-value de Monte-Carlo reste calculée sans être retenue~; les mesures qui suivent sont celles de sa p-value de Monte-Carlo, retenue dans toutes les réplications à l'état du moteur consigné en tête de chaque fichier, où la ligne est de type test dans tous les régimes. $G \le (T-1)/\sqrt{T} = 2{,}475$ à $T = 8$ (borne algébrique), qui vaut aussi pour les réplications, sans plancher propre. Puissance à $\alpha = 0{,}10$ sous des alternatives au modèle ajusté de J2 ($R = 1\,000$ jeux par scénario, \code{docs/tableaux/}\allowbreak\code{20261010-}\allowbreak\code{issue229-p-conditionnelle-puissance.md}, section~\ref{sec:calibration-mc}), p-value marginale V1 (retenue au bord)~/ conditionnelle V3h (retenue à $\hat\delta$ intérieur), sur l'ensemble des jeux et au régime intérieur~: contamination $\lambda = 3$, $0{,}427$ et $0{,}273$~/ $0{,}442$ et $0{,}378$~; $\lambda = 4$, $0{,}678$ et $0{,}380$~/ $0{,}698$ et $0{,}565$ (constat de simulation). \emph{Puissance contre une année contaminée} (volet~A, J1, $\hat\pi_t$ constant, $20\,000$ séries par point, $\alpha = 0{,}10$~; protocole et fichier au tableau~\ref{tab:tracabilite-puissance}), test à $\delta = 1$ imposé, sans réajustement, à $B$ infini~: référence idéalisée, non puissance de la p-value retenue~: 3~; 4~; 5 écarts-types, $0{,}503$~; $0{,}779$~; $0{,}936$ vers le haut, mais $0{,}175$~; $0{,}299$~; $0{,}457$ vers le bas~; niveau $0{,}099$. L'asymétrie tient à la convexité de l'exponentielle, qui fait passer de $\ln r_t$ à $r_t$~: un écart de $\lambda$ écarts-types de $\ln r_t$ vers le haut éloigne davantage le ratio que le même écart vers le bas~; ces écarts-types valent $\sqrt{1/\hat\pi} = 0{,}1438$ sur J1, et non $\hat\sigma$ (fiche~\ref{fiche:sup-f-ratios-bruts}), de sorte que ces taux ne se transposent pas à un autre jeu. Sur $z_t$ (fiche~\ref{fiche:grubbs}), les deux sens ont la même loi ($0{,}362$ et $0{,}353$ à 3 écarts-types). Autres alternatives~: rupture de 2~; 3 écarts-types après l'année~4, $0{,}061$~; $0{,}025$, et de 2 écarts-types après l'année~6, $0{,}151$~; écart-type multiplié par 2~; 3 les années de fort volume, $0{,}184$~; $0{,}285$~; effet de $B = 999$ au plus $0{,}0045$. Ces taux ne se comparent pas directement à ceux du fichier de puissance cités plus haut (J1 contre J2, sans réajustement, référence idéalisée). \emph{P-value retenue après réajustement} (volet~B, J1~/ J2, 500 réplications par point, $B = 999$, \code{docs/tableaux/}\allowbreak\code{20261018-}\allowbreak\code{issue116-chaine-J1.md} et \code{-J2.md}, à l'état du moteur consigné en tête du fichier~; aucun test inopérant, 0 sur 500 par point, $[0~;~0{,}007]$~; p-value de Monte-Carlo retenue dans toutes les réplications, V1 au bord, V3b à $\hat\delta^*$ intérieur)~: niveau $0{,}118$~/ $0{,}092$, contrôle de compatibilité seulement~; AR(1) à $\rho = 0{,}5$~: $0{,}072$~/ $0{,}074$~; à $\rho = 0{,}9$~: $0{,}044$~/ $0{,}070$~; tendance de 2 écarts-types~: $0{,}106$~/ $0{,}110$~; rupture de 2 écarts-types après l'année~4~: $0{,}068$~/ $0{,}054$. Constats hors modèle réglementaire, sans portée générale. Niveau de la p-value de Monte-Carlo sous le modèle ajusté ($R = 2\,000$, $B = 999$)~: J1, $0{,}1005$ à $\alpha = 0{,}10$ et $0{,}049$ à $0{,}05$~; J2, $0{,}0845$ et $0{,}039$, écart mineur conservateur aux deux seuils sur J2, la p-value marginale ne rejetant presque pas au régime intérieur (aucune des 75 réplications intérieures de J1, $0{,}032$ des 464 de J2). Niveau de la p-value conditionnelle au régime de $\hat\delta$ (V3h, tableau~T1 de \code{docs/tableaux/}\allowbreak\code{20261010-}\allowbreak\code{issue229-p-conditionnelle-regime.md}~; conditions du tableau et cas de J1 à la section~\ref{sec:calibration-mc})~: J2, $0{,}0985$ $[0{,}0858~;~0{,}1124]$ à $\alpha = 0{,}10$ et $0{,}0485$ $[0{,}0395~;~0{,}0588]$ à $0{,}05$, compatible.
 
 \textbf{Statut des valeurs.} Plancher, borne de $G$~: exacts. Puissances (fichier de puissance, volets~A et~B) et niveau~: constats de simulation, hors modèle réglementaire ou sous le modèle ajusté~; volet~A~: référence idéalisée, effet de $B$ calculé exactement conditionnellement à la loi nulle simulée~; intervalles de Clopper--Pearson dans les fichiers de résultats.
 \end{fiche}
@@ -19590,10 +19592,13 @@ $T$, moyenne des corrélations de Spearman $T_k$ pondérée par $I-k-1$, formule
 même annexe dans la version révisée du \emph{Claims Reserving Manual} (1997), \emph{op.\ cit.},
 p.~D6.42--D6.46~; C.~Spearman (1904), \emph{op.\ cit.} pour la corrélation de rang.}
 \Cadre
-Pour chaque paire de colonnes adjacentes $(k-1 \to k)$ et $(k \to k+1)$, on
-calcule la corrélation de rang de Spearman entre les facteurs individuels
+Pour chaque paire de colonnes adjacentes $(k-1 \to k)$ et $(k \to k+1)$ d'au moins trois facteurs
+communs, on calcule la corrélation de rang de Spearman entre les facteurs individuels
 observés sur les mêmes années de survenance. L'agrégation est pondérée par
-$n_k - 1$. Hypothèses non testées~: continuité, absence d'ex \ae quo~; les facteurs de chacune
+$n_k - 1$. \emph{Écart à la source.} La formule (G5) de Mack (1994, annexe~G) somme jusqu'à la paire de deux
+facteurs, de poids~1~; l'outil l'écarte, une corrélation de rang sur deux points ne pouvant valoir que
+$\pm 1$. La même règle s'applique à l'observé et aux réplications~: l'écart change la statistique, non la nature
+de la p-value. Sur le triangle de contrôle, $\hat\rho = 0{,}359$~; il vaudrait $0{,}269$ avec cette paire. Hypothèses non testées~: continuité, absence d'ex \ae quo~; les facteurs de chacune
 des deux colonnes sont aplatis séparément à \code{TOL\_EX\_AEQUO} au plancher~0 avant la garde
 $\mathrm{sd} = 0$ et \code{rank()}, des facteurs égaux à la tolérance près recevant le même rang
 (§\ref{sec:ex-aequo}). La paire $(k-1, k)$ est exclue si l'une de ses deux colonnes
