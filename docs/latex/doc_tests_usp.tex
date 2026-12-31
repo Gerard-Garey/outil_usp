@@ -8892,12 +8892,13 @@ de l'ordre de la granularité.
   le corrige sur J2~: sachant $\hat\delta^{*} = 1$ (722 réplications sous le modèle ajusté), au seuil $0{,}10$,
   Mann--Kendall rejette dans $0{,}0305$ $[0{,}0192~;~0{,}0458]$ des cas avec la p-value marginale et dans
   $0{,}0803$ $[0{,}0616~;~0{,}1026]$ avec la p-value conditionnelle, pour une taille lissée de $0{,}0711$.
-  L'outil ne la retient pas au bord~: elle y rend conservateurs les tests d'hétéroscédasticité, de valeurs aberrantes et
-  d'asymétrie, et y perd de la puissance (règle retenue, section~\ref{sec:calibration-mc}). Ainsi, sur J2, le taux de Breusch--Pagan
+  L'outil ne la retient pas au bord~: sur J2 et J3, elle y est conservatrice en moyenne pour les huit statistiques
+  d'hétéroscédasticité, de valeurs aberrantes et d'asymétrie (non pour Goldfeld--Quandt, qu'elle y rapproche du seuil), et elle y
+  perd de la puissance sous les alternatives mesurées (règle retenue, section~\ref{sec:calibration-mc}). Ainsi, sur J2, le taux de Breusch--Pagan
   studentisé, seul test de~H2, passe de $0{,}1205$ $[0{,}0976~;~0{,}1465]$ à $0{,}0554$
   $[0{,}0399~;~0{,}0747]$ (sur J1, de $0{,}128$ à $0{,}110$, plus près du seuil). En outre, le niveau de cette p-value conditionnelle n'est mesuré
   dans aucun ordre des volumes défavorable à Mann--Kendall, où l'écart de la p-value exacte, celle que cette ligne
-  retient au bord, est libéral (constats de simulation, tableau~T1~bis de \code{docs/tableaux/}\allowbreak\code{20261018-}\allowbreak\code{issue229-p-conditionnelle-regime.md}).
+  retient au bord~1, est libéral (constats de simulation, tableau~T1~bis de \code{docs/tableaux/}\allowbreak\code{20261018-}\allowbreak\code{issue229-p-conditionnelle-regime.md}).
   La loi de permutation de
   Pitman de la pente est exacte à $T \le 9$ sous sa propre hypothèse nulle
   d'échangeabilité, à volumes fixés (même réserve), quel que soit le régime de $\hat\pi_t$, mais non sous le modèle
@@ -9717,7 +9718,7 @@ Spearman & $\hat\rho_s$ & $\mathcal{N}$ / $t(T-2)$ & Convergence en loi &
 Non établie dans la littérature consultée & Indépendance, absence d'ex \ae quo &
 Loi de permutation exacte employée à $\hat\pi_t$ constant, $T \le 9$, sans ex \ae quo~; Monte-Carlo sinon \\
 
-Smirnov (diagnostic) & $D$ & \emph{Aucune} employée~: loi combinatoire exacte à $T$ fini (\code{ks.test()}, sans ex \ae quo)~; loi limite de Kolmogorov de $\lambda D$ non calculée & --- & Sans objet &
+Smirnov (diagnostic) & $D$ & \emph{Aucune} employée à $T < 200$~: loi combinatoire exacte à $T$ fini (\code{ks.test()}, sans ex \ae quo)~; loi limite de Kolmogorov de $\lambda D$ non calculée & --- & Sans objet &
 $z$ échangeable ($\hat\pi_t$ constant), partition par les $x_t$, ceux-ci fixés (non fondé en réserve
 n\textsuperscript{o}~1, §\ref{sec:t8}) & Exacte à $\hat\pi_t$ constant, $p_{\min} = 2/70$~; aucune p-value retenue (diagnostic par décision, fiche~\ref{fiche:smirnov}) \\
 
@@ -16621,8 +16622,8 @@ test}. Ils permettent en outre trois lectures qu'aucun test ne fournit~:
 identifier la colonne responsable d'un rejet, repérer le point qui l'entraîne, et
 constater le rétrécissement du nuage à mesure que $n_j$ décroît, rappel visuel
 que les dernières colonnes d'un carré ne reposent que sur trois puis deux points (la dernière colonne de
-facteurs, qui n'en compte qu'un, n'a pas de panneau)~; celles d'un trapèze en gardent davantage, trois au moins sur un
-$8\times6$, et ont toutes le leur.
+facteurs, qui n'en compte qu'un, n'a pas de panneau)~; aucune colonne de facteurs d'un trapèze n'en compte qu'un~: la dernière en garde
+$I - J + 1 \ge 2$, soit deux sur un $8\times7$ et trois sur un $8\times6$.
 
 \medskip
 Le graphique des ordonnées à l'origine résume les mêmes informations sous forme
