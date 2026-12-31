@@ -393,6 +393,11 @@ Preuves complètes : rapports du dossier `docs/revues/20261231-revue-version-4.0
 
 **Décompte à la fin de la séance** (31/12/2026) : trois défauts (CV-1 à CV-3), sous le seuil. Quatorze corrections retenues, toutes sauf CV-4 et CV-6, maintenus : au-delà de dix, alerte soumise au mainteneur, qui refuse un plan de correction (« Non, tout ici ») : les corrections se font sur cette branche. Une seule change un résultat (CV-1).
 
+**Réponses du mainteneur à l'étape 6** (31/12/2026, outil de questions) :
+1. *Visa de #749* : « Visa accordé », sur `docs/tableaux/20261231-issue749-lignes-colonnes-masquees.md` (md5 `df63f0d1205f518998a4d2942f3a1b87`) et `R/engine.R` au md5 `24daec703d0d5fb699e14cceff8c266b`. Relectures rendues avant la question : `audit` (conforme avec réserves, quatre mineurs) et `actuary` (validé). Batteries au commit visé : reproductibilité 7 cas sur 7 ; unitaires 6 363 assertions, un seul échec, le contrôle de fraîcheur, qui attend le relevé du commit.
+2. *Second script de CV-16*, `tests/niveau_mw_trapeze_t8.R` : « Le laisser et le dire ». Causes : `coder-2-scripts-de-mesure-762.md`.
+3. *Aide de saisie des primes, dépenses de gestion (B(2)(f))* : « Compléter l'aide » ; ajouté à #755.
+
 ## 4. Défauts mineurs
 
 Décision du mainteneur (31/12/2026) : écrire au document les deux limites qui touchent σ_USP (`actuary-3` m-1, `actuary-3b` m-8) ; les autres sont laissés et listés dans la PR.
