@@ -185,6 +185,7 @@ Les entrées antérieures de ce paragraphe (S6, #567 ; créneau A2, #612 et #615
 **Décisions.** Forme (b) de #618, mesure reproductible à son état seulement : Q-74-3 (a), E-25/11 (Q-74), 25/11/2026. Citation du script gardée dans le commentaire de `R/engine.R` : Q-74-10 (a), E-25/11 (Q-74, suite). Critère ADR 0018 de #618 : E6.
 **Correspondance SHA.** `d6ff884` (arbre ; `R/engine.R` md5 `5bffa722…`, script md5 `1e320e8e…`) = mesure L-A de #612 (`docs/tableaux/20261123-issue612-simulation-jm1-trapeze.md` et fichiers de même préfixe) ; `414e723` = V2 native et citation du script dans `R/engine.R` ; `1abac22` = fusion de la PR #614, état de `main` du constat de l'issue.
 **Renvois.** #618 et son commentaire `issuecomment-7162097434` ; #612, #615 ; feuille de route, fiche « Jalon JS2 », étape 6 ; ADR 0018.
+- Mesure de niveau du trapèze, `tests/niveau_mw_trapeze_t8.R` : **ne se relance plus**, laissé tel quel par décision du mainteneur du 31/12/2026 (#762, CV-16 de la troisième revue de version). Trois causes, établies par exécution (`docs/revues/20261231-revue-version-4.0.0-3/coder-2-scripts-de-mesure-762.md`) : contrôle (m4), qui attend un refus des trapèzes, levé depuis (`f9eaff7`) ; contrôle (r297), une p de Monte-Carlo passée de 0,890 à 0,894 avec le comptage des égalités de #712 (`74543865`) ; contrôle (graines), bases rejouées à dessein par `tests/simulation_jm1_trapeze_t8.R`. Les valeurs publiées restent versées dans `docs/tableaux/`.
 
 ## `mw:m1` — Absence de tendance des facteurs avec le cumulé (partie III, § Hypothèse M1)
 

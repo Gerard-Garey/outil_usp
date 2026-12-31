@@ -540,6 +540,6 @@ Décision du mainteneur (31/12/2026) : écrire au document les deux limites qui 
 
 Mené le 31/12/2026, avant l'entrée de #749, sur une copie portant le code entier (`927a4400` dans la copie ; `R/engine.R` md5 `24daec703d0d5fb699e14cceff8c266b`, `app.R` md5 `6d793510abd0dbfdfed08b37149a12fb`, `R/display_helpers.R` md5 `e4c1f950053647109cfdba2ef7b12a48`). Rapports : `audit-3` à `audit-6`, `app-review-2`, avis `actuary-8`. Verdicts reportés à la rubrique 2.
 
-**Tête auditée** : TETE
+**Tête auditée** : à noter à l'entrée de #749, après vérification de l'identité du code.
 
 Défauts cumulés sur les deux séances : neuf (CV-1 à CV-3, CV-17 à CV-22), sous le seuil de dix. L'alerte des corrections retenues est à reposer à la fin de la seconde séance si elle en ajoute.
