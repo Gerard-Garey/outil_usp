@@ -2883,7 +2883,13 @@ réserve, au lieu de $5~\%$ et $5{,}7~\%$. Trois raisons~: l'article~149, paragr
 remplaçables les écarts-types des activités soumises~; ces écarts-types prennent, dans le calcul de
 l'article~148, la place de ceux du segment, que l'article~218, paragraphe~1, point~c), rend
 remplaçables~; quand toute l'activité du segment est soumise, le segment, périmètre de
-l'annexe~XVII, et l'activité soumise coïncident. Cette lecture n'est pas énoncée par le règlement.
+l'annexe~XVII, et l'activité soumise coïncident. Deux textes de procédure vont dans le même sens sans énoncer cette
+lecture. L'approbation peut être révoquée quand l'entreprise «~a cessé de respecter les conditions énoncées à
+l'article~101 de la directive 2009/138/CE et aux articles~218, 219 et~220~» (règlement d'exécution
+(UE)~2015/498, article~6, point~a)), texte qui ne met pas à part l'article~149. L'article~R.~352-5 (V) du code des
+assurances définit le sous-ensemble remplaçable comme «~un sous-ensemble des paramètres précisés à l'article~218~». L'outil
+en déduit, par raisonnement, qu'un paramètre propre à une activité soumise doit être l'un des paramètres de
+l'article~218~; on peut objecter que l'écart-type de l'acte d'exécution n'est pas précisé à cet article. Cette lecture n'est pas énoncée par le règlement.
 La lecture contraire, selon laquelle le silence des articles~218 et~220 et de l'annexe~XVII exclut
 le calcul, est écartée par l'outil~; le texte ne la dément pas. Le reste de la méthode est
 inchangé~: barème court (section~G, paragraphe~2, qui vise tous les segments de l'annexe~XIV),
@@ -2932,14 +2938,27 @@ sur la table~; l'outil ne connaît ni acte qui modifie le règlement d'exécutio
 autre système désigné.
 
 \noindent
-\emph{Exigences de données d'une activité entièrement soumise.} Ces trois exigences sont celles de
-l'outil, non du règlement~; elles sont à la charge de l'entreprise, et l'outil ne les vérifie pas~:
-les années retenues dans le calcul relèvent toutes de ce régime (à défaut, les années antérieures sont à écarter, exclusion à justifier et à documenter~:
-profondeur~$T$ réduite en primes et en réserve n\textsuperscript{o}~1, triangle réduit avant d'être
-fourni en réserve n\textsuperscript{o}~2, où l'outil ne tronque pas~; si moins de cinq années
-relèvent de ce régime, l'exigence ne peut pas être tenue)~; les montants sont pris après effets du système de péréquation~; les flux de ce système
-sont traités comme dans la mesure de volume à laquelle $\sigma_{\mathrm{USP}}$ est appliqué. Leur
-motif est la cohérence des deux termes du mélange~: l'article~149, paragraphe~2, points~b) et~c),
+\emph{Exigences de données d'une activité entièrement soumise.} Ces trois exigences sont à la charge
+de l'entreprise, et l'outil ne les vérifie pas. La première applique à ce cas deux exigences du
+règlement~: des données représentatives du risque des douze mois à venir (B(2)(a), C(2)(a), D(2)(a)),
+et cohérentes quand elles proviennent de périodes différentes mais servent à la même estimation
+(article~19, paragraphe~2, point~b), rendu applicable par l'article~219, paragraphe~1, point~a))~; le
+règlement n'y nomme pas les systèmes de péréquation, et la règle stricte, toutes les années sous ce
+régime, est celle de l'outil. Les deux autres sont celles de l'outil~: le règlement ne les énonce pas.
+Elles s'écrivent ainsi~: les années retenues dans le calcul relèvent toutes de ce régime (à défaut, les
+années antérieures sont à écarter, exclusion à justifier et à documenter~; si moins de cinq années
+relèvent de ce régime, l'exigence ne peut pas être tenue)~; les montants sont pris après effets du
+système de péréquation~; les flux de ce système sont traités comme dans la mesure de volume à laquelle
+$\sigma_{\mathrm{USP}}$ est appliqué. Écarter des années n'a pas le même effet selon la méthode. En
+primes et en réserve n\textsuperscript{o}~1, la profondeur~$T$ est réduite~; en réserve
+n\textsuperscript{o}~1, une année est un exercice, dont la provision d'ouverture porte encore des
+sinistres d'années d'accident antérieures~: un exercice postérieur au changement de régime peut donc
+rester mêlé. En réserve n\textsuperscript{o}~2, le triangle est réduit avant d'être fourni, l'outil ne
+tronquant pas~: les conditions de dimension de D(2)(b), (c) et~(e) valent pour le triangle réduit, un
+carré privé de ses premières années d'accident perdant autant d'années de développement, et D(2)(d)
+s'applique à sa nouvelle première année d'accident (section~\ref{sec:mw},
+p.~\pageref{sec:troncature-triangle}). Le motif des deux dernières exigences est la cohérence des deux
+termes du mélange~: l'article~149, paragraphe~2, points~b) et~c),
 définit l'estimation qui sert à déterminer l'écart-type de l'acte, dans les bornes de ce paragraphe,
 à partir de montants de sinistres et de provisions qui comprennent les effets du système (il ne le
 précise pas pour la prime acquise)~; l'annexe~XVII ne dit rien de ces effets pour les données. La
@@ -17159,7 +17178,8 @@ tête des avertissements (§\ref{sec:controles})~: vérifier qu'aucune année de
 manque en fin de tableau, un triangle carré privé de ses dernières colonnes ayant la même forme,
 que rien ne distingue d'un vrai trapèze~; le calcul tient pour achevé à l'année~$J$ le
 développement des années $i = 0, \ldots, I - J$ (réserve nulle), hypothèse que l'entreprise doit
-justifier, D(2)(d) ne l'exigeant que de la première année d'accident. Tronquer le triangle exclut
+justifier, D(2)(d) ne l'exigeant que de la première année d'accident.
+\label{sec:troncature-triangle}Tronquer le triangle exclut
 des années d'accident~: cette exclusion est à justifier, l'article~219, paragraphe~1, point~a),
 rendant applicable l'article~19, paragraphe~1, point~b), selon lequel aucune donnée pertinente
 n'est exclue sans justification~; après l'exclusion des années les plus anciennes, D(2)(d)
