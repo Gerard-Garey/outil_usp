@@ -968,7 +968,7 @@ fam_attendues <- function(pt) c(
   paste0("B. H1 - linearite / proportionnalite (annexe XVII ", pt, "(i))"),
   paste0("C. H2 - structure de variance (annexe XVII ", pt, "(ii))"),
   paste0("D. H3 - lognormalite (annexe XVII ", pt, "(iii))"),
-  paste0("E. H4 - independance et validite du MV (annexe XVII ", pt, "(iv))"))
+  paste0("E. H4 - independance (lecture de l'outil) et validite du MV (annexe XVII ", pt, "(iv))"))
 verifier("Citation H1-H4, premium : annexe XVII, B(2)(g)(i) a (iv) (issue #92)",
          identical(familles_h(r_b), fam_attendues("B(2)(g)")))
 verifier("Citation H1-H4, reserve1 : annexe XVII, C(2)(e)(i) a (iv) (issue #92)",

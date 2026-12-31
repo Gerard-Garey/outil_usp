@@ -103,3 +103,29 @@ Ces valeurs sont relevées par `identite_code()` au chargement par l'application
 - La sélection par défaut : variantes principales, hors lignes sur ratios bruts, dont la case est décochée au départ (47 lignes sur 54 pour les méthodes lognormales, 23 sur 25 pour Merz-Wüthrich). Le rapport figé par défaut est inchangé.
 - L'encadré, les trois comptes et l'annexe des tests exclus, colonne « Base » comprise : la base y est une propriété de la ligne, non un choix.
 - Les points 1 à 4, 6 et 7. Le moteur calcule toutes les lignes ; aucun résultat ne change.
+
+## Annotation du 31 décembre 2026 — point 3 : l'empreinte du résultat est le md5 d'un texte canonique, non plus de l'objet sérialisé (#731)
+
+> *Rédigée par l'agent architect (IA) sur `claude/empreinte-et-textes` (PR brouillon #746), après le commit `4db46137`. Le texte qui précède n'est pas réécrit.*
+
+**Pourquoi le point 3 est rouvert.** `saveRDS(res, version = 3)` écrit aussi la façon dont R range l'objet. À calcul égal, l'empreinte changeait donc après le tracé du QQ-plot à δ̂ intérieur, après relecture d'un `.rds` de version 2, selon la locale, et selon le type entier ou double des arguments. Sous `options(scipen = 999)`, c'est l'objet lui-même qui changeait, par des textes de `res$tests`.
+
+**Point 3, modifié (« résultat » seulement).**
+- L'empreinte est le md5 d'un **texte canonique de l'objet entier** (`.empreinte_texte_canonique()`), après retrait de `metadata$horodatage` et `metadata$duree_sec`, comme avant.
+- Ce texte porte, pour chaque élément, sa nature, sa longueur, ses attributs triés par nom et ses valeurs : nombres en `%.17g`, sans arrondi ajouté ; textes en UTF-8, précédés de leur nombre d'octets ; lignes séparées par LF.
+- **Confondus** : un entier et un double égaux, un `NA` entier et un `NA` double, 0 et -0, deux ordres des mêmes attributs. `NA` et `NaN` restent distincts.
+- Un type que le moteur ne rend pas (fonction, symbole, complexe) lève une erreur qui le nomme.
+- Les points d'entrée du moteur fixent `scipen = 0` et `digits = 7`, en plus de `OutDec = "."`, et rendent ses options à l'appelant (`.engine_point_decimal()`).
+
+**Conséquence pour les pièces déjà produites.** L'empreinte de résultat d'un rapport figé antérieur à `4db46137` **ne se compare plus** à celle d'un rapport nouveau, même pour un calcul identique : un écart entre les deux ne prouve rien. L'empreinte des données ne change pas et reste comparable.
+
+**Limites.**
+- L'empreinte dépend toujours de la plateforme : dérive de l'ADR 0006 et `metadata$version_R`. L'encodage natif de la session, que le point 3 citait parmi les causes, n'y entre plus.
+- Réserve : un texte non ASCII **sans marque d'encodage** donne encore une empreinte différente selon la locale. `audit` n'en a trouvé aucun dans un résultat du moteur.
+- Coût : à B = 9 999, environ 1 s pour une méthode lognormale (0,025 s avant) et 0,16 s pour la réserve n° 2 ; négligeable à B = 999 (mesures d'`audit`).
+
+**Ce que l'annotation ne change pas.** Les autres points. `run_engine()` n'appelle toujours pas `engine_empreinte()` ; les sept références sont identiques à seuil 0. L'arrondi avant empreinte reste écarté, pour la raison donnée dans « Options écartées ».
+
+**Preuves** : `docs/revues/20261231-c2-6-empreinte-et-textes/audit-1-issue-731.md` ; `tests/unitaires/test_rapport_html.R` et `test_outdec.R`.
+
+**Effet sur les résultats** : aucun σ_USP, aucune p-value, aucun verdict.

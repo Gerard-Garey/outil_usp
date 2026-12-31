@@ -315,3 +315,31 @@ La prochaine revue de la 4.0.0 (`claude/revue-version-4.0.0-3`) lit donc les deu
 **3. Étape 9.** Le fichier de revue est versé puis retiré, et le PDF commité s'il est dû, **avant** le handoff, qui reste le dernier commit (points 20 et « ADR 0004 du dépôt modèle » du corps).
 
 **Effet sur les résultats** : aucun.
+
+## Annotation du 31 décembre 2026 — rang du numéro : couple de séries incohérent refusé par `run_engine()` (E-31/12 (numéro), #732)
+
+> *Rédigée par l'agent architect (IA) sur `claude/empreinte-et-textes` (PR brouillon #746), en application de la décision du mainteneur du 31/12/2026. Elle complète l'annotation du 27/12/2026 sur le rang du numéro, point 2. Le texte qui précède n'est pas réécrit.*
+
+**1. Le cas.** Deux séries R de classe `ts`, chacune bien formée, portent sur des périodes différentes (primes 2010-2017, sinistres 2011-2018). Sous 4.0.0, `run_engine()` les appariait par position quand T était fourni et rendait un σ_USP sans message. #732 doit les refuser. C'est un cas (b), resté ouvert pour une entrée que `run_engine()` lui-même acceptait.
+
+**2. Décision du mainteneur** : « Garder 4.1.0 ». Le refus nouveau d'un **couple de séries bien formées une à une, mais incohérentes entre elles**, n'est pas une rupture. L'option retenue le dit ainsi : « Le couple d'années différentes est traité comme une entrée mal formée ». Ce refus laisse donc intacte la condition de rang mineur (« tout appel valable le reste »).
+
+**3. Portée : ce cas seul.**
+
+| Cas | État au 31/12/2026 |
+|---|---|
+| (b) deux séries `ts` de périodes différentes | **tranché** : pas une rupture |
+| (b) matrice à plusieurs colonnes, à la place d'une série | relève de la règle existante sur l'entrée mal formée (avis d'`actuary`) |
+| (b) série `ts` de fréquence autre qu'annuelle ; série `ts` déclarée « plus récente en premier » | refus **décidés** (E-31/12 (#732, périodes) et (#732, ordre)) ; la question sur le numéro ne nommait pas ces deux cas : rang **à confirmer** par le mainteneur au visa du tableau de #732 *[tranché le même jour : point 4]* |
+| (b) toute autre entrée bien formée que `run_engine()` acceptait | **ouvert** |
+| (a), (c) et (d) | inchangés (annotation du 27/12/2026) |
+
+Un cas ouvert va au mainteneur, sans choix par défaut. Le numéro 4.1.0 reste à confirmer au gel (#678).
+
+**Effet sur les résultats** : aucun par cette annotation ; ceux de #732 relèvent de son tableau et de son visa.
+
+**4. Complément du même jour : les autres refus de #732** (E-31/12 (numéro, suite)).
+
+- **Décision du mainteneur** : « Garder 4.1.0 » vaut aussi pour trois refus : série `ts` de fréquence autre qu'annuelle ; série `ts` déclarée « plus récente en premier » ; série `zoo` ou `xts`, dont l'outil ne lit pas les dates (refus décidé le même jour, E-31/12 (#732, `zoo` et `xts`)). Raison donnée : « Même raisonnement : ces entrées sont traitées comme mal formées, ce n'est pas une rupture. »
+- **Ce que cela admet** : certains de ces appels rendaient un σ_USP juste avant #732. Ils sont refusés parce que leur ordre ou leurs dates contredisent la lecture par rang, ou ne permettent pas de la contrôler.
+- **Portée** : avec le point 3, le rang de tous les refus nouveaux de #732 est réglé. Toute **autre** entrée bien formée que `run_engine()` acceptait reste un cas **ouvert**, de même que (a), (c) et (d) dans leur état du 27/12/2026.

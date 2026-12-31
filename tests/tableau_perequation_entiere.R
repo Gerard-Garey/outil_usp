@@ -35,12 +35,29 @@
 #    standard.
 #  Partie 3, non-changements et condition de la version 4.1.0 : appels valables
 #    sous 4.0.0 (FALSE en XIV-1 ; absente, FALSE et TRUE ailleurs ; sigma saisi
-#    ou non ; deux dates) : objet complet identical() au moteur avant,
-#    parametre_final identical() a v400 ; objets PRODUITS PAR v400, enregistres
+#    ou non ; deux dates) : objet complet identical() au moteur avant, une
+#    fois posees les SUBSTITUTIONS de texte, parametre_final identical() a
+#    v400 ; objets PRODUITS PAR v400, enregistres
 #    et relus, acceptes par engine_parametre_standard(), engine_derogations()
 #    et rapport_html(), les deux tables identical() a celles que rend v400 ;
 #    refus maintenus ; valeurs rendues par engine_valider_declarations() ; les
 #    cas de tests/reference/.
+#  Textes changes depuis e6381bc (#702) : liste FERMEE de SUBSTITUTIONS
+#    (methodes, champ, lignes, ancien texte, nouveau texte, issue), posees sur
+#    le resultat du moteur avant, avant identical(). Chacune doit agir une
+#    fois et une seule sur chaque ligne qu'elle vise, dans chaque cas des
+#    methodes qu'elle vise. Aucun nombre n'y entre : champs de texte seuls, et
+#    memes nombres dans l'ancien et le nouveau texte ; la cellule que nomme
+#    #733 y est une marque (<i>, <j>), remplie par un calcul independant sur
+#    le triangle. Un nombre, un verdict ou un texte change hors de la liste
+#    fait echouer le script : a expliquer, non a contourner. parametre_final
+#    est compare a v400 sans substitution.
+#  Fraicheur (#702) : tests/unitaires/test_fraicheur_preuves.R echoue tant que
+#    le releve le plus recent de docs/tableaux/ ne cite pas les md5 de
+#    R/engine.R et de R/display_helpers.R de l'arbre. Tout commit qui change
+#    l'un des deux relance donc ce script et verse un nouveau releve date
+#    (AAAAMMJJ-issue<N>-perequation-entiere.md) ; les releves anterieurs ne se
+#    modifient pas. Duree : une dizaine de minutes.
 #  Valeurs visees (#697) : les 14 sigma_USP de la partie 1 du tableau vise le
 #    25/12/2026 (commit 2d41b4a, verse tel quel dans PIECE_VISEE) sont ecrits
 #    dans VISE avec leur cle (methode, date, T) et compares aux sigma_USP
@@ -99,6 +116,42 @@ VISE <- data.frame(
             0.1062228021, 0.1062228021, 0.0271778536, 0.0271778536,
             0.0714720418, 0.0853457669, 0.0949240681,
             0.0866520418, 0.0966157669, 0.1025140681))
+# Textes changes depuis e6381bc (#702) ; liste fermee, voir l'en-tete. lignes :
+# champ `test` des lignes visees de res[[bloc]].
+N_SUBSTITUTIONS <- 4L
+LIGNES_H4 <- c("Autocorrelation d'ordre 1 (Durbin-Watson)", "Ljung-Box (retard 2)",
+               "Test des suites (aleatoire des signes)", "Test de Bartels (rangs de von Neumann)",
+               "Centrage des residus standardises", "Variance unitaire des residus standardises",
+               "Autocorrelation d'ordre 1 (Durbin-Watson) sur ratios bruts",
+               "Test des suites sur ratios bruts", "p de famille (minP, lecture conjointe)")
+SUBSTITUTIONS <- list(
+  "famille H4" = list(
+    issue = "#694", methodes = c("premium", "reserve1"), bloc = "tests", champ = "famille",
+    lignes = LIGNES_H4,
+    ancien = "E. H4 - independance et validite du MV (annexe XVII ",
+    nouveau = "E. H4 - independance (lecture de l'outil) et validite du MV (annexe XVII "),
+  "amplitude du volume" = list(
+    issue = "#694", methodes = c("premium", "reserve1"), bloc = "controles", champ = "detail",
+    lignes = "Amplitude du volume (stabilite du perimetre)",
+    ancien = "une amplitude elevee signale une rupture de perimetre",
+    nouveau = "une amplitude elevee peut signaler une rupture de perimetre"),
+  "loi sur ratios bruts" = list(
+    issue = "#694, #736", methodes = c("premium", "reserve1"), bloc = "tests", champ = "loi",
+    lignes = c("Autocorrelation d'ordre 1 (Durbin-Watson) sur ratios bruts",
+               "Valeur aberrante isolee (Grubbs) sur ratios bruts"),
+    ancien = "loi classique INDICATIVE (ratios heteroscedastiques) -> Monte-Carlo",
+    nouveau = paste("loi classique INDICATIVE (pi_t constant : r_t i.i.d., mais lognormaux et",
+                    "non normaux) -> Monte-Carlo")),
+  "cellule aberrante" = list(
+    issue = "#733, #736", methodes = "reserve2", bloc = "tests", champ = "detail",
+    lignes = "Cellule aberrante du triangle (residus studentises externes)",
+    ancien = paste("aberrante du triangle (plus petit residu studentise externe) parmi les N_t = 22",
+                   "cellules des colonnes n_j >= 4, 3 cellule(s) des colonnes n_j = 3 non",
+                   "couverte(s). A lire"),
+    nouveau = paste("aberrante du triangle parmi les N_t = 22 cellules des colonnes n_j >= 4 (les 3",
+                    "cellules de la colonne n_j = 3 ne sont pas couvertes), la plus petite p-value de",
+                    "Student des residus studentises externes etant celle de la cellule (i = <i>, j =",
+                    "<j>), facteur C(i,j+1)/C(i,j). A lire")))
 
 # --- Options -------------------------------------------------------------------
 ARGS <- commandArgs(trailingOnly = TRUE)
@@ -262,16 +315,86 @@ juger_liees <- function(ta, tb, ic_a, ic_b, methode, ecart) {
            !identical(colonnes_changees(ta, tb), if (methode == "reserve2") character(0) else "estimation"),
          "intervalle non translate" = any(abs(ic_b - ic_a - ecart) > TOL))
 }
-# Partie 3 : objet complet contre la tete d'avant #670, parametre_final contre
-# v4.0.0.
-juger_inchange <- function(r_v400, r_avant, r_apres) {
+# Liste des substitutions (#702). Nombres d'un texte : toute suite de chiffres,
+# hors la notation du facteur de developpement ; les memes, en meme nombre, des
+# deux cotes.
+CHAMPS_TEXTE <- c("famille", "loi", "detail")
+nombres <- function(x) {
+  x <- gsub("C(i,j+1)/C(i,j)", "", x, fixed = TRUE)
+  sort(regmatches(x, gregexpr("[0-9]+([.,][0-9]+)?", x))[[1L]], method = "radix")
+}
+est_texte <- function(x) is.character(x) && length(x) == 1L && !is.na(x) && nzchar(x)
+juger_liste <- function(liste) {
+  e <- motifs("liste de substitutions vide" = !is.list(liste) || !length(liste))
+  if (length(e)) return(e)
+  textes <- all(vapply(liste, function(s) est_texte(s$ancien) && est_texte(s$nouveau), logical(1)))
+  c(motifs("substitution d'une valeur qui n'est pas un texte" = !textes,
+           "champ non textuel" = !all(vapply(liste, function(s) s$champ %in% CHAMPS_TEXTE, logical(1)))),
+    if (textes) motifs("nombre change par une substitution" = !all(vapply(liste, function(s)
+      identical(nombres(s$ancien), nombres(s$nouveau)), logical(1)))))
+}
+# Cellule (i, j), indices de base 0, de plus petite p-value de Student de son
+# residu studentise externe, parmi les colonnes d'au moins quatre facteurs :
+# refaite ici par lm() et rstudent(), sans le moteur.
+cellule_du_minimum <- function(tri) {
+  l <- do.call(rbind, lapply(seq_len(ncol(tri) - 1L), function(j) {
+    i <- which(!is.na(tri[, j + 1L])); n <- length(i)
+    if (n < 4L) return(NULL)
+    x <- tri[i, j]; y <- tri[i, j + 1L]
+    t <- stats::rstudent(stats::lm(y ~ 0 + x, weights = 1 / x))
+    data.frame(i = i - 1L, j = j - 1L, p = 2 * stats::pt(-abs(t), n - 2L))
+  }))
+  l[which.min(l$p), ]
+}
+CELLULE <- cellule_du_minimum(OT$.tri)
+remplir <- function(x) gsub("<j>", CELLULE$j, gsub("<i>", CELLULE$i, x, fixed = TRUE), fixed = TRUE)
+# Pose la liste sur un resultat du moteur avant. n : poses par substitution ;
+# manques : substitutions qui n'agissent pas une fois et une seule sur chaque
+# ligne visee (plusieurs lignes peuvent porter le meme nom de test : une seule
+# doit contenir l'ancien texte).
+substituer <- function(r, methode, liste) {
+  n <- stats::setNames(integer(length(liste)), names(liste)); manques <- character(0)
+  for (k in names(liste)) {
+    s <- liste[[k]]
+    if (!(methode %in% s$methodes)) next
+    noms <- vapply(r[[s$bloc]], function(x) as.character(x$test)[1L], "")
+    for (l in s$lignes) {
+      i <- Filter(function(i) {
+        x <- r[[s$bloc]][[i]][[s$champ]]
+        est_texte(x) && est_texte(s$ancien) && grepl(s$ancien, x, fixed = TRUE)
+      }, which(noms == l))
+      x <- if (length(i) == 1L) r[[s$bloc]][[i]][[s$champ]]
+      if (is.null(x) || length(gregexpr(s$ancien, x, fixed = TRUE)[[1L]]) != 1L) {
+        manques <- c(manques, k)
+        next
+      }
+      r[[s$bloc]][[i]][[s$champ]] <- sub(s$ancien, remplir(s$nouveau), x, fixed = TRUE)
+      n[[k]] <- n[[k]] + 1L
+    }
+  }
+  list(objet = r, n = n, manques = manques)
+}
+# Usage de la liste sur l'ensemble des cas : poses par substitution.
+juger_usage <- function(n)
+  motifs("substitution jamais utilisee" = length(n) < 1L || any(n < 1L))
+# Partie 3 : objet complet contre la tete d'avant #670, substitutions posees ;
+# parametre_final contre v4.0.0, sans substitution. Les attributs du jugement
+# portent les poses et, en cas d'ecart, sa description.
+juger_inchange <- function(r_v400, r_avant, r_apres, methode, liste = SUBSTITUTIONS) {
   e <- motifs("v4.0.0 sans sigma_USP" = !rendu(r_v400), "avant sans sigma_USP" = !rendu(r_avant),
               "apres sans sigma_USP" = !rendu(r_apres))
   if (length(e)) return(e)
-  motifs("resultat presque vide" = n_feuilles(r_avant) < 1000L,
-         "objet complet different de la tete" = !identical(OT$nettoyer(r_avant), OT$nettoyer(r_apres)),
-         "parametre_final different de v4.0.0" =
-           !identical(r_v400$parametre_final, r_apres$parametre_final))
+  e <- motifs("resultat presque vide" = n_feuilles(r_avant) < 1000L)
+  if (length(e)) return(e)
+  s <- substituer(r_avant, methode, liste)
+  a <- OT$nettoyer(s$objet); b <- OT$nettoyer(r_apres)
+  m <- motifs("substitution sans effet" = length(s$manques) > 0L,
+              "objet complet different de la tete" = !identical(a, b),
+              "parametre_final different de v4.0.0" =
+                !identical(r_v400$parametre_final, r_apres$parametre_final))
+  structure(m, n = s$n, ecarts = if (length(m))
+    c(if (length(s$manques)) paste("substitution sans effet :", unique(s$manques)),
+      OT$resumer_comparaison(OT$comparer_objets(a, b, tol = 0))))
 }
 # Objet produit par v4.0.0, enregistre et relu, donne aux fonctions de trace
 # et au rapport fige du moteur `moteur` ; tables de reference : celles que
@@ -415,8 +538,11 @@ R3 <- executer(CAS_3, function(k) {
   u <- function(m) appel(m, k$variante, k$l, k$date, k$declaration, sigma = k$sigma)
   o <- u(V400); a <- u(AVANT); b <- u(APRES)
   list(cas = k, n = n_feuilles(OT$nettoyer(a)),
-       inchange = juger_inchange(o, a, b), relu = juger_relu(o, APRES), echecs = character(0))
+       inchange = juger_inchange(o, a, b, VARIANTES[[k$variante]]$methode), relu = juger_relu(o, APRES), echecs = character(0))
 })
+POSES <- colSums(do.call(rbind, lapply(R3, function(r) attr(r$inchange, "n"))))
+E_SUBST <- c(juger_liste(SUBSTITUTIONS), juger_usage(POSES))
+ECARTS_3 <- unlist(lapply(R3, function(r) relever(r$cas$nom, attr(r$inchange, "ecarts"))))
 CAS_R <- list()
 for (v in names(VARIANTES)) for (d in names(DATES)) for (saisi in c(FALSE, TRUE))
   for (p in list(list(NULL, "(activite_perequation absente)"),
@@ -512,13 +638,24 @@ cellule <- function(colonne, f) {
 }
 COL <- "colonnes changees inattendues"
 l8_ecart <- R1[[1L]]$sigma - R1[[1L]]$annexe
-inchange <- function(o = n_v400, a = n_avant, b = n_faux) juger_inchange(o, a, b)
+inchange <- function(o = n_v400, a = n_avant, b = n_faux, liste = SUBSTITUTIONS)
+  as.vector(juger_inchange(o, a, b, "premium", liste))
+# Resultat nouveau dont un champ d'une ligne de test est altere.
+ligne_alteree <- function(test, champ, f) {
+  b <- n_faux; i <- which(vapply(b$tests, `[[`, "", "test") == test)[1L]
+  b$tests[[i]][[champ]] <- f(b$tests[[i]][[champ]])
+  b
+}
+# Liste dont la substitution k est alteree.
+liste_alteree <- function(k, champ, valeur) modifier(SUBSTITUTIONS, c(k, champ), valeur)
+AMPLITUDE <- "amplitude du volume"
 ensemble_ok <- list(temoin = list(n = 2L, attendu = 2L, echecs = character(0)))
 MARQUE_VRAI <- "(activite_perequation = TRUE)"
 TEMOINS <- list(change(), liees(), inchange(), juger_relu(n_v400, APRES),
                 juger_refus(n_refuse, n_refuse_v400, MARQUE_VRAI), juger_decl(da, db, dx, dy),
                 as.vector(juger_reference(ref_n, ref_n)), juger_ensemble(ensemble_ok),
-                as.vector(juger_vise(VISE, CALCULE)))
+                as.vector(juger_vise(VISE, CALCULE)), juger_liste(SUBSTITUTIONS),
+                juger_usage(c(a = 1L, b = 2L)))
 neg <- function(attendu, obtenu) list(attendu = attendu, obtenu = as.vector(obtenu))
 NEGATIFS <- c(
   # sigma_USP absent : une forme par condition de rendu().
@@ -586,6 +723,45 @@ NEGATIFS <- c(
       b <- n_faux; b$bootstrap$sigma_boot[1L] <- b$bootstrap$sigma_boot[1L] * EPS2; inchange(b = b) })),
   "param\u00e8tre final de la 4.0.0 d\u00e9cal\u00e9 de deux \u00e9carts machine" =
     neg("parametre_final different de v4.0.0", inchange(o = pf(n_v400, "sigma_usp", sigma_de(n_v400) * EPS2))),
+  "texte chang\u00e9 hors de la liste (`detail` de Shapiro-Francia)" =
+    neg("objet complet different de la tete",
+        inchange(b = ligne_alteree("Shapiro-Francia", "detail", function(x) paste0(x, " ")))),
+  "texte chang\u00e9 dans un champ vis\u00e9 par la liste (`famille`)" =
+    neg("objet complet different de la tete",
+        inchange(b = ligne_alteree(LIGNES_H4[1L], "famille", function(x) sub("validite", "valeur", x)))),
+  "nombre chang\u00e9 dans un texte vis\u00e9 par la liste (amplitude 1,29 \u2192 1,30)" =
+    neg("objet complet different de la tete", local({
+      b <- n_faux
+      i <- which(vapply(b$controles, `[[`, "", "test") == SUBSTITUTIONS[[AMPLITUDE]]$lignes)
+      b$controles[[i]]$detail <- sub("1.29", "1.30", b$controles[[i]]$detail, fixed = TRUE)
+      inchange(b = b) })),
+  "verdict d'une ligne chang\u00e9 dans le r\u00e9sultat nouveau" =
+    neg("objet complet different de la tete",
+        inchange(b = ligne_alteree("Shapiro-Francia", "verdict", function(x) if (x == "OK") "ALERTE" else "OK"))),
+  "substitution retir\u00e9e de la liste" =
+    neg("objet complet different de la tete",
+        inchange(liste = SUBSTITUTIONS[names(SUBSTITUTIONS) != AMPLITUDE])),
+  "substitution inutile (ancien texte absent des r\u00e9sultats)" =
+    neg("substitution sans effet",
+        inchange(liste = c(SUBSTITUTIONS, list(inutile = modifier(SUBSTITUTIONS[[AMPLITUDE]], "ancien", "absent"))))),
+  "substitution visant une ligne de plus" =
+    neg("substitution sans effet",
+        inchange(liste = liste_alteree("famille H4", "lignes", c(LIGNES_H4, "Shapiro-Francia")))),
+  "liste de substitutions vide" = neg("liste de substitutions vide", juger_liste(list())),
+  "nombre donn\u00e9 comme ancienne valeur" =
+    neg("substitution d'une valeur qui n'est pas un texte",
+        juger_liste(liste_alteree(AMPLITUDE, "ancien", 0.1))),
+  "substitution d'un champ num\u00e9rique (`p_mc`)" =
+    neg("champ non textuel", juger_liste(liste_alteree(AMPLITUDE, "champ", "p_mc"))),
+  "nombre ajout\u00e9 au nouveau texte" =
+    neg("nombre change par une substitution",
+        juger_liste(liste_alteree(AMPLITUDE, "nouveau", "une amplitude de 10 signale une rupture"))),
+  "nombre du texte remplac\u00e9 par un autre (N_t = 22 \u2192 21)" =
+    neg("nombre change par une substitution",
+        juger_liste(liste_alteree("cellule aberrante", "nouveau",
+                                  sub("22", "21", SUBSTITUTIONS[["cellule aberrante"]]$nouveau)))),
+  "substitution jamais pos\u00e9e sur l'ensemble des cas" =
+    neg("substitution jamais utilisee", juger_usage(c(a = 0L, b = 2L))),
   "objet 4.0.0 absent" = neg("objet absent ou sans sigma_USP", juger_relu(NULL, APRES)),
   "objet 4.0.0 priv\u00e9 de son champ `activite_perequation`" =
     neg(TROIS_REFUS, juger_relu(sans_champ, APRES, n_v400)),
@@ -661,7 +837,7 @@ negatifs_ok <- vapply(NEGATIFS, function(x) length(x$attendu) > 0L && setequal(x
 motifs_ecrits <- function(e) if (is.call(e)) c(if (identical(e[[1L]], quote(motifs))) names(e)[-1L],
                                                unlist(lapply(as.list(e), motifs_ecrits)))
 JUGEMENTS <- list(juger_change, juger_liees, juger_inchange, juger_relu, juger_refus, juger_decl,
-                  juger_reference, juger_ensemble, juger_vise)
+                  juger_reference, juger_ensemble, juger_vise, juger_liste, juger_usage)
 MOTIFS <- unlist(lapply(JUGEMENTS, function(f) motifs_ecrits(body(f))))
 attendus <- sub("^temoin -- ", "", unlist(lapply(NEGATIFS, `[[`, "attendu")))
 sans_negatif <- setdiff(MOTIFS, attendus)
@@ -669,10 +845,12 @@ sans_negatif <- setdiff(MOTIFS, attendus)
 # --- Controles d'ensemble ------------------------------------------------------
 tenus <- function(liste, champ = "echecs") sum(vapply(liste, function(r) !length(r[[champ]]), logical(1)))
 feuilles <- vapply(R3, `[[`, numeric(1), "n")
+N_NEGATIFS <- 82L; N_MOTIFS <- 55L
 BLOCS <- list(
   "partie 1" = list(n = length(R1), attendu = 14L, echecs = noms_echecs(R1, "echecs")),
   "partie 2" = list(n = sum(vapply(R1, function(r) r$cas$T == 8L, logical(1))), attendu = 8L, echecs = E2),
   "objets inchanges" = list(n = length(R3), attendu = 136L, echecs = noms_echecs(R3, "inchange")),
+  "substitutions" = list(n = length(SUBSTITUTIONS), attendu = N_SUBSTITUTIONS, echecs = E_SUBST),
   "objets relus" = list(n = length(R3), attendu = 136L, echecs = noms_echecs(R3, "relu")),
   "refus maintenus" = list(n = length(RR), attendu = 48L, echecs = noms_echecs(RR, "echecs")),
   "declarations" = list(n = n_decl, attendu = 384L, echecs = e_decl),
@@ -680,14 +858,14 @@ BLOCS <- list(
     relever(r$nom, r$echecs)))),
   "temoins" = list(n = length(TEMOINS), attendu = length(JUGEMENTS), echecs = unlist(TEMOINS)),
   "valeurs visees" = list(n = nrow(CALCULE), attendu = N_VISE, echecs = as.vector(E_VISE)),
-  "cas negatifs" = list(n = length(NEGATIFS), attendu = 69L, echecs = names(NEGATIFS)[!negatifs_ok]),
-  "motifs sans cas negatif" = list(n = length(unique(MOTIFS)), attendu = 49L, echecs = sans_negatif))
+  "cas negatifs" = list(n = length(NEGATIFS), attendu = N_NEGATIFS, echecs = names(NEGATIFS)[!negatifs_ok]),
+  "motifs sans cas negatif" = list(n = length(unique(MOTIFS)), attendu = N_MOTIFS, echecs = sans_negatif))
 echecs <- juger_ensemble(BLOCS)
 # Temoins, cas negatifs et couverture sont relus ici sans passer par
 # juger_ensemble() : ils jugent aussi cette fonction.
-OK <- !length(echecs) && CONCORDE && length(negatifs_ok) == 69L && all(negatifs_ok) &&
-  length(TEMOINS) == 9L && all(lengths(TEMOINS) == 0L) && !length(sans_negatif)
-condition <- !length(juger_ensemble(BLOCS[c("objets inchanges", "objets relus", "refus maintenus",
+OK <- !length(echecs) && CONCORDE && length(negatifs_ok) == N_NEGATIFS && all(negatifs_ok) &&
+  length(TEMOINS) == 11L && all(lengths(TEMOINS) == 0L) && !length(sans_negatif)
+condition <- !length(juger_ensemble(BLOCS[c("objets inchanges", "substitutions", "objets relus", "refus maintenus",
                                             "declarations")]))
 
 # --- Mise en forme -------------------------------------------------------------
@@ -729,7 +907,7 @@ out <- c(
   "",
   "**Lecture retenue par l'outil** (d\u00e9cision CV-10). L'article 149, paragraphe 5, du r\u00e8glement d\u00e9l\u00e9gu\u00e9 permet de remplacer l'\u00e9cart-type des activit\u00e9s soumises par un param\u00e8tre propre, et l'autorit\u00e9 de contr\u00f4le peut l'exiger. Les articles 218 et 220 et l'annexe XVII ne citent pas l'article 149 : appliquer la m\u00e9thode de l'annexe XVII avec l'\u00e9cart-type du r\u00e8glement d'ex\u00e9cution est une lecture, non une prescription.",
   "",
-  "**Ce qui ne change pas.** Une activit\u00e9 non soumise garde exactement son r\u00e9sultat. Sans d\u00e9claration, avec l'ancienne r\u00e9ponse TRUE, ou pour une activit\u00e9 soumise en partie seulement, l'outil refuse toujours. Aucun autre segment n'est touch\u00e9. Les verdicts et les p-values sont ceux du calcul fait avec l'annexe XIV. Trois diagnostics sans verdict et les intervalles bootstrap changent un peu (partie 2).",
+  "**Ce qui ne change pas.** Dans tous les cas compar\u00e9s en partie 3, une activit\u00e9 non soumise garde exactement ses valeurs, ses p-values et ses verdicts ; seuls quelques textes, qui y sont \u00e9num\u00e9r\u00e9s, ont chang\u00e9 depuis. Sans d\u00e9claration, avec l'ancienne r\u00e9ponse TRUE, ou pour une activit\u00e9 soumise en partie seulement, l'outil refuse toujours. Aucun autre segment n'est touch\u00e9. Les verdicts et les p-values sont ceux du calcul fait avec l'annexe XIV. Trois diagnostics sans verdict et les intervalles bootstrap changent un peu (partie 2).",
   "",
   sprintf("**Comment lire les \u00e9carts.** \u00c0 T = 8, \u22120,00437 en primes et \u22120,00133 en r\u00e9serve comparent le nouveau \u03c3_USP au calcul fait avec l'annexe XIV. Ils **ne se comparent pas \u00e0 la version 4.0.0, qui refusait** : le changement soumis au visa est \u00ab refus \u2192 \u03c3_USP \u00bb. Ces \u00e9carts ne d\u00e9pendent pas des donn\u00e9es : ils ne tiennent qu'au risque et \u00e0 T, sans bar\u00e8me ni \u03c3 standard saisis. En relatif, le m\u00eame \u00e9cart absolu p\u00e8se %s en r\u00e9serve n\u00b0 2 contre %s en r\u00e9serve n\u00b0 1, dont le \u03c3_USP est plus grand sur ces jeux.",
           relatif("R\u00e9serve 2", 8L), relatif("R\u00e9serve 1", 8L)),
@@ -789,11 +967,20 @@ out <- c(
   "",
   "## 3. Non-changements et condition de la version 4.1.0",
   "",
-  "Colonne \u00ab identiques \u00bb : objet complet `identical()` au moteur d'avant #670, hors horodatage, dur\u00e9e et version de R, **et** `parametre_final` (donc \u03c3_USP) `identical()` \u00e0 la version 4.0.0. Colonne \u00ab relus \u00bb : objet **produit par la version 4.0.0**, enregistr\u00e9, relu par le moteur nouveau ; `engine_parametre_standard()`, `engine_derogations()` et `rapport_html()` l'acceptent, et les deux tables sont `identical()` \u00e0 celles de la version 4.0.0.",
+  "Colonne \u00ab identiques \u00bb : objet complet `identical()` au moteur d'avant #670, hors horodatage, dur\u00e9e et version de R, une fois pos\u00e9es les substitutions de texte ci-dessous, **et** `parametre_final` (donc \u03c3_USP) `identical()` \u00e0 la version 4.0.0. Colonne \u00ab relus \u00bb : objet **produit par la version 4.0.0**, enregistr\u00e9, relu par le moteur nouveau ; `engine_parametre_standard()`, `engine_derogations()` et `rapport_html()` l'acceptent, et les deux tables sont `identical()` \u00e0 celles de la version 4.0.0.",
   "",
   entete("Segment", "Date (texte)", "D\u00e9claration", "Cas", "Identiques", "Relus"),
   lignes_3,
   ligne_md("**Total**", "", "", length(R3), tenus(R3, "inchange"), tenus(R3, "relu")),
+  "",
+  "**Textes chang\u00e9s depuis le moteur d'avant #670, dans les r\u00e9sultats compar\u00e9s** (#702). Liste ferm\u00e9e : chaque ancien texte est remplac\u00e9 par le nouveau dans le r\u00e9sultat ancien, sur les seules lignes vis\u00e9es, puis les deux objets sont compar\u00e9s en entier. Aucun nombre n'y change ; la cellule que nomme le nouveau texte de la ligne \u00ab Cellule aberrante \u00bb est recalcul\u00e9e par le script, sans le moteur. Tout autre \u00e9cart ferait \u00e9chouer le contr\u00f4le. `parametre_final` est compar\u00e9 \u00e0 la version 4.0.0 sans substitution.",
+  "",
+  entete("Substitution", "Issue", "M\u00e9thodes", "Champ", "Lignes par r\u00e9sultat", "Remplacements faits", "Ancien texte", "Nouveau texte"),
+  vapply(names(SUBSTITUTIONS), function(k) { s <- SUBSTITUTIONS[[k]]; ligne_md(
+    k, s$issue, paste0("`", s$methodes, "`", collapse = ", "), sprintf("`%s$%s`", s$bloc, s$champ),
+    length(s$lignes), POSES[[k]], s$ancien, remplir(s$nouveau)) }, ""),
+  "",
+  sprintf("La cellule nomm\u00e9e (i = %d, j = %d) n'est pas \u00e9crite dans la liste : elle est refaite sur le triangle par `lm()` et `rstudent()`, sans le moteur.", CELLULE$i, CELLULE$j),
   "",
   "L'objet complet n'est pas compar\u00e9 \u00e0 la version 4.0.0 : il en diff\u00e8re d\u00e9j\u00e0 avant #670 (verdict de Bartels et plusieurs `detail` depuis B4), ce que le mainteneur a accept\u00e9 (ADR 0024, \u00ab Condition de la version 4.1.0 \u00bb).",
   "",
@@ -842,7 +1029,9 @@ out <- c(
                                          B_MESURE, GRAINE)),
   ligne_md("Processus, dur\u00e9e", sprintf("%d ; %.0f s", COEURS, duree)),
   "",
-  if (length(echecs)) c("## \u00c9checs", "", paste("- ", c(echecs, unlist(lapply(BLOCS, `[[`, "echecs"))), sep = ""), ""),
+  if (length(echecs)) c("## \u00c9checs", "", paste("- ", c(echecs, unlist(lapply(BLOCS, `[[`, "echecs"))), sep = ""),
+                      if (length(ECARTS_3)) c("", "Premiers \u00e9carts de la partie 3 :", "",
+                                              paste("- ", utils::head(ECARTS_3, 20L), sep = "")), ""),
   if (OK) "CONTROLES OK" else "CONTROLES ECHEC")
 out <- enc2utf8(unname(out))
 writeLines(out, useBytes = TRUE)

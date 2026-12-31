@@ -6,7 +6,8 @@
 #  Proprietes verifiees : document HTML autonome (DOCTYPE, UTF-8, aucune
 #  ressource externe), tests retenus dans la section principale et tests
 #  exclus en annexe avec leur verdict, empreintes presentes, stables et
-#  sensibles aux donnees, formule propre a chaque methode, etat global
+#  sensibles aux donnees, celle du resultat identique pour le meme calcul
+#  (trace, entiers ou doubles, options, locale, .rds ; issue #731), formule propre a chaque methode, etat global
 #  (.Random.seed, options) inchange ; graphiques d'influence et note sans
 #  erreur ni "NA" quand les distances de Cook sont non finies (issue #153) ;
 #  profil et reperes du LR sur delta a NA restitues sans erreur (issue #161) ;
@@ -138,6 +139,163 @@ verifier("Empreintes : resultat refuse (ok = FALSE), donnees NA, empreinte md5 d
                                                nature_donnees = "brutes",
                                                date_reference = DATE_REFERENCE_TESTS)),
                    e_refus))
+
+## --- Empreinte du resultat : la meme pour le meme calcul (#731) ---------------
+# ancienne731() : recette d'avant #731 (saveRDS version 3). Elle sert de cas
+# negatif : elle doit changer la ou l'empreinte ne change plus, ce qui prouve
+# que la situation est bien exercee.
+emp731 <- function(o) engine_empreinte(o)$resultat
+ancienne731 <- function(o) {
+  o$metadata[c("horodatage", "duree_sec")] <- NULL
+  f <- tempfile(); on.exit(unlink(f)); saveRDS(o, f, version = 3, compress = FALSE)
+  unname(as.character(tools::md5sum(f)))
+}
+md5_ok731 <- function(...) all(grepl("^[0-9a-f]{32}$", c(...)))
+int731 <- utils::read.csv(file.path(.racine, "tests", "donnees", "donnees_ln_interieur.csv"))
+calc_int731 <- function() run_engine(xt = int731$xt, yt = int731$yt, methode = "premium", segment = 1L,
+                                     B = 99, nature_donnees = "brutes", date_reference = DATE_REFERENCE_TESTS)
+res_int731 <- calc_int731()
+
+# 1. Trace du QQ-plot, delta interieur. L'objet trace est un calcul neuf :
+# engine_empreinte() lit les valeurs, ce qui defait aussi la forme interne du
+# vecteur trie ; appelee avant le trace, elle viderait le cas negatif.
+emp_int731 <- emp731(res_int731)
+trace731 <- calc_int731(); av731 <- ancienne731(trace731)
+opt_base731 <- options(usp.graphiques_base = TRUE); grDevices::pdf(NULL)
+plot_qqnorm(trace731$plots_data)
+invisible(grDevices::dev.off()); options(opt_base731)
+ap731 <- ancienne731(trace731)
+verifier("Empreinte #731 : meme empreinte apres plot_qqnorm() a delta interieur",
+         isTRUE(res_int731$ok) && res_int731$ajustement$delta > 0 && res_int731$ajustement$delta < 1 &&
+           md5_ok731(emp_int731) && identical(emp731(trace731), emp_int731))
+verifier("Empreinte #731, cas negatif : le trace change l'empreinte par saveRDS version 3",
+         md5_ok731(av731, ap731) && ap731 != av731)
+
+# 2. Arguments et donnees en entiers ou en doubles.
+xe731 <- c(104, 102, 109, 114, 118, 121, 132, 131); ye731 <- c(68, 76, 83, 95, 88, 70, 78, 117)
+calc_type731 <- function(type) run_engine(xt = type(xe731), yt = type(ye731), methode = "premium",
+                                          segment = type(1), B = type(99), seed = type(123),
+                                          nature_donnees = "brutes", date_reference = DATE_REFERENCE_TESTS)
+ent731 <- calc_type731(as.integer); dbl731 <- calc_type731(as.double)
+verifier("Empreinte #731 : meme empreinte, donnees, segment, B et graine en entiers ou en doubles",
+         isTRUE(ent731$ok) && isTRUE(dbl731$ok) && md5_ok731(emp731(ent731)) &&
+           identical(emp731(ent731), emp731(dbl731)))
+verifier("Empreinte #731, cas negatif : les deux objets ne sont pas identical() et saveRDS les distingue",
+         !identical(ent731$metadata, dbl731$metadata) && ancienne731(ent731) != ancienne731(dbl731))
+
+# 3. Relecture d'un .rds, versions 2 et 3.
+for (v in 2:3) {
+  f <- tempfile(fileext = ".rds"); saveRDS(res_int731, f, version = v); relu731 <- readRDS(f); unlink(f)
+  verifier(sprintf("Empreinte #731 : meme empreinte apres relecture d'un .rds de version %d", v),
+           identical(relu731, res_int731) && md5_ok731(emp731(relu731)) && identical(emp731(relu731), emp_int731))
+}
+neuf731 <- calc_int731(); f <- tempfile(); saveRDS(neuf731, f, version = 2); relu731 <- readRDS(f); unlink(f)
+verifier("Empreinte #731, cas negatif : un .rds de version 2 change l'empreinte par saveRDS version 3",
+         identical(relu731, neuf731) && ancienne731(relu731) != ancienne731(neuf731) &&
+           identical(emp731(relu731), emp731(neuf731)))
+
+# 4. Locales C et UTF-8 (LC_CTYPE), calcul refait sous chacune ; texte accentue
+# ajoute a l'objet, marque UTF-8 ou latin1.
+sous_ctype731 <- function(loc, expr) {
+  avant <- Sys.getlocale("LC_CTYPE"); on.exit(suppressWarnings(Sys.setlocale("LC_CTYPE", avant)))
+  if (!nzchar(suppressWarnings(Sys.setlocale("LC_CTYPE", loc)))) return(NULL)
+  force(expr)
+}
+releve731 <- function() {
+  o <- calc_int731(); a <- o; a$note <- "\u00e9cart"
+  list(utf8 = l10n_info()[["UTF-8"]], simple = emp731(o), accent = emp731(a), ancienne = ancienne731(o))
+}
+sous_c731 <- sous_ctype731("C", releve731())
+sous_u731 <- NULL
+for (loc in c("C.UTF-8", "en_US.UTF-8", "fr_FR.UTF-8", "UTF-8", ".UTF-8")) {
+  u <- sous_ctype731(loc, releve731())
+  if (!is.null(u) && isTRUE(u$utf8)) { sous_u731 <- u; break }
+}
+if (is.null(sous_u731)) {
+  cat("  [saute] empreinte #731 : aucune locale UTF-8 disponible.\n")
+} else {
+  verifier("Empreinte #731 : meme empreinte sous les locales C et UTF-8, texte accentue compris",
+           isFALSE(sous_c731$utf8) && md5_ok731(sous_c731$simple, sous_c731$accent) &&
+             identical(sous_c731[c("simple", "accent")], sous_u731[c("simple", "accent")]) &&
+             identical(sous_c731$simple, emp_int731) && sous_c731$accent != sous_c731$simple)
+  verifier("Empreinte #731, cas negatif : la locale change l'empreinte par saveRDS version 3",
+           sous_c731$ancienne != sous_u731$ancienne)
+}
+l1_731 <- iconv("\u00e9cart", "UTF-8", "latin1")
+verifier("Empreinte #731 : un meme texte marque UTF-8 ou latin1 a la meme empreinte",
+         Encoding(l1_731) == "latin1" && identical(emp731(list(a = l1_731)), emp731(list(a = "\u00e9cart"))) &&
+           emp731(list(a = "\u00e9cart")) != emp731(list(a = "ecart")))
+
+# 5. Options de la session, restituees, erreur comprise ; objet non modifie.
+for (sc in c(999, -10)) {
+  avant <- options(scipen = sc, digits = 15, OutDec = ","); pose <- options()[c("scipen", "digits", "OutDec")]
+  e <- emp731(res_int731); apres <- options()[c("scipen", "digits", "OutDec")]
+  leve <- inherits(try(engine_empreinte(list(a = quote(x))), silent = TRUE), "try-error")
+  apres_err <- options()[c("scipen", "digits", "OutDec")]; options(avant)
+  verifier(sprintf("Empreinte #731 : meme empreinte sous scipen = %g, options restituees, erreur comprise", sc),
+           identical(e, emp_int731) && pose$scipen == sc && leve &&
+             identical(apres, pose) && identical(apres_err, pose))
+}
+verifier("Empreinte #731 : l'objet du moteur n'est pas modifie, champs d'execution compris", {
+  temoin <- unserialize(serialize(res_int731, NULL)); emp731(res_int731)
+  identical(res_int731, temoin) && !is.null(res_int731$metadata$horodatage) &&
+    !is.null(res_int731$metadata$duree_sec) })
+verifier("Empreinte #731 : horodatage et duree sans effet, un autre champ de metadata en a un", {
+  o <- res_int731; o$metadata$horodatage <- "autre"; o$metadata$duree_sec <- -1
+  p <- res_int731; p$metadata$version_R <- "autre"
+  identical(emp731(o), emp_int731) && emp731(p) != emp_int731 })
+
+# 6. Deux resultats differents ne se confondent pas. Le temoin copie refait la
+# meme empreinte ; chaque variante la change.
+variantes731 <- list(
+  "un nombre, d'un ulp" = function(o) { o$ajustement$sigma <- o$ajustement$sigma * (1 + 2^-52); o },
+  "un tirage du bootstrap" = function(o) { o$bootstrap$stats_boot[1] <- o$bootstrap$stats_boot[1] + 1e-9; o },
+  "un detail de test" = function(o) { o$tests[[1]]$detail <- paste0(o$tests[[1]]$detail, "."); o },
+  "un verdict NA" = function(o) { o$tests[[1]]$verdict <- NA_character_; o },
+  "un nom de champ" = function(o) { names(o$tests[[1]])[1] <- "autre"; o },
+  "la classe" = function(o) { class(o) <- "autre"; o },
+  "un attribut ajoute" = function(o) { attr(o$tests, "note") <- "x"; o },
+  "un champ retire" = function(o) { o$jackknife <- NULL; o },
+  "un champ NULL ajoute" = function(o) { o["vide"] <- list(NULL); o })
+stopifnot(all(c("tests", "jackknife", "ajustement", "bootstrap") %in% names(res_int731)),
+          all(c("detail", "verdict") %in% names(res_int731$tests[[1]])), is.numeric(res_int731$ajustement$sigma))
+for (nm in names(variantes731)) {
+  o <- variantes731[[nm]](res_int731)
+  verifier(sprintf("Empreinte #731 : %s change l'empreinte", nm),
+           !identical(o, res_int731) && md5_ok731(emp731(o)) && emp731(o) != emp_int731)
+}
+paires731 <- list(
+  "NA entier et NaN" = list(NA_integer_, NaN), "NA et NaN" = list(NA_real_, NaN),
+  "NA logique et NA entier" = list(NA, NA_integer_), "TRUE et 1" = list(TRUE, 1),
+  "1 et \"1\"" = list(1, "1"), "NA texte et \"NA\"" = list(NA_character_, "NA"),
+  "NA texte et \"\"" = list(NA_character_, ""), "Inf et -Inf" = list(Inf, -Inf),
+  "vecteur et liste" = list(c(1, 2), list(1, 2)), "ordre" = list(c(1, 2), c(2, 1)),
+  "NULL et vecteur vide" = list(NULL, numeric(0)), "vides de types differents" = list(numeric(0), character(0)),
+  "nomme et non nomme" = list(c(a = 1), 1), "noms" = list(c(a = 1), c(b = 1)),
+  "dimensions" = list(matrix(1:4, 2), matrix(1:4, 1)),
+  "deux textes et un texte sur deux lignes" = list(c("a", "1:b"), "a\n1:b"),
+  "imbrication" = list(list(list(1), 2), list(list(1, 2))))
+for (nm in names(paires731)) {
+  p <- lapply(paires731[[nm]], function(v) list(a = v))
+  verifier(sprintf("Empreinte #731 : %s, deux empreintes", nm),
+           !identical(p[[1]], p[[2]]) && md5_ok731(emp731(p[[1]]), emp731(p[[2]])) && emp731(p[[1]]) != emp731(p[[2]]))
+}
+verifier("Empreinte #731 : confondus par construction, entier et double egaux, NA entier et NA double, 0 et -0, ordre des attributs", {
+  a <- structure(1, u = 1, v = 2); b <- structure(1, v = 2, u = 1)
+  identical(emp731(list(a = 1L)), emp731(list(a = 1))) &&
+    identical(emp731(list(a = NA_integer_)), emp731(list(a = NA_real_))) &&
+    identical(emp731(list(a = 0)), emp731(list(a = -0))) &&
+    !identical(names(attributes(a)), names(attributes(b))) && identical(emp731(list(a = a)), emp731(list(a = b))) })
+verifier("Empreinte #731 : fonction, environnement, symbole et complexe refuses en nommant le type",
+         all(vapply(list(mean, globalenv(), quote(x), 1i), function(v)
+           grepl(sprintf("type '%s' non prevu", typeof(v)),
+                 tryCatch(engine_empreinte(list(a = v))$resultat, error = conditionMessage), fixed = TRUE), logical(1))))
+verifier("Empreinte #731 : statut rendu et texte du rapport disent la recette employee",
+         grepl("texte canonique de l'objet", e1$statut[["resultat"]], fixed = TRUE) &&
+           grepl("depend de la plateforme", e1$statut[["resultat"]], fixed = TRUE) &&
+           !grepl("saveRDS", e1$statut[["resultat"]], fixed = TRUE) && {
+             f <- tempfile(fileext = ".html"); rapport_html(res_ln, NULL, f, interactif = FALSE, identite = idt); h <- lire(f); unlink(f)
+             grepl("Texte canonique de l'objet entier", h, fixed = TRUE) && !grepl("saveRDS", h, fixed = TRUE) })
 
 ## --- Rapport fige, branche PNG, methode lognormale ----------------------------
 tb <- engine_table_tests(res_ln)
