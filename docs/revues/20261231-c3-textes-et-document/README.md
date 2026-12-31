@@ -13,3 +13,4 @@
 | `actuary-2-validation-du-diff.md` | validation du diff par une consultation neuve : validé avec six réserves (R1 à R4 au `.tex`, R5 et R6 à l'ADR 0001 et à `CONTEXT.md`) |
 | `regulatory-1-relecture-du-diff.md` | relecture réglementaire du diff : conforme sous trois corrections mineures (R-1 à R-3) ; directive comparée à sa consolidation du 30.1.2027 |
 | `docwriter-2-reprise.md` | reprise unique, bornée aux réserves : deux commits, deux écarts aux textes dictés |
+| `actuary-3-relecture-de-la-reprise.md` | relecture en place de la reprise et des textes posés à l'ADR 0001, à l'ADR 0024, à `CONTEXT.md` et aux exigences : validé avec trois réserves mineures |

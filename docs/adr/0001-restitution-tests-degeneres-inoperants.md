@@ -167,7 +167,7 @@ Issues : #659, #48, #299, #302. Voir ADR 0003, annotation du même jour.
 **Ce qui est corrigé.** L'annotation du 25 décembre 2026 écrit ce titre comme une règle générale. Il ne vaut que là où une décision désigne une seule ligne contre une même alternative :
 - **autocorrélation d'ordre 1** : Durbin-Watson ;
 - **H2** (dépendance de la variance au volume) : Breusch-Pagan studentisé ;
-- **tendance du ratio dans le temps** : Mann-Kendall (Spearman ratio contre temps est un diagnostic).
+- **tendance du ratio dans le temps** : Mann-Kendall, à l'égard du seul Spearman ratio contre temps, diagnostic par décision. La tendance par signes (Cox-Stuart), de même alternative, n'est pas visée : elle garde un verdict dès que p_min < α, et n'est un diagnostic à T = 8 que par la règle R1.
 
 D'autres lignes sont en diagnostic par décision pour un motif propre à chacune, et leur commentaire nomme aussi la ligne qui fait foi : Cramér-von Mises, Kolmogorov-Smirnov contre N(0,1), Smirnov, ESD.
 
