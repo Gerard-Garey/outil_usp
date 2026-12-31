@@ -4251,8 +4251,8 @@ ces textes comme le modèle suivant (lecture retenue par l'outil)~: $Y_t \mid x_
   \qquad \delta\in[0,1],\ \ \sigma = \beta e^{\gamma},
 \]
 les $Y_t$ étant, en méthode de primes, indépendants conditionnellement à la série des $x_t$. En
-méthode de réserve n\textsuperscript{o}~1, la définition des données contredit cette indépendance,
-et l'outil suppose la factorisation séquentielle énoncée à la fin de cette sous-section (volumes
+méthode de réserve n\textsuperscript{o}~1, la définition des données contredit en général cette indépendance (non si les
+sinistres à payer à l'ouverture sont tous éteints dans l'exercice, le terme commun étant alors nul), et l'outil suppose la factorisation séquentielle énoncée à la fin de cette sous-section (volumes
 prédéterminés). L'annexe~XVII n'énonce ni l'une ni l'autre~: ce sont des hypothèses de l'outil, que
 suppose la forme additive en~$t$ du montant à minimiser de B(6) et C(6).
 Sous ce modèle, $\psi_t = \ln\big(1 + \operatorname{Var}(Y_t \mid x_t)/\mathbb{E}[Y_t \mid x_t]^2\big) = 1/\pi_t$,
@@ -6955,7 +6955,7 @@ $\widehat{M} = (\hat\delta,\hat\gamma,\hat\beta)$ et d'une statistique $S$ dont 
 $H_0$ est inconnue ou mal approchée. L'hypothèse de validité, non testée, est que $\widehat{M}$
 constitue une approximation suffisante du vrai modèle sous $H_0$ (bootstrap \emph{paramétrique},
 par opposition au rééchantillonnage non paramétrique). Dans la branche lognormale, les volumes sont
-en outre tenus pour fixés, ce que la définition des données contredit en réserve
+en outre tenus pour fixés, ce que la définition des données contredit en général en réserve
 n\textsuperscript{o}~1 (section~\ref{sec:t8}).
 \Hzero
 Celle du test sous-jacent, inchangée~: la statistique $S$ a été calculée sur des données conformes
@@ -7100,7 +7100,8 @@ permutation et de randomisation --- les $B$ valeurs simulées et la valeur obser
 échangeables sous $H_0$. Si la loi de $S$ est continue, le rang de $S_{\text{obs}}$ est alors
 uniforme sur $\{1,\dots,B+1\}$, et le rejet pour $\hat p_{\text{MC}} \le \alpha$ est
 \textbf{exactement} de niveau $\alpha$, pour une p-value unilatérale dès que $\alpha(B+1)$ est
-entier (Dwass, 1957~; Hope, 1968), pour la p-value bilatérale, double de la plus petite des deux
+entier (argument de rang ci-dessus~; références usuelles, Dwass, 1957, et Hope, 1968, avec leur portée à la
+section~\ref{sec:biblio}), pour la p-value bilatérale, double de la plus petite des deux
 p-values unilatérales, dès que $\alpha(B+1)/2$ est entier~; avec des ex \ae quo comptés contre
 l'observé, le niveau est au plus $\alpha$. La règle des verdicts, stricte ($p < \alpha$), donne
 le niveau $(\alpha(B+1) - 1)/(B+1)$ pour une p-value unilatérale et $(\alpha(B+1) - 2)/(B+1)$
@@ -7668,7 +7669,7 @@ $\sigma_\varepsilon^2$ (homoscédasticité)~; (iv)~ils suivent la loi $\mathcal{
 le moteur~: à volumes constants au sens d'\code{usp\_volumes\_constants()}, ou quand \code{lm()}
 écarte $x_t$ pour colinéarité, les lignes concernées sont non applicables
 (sous-section~\ref{sec:modele-auxiliaire-regles}). En réserve n\textsuperscript{o}~1, la
-condition~(i) n'est pas seulement non testée~: la définition des données la contredit
+condition~(i) n'est pas seulement non testée~: la définition des données la contredit en général
 (section~\ref{sec:notations}, p.~\pageref{sec:volumes-predetermines}). Avec $\hat b = S_{xy}/S_{xx}$,
 $\hat a = \bar y - \hat b\,\bar x$ et $\hat s^2 = \mathrm{SCR}/(T-2)$, on note
 $\widehat{\mathrm{se}}(\hat b) = \hat s/\sqrt{S_{xx}}$ et
@@ -8932,8 +8933,8 @@ de l'ordre de la granularité.
   n'est pas établi, quel que soit $\hat\delta$. Ce sont celles de la
   section~\ref{sec:volumes-constants}, qui régressent sur le volume ou partitionnent par lui~:
   nullité de la constante (\code{test\_intercept()}), TOST (\code{test\_tost\_intercept()}), test de
-  Pitman sur la pente (\code{usp\_permutation\_pente()}), test de Student sur la pente, Fisher et
-  $R^2$ (\code{test\_lm\_complet()}~; le $R^2$ n'a pas de p-value), RESET (\code{test\_reset()}),
+  Pitman sur la pente (\code{usp\_permutation\_pente()}), test de Student sur la pente et Fisher
+  (\code{test\_lm\_complet()}~; le $R^2$ de la même régression, sans p-value, n'a pas de niveau), RESET (\code{test\_reset()}),
   Spearman ratio contre volume et Smirnov (\code{usp\_tests()}), Breusch--Pagan studentisé
   (\code{test\_breusch\_pagan()}) et original (\code{test\_breusch\_pagan\_original()}), White
   (\code{test\_white()}), Goldfeld--Quandt (\code{test\_goldfeld\_quandt()}) et Brown--Forsythe
@@ -8946,15 +8947,16 @@ de l'ordre de la granularité.
   source lue ne traite ce point pour l'annexe~XVII. Les natures \code{exacte} de Spearman ratio
   contre volume et \code{exacte par permutation} de la pente, comme la p-value exacte de Smirnov,
   supposent les volumes fixés~: elles ne sont pas fondées en section~C.
-  \emph{(b)~Lignes que ce mécanisme ne touche pas à $\delta = 1$.} Sous la factorisation
+  \emph{(b)~Lignes dont la statistique garde sa loi à $\delta = 1$.} Sous la factorisation
   séquentielle, la loi de $r_t$ sachant le passé ne dépend alors ni de~$t$ ni des volumes~: les
   $r_t$ sont i.i.d., quelle que soit la dépendance des volumes au passé (résultat exact, argument
   élémentaire). À $\hat\pi_t$ constant, les vingt-trois autres statistiques
   d'\code{USP\_CATALOGUE\_MC} ne lisent que les $r_t$, ou les $z_t$, alors fonction affine des
   $\ln r_t$~: Spearman ratio contre temps, Mann--Kendall, Cox--Stuart, tests de normalité
   de~H3, Durbin--Watson, Ljung--Box, suites, Bartels, sup-F, OLS-CUSUM, Grubbs, et les variantes sur
-  ratios bruts. Leur loi y est celle qu'elles ont à volumes fixés~; seul le classement par le régime
-  de $\hat\delta$, qui lit les volumes, peut ne pas y être le même.
+  ratios bruts. Leur loi y est celle qu'elles ont à volumes fixés. Le niveau de la ligne, lui, dépend aussi du
+  classement par le régime de $\hat\delta$ et, pour une p-value de Monte-Carlo, d'une loi de référence qui mêle les
+  réajustements de tous les régimes, donc lit les volumes~: il peut ne pas y être le même, et n'est pas mesuré.
   \emph{(c)~À $\delta < 1$}, $\pi_t$ dépend de $x_t$, et le bootstrap paramétrique à volumes fixés
   n'est fondé en section~C pour aucune ligne~: l'utilisateur, qui ne connaît que $\hat\delta$, ne peut
   écarter ce cas. L'intervalle bootstrap de $\sigma_{\mathrm{USP}}$, simulé de même, appelle la même
@@ -11553,7 +11555,7 @@ de référence). \emph{Pourquoi
 pondérer}~: la régression non pondérée ignore l'hypothèse~H2, que le modèle ajusté quantifie
 (R.\,J. Carroll et D.~Ruppert, 1988, section~\ref{sec:biblio}). Hypothèses non testées~:
 $\varepsilon_t$ indépendants, normaux, de variance $\sigma_\varepsilon^2/w_t$ à poids
-\emph{connus}, $x_t$ exogènes (contredit en réserve n\textsuperscript{o}~1, section~\ref{sec:t8})~;
+\emph{connus}, $x_t$ exogènes (contredit en général en réserve n\textsuperscript{o}~1, section~\ref{sec:t8})~;
 poids \emph{estimés} et pertes lognormales, aucune n'est vérifiée
 exactement. Nécessite $T \ge 3$
 et $S_{xx} > 0$. Si les poids ne sont pas finis et strictement positifs, ou si $t_a$ n'est pas
@@ -12958,7 +12960,7 @@ difference de position (alternative de H1 plutot que de H2), pour information. D
 decision, sans verdict ni p-value retenue : les lignes de la famille B (H1), dont "Independance
 ratio S/P vs volume", font foi.}~», précédé, le cas échéant, de la mention de régime. Les
 p-values ne sont pas écartées pour leur qualité~: à $\hat\pi_t$ constant, la p-value exacte reste
-exacte au sens de l'outil.
+exacte au sens de l'outil, sous la réserve des volumes fixés, non fondée en réserve n\textsuperscript{o}~1.
 \emph{Mesures des p-values exacte et de Monte-Carlo restituées} (verdict aux états du moteur des
 fichiers, où la ligne est de type test, binaire à $\hat\pi_t$ constant~: \code{ECHEC} si $D = 1$, \code{OK} sinon). Volet~A (J1,
 $\hat\pi_t$ constant, 20\,000 séries par point, $\alpha = 0{,}10$~; protocole et fichier au
@@ -16326,7 +16328,7 @@ Taux restitués, sur les réplications qui construisent les bandes~:
 proportion des lignes ayant au moins une valeur \emph{strictement} hors de la bande ponctuelle
 (taux \emph{in-sample}), à peine optimiste ($47{,}65~\%$ contre $48{,}45~\%$ par retrait de la ligne
 sur \code{premium}, mesure). Sous \code{refit = FALSE} (appel direct de \code{usp\_bootstrap()}), les
-résidus sont à paramètres fixes et l'enveloppe n'est plus celle d'Atkinson.
+résidus sont à paramètres fixes et la construction ci-dessus ne vaut plus.
 
 \emph{Mesures sur le jeu de contrôle}~:
 $B_{\text{eff}} = 999$, $k^{\star} = 7$~; largeur de la bande ponctuelle de $0{,}83$ à $1{,}12$ selon
@@ -16462,7 +16464,7 @@ attribuables à une année isolée, ce que le graphique ne prétend pas faire.
 \label{fiche:spread-location}%
 \refl{J.\,W. Tukey, \emph{Exploratory Data Analysis}, Addison-Wesley, 1977 ; lissage local de
 W.\,S. Cleveland, \emph{Robust locally weighted regression and smoothing scatterplots},
-\emph{JASA}, 74(368), 1979, p.~829--836 ; enveloppe de simulation~: A.\,C. Atkinson (1981) et
+\emph{JASA}, 74(368), 1979, p.~829--836 ; enveloppe de simulation, attribuée à A.\,C. Atkinson (1981, texte non relu)~; bande globale~:
 A.\,C. Davison, D.\,V. Hinkley (1997, § 4.2.4, éq.~(4.16) et~(4.17), p.~152--154),
 section~\ref{sec:biblio}.}
 \Cadre
@@ -16503,7 +16505,7 @@ simulation sous le modèle ajusté à deux jeux). Une pente visible ne se lit do
 
 \emph{Construction de l'enveloppe.} \code{engine\_enveloppe\_spread()} reprend la construction du
 QQ-plot (fiche~\ref{fiche:qqnorm}), sans tirage~: pour chaque ligne finie de
-\code{bootstrap\$z\_boot} (résidus réajustés, construction d'Atkinson~; graine \code{seed},
+\code{bootstrap\$z\_boot} (résidus réajustés, construction attribuée à Atkinson~; graine \code{seed},
 §\ref{sec:graines}), la courbe simulée est \code{lowess()} de $\big(x_t, \sqrt{|z^{*}_t|}\big)$, aux
 paramètres de la courbe observée~; une courbe non finie est écartée (garde inatteignable depuis
 \code{run\_engine()}). Soit $L$ la matrice $B_{\text{eff}} \times T$ des courbes retenues, colonnes
@@ -16539,7 +16541,7 @@ volumes constants (\code{usp\_volumes\_constants()}), aucune courbe, motif «~\c
 : graphique dispersion-niveau sans objet}~»~; sous $B_{\text{eff}} = 20$, aucune bande~; sous
 $B_{\text{eff}} = 500$, ou faute de $k$ admissible, bande ponctuelle seule, chaque cas avec son
 motif. Sous \code{refit = FALSE} (appel direct de \code{usp\_bootstrap()}), les $z^{*}$ sont à
-paramètres fixes et l'enveloppe n'est plus celle d'Atkinson.
+paramètres fixes et la construction ci-dessus ne vaut plus.
 
 \emph{Mesures sur les références} ($B = 999$, graine 20260831~; mêmes valeurs sur les quatre cas du
 jeu de contrôle, dont les $z^{*}$ sont identiques)~: jeu de contrôle, $k^{\star} = 9$, taux
@@ -21547,9 +21549,9 @@ discrétisation en $B$ comprise~; la littérature consultée ne le quantifie pas
 asymptotique du bootstrap est un résultat classique, non relu, pour le bootstrap non paramétrique
 d'échantillons i.i.d. (Bickel et Freedman, 1981~; Singh, 1981), dont la transposition au bootstrap
 paramétrique du présent modèle n'est pas démontrée (fiche~\ref{fiche:procedure-mc}), et
-l'exactitude à $B$ fini des tests de Monte-Carlo (Dwass, 1957~;
-Hope, 1968) suppose une loi nulle exactement simulable, ce qui n'est pas le cas à paramètres
-estimés (fiche~\ref{fiche:procedure-mc}).
+l'exactitude à $B$ fini des tests de Monte-Carlo (argument de rang de la fiche~\ref{fiche:procedure-mc}~; références
+usuelles, Dwass, 1957, et Hope, 1968, section~\ref{sec:biblio}) suppose une loi nulle exactement simulable, ce qui
+n'est pas le cas à paramètres estimés.
 
 \emph{Réajustement rapide des réplications.} Chaque réplication du bootstrap lognormal est
 réajustée par \code{usp\_ajuster\_rapide()} --- trois démarrages, depuis $(\hat\delta,\hat\gamma)$,
@@ -21873,8 +21875,8 @@ dont les $\hat f_j$ et les $\hat\sigma_j^2$, $\hat\sigma^2_{J-1}$ fixée par la 
 pour vrais et dont la première colonne est fixée. C'est un \emph{constat de simulation sous ce
 plan}, non un résultat général~: il ne se transpose ni à une autre géométrie de triangle ni à un
 autre paramétrage. Aucun théorème ne couvre ce test bootstrap à $T = 8$
-(section~\ref{sec:boot-mw})~; l'exactitude à $B$ fini des tests de Monte-Carlo (Dwass, 1957~;
-Hope, 1968, section~\ref{sec:biblio}) suppose des répliques tirées dans la loi nulle vraie, ce
+(section~\ref{sec:boot-mw})~; l'exactitude à $B$ fini des tests de Monte-Carlo (fiche~\ref{fiche:procedure-mc}~;
+références usuelles, Dwass, 1957, et Hope, 1968, section~\ref{sec:biblio}) suppose des répliques tirées dans la loi nulle vraie, ce
 que font les répliques du témoin «~oracle~» décrit ci-dessous, et non celles du bootstrap, tirées
 avec $\hat f_j$, $\hat\sigma_j^2$ et le vivier réestimés sur chaque triangle. «~Compatible~»
 signifie «~aucune distorsion détectée à la précision de la mesure~», jamais «~exact~».
