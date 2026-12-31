@@ -16,3 +16,4 @@
 | `actuary-3-relecture-de-la-reprise.md` | relecture en place de la reprise et des textes posés à l'ADR 0001, à l'ADR 0024, à `CONTEXT.md` et aux exigences : validé avec trois réserves mineures |
 | `audit-2-revue-finale.md` | revue finale, tout le diff, en `high` : conforme avec réserves (M-1 à corriger avant le PDF ; M-2, M-3 facultatifs) |
 | `docwriter-3-rappel.md` | rappel borné après la revue finale : trois passages (`7f70b817`), autorisé pour R1 par le mainteneur le 31/12/2026 |
+| `actuary-4-relecture-du-rappel.md` | relecture en place du rappel (`7f70b817`) et de `00ce8c38` : validé, sans réserve |
