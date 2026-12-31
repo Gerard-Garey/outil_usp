@@ -1,0 +1,5 @@
+source("R/charger_moteur.R"); charger_moteur(); Rs <- readRDS("../aud7d-scripts/Rs.rds")
+fin <- unique(lapply(unlist(lapply(Rs, function(r) lapply(r$tests, function(t) tail(names(t), 5))), recursive = FALSE), paste, collapse = " ")); print(unlist(fin))
+cat("B_MIN_USAGE", B_MIN_USAGE, "FACTEUR_B_MAX_MW", FACTEUR_B_MAX_MW, "DECALAGE", DECALAGE_GRAINE_FLUX_REGIME, "flux", usp_graine_flux_regime(20260831), "SEED_SW", SEED_LOI_NULLE_SW, "T_MAX_ENUM", T_MAX_ENUM_PERMUTATION, "\n")
+ex <- function(cat) names(Filter(function(e) !is.null(e$extremes), cat)); cat("extremes LN", length(ex(USP_CATALOGUE_MC)), "MW", length(ex(MW_CATALOGUE_MC)), "\n")
+print(sapply(list(ANNEXE_II, ANNEXE_XIV), nrow)); print(SYSTEMES_PEREQUATION)
