@@ -45,8 +45,8 @@
 \newcommand{\annee}{2026}
 % Date d'établissement du document, figée au jour où la version est établie
 % (seule la page de garde s'y ancre) ; ne se recalcule pas.
-\newcommand{\datedoc}{30~décembre 2026}
-\newcommand{\versiondoc}{5.9}
+\newcommand{\datedoc}{31~décembre 2026}
+\newcommand{\versiondoc}{5.10}
 % Date de la dernière consultation consignée des sources dont le document
 % constate l'état (introduction de la partie III, sec:biblio), distincte de
 % \datedoc ; ne se recalcule pas.
@@ -12925,8 +12925,10 @@ p exacte non attribuees}~»), porté par les effectifs, ne cite pas de p-value m
 n_2/(n_1+n_2)}$, $\mathbb{P}(\lambda D \le u) \to K(u) = 1 - 2\sum_{j \ge 1} (-1)^{j-1} e^{-2 j^2
 u^2}$.
 \Pval
-Exacte par énumération pour $n_1 n_2$ petit~; sinon $p \approx 2\sum_{j\ge1}
-(-1)^{j-1}\exp(-2 j^2 \lambda^2 D^2)$. P-value de Monte-Carlo (clé \code{Smirnov}, queue haute)
+Exacte par la loi combinatoire tant que $n_1 n_2 < 10\,000$~: \code{ks.test()} est appelé sans l'argument
+\code{exact}. À partir de 100 années par groupe ($T \ge 200$), il rend $p \approx 2\sum_{j\ge1}
+(-1)^{j-1}\exp(-2 j^2 \lambda^2 D^2)$, que le moteur range encore dans \code{p\_exacte} sous le libellé de la loi
+combinatoire~: limite connue de l'outil, sans effet sur un verdict. P-value de Monte-Carlo (clé \code{Smirnov}, queue haute)
 calculée. \textbf{Aucune n'est retenue}~: diagnostic par décision (section~\ref{sec:nature}),
 verdict \code{INFO}, famille \code{C.}~; p-value exacte (sous les conditions de la rubrique~6) et
 p-value de Monte-Carlo restituées ($0{,}771$ exacte et $0{,}765$ de Monte-Carlo sur le jeu de
@@ -13018,8 +13020,8 @@ ci-dessous), \code{SOLUTION AU BORD} si \code{\$delta\_au\_bord} est vrai, et «
 domaine » sinon.
 \Usage
 Une solution \emph{au bord} signifie que les données ne permettent pas d'identifier un mélange
-interne des deux composantes de variance~: la vraisemblance est monotone en $\delta$ sur $[0,1]$
-et l'optimum est poussé sur une borne. Ce n'est pas une erreur mais un signal fort à documenter,
+interne des deux composantes de variance~: le minimum de l'objectif sur $[0,1]$ est atteint sur une borne, le plus souvent,
+mais non toujours, avec un profil monotone en $\delta$ (constat sur des jeux simulés, sans script versionné). Ce n'est pas une erreur mais un signal fort à documenter,
 car (i) l'écart-type asymptotique de $\hat\delta$ n'est alors pas défini de manière usuelle,
 (ii) le paramètre final peut varier fortement selon la borne retenue, et (iii) la théorie
 asymptotique standard des tests sur $\delta$ ne s'applique plus (voir la correction de Chernoff
@@ -13162,7 +13164,7 @@ Aucune forme analytique fermée. Transformation normalisante attribuée à Royst
 vérifié), telle que l'emploie \code{stats::shapiro.test()}, dont la documentation cite Royston
 (1995)~: pour
 $12 \le T \le 5000$, $\ln(1-W)$ est approximativement $\mathcal{N}(\mu_W, \sigma_W^2)$, où $\mu_W$
-et $\sigma_W$ sont des polynômes en $\ln T$~; pour $4 \le T \le 11$, la transformation utilisée
+et $\ln\sigma_W$ sont des polynômes en $\ln T$~; pour $4 \le T \le 11$, la transformation utilisée
 est $-\ln(\varsigma - \ln(1-W))$ avec $\varsigma$ dépendant de $T$.
 \Pval
 $p = 1 - \Phi\!\left(\dfrac{\ln(1-W) - \mu_W}{\sigma_W}\right)$ pour $T \ge 12$, avec la
@@ -14493,9 +14495,9 @@ l'échantillon. Vérifié numériquement sur deux jeux sans rapport, à $T = 8$~
 \textcolor{financeblue}{\textbf{$\hat\delta$}} &
 \textcolor{financeblue}{\textbf{$t$ observé}} &
 \textcolor{financeblue}{\textbf{p nominale bilatérale}} \\
-Jeu de contrôle du dossier & 1 & $-5{,}3\cdot 10^{-16}$ & $1{,}0000000000$ \\
+Jeu de contrôle du dossier & 1 & $4{,}0\cdot 10^{-16}$ & $1{,}0000000000$ \\
 Jeu étranger, volumes $x_t$ constants\textsuperscript{(a)} & 0 &
-$-8{,}7\cdot 10^{-17}$ & $1{,}0000000000$ \\
+$-8{,}2\cdot 10^{-16}$ & $1{,}0000000000$ \\
 \end{tabular}
 \end{center}
 
@@ -16613,8 +16615,9 @@ l'ordonnée à l'origine~: \textbf{l'écart entre les deux droites \emph{est} le
 test}. Ils permettent en outre trois lectures qu'aucun test ne fournit~:
 identifier la colonne responsable d'un rejet, repérer le point qui l'entraîne, et
 constater le rétrécissement du nuage à mesure que $n_j$ décroît, rappel visuel
-que les dernières colonnes ne reposent que sur trois puis deux points (la dernière colonne de
-facteurs, qui n'en compte qu'un, n'a pas de panneau).
+que les dernières colonnes d'un carré ne reposent que sur trois puis deux points (la dernière colonne de
+facteurs, qui n'en compte qu'un, n'a pas de panneau)~; celles d'un trapèze en gardent davantage, trois au moins sur un
+$8\times6$, et ont toutes le leur.
 
 \medskip
 Le graphique des ordonnées à l'origine résume les mêmes informations sous forme
@@ -19551,13 +19554,13 @@ $H_0$ est libellée «~\code{sans objet : un residu de Mack par annee de survena
 construction}~» et $H_1$ «~\code{sans objet}~».
 \Stat
 $H$ de Kruskal--Wallis, sur $k-1$ degrés de liberté où $k$ est le nombre
-d'années de survenance comportant au moins un résidu.
-Fonction nommée~: \code{mw\_test\_homogeneite\_accident()}.
+d'années de survenance comportant au moins un résidu, calculée à partir de trois années et de six résidus~; en deçà, la
+ligne est non applicable, sous son $H_0$ ordinaire. Fonction nommée~: \code{mw\_test\_homogeneite\_accident()}.
 \Loi
 $\chi^2(k-1)$ asymptotique, approximation médiocre lorsque les groupes comptent
 une ou deux observations --- ce qui est le cas des dernières lignes du triangle.
 Loi de référence~: bootstrap de résidus. \emph{Un résidu par année de survenance} (une seule
-colonne garde des résidus, par exemple après exclusion des colonnes dégénérées)~:
+colonne garde des résidus, au moins six)~:
 tous les groupes sont de taille~1 et $H = N - 1$ par construction, quelle que soit la donnée~;
 la statistique est restituée, la p-value asymptotique ne l'est pas (\code{NA}), la loi est
 libellée «~\code{degeneree : H = N - 1 par construction}~», et le champ \code{detail}, réduit à la
@@ -19605,8 +19608,8 @@ l'independance de D(2)(h)(i).}~», suivie des lignes liées~; selon les données
 le texte de la règle~R1 ou le motif d'indisponibilité de la p-value de Monte-Carlo, le motif de
 l'absence de $p_{\min}$ (ex \ae quo) et les phrases fixes de \code{mw\_tests()} et d'\code{add()}
 (sections~\ref{sec:boot-mw} et~\ref{sec:nature}). Limite structurelle~: les groupes
-sont très déséquilibrés, la première ligne comptant $J - 1$ résidus (six sur le triangle de
-contrôle, $J = 7$) et la dernière un seul.
+sont très déséquilibrés, la première ligne comptant un résidu par colonne qui en porte (six sur le triangle de
+contrôle, cinq sur le trapèze $8\times6$) et la dernière un seul.
 
 Membre, quand elle est de type test, de la p de famille de M3 et de la p globale
 (fiches~\ref{fiche:p-famille} et~\ref{fiche:p-globale}), par sa p-value de Monte-Carlo~; verdict
@@ -19832,7 +19835,8 @@ exercice, $0{,}204$ contre $0{,}126$~; ordonnée à l'origine $\delta = 0{,}20$ 
 contre $0{,}159$~; autres cellules au même fichier)~; ces taux bruts ont des niveaux effectifs
 différents (environ $0{,}10$ et $0{,}05$)~: rapporté au taux sous $H_0$ de chaque plan, l'excès de
 Durbin--Watson n'est net que contre une ordonnée à l'origine sous P2 ($\delta = 0{,}10$ et
-$0{,}20$), les excès de Durbin--Watson et des suites différant ailleurs d'au plus $0{,}04$~; (iv)~sous $H_0$, leurs
+$0{,}20$)~; ailleurs, là où l'une ou l'autre dépasse sa référence de niveau, les deux excès diffèrent d'au plus
+$0{,}04$~; dans cinq autres cellules, où aucune ne la dépasse, celui des suites est plus élevé de $0{,}043$ à $0{,}095$~; (iv)~sous $H_0$, leurs
 p-values de Monte-Carlo sont corrélées (Spearman $0{,}398$, $0{,}391$ et $0{,}372$ sous P1, P2 et
 P3), et la part des triangles où les suites rejettent sans Durbin--Watson vaut $0{,}019$ sous P1
 (script \code{m\_fm\_b.R} de \code{docs/tableaux/}\allowbreak\code{20261023-}\allowbreak\code{fm-mesures.md},
@@ -20761,9 +20765,9 @@ aucun~; sur les cas lognormaux, B. en a quatre, D. six, E. trois ou cinq et F. t
 seul (Breusch--Pagan studentisé) et G. aucun. \emph{Présence dépendante des données}, à la différence des
 autres lignes de la table, toujours restituées (une ligne non applicable reste présente,
 \code{INFO})~: à volumes constants, la famille B. ne garde que Mann--Kendall et n'a pas de ligne,
-la table comptant alors une ligne de moins (mesuré par \code{run\_engine()} sur les pertes du jeu
-de contrôle avec $x_t = 110$, $B = 99$~; section~\ref{sec:volumes-constants})~; de même E.
-(Durbin--Watson seul) à $T = 5$, 6 et~7, $\hat\delta = 1$ (mesuré). L'absence ne cache
+la table comptant alors une ligne de moins (pertes du jeu de contrôle, $x_t = 110$, $B = 99$~;
+section~\ref{sec:volumes-constants})~; de même E. (Durbin--Watson seul) à $\hat\delta = 1$, à $T = 5$, et à $T = 6$
+et~7 si $\alpha \le 0{,}20$, plus petite p des suites (mesuré). L'absence ne cache
 aucune information.
 \Hzero
 $H_0^{(f)}$~: toutes les hypothèses nulles des tests membres de la famille sont vraies, sous le
