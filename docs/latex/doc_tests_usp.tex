@@ -7271,7 +7271,7 @@ aucune autre cellule. La colonne précédente a, dans les deux triangles, les m�
 avec la même variance, première ligne de D(5)(d)(ii), qui est l'estimateur direct du trapèze. La propriété ne vaut ni pour la MSEP, ni pour
 $\sigma_{\mathrm{USP}}$, ni pour \code{sigma\_boot} et l'intervalle bootstrap, ni pour l'estimation et le commentaire
 des lignes de~M6. Elle ne vaut que pour la colonne à un seul facteur~: un $8\times7$ et un $8\times6$ n'ont pas la même
-batterie. L'égalité à tirages égaux et le contre-exemple du $8\times6$ sont contrôlés par le test unitaire cité ci-dessus.
+batterie, hors le cas d'une colonne $J-1$ dégénérée (alinéa précédent). L'égalité à tirages égaux et le contre-exemple du $8\times6$ sont contrôlés par le test unitaire cité ci-dessus.
 
 \emph{Redressement du vivier par le levier.} Les résidus de Mack ne sont pas d'échelle unitaire. Sous le modèle de Mack à
 $\sigma_j$ connu, conditionnellement aux cumuls $C(\cdot,j)$ de la colonne, avec
@@ -8888,11 +8888,12 @@ de l'ordre de la granularité.
   le corrige sur J2~: sachant $\hat\delta^{*} = 1$ (722 réplications sous le modèle ajusté), au seuil $0{,}10$,
   Mann--Kendall rejette dans $0{,}0305$ $[0{,}0192~;~0{,}0458]$ des cas avec la p-value marginale et dans
   $0{,}0803$ $[0{,}0616~;~0{,}1026]$ avec la p-value conditionnelle, pour une taille lissée de $0{,}0711$.
-  L'outil ne la retient pas au bord, pour deux motifs. Elle y agit en sens contraire sur Breusch--Pagan
-  studentisé, seul test de~H2, dont le taux passe de $0{,}1205$ $[0{,}0976~;~0{,}1465]$ à $0{,}0554$
-  $[0{,}0399~;~0{,}0747]$ (sur J1, de $0{,}128$ à $0{,}110$, plus près du seuil)~; et son niveau n'est mesuré
-  dans aucun ordre des volumes défavorable à Mann--Kendall, où l'écart est libéral (constats de simulation,
-  tableau~T1~bis de \code{docs/tableaux/}\allowbreak\code{20261018-}\allowbreak\code{issue229-p-conditionnelle-regime.md}).
+  L'outil ne la retient pas au bord~: elle y rend conservateurs les tests d'hétéroscédasticité, de valeurs aberrantes et
+  d'asymétrie, et y perd de la puissance (règle retenue, section~\ref{sec:calibration-mc}). Ainsi, sur J2, le taux de Breusch--Pagan
+  studentisé, seul test de~H2, passe de $0{,}1205$ $[0{,}0976~;~0{,}1465]$ à $0{,}0554$
+  $[0{,}0399~;~0{,}0747]$ (sur J1, de $0{,}128$ à $0{,}110$, plus près du seuil). En outre, le niveau de cette p-value conditionnelle n'est mesuré
+  dans aucun ordre des volumes défavorable à Mann--Kendall, où l'écart de la p-value exacte, celle que cette ligne
+  retient au bord, est libéral (constats de simulation, tableau~T1~bis de \code{docs/tableaux/}\allowbreak\code{20261018-}\allowbreak\code{issue229-p-conditionnelle-regime.md}).
   La loi de permutation de
   Pitman de la pente est exacte à $T \le 9$ sous sa propre hypothèse nulle
   d'échangeabilité, à volumes fixés (même réserve), quel que soit le régime de $\hat\pi_t$, mais non sous le modèle
@@ -17350,7 +17351,7 @@ n'est classée sur les trois trapèzes~; trois réserves~:
   mineur), soit un excès sur le témoin de $+0{,}008$ $[0{,}003~;~0{,}012]$ (N) et $+0{,}0175$
   $[0{,}012~;~0{,}021]$ (E)~; à $0{,}10$, seuil par défaut, $+0{,}014$ $[0{,}009~;~0{,}017]$ et $+0{,}017$
   $[0{,}012~;~0{,}020]$. Le carré, de même niveau par construction, donne à $0{,}05$ $+0{,}0075$ et
-  $+0{,}0125$ sous d'autres tirages. Sur $8\times6$, l'excès est plus faible~: à $0{,}10$, $+0{,}008$
+  $+0{,}0125$ sous d'autres tirages. Sur $8\times6$, l'excès est plus faible (sans correction de multiplicité)~: à $0{,}10$, $+0{,}008$
   $[0{,}002~;~0{,}013]$ (N, taux $0{,}1075$, classe compatible) et $+0{,}0065$ $[0{,}001~;~0{,}011]$ (E, taux
   $0{,}1125$, écart mineur)~; à $0{,}05$, $+0{,}0055$ $[0{,}001~;~0{,}009]$ sous E, non établi sous N.
   Aucun excès n'est décelé sur $8\times5$. Mécanisme, \emph{appuyé par une mesure appariée sous le plan}~: la
@@ -20001,7 +20002,7 @@ de Bonferroni $1$, verdict \code{OK}.
 Le commentaire nomme la cellule du minimum, à contrôler en premier ($i = 0$, $j = 2$ sur le triangle de contrôle)~: son
 résidu portant sur $C(i,j+1)/C(i,j)$, l'une ou l'autre valeur peut être en cause, typiquement par un sinistre
 exceptionnel ou une erreur de saisie. Elle est nommée même sous un \code{OK}, sans être pour autant aberrante. Le
-graphique d'influence, qui classe les cellules par leur effet sur $\hat f_j$ et couvre des colonnes écartées ici, peut
+graphique d'influence, qui désigne la cellule de plus grand $|\mathrm{DFBETAS}|$ et couvre des colonnes écartées ici, peut
 en désigner une autre ($i = 1$, $j = 4$ sur ce triangle). \textbf{Aucune exclusion de cellule ne doit être
 opérée sur ce seul fondement}~: la justification doit être métier. Un rejet n'est pas spécifique d'une cellule isolée~: une année de
 survenance atypique ou un effet calendaire fait aussi rejeter la ligne (rubrique~7)~; à lire avec
@@ -21136,7 +21137,7 @@ $0{,}0885$ à $0{,}0965$ contre $0{,}0904$, Smirnov $0{,}0315$ et $0{,}0275$ con
 Cox--Stuart 0 sur $2\,000$ contre $0{,}0006$~; la statistique de Bartels, absente du moteur de cette
 mesure, est mesurée par la seconde exécution décrite ci-après (taille lissée à $B = 999$~: $0{,}0932$ et $0{,}0447$, contre des
 tailles atteignables de $0{,}0961$ et $0{,}0470$~; référence que lui associe
-\code{tests/calibration\_mc\_t8.R})~; de même la ligne de Shapiro--Wilk à loi nulle
+\code{tests/calibration\_mc\_t8.R})~; est aussi compatible, dans cette première mesure, la ligne de Shapiro--Wilk à loi nulle
 simulée, dont la p-value retenue, exacte, n'existe qu'à $\hat\pi^{*}_t$ constant ($0{,}0945$
 sur les 995 réplications concernées de J1, $0{,}0914$ sur les 722 de J2). Au niveau des
 verdicts, les lignes qui portent une référence, au nombre de 34 sur chaque jeu (sont mises à
