@@ -363,7 +363,8 @@ verifier("Regression ponderee partagee (#222) : usp_tests() appelle .usp_lm_pond
 ## --- 5. Seuil de rejet de la constante (#314) --------------------------------
 # Specification fb-pente-et-constante.md, section 4, decision Q-D1-Fb-6 :
 # c_alpha = t(1 - alpha/2, T - 2) x se(a), se(a) du modele auxiliaire pondere,
-# en % de la moyenne de y arrondi a l'unite. Critere (a) : recalcul
+# en % de la moyenne de y, imprime a l'unite a partir de 10, a deux chiffres
+# significatifs au-dessous (#694). Critere (a) : recalcul
 # independant par stats::lm(y ~ x, weights = usp_poids_gls(x, fit$pi)) sur
 # J1 (tests/donnees/donnees_ln.csv) et J2 (donnees_ln_interieur.csv) ;
 # critere (b) : phrase absente sur les branches non applicables et a t non
@@ -398,6 +399,16 @@ verifier("Seuil de rejet de la constante (#314, critere (a)), alpha = 0,10 : 123
 verifier("Seuil de rejet de la constante (#314), alpha = 0,05 : 155 % sur J1, 15 % sur J2",
          isTRUE(seuil_ok("donnees_ln.csv", 0.05, "155")) &&
            isTRUE(seuil_ok("donnees_ln_interieur.csv", 0.05, "15")))
+verifier("Seuil de rejet de la constante (#694) : volumes de 10 a 1 280, seuil inferieur a 1 % (recalcule par lm()) imprime a deux chiffres significatifs, jamais \"0 %\"",
+         {
+           d <- data.frame(xt = 10 * 2^(0:7))
+           d$yt <- d$xt * c(0.70, 0.66, 0.75, 0.72, 0.69, 0.74, 0.68, 0.71)
+           f <- usp_ajuster(d$xt, d$yt); c_lm <- seuil_lm(d, 0.10)
+           det <- ligne(usp_tests(f, boot_fictif(f), alpha = 0.10, methode = "premium"), NOM_CST)$detail
+           ok <- c_lm > 0 && c_lm < 1 && startsWith(det, phrase_seuil(sprintf("%.2g", c_lm))) &&
+             !grepl(">= 0 %", det, fixed = TRUE)
+           if (isTRUE(ok)) TRUE else sprintf("seuil lm = %.6f ; detail = %s", c_lm, det)
+         })
 verifier("Seuil de rejet de la constante (#314) : sur J1, phrase avant le renvoi croise de .usp_poser_renvois() ; sur J2, derniere phrase du detail",
          {
            d1 <- ligne(tests_de(x1, y1), NOM_CST)$detail

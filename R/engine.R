@@ -2063,7 +2063,7 @@ usp_controle_donnees <- function(x, y, alpha = 0.10, bareme = NULL, segment = NU
   if (etabli(x)) {
     amp <- max(x) / min(x)
     add("Amplitude du volume (stabilite du perimetre)", amp < 10,
-        sprintf("max(x)/min(x) = %.2f ; une amplitude elevee signale une rupture de perimetre", amp))
+        sprintf("max(x)/min(x) = %.2f ; une amplitude elevee peut signaler une rupture de perimetre", amp))
   } else add("Amplitude du volume (stabilite du perimetre)", FALSE, non_etabli)
   # Credibilite pleine (issue #131) : c(T, bareme applique) == 1, sous le
   # bareme qui entre dans sigma_USP (.engine_credibilite_appliquee()) ;
@@ -6760,7 +6760,9 @@ usp_tests <- function(fit, boot, alpha = 0.10,
     stop("usp_tests() : methode doit valoir \"premium\" ou \"reserve1\".")
   pt_hyp <- if (methode == "premium") "B(2)(g)" else "C(2)(e)"
   cite_hyp <- function(i) sprintf("(annexe XVII %s(%s))", pt_hyp, i)
-  fam_h4 <- paste("E. H4 - independance et validite du MV", cite_hyp("iv"))
+  # Le point iv ne porte que sur l'estimation du maximum de vraisemblance ;
+  # l'independance est une lecture de l'outil (#694, CV-8).
+  fam_h4 <- paste("E. H4 - independance (lecture de l'outil) et validite du MV", cite_hyp("iv"))
   r <- y / x
   # Base alternative : ratios bruts centres. Voir la sous-section
   # "Choix de la base de residus" de la documentation.
@@ -7036,7 +7038,9 @@ usp_tests <- function(fit, boot, alpha = 0.10,
   # Seuil de rejet de la constante (#314, decision Q-D1-Fb-6) :
   # c_alpha = t(1 - alpha/2, T - 2) x se(a), se(a) lu sur la regression
   # ponderee partagee lm_pond (#222, point 1), non recalcule, rapporte a la
-  # moyenne de y et arrondi a l'unite. Plus petite |a| pour laquelle la p de
+  # moyenne de y, imprime a l'unite a partir de 10 % et a deux chiffres
+  # significatifs au-dessous (#694 : "0 %" dirait que toute constante est
+  # detectee). Plus petite |a| pour laquelle la p de
   # Student du modele auxiliaire pondere (non retenue, regle R5) passe sous
   # alpha ; la p retenue, de Monte-Carlo, n'a pas exactement ce seuil.
   # Chaine vide (aucune phrase) si le t de la constante n'est pas fini (motifs
@@ -7051,8 +7055,8 @@ usp_tests <- function(fit, boot, alpha = 0.10,
   txt_seuil_cst <- if (!is.finite(ti$stat) || is.null(lm_pond) || !p_mc_cst_ok) "" else local({
     c_pct <- 100 * stats::qt(1 - alpha / 2, T - 2) * lm_pond$coefficients[1, 2] / mean(y)
     if (!is.finite(c_pct)) "" else sprintf(paste(
-      " (constante detectee seulement si |a| >= %.0f %% de la moyenne de y, seuil de",
-      "Student approche)"), c_pct)
+      " (constante detectee seulement si |a| >= %s %% de la moyenne de y, seuil de",
+      "Student approche)"), sprintf(if (c_pct >= 10) "%.0f" else "%.2g", c_pct))
   })
   txt_cst <- paste0("Un ECHEC ou une ALERTE met en cause la proportionnalite stricte (constante",
                     " non nulle), un OK ne la prouve pas", txt_seuil_cst, " : la preuve positive",
@@ -8335,6 +8339,12 @@ usp_tests <- function(fit, boot, alpha = 0.10,
   # exacte, issue #29 ; voir plus bas). Verification par simulation a T = 8 :
   # niveau tenu a 10,7 % et 5,0 % pour des seuils de 10 % et 5 %.
   loi_ind <- "loi classique INDICATIVE (ratios heteroscedastiques) -> Monte-Carlo"
+  # A pi_t constant, les ratios sont i.i.d. sous le modele : la loi classique
+  # de DWr et de Grubbsr reste indicative parce qu'elle suppose des
+  # observations normales (#694, textes d'actuary).
+  loi_ind_r <- if (isTRUE(pi_constant))
+    "loi classique INDICATIVE (pi_t constant : r_t i.i.d., mais lognormaux et non normaux) -> Monte-Carlo"
+    else loi_ind
   # QUAND pi_t EST CONSTANT, CETTE BASE PERD SON OBJET. ln(beta) se reduit
   # alors a 1/(2 pi) + moyenne(ln r), donc z_t = sqrt(pi) (ln r_t -
   # moyenne(ln r)) : z et u_t = r_t - moyenne(r) ne different plus que par la
@@ -8447,7 +8457,7 @@ usp_tests <- function(fit, boot, alpha = 0.10,
       "Durbin & Watson (1950, 1951)", base = "r",
       H0 = "absence d'autocorrelation d'ordre 1 du ratio S/P",
       H1 = "autocorrelation du ratio S/P",
-      stat_nom = "DW", stat = boot$stats_obs$DWr, loi = loi_ind, mc_nom = "DWr",
+      stat_nom = "DW", stat = boot$stats_obs$DWr, loi = loi_ind_r, mc_nom = "DWr",
       type = type_diag("DWr", pi_constant),
       detail = detail_diag("DWr", detail_r(paste(
         "Un ECHEC ou une ALERTE signale une autocorrelation d'ordre 1 du ratio S/P, lu sans",
@@ -8525,7 +8535,7 @@ usp_tests <- function(fit, boot, alpha = 0.10,
       fonction = "test_grubbs",
       "Grubbs (1950, 1969), Technometrics 11", base = "r",
       H0 = "aucun ratio S/P aberrant", H1 = "exactement un ratio aberrant",
-      stat_nom = "G", stat = boot$stats_obs$Grubbsr, loi = loi_ind,
+      stat_nom = "G", stat = boot$stats_obs$Grubbsr, loi = loi_ind_r,
       estim_nom = "rang du ratio extreme",
       estim = { g <- test_grubbs(u); if (is.finite(g$stat)) g$idx else NA_real_ },
       mc_nom = "Grubbsr",

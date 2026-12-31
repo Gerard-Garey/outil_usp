@@ -532,6 +532,19 @@ verifier("R15 (#303) : pi_t variable (jeu J2, delta interieur ; f8), cinq lignes
            }, logical(1))), logical(1))
            !isTRUE(usp_regime(fj2$delta, fj2$x)$pi_constant) && fj2$delta > 0 && fj2$delta < 1 && all(ok)
          })
+# Champ loi de DWr et de Grubbsr (#694, textes d'actuary) : a pi_t constant,
+# les ratios sont i.i.d. ; le motif est leur loi lognormale, non
+# l'heteroscedasticite.
+verifier("Champ loi de DWr et Grubbsr (#694) : pi_t constant (exact, bande) -> ratios lognormaux non normaux ; pi_t variable (J2, f8) -> ratios heteroscedastiques",
+         {
+           loi_de <- function(t) vapply(NOM_R15[c("DWr", "Grubbsr")],
+                                        function(n) ligne(t, n)$loi, "", USE.NAMES = FALSE)
+           cst <- paste("loi classique INDICATIVE (pi_t constant : r_t i.i.d., mais lognormaux et non",
+                        "normaux) -> Monte-Carlo")
+           var <- "loi classique INDICATIVE (ratios heteroscedastiques) -> Monte-Carlo"
+           all(vapply(list(tt, tb), function(t) identical(loi_de(t), rep(cst, 2L)), NA)) &&
+             all(vapply(list(tj2, t8), function(t) identical(loi_de(t), rep(var, 2L)), NA))
+         })
 verifier("R15 (#303) : Ljung-Box (1) sur ratios bruts retiree dans tous les regimes, entree LB1r retiree du catalogue",
          !"LB1r" %in% names(USP_CATALOGUE_MC) &&
            !any(vapply(c(tt, tb, t8, tj2, t5), function(l) identical(l$test, NOM_LB1R), logical(1))))
