@@ -1,0 +1,1 @@
+source("/tmp/claude-0/s/250433500012/scratchpad/aud7b/_mes/commun.R"); setwd("/tmp/claude-0/s/250433500012/scratchpad/aud7b/_mes/m"); for (f in c("fusion_lignes.xlsx","format_vide.xlsx","police_blanche.xlsx")) serie(f)
