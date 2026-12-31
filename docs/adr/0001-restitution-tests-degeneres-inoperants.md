@@ -164,9 +164,12 @@ Issues : #659, #48, #299, #302. Voir ADR 0003, annotation du même jour.
 
 **Origine.** Défaut mineur m-1 d'`actuary`, seconde revue de version 4.0.0 (`docs/revues/20261226-revue-version-4.0.0-2/actuary-3-relecture-bartels-calibration.md`, § 3).
 
-**Ce qui est corrigé.** L'annotation du 25 décembre 2026 écrit ce titre comme une règle générale. Il ne vaut que là où une décision nomme la ligne qui fait foi :
+**Ce qui est corrigé.** L'annotation du 25 décembre 2026 écrit ce titre comme une règle générale. Il ne vaut que là où une décision désigne une seule ligne contre une même alternative :
 - **autocorrélation d'ordre 1** : Durbin-Watson ;
-- **H2** (dépendance de la variance au volume) : Breusch-Pagan studentisé.
+- **H2** (dépendance de la variance au volume) : Breusch-Pagan studentisé ;
+- **tendance du ratio dans le temps** : Mann-Kendall (Spearman ratio contre temps est un diagnostic).
+
+D'autres lignes sont en diagnostic par décision pour un motif propre à chacune, et leur commentaire nomme aussi la ligne qui fait foi : Cramér-von Mises, Kolmogorov-Smirnov contre N(0,1), Smirnov, ESD.
 
 Le document le borne ainsi (`sec:nature`, « Diagnostics par décision et retraits »).
 
