@@ -557,7 +557,7 @@ d'impression de l'application (\code{CSS\_IMPRESSION\_GRAPHES}, \code{JS\_IMPRES
 en trois dimensions est remplacée par son image, ou par une mention si l'image n'est pas prête~; à graphiques en images, il ne
 porte aucun script. Son en-tête porte quatre empreintes md5, chacune sur sa ligne~: celle
 des données du calcul et celle de l'objet résultat, calculées par \code{engine\_empreinte()}
-(la seconde est stable sur une même machine et dépend de la plateforme,
+(la seconde, md5 d'un texte canonique de l'objet hors horodatage et durée, est stable sur une même machine et dépend de la plateforme,
 §\ref{sec:graines}), et celles des octets de \code{R/engine.R} et de
 \code{R/charger\_moteur.R}, une par fichier, sans empreinte composite, le résultat dépendant
 aussi du chargeur, qui fixe la chaîne d'environnements du moteur~; ces deux
@@ -754,7 +754,8 @@ valeur hors du domaine numérique, d'une
 marge du TOST hors domaine, d'une nature des données absente ou non recevable et d'un barème,
 segment ou annexe invalide (sans erreur R)~; avertissement de crédibilité partielle sur
 $c(T, \text{barème appliqué}) < 1$ (§\ref{sec:controles}), d'un ratio $y_t/x_t$
-hors de la plage plausible, de volumes $x_t$ constants (\code{usp\_volumes\_constants()}) et de pertes $y_t$ constantes (\code{usp\_pertes\_constantes()}) \\
+hors de la plage plausible, de volumes $x_t$ constants (\code{usp\_volumes\_constants()}) et de pertes $y_t$ constantes (\code{usp\_pertes\_constantes()})~; formes admises de
+\code{xt} et \code{yt}~: §\ref{sec:controles} \\
 \code{DOMAINE\_NUMERIQUE\_MIN},\newline \code{DOMAINE\_NUMERIQUE\_MAX},\newline
 \code{RATIO\_PLAUSIBLE\_MIN},\newline \code{RATIO\_PLAUSIBLE\_MAX} & constantes ($10^{-50}$~;
 $10^{50}$~; $0{,}1$~; $5$) & domaine numérique $[10^{-50}\,;10^{50}]$ de chaque valeur de $x_t$
@@ -768,7 +769,7 @@ d'\code{usp\_controle\_donnees()}~; conventions de l'outil, sans source régleme
 \code{engine\_valider\_}\newline\code{serie\_retenue()} & \code{xt}, \code{yt}, $T$ et les
 arguments\newline d'\code{engine\_valider\_}\newline\code{donnees()} & \code{\$xt}, \code{\$yt} (les $T$ années les plus
 récentes si $T$ est accepté), \code{\$validation}~; étape~1 de \code{run\_engine()} (profondeur,
-troncature, validation), qui l'appelle, et que l'application appelle pour valider la même série
+forme des séries, troncature, validation), qui l'appelle, et que l'application appelle pour valider la même série
 avant le calcul~; série non tronquée si $T$ est refusé (motifs de profondeur en tête des
 erreurs, avertissements retirés, longueur retenue manquante) ou si $x_t$ et $y_t$ n'ont pas la
 même longueur (refus par le motif de longueur d'\code{engine\_valider\_donnees()})
@@ -860,7 +861,8 @@ de ligne déclaré d'encodage \code{"bytes"}, par un motif propre, un par ligne,
 nom, ce nom étant exclu des contrôles de nom manquant et de doublon, ses caractères n'étant pas
 déterminés~; avertissement de géométrie d'un trapèze $I > J$, en tête des avertissements
 (§\ref{sec:controles})~; avertissement des cellules $i + j > I$ renseignées, non lues par le calcul~;
-avertissement de crédibilité partielle sur $c(I + 1, \text{barème appliqué}) < 1$ \\
+avertissement de crédibilité partielle sur $c(I + 1, \text{barème appliqué}) < 1$~; refus d'une matrice
+d'entiers sur 64 bits (\code{integer64}) aux valeurs illisibles, le paquet \code{bit64} n'étant pas chargé \\
 \code{mw\_cellules\_}\newline\code{observees()} & \code{tri} & matrice logique de la dimension de
 \code{tri}, \code{TRUE} si et seulement si $i + j \le I$ (cellules observées, $j \le \min(I - i, J)$
 sur un trapèze), sans lire les valeurs~; règle lue par la grille de saisie de l'application~;
@@ -1913,8 +1915,8 @@ lignes de \code{res\$plots\_data\$qq2ech} (section~\ref{sec:notations},
 «~Graphie des textes produits par le moteur~») \\
 \code{.engine\_point\_}\newline\code{decimal()} & \code{envir} (cadre de l'appelant) & aucune
 valeur~; appelée en première instruction de chacun des dix-neuf points d'entrée que l'application
-appelle directement, pose \code{options(OutDec = ".")} et enregistre dans le cadre de l'appelant
-la restauration de l'option antérieure, exécutée à sa sortie, normale ou sur erreur~; erreur si
+appelle directement, pose \code{options(OutDec = ".", scipen = 0, digits = 7)} et enregistre dans le cadre de l'appelant
+la restauration des options antérieures, exécutée à sa sortie, normale ou sur erreur~; erreur si
 elle est appelée au niveau global, où la restauration serait sans effet~; aucun calcul
 (section~\ref{sec:notations}, «~Graphie des textes produits par le moteur~») \\
 \code{usp\_parametre()} & \code{fit}, $\sigma_{\text{std}}$, barème &
@@ -2585,7 +2587,7 @@ reprend ces 28 colonnes telles quelles \\
 \code{run\_engine()} & entrées utilisateur, dont \code{nature\_donnees} (obligatoire pour
 \code{premium}), \code{date\_reference} (obligatoire), \code{reassurance\_np},
 \code{cdd\_qualifiante} et \code{activite\_perequation} (exigées là où elles agissent,
-§\ref{sec:segments}), $T$ (contrôlé par \code{engine\_valider\_}\newline\code{profondeur()}~; les $T$
+§\ref{sec:segments}), séries sous une forme admise (§\ref{sec:controles}), $T$ (contrôlé par \code{engine\_valider\_}\newline\code{profondeur()}~; les $T$
 années les plus récentes des $n$ fournies sont retenues, $n$ étant consigné dans
 \code{\$metadata\$n\_fournies}) et
 \code{bareme} (\code{NULL}~: barème du segment~; valeur saisie~: dérogation déclarée,
@@ -4926,10 +4928,10 @@ verdict du script est inversé en conséquence (la ligne de Fisher, diagnostic, 
 tests, avec ses motifs d'indisponibilité et son préfixe «~\code{TEST INOPERANT}~», champ
 \code{detail} des contrôles de qualité des données (section~\ref{sec:controles}), messages de
 validation, libellés des dérogations et des étapes de calibration, motifs des graphiques --- sont
-écrits en ASCII, sans accents, et leurs nombres avec le point décimal de R, quelle que soit
-l'option de session qui fixe le séparateur décimal (\code{getOption("OutDec")}, dont la valeur
-par défaut est le point~; l'interface et le rapport figé la posent
-à la virgule le temps d'un tracé de graphique en base~R). La garantie est posée à la racine~:
+écrits en ASCII, sans accents, et leurs nombres avec le point décimal de R et sous une écriture qui ne dépend pas des
+options de session~: séparateur décimal (\code{getOption("OutDec")}, le point par défaut~; l'interface et le rapport figé la posent
+à la virgule le temps d'un tracé de graphique en base~R), seuil de la notation scientifique (\code{scipen}) et
+nombre de chiffres (\code{digits}). La garantie est posée à la racine~:
 chacun des dix-neuf points d'entrée du moteur que l'application appelle directement
 (\code{run\_engine()}, les lecteurs \code{engine\_lire\_csv()}, \code{engine\_lire\_xlsx()},
 \code{engine\_lire\_donnees\_csv()} et \code{engine\_lire\_triangle()}, les écrivains
@@ -4939,16 +4941,16 @@ chacun des dix-neuf points d'entrée du moteur que l'application appelle directe
 \code{engine\_motif\_b\_alpha()}, \code{engine\_table\_tests()}, \code{engine\_derogations()},
 \code{engine\_empreinte()}, \code{engine\_regle\_verdicts()},
 \code{engine\_parametre\_standard()}, \code{engine\_valider\_declarations()} et
-\code{mw\_cellules\_}\allowbreak\code{observees()}) pose l'option au point en première instruction, par
-\code{.engine\_point\_}\allowbreak\code{decimal()}, et restaure en sortie celle de l'appelant, y compris sur
-erreur~; le moteur ne modifie donc pas l'option de l'appelant. \code{format()},
-\code{paste()}, \code{as.character()} et \code{sprintf("\%s")} suivent cette option, non les
+\code{mw\_cellules\_}\allowbreak\code{observees()}) fixe ces trois options en première instruction, à leurs valeurs par défaut dans R, par
+\code{.engine\_point\_}\allowbreak\code{decimal()}, et restaure en sortie celles de l'appelant, y compris sur
+erreur~; le moteur ne modifie donc pas les options de l'appelant. \code{format()},
+\code{paste()}, \code{as.character()} et \code{sprintf("\%s")} suivent l'option de séparateur décimal, non les
 formats numériques de \code{sprintf()} (mesuré en R~4.3.3~: sous \code{options(OutDec = ",")},
 $0{,}25$ s'écrit «~\code{0,25}~» par les quatre premiers et «~\code{0.25}~» par
 \code{sprintf("\%.2f")})~; tous les appels de \code{format()} du moteur
 qui produisent du texte (notamment commentaires de \code{mw\_tests()}, refus et avertissements
 de \code{mw\_valider\_ajustement()}, libellés d'\code{engine\_derogations()}, messages d'usage)
-fixent en outre le point décimal (argument \code{decimal.mark}), ce qui protège aussi l'appel
+fixent en outre le point décimal (argument \code{decimal.mark}), ce qui protège aussi, pour ce seul point, l'appel
 direct d'une fonction qui n'est pas un point d'entrée, et les noms des quantiles bootstrap
 (\code{res\$ic\_bootstrap}, \code{res\$ic\_bootstrap\_restreint}, noms de ligne de
 \code{res\$plots\_data\$qq2ech}), que \code{stats::quantile()} forme par \code{format()}, sont
@@ -5202,6 +5204,19 @@ triangle totalement dégénéré compris (mesuré sur le triangle
 \code{total\_exact} ci-dessous)~; destinée à un appel direct de la fonction hors de la chaîne,
 elle est inatteignable depuis \code{run\_engine()}.
 
+\emph{Formes admises des séries.} $x_t$ et $y_t$ sont chacun un vecteur numérique, une matrice à une seule colonne ou
+à une seule ligne, ou une série \code{ts} annuelle~: le moteur n'en lit que les valeurs, dans l'ordre, et le résultat
+est celui du vecteur de ces valeurs (\code{.engine\_valeurs\_simples()}). Sont refusés, avec un motif, avant toute
+inversion et toute troncature (\code{.engine\_defauts\_forme()})~: une matrice à plusieurs lignes et plusieurs
+colonnes~; une série \code{ts} de fréquence différente de~1~; deux séries \code{ts} de même longueur dont les bornes
+diffèrent de plus de \code{TOL\_PERIODE\_TS} $= 10^{-5}$, l'appariement par rang mariant alors des exercices
+différents~; une série \code{ts} avec \code{plus\_recent\_en\_dernier = FALSE}, contraire à ses dates (contrôle de
+\code{run\_engine()} seule)~; une série de classe \code{zoo} ou \code{xts}, dont l'outil ne lit pas les dates~; un
+vecteur d'entiers sur 64 bits (\code{integer64}) quand le paquet \code{bit64} n'est pas chargé, ses valeurs étant alors
+illisibles (paquet chargé, il est converti par valeur). Un triangle garde ses dimensions et ses noms, sans autre
+attribut. Limite~: une seule série \code{ts} est appariée par rang à l'autre série, sans contrôle de ses dates, et les noms d'un vecteur ne sont
+pas lus.
+
 Ce \emph{refus de données} n'est que l'un des trois régimes de sortie de \code{run\_engine()}
 autres qu'un calcul abouti, à ne pas confondre~:
 \begin{itemize}[itemsep=2pt]
@@ -5226,7 +5241,7 @@ autres qu'un calcul abouti, à ne pas confondre~:
   du risque de réserve n\textsuperscript{o}~2, \code{triangle} pour les méthodes lognormales ---, qui
   serait sinon ignoré sans message (une valeur par défaut n'est pas un argument fourni)~;
   \code{plus\_recent\_en\_dernier}, pour les méthodes lognormales, logique scalaire non \code{NA}
-  sans attribut (\code{1} ou \code{0} refusés)~; \code{segment} (avec
+  sans attribut (\code{1} ou \code{0} refusés~; \code{FALSE} avec une série \code{ts} est un refus de données, ci-dessus)~; \code{segment} (avec
   \code{annexe}), nombre scalaire fini entier sans attribut (\code{.segment\_verifie()}), le texte (\code{"1"}) étant refusé sans conversion~: une
   conversion silencieuse masquerait l'erreur de l'appelant, un segment inconnu de l'annexe ou
   l'absence à la fois de \code{segment} et de \code{sigma\_standard} étant refusés~;
@@ -11590,7 +11605,7 @@ p de Student non retenue (règle~(a) de la procédure générale~; repli interdi
 \emph{Seuil de rejet de la constante.} La première phrase du commentaire porte la parenthèse
 «~\code{(constante detectee seulement si |a| >=} \ldots~\code{\% de la moyenne de y, seuil de Student
 approche)}~»~: $c_\alpha = t_{1-\alpha/2,\,T-2}\,\widehat{\mathrm{se}}(\hat
-a_w)$, rapporté à $\bar y$ et arrondi à l'unité, plus petite valeur de $|\hat a_w|$ pour laquelle
+a_w)$, rapporté à $\bar y$ et écrit à l'unité à partir de 10~\%, à deux chiffres significatifs en deçà, plus petite valeur de $|\hat a_w|$ pour laquelle
 la p-value de Student, restituée et non retenue, passe sous $\alpha$~; absente quand la ligne est non applicable ou diagnostic. \emph{Statut}~: approximation sous une loi
 elle-même approchée (rubrique~4)~; ni le seuil exact de la p-value retenue, de Monte-Carlo, ni
 une «~constante détectable~» au sens d'une puissance fixée (rubrique~7). Mesuré et recoupé par une régression \code{lm(y \textasciitilde\ x, weights = w)} indépendante~: $123~\%$ de $\bar y$ sur le jeu de contrôle et $12~\%$ sur le jeu à
@@ -13601,7 +13616,8 @@ Membre, quand elle est de type test, de la p de famille de H3 (famille D.) et de
 \emph{Biometrika}, 57(3), 1970, p.~679--681.}
 \Cadre
 Échantillon i.i.d. ; nécessite $T \ge 8$ pour que la transformation normalisante soit définie, le
-script marquant le test non applicable en-deçà.
+script marquant le test non applicable en-deçà~; il l'est aussi, avec un motif propre, quand tous les résidus sont égaux,
+$\sqrt{b_1}$ n'étant alors pas défini.
 \Hzero
 $H_0$ : coefficient d'asymétrie de la population nul.
 \Stat
@@ -19922,8 +19938,7 @@ son plancher et verdict \code{ECHEC} (\code{run\_engine()}, $B = 99$)~; la front
 résulte d'une annulation, et le classement peut différer d'une plateforme à l'autre~; les cas
 de référence en sont loin. Dans les deux régimes, le signal tient d'abord à la dispersion quasi
 nulle des autres cellules de la colonne, qui rend significatif n'importe quel écart de la cellule
-nommée~: un \code{ECHEC} de cette origine ne désigne pas une cellule aberrante au sens métier, et
-se lit avec le graphique d'influence.
+nommée~: un \code{ECHEC} de cette origine ne désigne pas une cellule aberrante au sens métier.
 \Hzero
 $H_0$~: aucun résidu de Mack aberrant --- toutes les cellules proviennent du même modèle~;
 $H_1$~: exactement un résidu aberrant (modèle de décalage de moyenne d'une cellule, dont la
@@ -19936,8 +19951,7 @@ d'\code{identical()}, à celles du candidat MinP4 du script de mesure
 \code{tests/puissance\_mw\_t8.R} (mode \code{--controle-i2prime}, triangle de contrôle et 420
 triangles contrôlés)~: les niveaux et puissances mesurés pour ce candidat (rubrique~7) sont ceux
 de la ligne. L'estimation restituée est le $t(i,j)$ de la cellule du minimum, que désignent les
-champs \code{i}, \code{j} et \code{n\_j} de \code{mw\_test\_cellule\_}\allowbreak\code{aberrante()}~;
-aucun nombre issu du bootstrap n'y figure.
+champs \code{i}, \code{j} et \code{n\_j} de \code{mw\_test\_cellule\_}\allowbreak\code{aberrante()}.
 \emph{Le minimum des p-values plutôt que le maximum des $|t(i,j)|$}~: les degrés de liberté vont
 de 2 à 5 selon la colonne retenue, et une même valeur de $|t|$ n'a pas le même sens d'une colonne
 à l'autre~; le maximum brut, mesuré comme candidat, ne rejette que dans $0{,}037$ des triangles à
@@ -19962,27 +19976,27 @@ modèle auxiliaire. Loi de référence retenue~: bootstrap de résidus.
 p-value de Monte-Carlo retenue (clé \code{MinP4}, rejet en queue basse), sans tirage
 supplémentaire~; la borne de Bonferroni est restituée en p non simulée
 (colonne \code{p\_asymptotique}, libellé «~\code{borne de Bonferroni min(1, N\_t M)}~»), jamais
-retenue. Aucune p-value exacte n'existe, $M$ n'ayant pas de loi exacte sous le modèle de Mack~;
-la borne de Bonferroni ne vaut que sous le modèle auxiliaire gaussien, et, sous le plan du
-triangle de contrôle (tableau~T6 du fichier de la rubrique~7), elle rejette sous $H_0$, aux
+retenue. Aucune p-value exacte n'existe (rubrique~4). Sous le plan du triangle de contrôle (tableau~T6 du
+fichier de la rubrique~7), la borne rejette sous $H_0$, aux
 seuils $0{,}10$ et $0{,}05$, dans $0{,}1065$ et $0{,}0595$ des cas sous erreurs gaussiennes
 (compatible), $0{,}1405$ et $0{,}090$ sous la loi E (écart mineur à $0{,}10$, distorsion
 matérielle du côté libéral à $0{,}05$), $0{,}256$ et $0{,}147$ sous la loi A (distorsion
 matérielle du côté libéral aux deux seuils)~: elle n'est pas utilisable
 comme p-value. Si la p-value de Monte-Carlo manque alors
 que la statistique observée est définie (réplications finies en nombre insuffisant), la borne
-existe mais n'est jamais retenue à la place de la p-value de Monte-Carlo prévue~: la ligne
-devient un diagnostic~; si la statistique observée n'est pas définie parce qu'une cellule a une influence non bornée, la borne
-ne l'est pas davantage et la ligne reste un test sans p-value retenue (rubrique~1). Sur le
+n'est jamais retenue à sa place~: la ligne devient un diagnostic~; si la statistique observée n'est pas
+définie parce qu'une cellule a une influence non bornée, la ligne reste un test sans p-value retenue (rubrique~1). Sur le
 triangle de contrôle~: p-value de Monte-Carlo $0{,}898$, erreur de Monte-Carlo $0{,}0096$, borne
 de Bonferroni $1$, verdict \code{OK}.
 \Usage
-Le moteur nomme la cellule du minimum, ce qui rend le résultat directement actionnable~: il
-s'agit typiquement d'un sinistre exceptionnel ou d'une erreur de saisie sur une année de
-développement donnée (désignation, rubrique~7). \textbf{Aucune exclusion de cellule ne doit être
+Le commentaire nomme la cellule du minimum, à contrôler en premier ($i = 0$, $j = 2$ sur le triangle de contrôle)~: son
+résidu portant sur $C(i,j+1)/C(i,j)$, l'une ou l'autre valeur peut être en cause, typiquement par un sinistre
+exceptionnel ou une erreur de saisie. Elle est nommée même sous un \code{OK}, sans être pour autant aberrante. Le
+graphique d'influence, qui classe les cellules par leur effet sur $\hat f_j$ et couvre des colonnes écartées ici, peut
+en désigner une autre ($i = 1$, $j = 4$ sur ce triangle). \textbf{Aucune exclusion de cellule ne doit être
 opérée sur ce seul fondement}~: la justification doit être métier. Un rejet n'est pas spécifique d'une cellule isolée~: une année de
 survenance atypique ou un effet calendaire fait aussi rejeter la ligne (rubrique~7)~; à lire avec
-M3 et avec le graphique d'influence (rubrique~1). Membre, quand elle est de type test, de la p globale
+M3. Membre, quand elle est de type test, de la p globale
 (fiche~\ref{fiche:p-globale})~; seul membre de M4, elle n'a pas de ligne de famille.
 \Pertinence
 \textbf{p-value minimale à $T = 8$.} Sans objet pour la loi de $M$, continue. Plancher de la p-value retenue, de Monte-Carlo~: $1/(B+1)$, soit $0{,}001$ à $B = 999$ (\code{engine\_p\_mc()}).
@@ -23152,7 +23166,7 @@ volume (fiches~\ref{fiche:student-constante} et~\ref{fiche:tost-constante}) &
 Seuil de rejet de la constante, phrase du commentaire de sa ligne (fiche~\ref{fiche:student-constante},
 rubrique~5) & \code{usp\_tests()} ($c_\alpha = t_{1-\alpha/2,\,T-2}\,\widehat{\mathrm{se}}(\hat a_w)$
 par \code{stats::qt()}, $\widehat{\mathrm{se}}(\hat a_w)$ lue sur la régression pondérée partagée de
-\code{.usp\_lm\_pondere()}, rapporté à $\bar y$ et arrondi à l'unité~; phrase absente sur les branches
+\code{.usp\_lm\_pondere()}, rapporté à $\bar y$, écrit à l'unité à partir de 10~\%, à deux chiffres significatifs en deçà~; phrase absente sur les branches
 non applicables, à $t_a$ non fini et sans p-value de Monte-Carlo finie de la constante) \\
 Équivalence non démontrable, règle~R14 (§\ref{sec:nature}, fiche~\ref{fiche:tost-constante}) & \code{usp\_tests()} (plancher et $\rho$ calculés une fois sur l'erreur-type et la
 marge de \code{test\_tost\_intercept()}, type \code{diagnostic} passé à \code{add()}~;
@@ -23226,6 +23240,7 @@ l'origine par \code{.mw\_phrase\_origine\_}\allowbreak\code{non\_identifiable()}
 Merz--Wüthrich~: leviers, DFBETA, DFBETAS et contributions par année de survenance
 (fiche~\ref{mw:influence}) & \code{mw\_influence()}, \code{mw\_contributions()} \\
 Contrôles de validité (§\ref{sec:controles}) & \code{engine\_valider\_donnees()}, \code{usp\_controle\_donnees()},
+formes admises des séries par \code{.engine\_defauts\_}\allowbreak\code{forme()} et \code{.engine\_valeurs\_}\allowbreak\code{simples()},
 \code{usp\_valider\_ajustement()} (après l'ajustement lognormal~; borne de $\gamma$
 par \code{usp\_gamma\_bord()}),
 \code{mw\_valider\_triangle()}, \code{mw\_valider\_ajustement()}, cellules observées d'un
@@ -23300,7 +23315,8 @@ Refus de données, erreur d'usage, défaut de calcul intercepté (§\ref{sec:con
 \code{.engine\_calcul\_protege()} (\code{validation\$erreur\_r}) \\
 Table auditable des tests & \code{engine\_table\_tests()} \\
 Empreintes md5 d'un résultat pour le rapport figé~: données du calcul
-(texte canonique, fonction des seules valeurs) et objet sérialisé (stable sur
+(texte canonique, fonction des seules valeurs) et objet résultat (texte canonique de ses valeurs, textes, noms et
+attributs, hors horodatage et durée~; stable sur
 une même machine, dépendant de la plateforme) & \code{engine\_empreinte()}~;
 non appelée par \code{run\_engine()}, sans tirage aléatoire \\
 \bottomrule

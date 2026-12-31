@@ -115,6 +115,7 @@ Texte retiré cité, par `\label`, dans l'ordre du `.tex` (même passage que l'e
 - p-value de Monte-Carlo conditionnelle au régime intérieur de δ̂ depuis #240 ; auparavant, p-value marginale retenue (0,692 sur le jeu à δ̂ intérieur).
 - Diagnostic quand la p-value de Monte-Carlo manque : #181. Seuil de rejet de la constante dans le commentaire : #314. Renvoi croisé avec la ligne Spearman ratio contre volume : #215. Lecture conjointe : #297.
 **Historique (B5, #664, 25/12/2026, passage de fin de branche de `docwriter`).** V14 : « $x_t$ exogènes » complété de « contredit en réserve n° 1 ».
+**Historique (C3, #734 ; moteur : #694, 31/12/2026, passage de fin de branche de `docwriter`).** Bloc 5x d'`actuary` : « arrondi à l'unité » devient la règle d'écriture du seuil de rejet (`5bdf406c`) ; de même à `sec:tracabilite-code` (bloc 5y).
 **Décisions.** Pondération : décision du mainteneur du 07/10/2026, sur la spécification d'`actuary` du 06/10/2026 (#215). Seuil de rejet : décision Q-D1-Fb-6 du mainteneur du 15/10/2026 (#314). Renvoi croisé : décision du mainteneur du 07/10/2026 (#215). Repli interdit sur la p de Student : ADR 0001.
 **Mesures retirées du guide.**
 - Identité des poids avec l'inverse de la variance réglementaire : rapport constant à 2,2·10⁻¹⁶ près en relatif sur le jeu de contrôle et sur le jeu à δ̂ intérieur (mesure actuelle, sans script versionné).
@@ -423,6 +424,7 @@ Texte retiré cité, par `\label`, dans l'ordre du `.tex` (même passage que l'e
 ## `fiche:dagostino-asymetrie` — Test d'asymétrie de D'Agostino (partie III, § Hypothèse H3)
 
 **Historique.** Phrase fixe des p-values non simulées de H3 : #302. p-value conditionnelle au régime intérieur retenue depuis #240. Lecture conjointe : #297.
+**Historique (C3, #734 ; moteur : #733, 31/12/2026, passage de fin de branche de `docwriter`).** Bloc 5w d'`actuary` : motif propre quand tous les résidus sont égaux (`6d4b5679`), atteint en appel direct seulement.
 **Décisions.** p-value conditionnelle : ADR 0014.
 **Mesures retirées du guide.**
 - C4 (`docs/tableaux/20260930-issue118-normalite.md`) : taux de rejet à 5 % : exponentielle 28,6 % (T = 8), 70,3 % (T = 20) ; lognormale (0 ; 0,5) 19,2 % (T = 8), 49,9 % (T = 20).
