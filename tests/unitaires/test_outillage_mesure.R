@@ -65,6 +65,12 @@
 #  (w)  controle 8 : seule une declaration PLAGE_<nom> <- c(L1, L2) egale a
 #       la plage du script est ecartee des litteraux ; sous-plage, plage qui
 #       deborde, suite de ligne et commentaire restent comptes.
+#  Constat de #762 (tests/couverture_ic_sigma_mw_t8.R, sans calcul de
+#  mesure) :
+#  (x)  controle 10 : ecartees, la declaration PLAGE_<nom> <- c(L1, L2) egale
+#       a la plage reservee par le script et, dans le seul script qui les
+#       rejoue (#610), la ligne des bases GRAINE_TRI_387 / GRAINE_BOOT_387 ;
+#       toute autre ligne, valeur ou fichier reste compte.
 #  Les tests qui demandent bash (>= 4.3, wait -n) sont sautes, avec
 #  message, s'il manque.
 ###############################################################################
@@ -237,6 +243,55 @@ tryCatch({
   verifier("(w) le controle 8 appelle litteraux_graines() avec la plage du script, c(min(M), max(M))",
            any(grepl("litteraux_graines(readLines(f, warn = FALSE), c(min(M), max(M)))",
                      readLines(file.path(.tests, "couverture_ic_sigma_mw_imbrique_t8.R")), fixed = TRUE)))
+
+  ## --- (x) controle 10 de couverture_ic_sigma_mw_t8.R (#762) --------------------
+  # Comme (w) : bornes relues dans les definitions du script, litteraux de la
+  # plage CALCULES (sprintf), ce fichier etant lu par le controle 10.
+  EX <- extraire_defs(file.path(.tests, "couverture_ic_sigma_mw_t8.R"),
+                      c("PROFILS", "R_MAX", "GRAINE_TRI", "GRAINE_BOOT", "PAS_PROFIL", "GRAINE_ORA", "GRAINE_PV", "graine_tri",
+                        "graine_boot", "graine_ora", "graine_pv_tri", "graine_pv_boot", "PLAGES", "DECALAGE_LITTERAL",
+                        "SCRIPT_REJEU", "litteraux_graines"))
+  res <- c(EX$graine_tri(1, 0), max(EX$PLAGES))
+  bas <- c(EX$graine_tri(1, 0), EX$graine_boot(1, 0))
+  g_x <- EX$graine_tri(1, 7)
+  lx <- function(l, rejeu = FALSE) EX$litteraux_graines(l, res, if (rejeu) bas)
+  decl_x <- function(b) sprintf("PLAGE_X <- c(%.0f, %.0f)", b[1], b[2])
+  rejeu <- function(b, n = "20L") sprintf("GRAINE_TRI_387 <- %.0f; GRAINE_BOOT_387 <- %.0f; R_FIL <- %s", b[1], b[2], n)
+  garde_x <- function(l, lit, rj = FALSE) { r <- lx(l, rj); identical(r$lit, lit) && !length(r$ecartees) }
+  verifier("(x) declaration exacte de la plage reservee ecartee (espaces, suffixe L, commentaire final), noms rendus",
+           { r <- lx(c(decl_x(res), sprintf("  PLAGE_Y<-c( %.0fL ,%.0f )   # reservee", res[1], res[2])))
+             !length(r$lit) && identical(r$ecartees, c("PLAGE_X", "PLAGE_Y")) })
+  verifier("(x) set.seed() d'une graine de la plage : comptee, meme apres les deux lignes ecartees",
+           identical(lx(c(decl_x(res), rejeu(bas), sprintf("set.seed(%.0f)", g_x)), TRUE)$lit, g_x))
+  verifier("(x) declaration exacte suivie de '; set.seed()' : rien d'ecarte",
+           garde_x(paste0(decl_x(res), sprintf("; set.seed(%.0f)", g_x)), c(res, g_x)))
+  verifier("(x) sous-plage (la plage tiree comprise), plage qui deborde, chevauche ou voisine : rien d'ecarte",
+           all(vapply(list(res + c(1, 0), res + c(0, -1), c(g_x, g_x), res + c(0, 1), res + c(-1, 0), res[2] + c(-10, 10), res[2] + c(1, 10), rev(res)),
+                      function(b) garde_x(decl_x(b), b), logical(1))))
+  verifier("(x) litteral en commentaire d'une declaration exacte, ou declaration elle-meme commentee : compte",
+           identical(lx(paste(decl_x(res), sprintf("# %.0f", g_x)))$lit, g_x) && garde_x(paste("#", decl_x(res)), res))
+  verifier("(x) ligne de rejeu exacte, dans le fichier admis : ecartee, commentaire final garde",
+           { r <- lx(paste(rejeu(bas), sprintf("  # %.0f", g_x)), TRUE)
+             identical(r$lit, g_x) && identical(r$ecartees, "GRAINE_TRI_387, GRAINE_BOOT_387") })
+  verifier("(x) la meme ligne dans un autre fichier : comptee",
+           garde_x(rejeu(bas), bas))
+  verifier("(x) fichier admis : autres valeurs, bases inversees, R_FIL de 6 chiffres, suite de ligne, ligne commentee, affectation seule : rien d'ecarte",
+           garde_x(rejeu(bas + c(1, 0)), bas + c(1, 0), TRUE) && garde_x(rejeu(bas + c(0, 1)), bas + c(0, 1), TRUE) &&
+             garde_x(rejeu(rev(bas)), rev(bas), TRUE) && garde_x(rejeu(bas, "100000L"), bas, TRUE) &&
+             garde_x(paste0(rejeu(bas), sprintf("; set.seed(%.0f)", g_x)), c(bas, g_x), TRUE) &&
+             garde_x(paste("#", rejeu(bas)), bas, TRUE) && garde_x(sprintf("GRAINE_TRI <- %.0f", bas[1]), bas[1], TRUE))
+  verifier("(x) depot reel : hors du script, aucun litteral ne touche la plage une fois ces lignes ecartees",
+           { fs <- c(file.path(RACINE_DEPOT, "R", "engine.R"), list.files(.tests, pattern = "\\.R$", full.names = TRUE),
+                     list.files(file.path(.tests, "unitaires"), pattern = "\\.R$", full.names = TRUE))
+             fs <- fs[basename(fs) != "couverture_ic_sigma_mw_t8.R"]
+             lit <- unlist(lapply(fs, function(f) lx(readLines(f, warn = FALSE), basename(f) == EX$SCRIPT_REJEU)$lit))
+             M <- EX$PLAGES
+             !any(vapply(lit, function(v) any(v <= M[, 2] & v + EX$DECALAGE_LITTERAL >= M[, 1]), logical(1))) })
+  verifier("(x) le controle 10 appelle litteraux_graines() avec la plage reservee, et les bases du rejeu pour le seul SCRIPT_REJEU",
+           { s <- readLines(file.path(.tests, "couverture_ic_sigma_mw_t8.R"))
+             all(vapply(c("reserve <- c(graine_tri(1, 0), max(M))", "litteraux_graines(readLines(f, warn = FALSE), reserve,",
+                          "if (basename(f) == SCRIPT_REJEU) c(graine_tri(1, 0), graine_boot(1, 0))))"),
+                        function(m) any(grepl(m, s, fixed = TRUE)), logical(1))) })
 
   ## --- Sorties de tranche factices (combinees par le script) --------------------
   E2 <- extraire_defs(SCRIPT_MW, c("NL_MAX", "CLES", "NS", "QUEUE", "COLS_TRANCHE", "CLES_CONTEXTE", "ecart_journal_sortie"),
