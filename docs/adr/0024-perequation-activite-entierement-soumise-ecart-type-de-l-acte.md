@@ -407,3 +407,21 @@ Les lignes Q3 et Q4 du point 1 gardent les mots sous lesquels le mainteneur a d�
 - `docs/revues/20261225-b6-perequation/` : `regulatory-1-lecture-670.md`, `actuary-1-avis-et-specification-670.md`, `mesures/` (scripts de mesure et prototypes, archivés).
 - ADR 0022 (amendé), ADR 0019 (déclarations, siège unique), ADR 0023 (rang du numéro de version), ADR 0018, ADR 0016, ADR 0011.
 - `CONTEXT.md` : « Activité soumise à un système de péréquation », « Dérogation (σ standard ou barème saisis) », « Couverture pour développements défavorables (CDD) qualifiante ».
+
+## Annotation du 31 décembre 2026 — condition de la version 4.1.0 : preuve tenue à jour, et ce que #732 en retire (#702, #732)
+
+> *Rédigée par l'agent architect (IA) sur `claude/empreinte-et-textes` (PR brouillon #746), après `85093939`. Le texte qui précède n'est pas réécrit ; le tableau du 25/12/2026 non plus.*
+
+**1. Preuve refaite.** Relevé `docs/tableaux/20261231-issue702-perequation-entiere.md`, au moteur md5 `628769146d46e15757a2a46365c1a0d4` : 136 cas inchangés sur 136, 48 refus maintenus sur 48, les 14 σ_USP visés le 25/12/2026 retrouvés.
+
+**2. Critère `identical()`, précisé.** L'objet complet est comparé au moteur d'avant #670 **à quatre substitutions de texte près** (#694, #733, #736). La liste est fermée, chaque substitution doit servir, aucun nombre n'y change, et tout autre écart fait échouer le contrôle. `parametre_final`, donc σ_USP, reste comparé à `v4.0.0` sans substitution.
+
+**3. Fraîcheur.** `tests/unitaires/test_fraicheur_preuves.R` échoue si le relevé le plus récent ne cite pas les md5 de `R/engine.R` et de `R/display_helpers.R` de l'arbre. Tout changement de l'un des deux, même d'un commentaire, exige donc un relevé neuf dans le même commit.
+
+**4. Hors des 136 cas : #732** (`e74c134e`, visa du 31/12/2026).
+- **Quatorze appels que 4.0.0 calculait sont refusés** (`ts` de périodes différentes, non annuelles ou en ordre inverse, matrices à plusieurs colonnes, `zoo` et `xts`). Ils sont traités comme mal formés, matrices selon la règle existante, les autres par décision du mainteneur (ADR 0023, annotation du 31/12/2026) : ils n'entament pas la condition.
+- **Un appel admis par les deux versions change de σ_USP** : `xt` en `integer64` et `yt` décimale, 0,1106439252 → 0,1112067739. 4.0.0 perdait les décimales de y_t. Cette correction est visée, mais la question posée sur le numéro ne la nommait pas.
+
+**5. Conclusion.** Condition **tenue** sur les 136 cas ; hors d'eux, une seule exception est connue, le σ_USP corrigé du point 4. Numéro 4.1.0 gardé, à confirmer au gel (#678), où cette exception est à montrer.
+
+**Effet sur les résultats** : aucun par cette annotation.
