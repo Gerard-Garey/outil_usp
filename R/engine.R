@@ -13194,6 +13194,147 @@ engine_empreinte <- function(res) {
 ## 8. CONTROLES DE VALIDITE (cote MOTEUR, independants de toute interface)
 ## =============================================================================
 
+# Entier sur 64 bits (classe integer64 du paquet bit64, rendue par exemple par
+# data.table::fread()) : is.numeric() y vaut TRUE, mais le double stocke porte
+# les bits d'un entier, pas sa valeur. Seule la methode as.double() du paquet
+# les lit ; sans elle, as.double() rend les bits (1 lu 4.94e-324). Illisible :
+# la conversion de l'entier 1 (bits du double 2^-1074) ne rend pas 1. Aucune
+# dependance : la methode est cherchee par R, si bit64 est charge.
+.engine_entier64_illisible <- function(v)
+  inherits(v, "integer64") &&
+    !identical(as.double(structure(2^-1074, class = "integer64")), 1)
+.engine_motif_entier64 <- function(objet)
+  sprintf(paste("%s de classe integer64 (entiers du paquet bit64) : ses valeurs ne peuvent pas etre",
+                "lues, bit64 n'etant pas charge. Charger bit64 (loadNamespace(\"bit64\")), ou",
+                "convertir d'abord ces valeurs en nombres ordinaires par as.double(), bit64 charge."),
+          objet)
+
+# Valeurs simples d'une entree numerique (issue #732) : regle unique des points
+# d'entree (run_engine(), engine_valider_serie_retenue(),
+# engine_valider_donnees(), mw_valider_triangle()). Une classe ou un attribut
+# pose par l'appelant (serie ts, matrice a une colonne) suivait les valeurs
+# jusque dans l'algebre du calcul, qui echouait ou perdait une ligne selon
+# l'etat du cache de usp_puissance_enveloppe_h2().
+#   - objet non numerique au sens de is.numeric() (facteur, Date, difftime,
+#     texte, logique, complexe, liste, data.frame) : rendu tel quel, donc
+#     refuse par les controles ; ses codes internes ne sont jamais lus comme
+#     des montants ;
+#   - integer64 : converti d'abord en doubles, par valeur (au double le plus
+#     proche au-dela de 2^53), dimensions et noms gardes ; illisible
+#     (.engine_entier64_illisible()), rendu tel quel, et refuse ;
+#   - serie : tous les attributs sont retires (classe, tsp, dimensions, noms),
+#     le type entier ou double etant garde, et les valeurs sont prises dans
+#     l'ordre. A n'appeler qu'apres .engine_defauts_forme(), qui lit ces
+#     attributs. Une matrice qui compte plusieurs lignes et plusieurs colonnes
+#     n'est pas une serie : rendue telle quelle ;
+#   - triangle (matrice) : dimensions et noms de lignes et de colonnes gardes,
+#     reste retire (classe mts, tsp). Les noms "Series 1", "Series 2"... que
+#     ts() donne aux colonnes sans nom ne sont pas des noms de l'appelant :
+#     retires. Une matrice sans autre attribut est rendue a l'identique.
+.engine_valeurs_simples <- function(v, triangle = FALSE) {
+  if (!is.numeric(v) || is.null(attributes(v)) || .engine_entier64_illisible(v)) return(v)
+  if (inherits(v, "integer64")) {
+    autres <- attributes(v)
+    autres$class <- setdiff(autres$class, "integer64")
+    if (!length(autres$class)) autres$class <- NULL
+    v <- suppressWarnings(as.double(v))
+    attributes(v) <- autres
+  }
+  dimensions <- dim(v)
+  if (!triangle) {
+    if (sum(dimensions > 1L) > 1L) return(v)
+    attributes(v) <- NULL
+    return(v)
+  }
+  if (length(dimensions) != 2L ||
+      !length(setdiff(names(attributes(v)), c("dim", "dimnames")))) return(v)
+  noms <- dimnames(v)
+  if (inherits(v, "mts") &&
+      identical(noms[[2L]], paste("Series", seq_len(dimensions[2L]))))
+    noms <- if (is.null(noms[[1L]])) NULL else list(noms[[1L]], NULL)
+  attributes(v) <- NULL
+  dim(v) <- dimensions
+  dimnames(v) <- noms
+  v
+}
+
+# Defauts de forme du couple (xt, yt), lus sur les objets de l'appelant (issue
+# #732, decisions du mainteneur du 31/12/2026) : regle unique de run_engine(),
+# engine_valider_serie_retenue() et engine_valider_donnees(), appelee avant le
+# retrait des attributs, l'inversion et la troncature, qui effacent les
+# dimensions et la periode. Un defaut est un refus ; aucune inversion ni
+# troncature n'a lieu alors.
+#   - matrice a plusieurs lignes et plusieurs colonnes : mise a plat par une
+#     troncature ou une inversion, elle etait calculee colonnes bout a bout ;
+#   - serie ts de frequence differente de 1, meme si l'autre serie n'est pas
+#     une ts : ses valeurs ne sont pas annuelles ;
+#   - deux series ts annuelles de meme longueur et de periodes differentes :
+#     l'appariement par rang marierait des exercices differents. Longueurs
+#     differentes : seul le motif de longueur d'engine_valider_donnees() (#482).
+#     Une seule serie ts, annuelle : appariee par rang, sans message ;
+#   - serie zoo ou xts : ses dates sont dans un index que l'outil ne lit pas ;
+#     lue par rang, elle echapperait aux controles de periode, de frequence et
+#     d'ordre faits sur une serie ts. Refusee dans tous les cas, paquet charge
+#     ou non, l'autre serie fut-elle un vecteur (decision du mainteneur du
+#     31/12/2026) ;
+#   - integer64 illisible (.engine_entier64_illisible()) ;
+#   - ordre_inverse (plus_recent_en_dernier = FALSE, connu de run_engine()
+#     seule) : une serie ts va de sa date la plus ancienne a la plus recente,
+#     l'inverser contredit ses dates.
+# Une serie ts dont une borne n'est pas un nombre fini (attribut tsp pose a la
+# main) est lue comme non datee, donc par rang. Les noms d'un vecteur ne sont
+# pas controles. Un objet non numerique releve du motif "numeriques". Bornes
+# citees en %.10g : a six chiffres (%g), deux periodes differentes pouvaient
+# s'ecrire de la meme facon.
+# Retourne les motifs, character(0) si la forme convient.
+TOL_PERIODE_TS <- 1e-5        # ecart de bornes tolere : defaut de ts() (ts.eps)
+.engine_defauts_forme <- function(xt, yt, ordre_inverse = FALSE) {
+  series <- list(x_t = xt, y_t = yt)
+  series <- series[vapply(series, is.numeric, NA)]
+  motifs <- character(0)
+  for (nm in names(series)) {
+    d <- dim(series[[nm]])
+    if (sum(d > 1L) > 1L)
+      motifs <- c(motifs, sprintf(paste("%s est un tableau de dimensions %s : une seule serie est",
+                                        "attendue, soit un vecteur ou une matrice a une colonne."),
+                                  nm, paste(d, collapse = " x ")))
+    if (.engine_entier64_illisible(series[[nm]]))
+      motifs <- c(motifs, .engine_motif_entier64(paste("Serie", nm)))
+    if (inherits(series[[nm]], c("zoo", "xts")))
+      motifs <- c(motifs, sprintf(paste("Serie de classe %s (%s) : l'outil ne lit pas ses dates. Verifier d'abord",
+                                        "que chaque serie porte une seule valeur par exercice et que x_t et y_t",
+                                        "de meme rang portent sur le meme exercice. Fournir ensuite deux vecteurs",
+                                        "ranges du plus ancien au plus recent, sans plus_recent_en_dernier = FALSE,",
+                                        "ou deux series ts annuelles datees de ces exercices (as.ts() peut perdre",
+                                        "les dates)."),
+                                  class(series[[nm]])[1L], nm))
+  }
+  dates <- lapply(series, function(v) if (inherits(v, "ts")) attr(v, "tsp", exact = TRUE))
+  dates <- dates[vapply(dates, function(p) length(p) == 3L && all(is.finite(p)), NA)]
+  annuelle <- vapply(dates, function(p) abs(p[3L] - 1) <= TOL_PERIODE_TS, NA)
+  for (nm in names(dates)[!annuelle])
+    motifs <- c(motifs, sprintf(paste("Serie ts de frequence %g (%s) : une valeur par annee d'accident (primes)",
+                                      "ou par exercice (reserve no 1) est exigee (annexe XVII, B/C(2)(b) et",
+                                      "B/C(3)(c) et (d)). Fournir une serie annuelle."), dates[[nm]][3L], nm))
+  bornes <- paste(vapply(names(dates), function(nm)
+    sprintf("%s : %.10g a %.10g", nm, dates[[nm]][1L], dates[[nm]][2L]), ""), collapse = ", ")
+  if (length(dates) == 2L && all(annuelle) && length(xt) == length(yt) &&
+      any(abs(dates$x_t[1:2] - dates$y_t[1:2]) > TOL_PERIODE_TS))
+    motifs <- c(motifs, sprintf(paste("Series ts de periodes differentes (%s) : x_t et y_t de meme rang",
+                                      "doivent porter sur le meme exercice. Si les exercices different, ne",
+                                      "garder que les exercices communs aux deux series. Si seules les dates",
+                                      "different (en reserve no 1, montant d'ouverture x_t date de la fin de",
+                                      "l'exercice precedent), dater les deux series des memes exercices."), bornes))
+  if (ordre_inverse && length(dates))
+    motifs <- c(motifs, sprintf(paste("Ordre declare contraire aux dates d'une serie ts (%s) : une serie ts",
+                                      "va de l'exercice le plus ancien au plus recent, et",
+                                      "plus_recent_en_dernier = FALSE declare l'inverse. Retirer",
+                                      "plus_recent_en_dernier = FALSE si les deux series vont du plus ancien",
+                                      "au plus recent, ou fournir deux vecteurs qui commencent par l'exercice",
+                                      "le plus recent."), bornes))
+  motifs
+}
+
 # Verifie que le couple (xt, yt) est exploitable par les methodes de l'annexe
 # XVII. Ce controle a une signification statistique et actuarielle : il est donc
 # implemente ICI, afin que le moteur reste sur meme appele hors de Shiny.
@@ -13227,29 +13368,47 @@ engine_empreinte <- function(res) {
 # avertissement. Ce refus renverse le choix "aucun seuil d'echelle" de #88 ;
 # appele par engine_valider_serie_retenue(), il ne porte que sur la serie
 # retenue.
+# Forme des series (issue #732) : .engine_defauts_forme() refuse une matrice a
+# plusieurs colonnes, des series ts non annuelles ou de periodes differentes,
+# une serie zoo ou xts et un integer64 illisible ; xt et yt sont ensuite
+# ramenes a leurs valeurs simples (.engine_valeurs_simples()). Un complexe, une
+# liste, meme imbriquee, ou un objet qui n'est pas un vecteur est refuse par le motif "numeriques", sans
+# erreur R : ni les valeurs manquantes ni le signe ne sont cherches la ou
+# l'operation n'est pas definie.
 engine_valider_donnees <- function(xt, yt, T_min = 5, theta_equiv = 0.10,
                                    delta_equiv = NULL, methode = NULL,
                                    nature_donnees = NULL, bareme = NULL,
                                    segment = NULL, annexe = "II") {
   .engine_point_decimal()
+  defauts_forme <- .engine_defauts_forme(xt, yt)
+  xt <- .engine_valeurs_simples(xt); yt <- .engine_valeurs_simples(yt)
   err <- .nature_erreurs(methode, nature_donnees); avt <- character(0)
   # Repere de profondeur (issue #499) : character(0) sauf T < 10 sur une
   # serie recevable, comme erreurs et avertissements quand ils sont vides.
   rep_prof <- character(0)
   if (!is.numeric(xt) || !is.numeric(yt))
     err <- c(err, "xt et yt doivent etre numeriques.")
+  err <- c(err, defauts_forme)
+  # Valeurs illisibles (integer64 sans bit64) : aucun autre controle, il
+  # porterait sur les bits et non sur les valeurs.
+  if (.engine_entier64_illisible(xt) || .engine_entier64_illisible(yt))
+    return(list(ok = FALSE, erreurs = err, avertissements = avt, T = length(xt),
+                repere_profondeur = rep_prof))
   if (length(xt) != length(yt))
     err <- c(err, sprintf("xt (%d valeurs) et yt (%d valeurs) doivent avoir la meme longueur.",
                           length(xt), length(yt)))
-  if (anyNA(xt) || anyNA(yt))
+  a_des_na <- function(v) (is.atomic(v) || is.list(v)) && anyNA(v)
+  non_positif <- function(v)
+    is.atomic(v) && !is.complex(v) && length(v) && any(v <= 0, na.rm = TRUE)
+  if (a_des_na(xt) || a_des_na(yt))
     err <- c(err, "Valeurs manquantes : le calibrage exige des series completes (art. 219, paragraphe 1, point a), renvoyant a l'art. 19, paragraphe 1 ; annexe XVII, B/C(1) et B/C(2)(b)).")
   # Valeur infinie (issue #33) : anyNA(Inf) est FALSE et Inf > 0 ; sans ce
   # controle, run_engine() s'arretait sur une erreur R au lieu de refuser.
   if (is.numeric(xt) && is.numeric(yt) && any(is.infinite(c(xt, yt))))
     err <- c(err, "Valeurs infinies : x_t et y_t doivent etre des nombres finis.")
-  if (length(xt) && any(xt <= 0, na.rm = TRUE))
+  if (non_positif(xt))
     err <- c(err, "Toutes les valeurs de x_t doivent etre strictement positives.")
-  if (length(yt) && any(yt <= 0, na.rm = TRUE))
+  if (non_positif(yt))
     err <- c(err, "Toutes les valeurs de y_t doivent etre strictement positives (loi lognormale).")
   # Domaine numerique (issue #145) : valeurs finies strictement positives
   # hors de [DOMAINE_NUMERIQUE_MIN ; DOMAINE_NUMERIQUE_MAX], bornes incluses
@@ -13430,12 +13589,17 @@ engine_valider_profondeur <- function(T, n, T_min = 5) {
 # validation des donnees porte sur la serie entiere. T accepte : les T
 # annees les plus recentes (lecture (A) de #104 : la duree G(3) est le T
 # retenu). Les autres arguments sont ceux de engine_valider_donnees().
+# Defaut de forme (issue #732, .engine_defauts_forme()) : ni retrait des
+# attributs, ni troncature ; engine_valider_donnees() lit les objets recus et
+# les refuse, T fourni ou non.
 # Retourne list(xt, yt, validation) : la serie retenue et sa validation.
 engine_valider_serie_retenue <- function(xt, yt, T = NULL, theta_equiv = 0.10,
                                          delta_equiv = NULL, methode = NULL,
                                          nature_donnees = NULL, bareme = NULL,
                                          segment = NULL, annexe = "II") {
   .engine_point_decimal()
+  forme_admise <- !length(.engine_defauts_forme(xt, yt))
+  if (forme_admise) { xt <- .engine_valeurs_simples(xt); yt <- .engine_valeurs_simples(yt) }
   n <- length(xt)
   err_T <- engine_valider_profondeur(T, n)
   # Series de longueurs differentes (issue #482) : aucune troncature. Coupees
@@ -13444,7 +13608,7 @@ engine_valider_serie_retenue <- function(xt, yt, T = NULL, theta_equiv = 0.10,
   # long), ou etaient refusees pour "Valeurs manquantes" (yt plus court).
   # Non tronquees, elles sont refusees par le motif de longueur de
   # engine_valider_donnees(), comme sans T.
-  if (!is.null(T) && !length(err_T) && length(yt) == n) {
+  if (forme_admise && !is.null(T) && !length(err_T) && length(yt) == n) {
     idx <- (n - T + 1):n; xt <- xt[idx]; yt <- yt[idx]
   }
   # Bareme saisi transmis tel quel (NULL sinon), avec le segment et l'annexe :
@@ -14381,6 +14545,10 @@ mw_cellules_observees <- function(tri) {
 mw_valider_triangle <- function(tri, T_min = 5, bareme = NULL, segment = NULL,
                                 annexe = "II") {
   .engine_point_decimal()
+  tri <- .engine_valeurs_simples(tri, triangle = TRUE)
+  if (.engine_entier64_illisible(tri))
+    return(list(ok = FALSE, erreurs = .engine_motif_entier64("Triangle"), I = NA, J = NA,
+                repere_profondeur = character(0)))
   err <- character(0); avt <- character(0)
   # Repere de profondeur (issue #499) : character(0) sauf I + 1 < 10 sur un
   # triangle recevable, comme dans engine_valider_donnees().
@@ -19117,7 +19285,18 @@ engine_regle_verdicts <- function(alpha) {
                            declarations) {
   if (is.null(triangle))
     stop("La methode du risque de reserve no 2 exige un triangle de paiements cumules.")
-  triangle <- as.matrix(triangle)
+  # Valeurs simples (issue #732) : un triangle de classe mts gardait sa classe
+  # dans plots_data, et le graphique des reserves etait indisponible.
+  # Colonnes integer64 d'un data.frame : as.matrix() leur retirerait leur classe
+  # sans convertir les valeurs ; converties avant, ou signalees par la classe,
+  # que mw_valider_triangle() refuse, si elles sont illisibles.
+  illisible <- FALSE
+  if (is.data.frame(triangle)) for (j in which(vapply(triangle, inherits, NA, "integer64"))) {
+    illisible <- illisible || .engine_entier64_illisible(triangle[[j]])
+    triangle[[j]] <- .engine_valeurs_simples(triangle[[j]])
+  }
+  triangle <- .engine_valeurs_simples(as.matrix(triangle), triangle = TRUE)
+  if (illisible) class(triangle) <- "integer64"
   # Bareme saisi transmis tel quel (NULL sinon), avec le segment et l'annexe :
   # l'avertissement de credibilite partielle lit le bareme applique (#131).
   validation <- mw_valider_triangle(triangle, bareme = bareme, segment = segment,
@@ -19783,7 +19962,13 @@ mw_plots_data <- function(aj, res, boot, msep = NULL, sigma_usp_boot = NULL,
 #
 # Arguments
 #   xt, yt         methodes lognormales : vecteurs numeriques de meme longueur ;
-#                  a ne pas fournir en reserve2 (#489).
+#                  a ne pas fournir en reserve2 (#489). Une serie ts
+#                  annuelle, une matrice a une colonne ou un vecteur nomme est
+#                  lu par ses valeurs, dans l'ordre (#732). ok = FALSE
+#                  (.engine_defauts_forme()) : matrice a plusieurs colonnes,
+#                  serie ts non annuelle, deux series ts de periodes
+#                  differentes, serie ts avec plus_recent_en_dernier = FALSE,
+#                  serie zoo ou xts, integer64 sans bit64 charge.
 #                  premium : primes acquises / pertes agregees (annexe XVII,
 #                  B(1)(b) et (a)).
 #                  reserve1 : xt = meilleure estimation, au debut de
@@ -19799,7 +19984,9 @@ mw_plots_data <- function(aj, res, boot, msep = NULL, sigma_usp_boot = NULL,
 #   annexe         "II" ou "XIV", exactement (#489)
 #   triangle       reserve2 seulement : triangle de paiements cumules (une
 #                  ligne par annee d'accident, une colonne par annee de
-#                  developpement) ; a ne pas fournir pour premium et reserve1
+#                  developpement) ; a ne pas fournir pour premium et reserve1 ;
+#                  une serie ts multiple (mts) est lue comme sa matrice,
+#                  sans lecture de sa periode (#732)
 #   sigma_standard ecart-type standard ; s'il est fourni, il prime sur `segment`
 #                  (saisie libre : derogation au parametre reglementaire,
 #                  signalee par metadata$sigma_standard_saisi, issue #55) ;
@@ -19836,7 +20023,8 @@ mw_plots_data <- function(aj, res, boot, msep = NULL, sigma_usp_boot = NULL,
 #   plus_recent_en_dernier TRUE si xt et yt sont dans l'ordre chronologique
 #                  (annee la plus recente en dernier), FALSE sinon (series
 #                  inversees avant tout calcul) ; logique scalaire non NA ;
-#                  methodes lognormales seulement
+#                  FALSE refuse avec une serie ts, dont les dates fixent
+#                  l'ordre (ok = FALSE, #732) ; methodes lognormales seulement
 #   date_reference date de reference du calcul (issue #504, ADR 0019) :
 #                  chaine "AAAA-MM-JJ" exacte ; fixe le texte applicable au
 #                  parametre standard (TEXTES_APPLICABLES) ; anterieure au
@@ -19959,7 +20147,15 @@ run_engine <- function(xt, yt,
                           activite_perequation = activite_perequation, declarations = decl))
 
   # --- 1. Donnees et controles de validite ---------------------------------
-  if (!plus_recent_en_dernier) { xt <- rev(xt); yt <- rev(yt) }
+  # Forme des series (issue #732) : lue avant toute operation, l'inversion et la
+  # troncature effacant dimensions et periode. Forme admise : serie ts ou
+  # matrice a une colonne lue comme un vecteur. Defaut : aucune inversion ;
+  # engine_valider_donnees() rend les motifs, celui de l'ordre excepte.
+  defauts_forme <- .engine_defauts_forme(xt, yt, ordre_inverse = !plus_recent_en_dernier)
+  if (!length(defauts_forme)) {
+    xt <- .engine_valeurs_simples(xt); yt <- .engine_valeurs_simples(yt)
+    if (!plus_recent_en_dernier) { xt <- rev(xt); yt <- rev(yt) }
+  }
   # Profondeur T et controles de validite : engine_valider_serie_retenue(),
   # partagee avec l'apercu de l'application (issue #131). n : nombre
   # d'annees fournies, restitue par metadata$n_fournies (issue #104).
@@ -19969,6 +20165,17 @@ run_engine <- function(xt, yt,
                                      nature_donnees = nature_donnees, bareme = bareme,
                                      segment = segment, annexe = annexe)
   xt <- sr$xt; yt <- sr$yt; validation <- sr$validation
+  # Ordre declare contraire aux dates d'une serie ts : seul defaut de forme que
+  # la validation ne connait pas. Aucune serie n'est retenue : avertissements
+  # retires, comme pour un T refuse.
+  ordre <- setdiff(defauts_forme, validation$erreurs)
+  if (length(ordre)) {
+    validation$ok <- FALSE
+    validation$erreurs <- c(ordre, validation$erreurs)
+    validation$avertissements <- character(0)
+    validation$repere_profondeur <- character(0)
+    validation$T <- NA_integer_
+  }
   # Declarations refusees (issue #504) : motifs en tete, avec ceux des donnees.
   if (!decl$ok) {
     validation$ok <- FALSE
