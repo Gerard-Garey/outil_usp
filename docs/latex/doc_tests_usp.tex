@@ -8490,9 +8490,8 @@ applicable)~; le commentaire porte, le cas échéant, le motif Monte-Carlo en t�
 posé par \code{add()}, puis le texte propre à la ligne, puis la phrase «~\code{Diagnostic par
 decision, sans verdict ni p-value retenue :} \ldots{} \code{fait foi.}~», qui nomme par son libellé
 la ligne dont relève l'hypothèse (pour Smirnov, les lignes de la famille~B, «~\code{font foi}~»)~; le champ \code{variante}, qui ne règle que l'affichage
-par défaut, est inchangé. Les p-values ne sont pas écartées pour leur qualité --- la p-value de
-Monte-Carlo de ces lignes a le niveau mesuré à la section~\ref{sec:calibration-mc}, sauf Bartels,
-absente de cette mesure et dont le niveau est à la fiche~\ref{fiche:bartels} ---~: c'est la
+par défaut, est inchangé. Les p-values ne sont pas écartées pour leur qualité --- le niveau de la p-value de
+Monte-Carlo de ces lignes est mesuré à la section~\ref{sec:calibration-mc} ---~: c'est la
 domination, la désignation d'une seule ligne ou le rattachement qui retire le verdict, et aucune
 autre voie n'est substituée.
 \emph{Ce que la règle ne fait pas}~: une puissance faible ôte sa valeur de preuve à un \code{OK},
@@ -14185,7 +14184,11 @@ $\varepsilon_t$, mais non conditionnellement à $\hat\pi_t$ constant (de $0{,}10
 volumes de J2 pour une taille de $0{,}0961$, écarts au plus mineurs, section~\ref{sec:base-residus}). Elle n'est membre ni de la p de
 famille de H4 ni de la p globale (fiches~\ref{fiche:p-famille} et~\ref{fiche:p-globale}).
 
-\emph{Mesures des p-values exacte et de Monte-Carlo restituées}, à l'état du moteur du fichier, où la
+\emph{Niveau de la p-value de Monte-Carlo sous le modèle ajusté} ($R = 2\,000$, $B = 999$,
+section~\ref{sec:calibration-mc})~: J1, $0{,}1025$ à $0{,}10$ et $0{,}0455$ à $0{,}05$~; J2, $0{,}1035$ et
+$0{,}0515$~; compatible avec la taille lissée ($0{,}0932$ et $0{,}0447$), sur des jeux qui partagent leurs innovations.
+
+\emph{Puissance des p-values exacte et de Monte-Carlo restituées}, à l'état du moteur du fichier, où la
 ligne était de type test et retenait la première à $\hat\pi_t$ constant, la seconde sinon. Constat de
 simulation sous plan, hors modèle réglementaire~: modèles ajustés à J1 et J2, alternatives du
 volet~B (tableau~\ref{tab:tracabilite-puissance}), 300 réplications par point, $B = 999$, mêmes séries
@@ -14193,7 +14196,7 @@ d'innovations sur J1 et J2
 (\code{docs/tableaux/}\allowbreak\code{20261128-}\allowbreak\code{issue48-familles-ln.md}, produit par
 \code{tests/puissance\_t8.R}, mode \code{-{}-familles}, à l'état du script consigné en tête du
 fichier~; la version courante du script ne mesure pas la ligne). Taux de p-value inférieure à
-$\alpha = 0{,}10$ (J1~/ J2)~: niveau $0{,}123$ $[0{,}088~;~0{,}166]$~/ $0{,}117$
+$\alpha = 0{,}10$ (J1~/ J2)~: au point nul, $0{,}123$ $[0{,}088~;~0{,}166]$~/ $0{,}117$
 $[0{,}083~;~0{,}159]$, compatible avec la taille exacte $0{,}0961$ (la p-value exacte calculée sur
 les innovations elles-mêmes rejette 37 fois sur 300~: l'écart vient de l'échantillon des séries)~;
 AR(1) à $\rho = 0{,}5$, $0{,}223$ $[0{,}177~;~0{,}275]$~/ $0{,}243$ $[0{,}196~;~0{,}296]$~; tendance
@@ -20671,8 +20674,10 @@ d'une ligne vaut environ $0{,}0095$ à $p = 0{,}10$ et $n = 999$. Deux témoins
 oracle significatifs de la mesure de calibration posent mécaniquement un profil d'alerte sur la
 méthode Merz--Wüthrich~; la section~\ref{sec:calib-mc-mw} l'explique~: constat documenté, sans modification du moteur, les lignes
 restant des diagnostics. Sur les cas de référence, le moteur courant donne à chaque ligne un nombre
-de membres de cette composition~; l'égalité de ses p-values avec celles de l'état mesuré n'a pas été
-contrôlée. \emph{Statut}~: constats de simulation sous ces quatre plans~;
+de membres de cette composition. En méthode lognormale, une seconde exécution, aux mêmes graines et à un
+état ultérieur du moteur, a rendu les mêmes p-values au bit près sur les 4\,000 jeux
+(section~\ref{sec:calibration-mc})~; l'égalité n'est établie ni pour la méthode Merz--Wüthrich, ni avec le moteur
+courant. \emph{Statut}~: constats de simulation sous ces quatre plans~;
 l'incertitude de Clopper--Pearson (fonction de $R$) et l'erreur de Monte-Carlo de chaque p
 (fonction de $n$) sont distinctes de l'erreur d'approximation en $T$, que la mesure ne borne pas.
 
@@ -21072,7 +21077,8 @@ simple, $0{,}098$ et $0{,}048$ au bilatéral à $B = 999$, écart négligeable d
 l'intervalle --- et, pour les sept statistiques à loi de référence discrète (suites, sur $z_t$
 et sur ratios bruts, Mann--Kendall, Spearman contre le volume et contre le temps, Smirnov et
 Cox--Stuart), la \emph{taille lissée} $P(p_{\mathrm{mc}} < \alpha)$ sous la loi échangeable à
-$T = 8$ sans ex \ae quo et $B = 999$, qui tient compte du bruit de Monte-Carlo autour des
+$T = 8$ sans ex \ae quo et $B = 999$~; établie sous échangeabilité, elle est approchée ici, le modèle étant réajusté
+dans chaque réplication, et tient compte du bruit de Monte-Carlo autour des
 atomes de la loi (suites~: $0{,}0571$ et $0{,}0097$~; Mann--Kendall~: $0{,}0711$ et
 $0{,}0336$~; Smirnov~: $0{,}0286$ aux deux seuils~; Spearman~: $0{,}0904$ et $0{,}0429$~;
 Cox--Stuart~: $0{,}0006$ et $0$). Au niveau des verdicts, pour les lignes à loi discrète, la
@@ -21121,8 +21127,8 @@ statistiques à loi de référence discrète sont compatibles avec leur taille l
 seuils~: à $0{,}10$, suites $0{,}0625$ et $0{,}0635$ (ratios bruts~: $0{,}062$ et $0{,}061$)
 contre $0{,}0571$, Mann--Kendall $0{,}074$ et $0{,}065$ contre $0{,}0711$, Spearman (contre le volume et contre le temps, sur les deux jeux) de
 $0{,}0885$ à $0{,}0965$ contre $0{,}0904$, Smirnov $0{,}0315$ et $0{,}0275$ contre $0{,}0286$,
-Cox--Stuart 0 sur $2\,000$ contre $0{,}0006$~; la statistique de Bartels, absente du moteur de la
-mesure, n'y est pas mesurée (taille lissée à $B = 999$~: $0{,}0932$ et $0{,}0447$, contre des
+Cox--Stuart 0 sur $2\,000$ contre $0{,}0006$~; la statistique de Bartels, absente du moteur de cette
+mesure, est mesurée par la seconde exécution décrite ci-après (taille lissée à $B = 999$~: $0{,}0932$ et $0{,}0447$, contre des
 tailles atteignables de $0{,}0961$ et $0{,}0470$~; référence que lui associe
 \code{tests/calibration\_mc\_t8.R})~; de même la ligne de Shapiro--Wilk à loi nulle
 simulée, dont la p-value retenue, exacte, n'existe qu'à $\hat\pi^{*}_t$ constant ($0{,}0945$
@@ -21193,6 +21199,20 @@ dans $0{,}554$ et $0{,}6065$ des jeux (fiche~\ref{fiche:p-globale}). La même so
 tableaux T1 à T3 de la mesure du niveau~: ce sont des constats sur cet état du moteur, qui ne
 remplacent pas les mesures ci-dessus, rattachées à l'état consigné en tête de leurs fichiers.
 
+\emph{Seconde exécution, statistique de Bartels comprise.} Le même script, sur les mêmes jeux et aux
+mêmes graines, a été exécuté à un état ultérieur du moteur, consigné en tête du fichier
+\code{docs/tableaux/}\allowbreak\code{20261226-}\allowbreak\code{issue297-}\allowbreak\code{calibration-}\allowbreak\code{famille-ln.md}
+(valeurs brutes de même préfixe). Les 192 colonnes communes aux deux fichiers de valeurs brutes y sont
+identiques au bit près sur les 4\,000 jeux~: preuve que le calcul est le même à ces deux états, non
+réplication indépendante. Cette preuve ne porte ni sur le moteur courant, postérieur, ni sur les méthodes de réserve.
+L'exécution ajoute la statistique de Bartels, dont la p-value est restituée sans être retenue. Sa p-value de
+Monte-Carlo est inférieure à $0{,}10$ dans $0{,}1025$ $[0{,}0895~;~0{,}1166]$ des jeux de J1 et $0{,}1035$
+$[0{,}0905~;~0{,}1177]$ de ceux de J2, et à $0{,}05$ dans $0{,}0455$ $[0{,}0368~;~0{,}0556]$ et $0{,}0515$
+$[0{,}0422~;~0{,}0621]$~: compatible avec la taille lissée ($0{,}0932$ et $0{,}0447$) sur les deux jeux et aux
+deux seuils. Les jeux de même rang de J1 et de J2 partagent leurs innovations (corrélation de $0{,}83$ entre les p-values
+de Bartels, 150 rejets communs à $0{,}10$, recalculés sur les valeurs brutes)~: ce ne sont pas deux
+confirmations indépendantes, et aucun taux réuni n'est donné.
+
 \emph{Par régime de $\hat\delta^{*}$.} Les taux conditionnels au régime du réajustement
 dépendent d'un événement fonction des données et n'ont pas de référence exacte, même pour une
 p-value parfaitement calibrée~: ils localisent un écart sans le juger. Trois constats.
@@ -21233,6 +21253,11 @@ la procédure, mais un utilisateur dont le jeu conduit à $\hat\pi_t$ constant l
 lignes, une fréquence de fausse alerte de l'ordre de $0{,}12$ à $0{,}13$ au seuil de $0{,}10$
 (constat sur J1). Sur J2, RESET rejette dans $0{,}028$ des 814 réplications au bord~0 et
 $0{,}125$ des 722 au bord~1, et White, à $0{,}05$, dans $0{,}020$ des réplications au bord~0.
+Pour Bartels (seconde exécution ci-dessus), seul J2 au bord~1 exclut la taille lissée, en écart mineur
+libéral~: $0{,}1191$ $[0{,}0964~;~0{,}1450]$ à $0{,}10$ et $0{,}0623$ $[0{,}0458~;~0{,}0825]$ à $0{,}05$ (722
+réplications). La p-value exacte y va dans le même sens ($0{,}1089$ et $0{,}0543$, section~\ref{sec:base-residus},
+plan~II), et une p-value exacte calculée sur les innovations, sans aucun ajustement, plus encore ($0{,}1178$ et
+$0{,}0617$, tableau~T5 du fichier de cette section)~: l'écart est attribué au tri des jeux par le régime, non à la p-value.
 
 \emph{Mesure diagnostique du régime intérieur.} Exécution en douze tranches combinées du script
 hors CI \code{tests/conservatisme\_interieur\_t8.R} (R~4.3.3 sous Ubuntu~24.04, BLAS et LAPACK de
