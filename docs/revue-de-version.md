@@ -2,7 +2,7 @@
 
 > *Tenu par la session principale (IA).* Fichier temporaire, dont l'état final est versé dans `docs/revues/` avant son retrait (`docs/agents/revue-de-version.md`, étape 9).
 >
-> **Étape en cours** : 5, première séance. Une session qui reprend refait l'export de l'étape 1, qui est hors du dépôt.
+> **Étape en cours** : 5, première séance, ouverte le 31/12/2026 : CV-1 à CV-5 tranchés ; CV-6 à CV-16 et les défauts mineurs restent à soumettre. Une session qui reprend refait l'export de l'étape 1, qui est hors du dépôt.
 
 ## 1. Périmètre
 
@@ -260,11 +260,11 @@ Lectures : une relance ciblée d'`actuary-approfondi` et une de `coder-approfond
 
 | N° | Séance | Relevé par | Nature et gravité | Importance | Objet | Décision du mainteneur (date) | Suite |
 |---|---|---|---|---|---|---|---|
-| CV-1 | 1 | `actuary` (AL-1) | défaut, majeur | normale | Lignes et colonnes masquées d'un classeur, lues sans message (D-60) | | |
-| CV-2 | 1 | `architect` (O-1) | défaut, majeur | normale | L'issue du gel ne reprend pas ce que les décisions du 31/12 lui renvoient (D-87, D-91, #678) | | |
-| CV-3 | 1 | `actuary` (AP-3) | défaut, majeur | normale | Une rubrique 7 porte deux chiffres sans source relançable, contre ce que le document affirme (D-7, D-113) | | |
-| CV-4 | 1 | `architect` (T-1), `actuary` (AL-2) | décision à reconfirmer | normale | Numéro 4.1.0, à confirmer sur la liste entière de ce qui change (D-70, D-88) | | |
-| CV-5 | 1 | `architect` (T-2) | décision à reconfirmer | normale | Preuve de compatibilité avec 4.0.0, exigée sans date de fin (D-89, D-90, D-91) | | |
+| CV-1 | 1 | `actuary` (AL-1) | défaut, majeur | normale | Lignes et colonnes masquées d'un classeur, lues sans message (D-60) | **Refuser le classeur** (solution 1) (31/12/2026) | issue à créer (étape 6), circuit 1 ; tableau avant / après et visa ; limite du CSV filtré au document |
+| CV-2 | 1 | `architect` (O-1) | défaut, majeur | normale | L'issue du gel ne reprend pas ce que les décisions du 31/12 lui renvoient (D-87, D-91, #678) | **Compléter et règle** (solution 2) (31/12/2026) | #678 à compléter ; renvois de `CLAUDE.md` et de la procédure ; règle à écrire |
+| CV-3 | 1 | `actuary` (AP-3) | défaut, majeur | normale | Une rubrique 7 porte deux chiffres sans source relançable, contre ce que le document affirme (D-7, D-113) | **Sortir les deux chiffres** (solution 1) (31/12/2026) | `docwriter`, passage de la branche |
+| CV-4 | 1 | `architect` (T-1), `actuary` (AL-2) | décision à reconfirmer | normale | Numéro 4.1.0, à confirmer sur la liste entière de ce qui change (D-70, D-88) | **Garder 4.1.0** (solution 1), liste montrée, refus de CV-1 compris (31/12/2026) | ADR 0023 et 0024 à annoter ; liste au message de l'étiquette (#678) |
+| CV-5 | 1 | `architect` (T-2) | décision à reconfirmer | normale | Preuve de compatibilité avec 4.0.0, exigée sans date de fin (D-89, D-90, D-91) | **Fin à l'étiquette** (solution 1) (31/12/2026) | ADR 0024 à annoter ; critère à ajouter à #678 |
 | CV-6 | 1 | `architect` (T-3) | décision à reconfirmer | normale | Aucun classeur écrit par Excel n'a été essayé (D-58, D-60, ADR 0020) | | |
 | CV-7 | 1 | `actuary` (AP-1) | décision à reconfirmer | normale | Mann-Kendall au-delà de 8 années, alertes à tort plus fréquentes dans un ordre défavorable des volumes (D-16) | | |
 | CV-8 | 1 | `actuary` (AP-2), `architect` (O-6) | décision à reconfirmer | normale | Chiffres du document sans script versionné, sans règle (D-113, D-202) | | |
