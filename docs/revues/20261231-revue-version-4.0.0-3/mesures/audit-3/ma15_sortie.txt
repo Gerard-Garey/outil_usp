@@ -1,0 +1,5 @@
+bit64 4.8.6 
+zoo 1.9.1 
+xts 0.14.3 
+zoo : identical FALSE ; valeurs seules, sans attribut TRUE ; noms de ligne 2010 2011 ; noms de colonne triangle.1 triangle.2 
+xts : identical FALSE ; valeurs seules, sans attribut TRUE ; noms de ligne 2010-12-31 2011-12-31 ; noms de colonne triangle.1 triangle.2 

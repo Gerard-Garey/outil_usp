@@ -1,0 +1,8 @@
+
+BILAN mw 1 90 
+  calcules                                                     72
+  p de famille ou globale []                                   9
+  p_mc en hausse (egalites) [CorrDev]                          3
+  p_mc en hausse (egalites) [ExpVar]                           1
+  refus des deux                                               18
+  suites, ex aequo a la mediane [Runs]                         7

@@ -1,0 +1,18 @@
+Smirnov p 0.58  dim z_boot 99 11 
+plus petit ecart entre deux z* voisins de groupes differents, sur 99 replications : 0.001003015 
+p
+0.58 
+ 300 
+CorrDev, derive 1e-14 :p
+0.05 
+ 300 
+CorrDev, derive 1e-13 :p
+0.05 
+ 300 
+p globale 0.155 
+p globale, derive 1e-14 :p
+0.155 
+  100 
+p globale, derive 1e-13 :p
+0.155 
+  100 

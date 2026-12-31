@@ -1,0 +1,7 @@
+dispersion x 1 : Alpha obs 0.00111, etendue simulee 0.00121, p_mc 0.0050, comptage exact 0.0050, motif NA
+dispersion x 0.1 : Alpha obs 9.91e-05, etendue simulee 0.000105, p_mc 0.0090, comptage exact 0.0090, motif NA
+dispersion x 0.01 : Alpha obs 9.8e-06, etendue simulee 1.07e-05, p_mc 0.0100, comptage exact 0.0100, motif NA
+dispersion x 0.001 : Alpha obs 9.78e-07, etendue simulee 1.07e-06, p_mc 0.0100, comptage exact 0.0100, motif NA
+dispersion x 0.0001 : Alpha obs 9.78e-08, etendue simulee 1.07e-07, p_mc 0.0100, comptage exact 0.0100, motif NA
+dispersion x 1e-05 : Alpha obs 9.78e-09, etendue simulee 1.07e-08, p_mc 0.0100, comptage exact 0.0100, motif NA
+dispersion x 1e-06 : Alpha obs 9.78e-10, etendue simulee 1.07e-09, p_mc 0.0100, comptage exact 0.0100, motif NA

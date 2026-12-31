@@ -1,0 +1,29 @@
+paires au meme texte (attendu : c20 seule, entier et double) : c20 
+meme texte UTF-8 / latin1 marque : TRUE 
+sans marque, locale UTF-8 / C : FALSE ; marque, locale C : TRUE 
+cout de l'empreinte a B = 999 : 0.088 s ; vecteur ligne de texte : 63437 
+rds ascii : identical() de l'objet lui-meme : FALSE 
+T =  8 (2.1 s) delta 1.000 : p_ex 0.9049 p_mc 0.880 p_ret 0.9049 nature exacte ; cor.test 0.9049 ; p_min 4.96e-05
+    loi : loi exacte de S (distribution mahonienne)
+    detail : delta estime a la borne 1 : pi_t constant rend les residus echangeables et la loi exacte s'applique, sous le modele restreint delta = 1 retenu par l'outil et non sous le modele complet. Un ECHEC ou une ALERTE signale une derive mo
+T =  9 (1.2 s) delta 1.000 : p_ex 0.1194 p_mc 0.140 p_ret 0.1194 nature exacte ; cor.test 0.1194 ; p_min 5.51e-06
+    loi : loi exacte de S (distribution mahonienne)
+    detail : delta estime a la borne 1 : pi_t constant rend les residus echangeables et la loi exacte s'applique, sous le modele restreint delta = 1 retenu par l'outil et non sous le modele complet. Un ECHEC ou une ALERTE signale une derive mo
+T = 12 (1.3 s) delta 0.000 : p_ex NA p_mc 0.720 p_ret 0.7200 nature Monte-Carlo (bootstrap parametrique) ; cor.test 0.7373 ; p_min 4.18e-09
+    loi : loi de S (distribution mahonienne), exacte a pi_t constant seulement (regle R7)
+    detail : pi_t variable (delta < 1, volumes non constants) : les residus z ne sont pas echangeables ni les ratios r_t identiquement distribues, la loi exacte de la statistique ne s'applique donc pas et la p-value de Monte-Carlo, simulee sou
+T = 13 (1.4 s) delta 1.000 : p_ex 0.59 p_mc 0.680 p_ret 0.5900 nature exacte ; cor.test 0.5900 ; p_min 3.21e-10
+    loi : loi exacte de S (distribution mahonienne)
+    detail : delta estime a la borne 1 : pi_t constant rend les residus echangeables et la loi exacte s'applique, sous le modele restreint delta = 1 retenu par l'outil et non sous le modele complet. Un ECHEC ou une ALERTE signale une derive mo
+T = 20 (1.6 s) delta 0.000 : p_ex NA p_mc 0.860 p_ret 0.8600 nature Monte-Carlo (bootstrap parametrique) ; cor.test 0.7732 ; p_min 8.22e-19
+    loi : loi de S (distribution mahonienne), exacte a pi_t constant seulement (regle R7)
+    detail : pi_t variable (delta < 1, volumes non constants) : les residus z ne sont pas echangeables ni les ratios r_t identiquement distribues, la loi exacte de la statistique ne s'applique donc pas et la p-value de Monte-Carlo, simulee sou
+T = 49 (3.5 s) delta 0.671 : p_ex NA p_mc 0.400 p_ret 0.4000 nature Monte-Carlo (bootstrap parametrique, conditionnel au regime interieur de delta estime) ; cor.test 0.3859 ; p_min 3.29e-63
+    loi : loi de S (distribution mahonienne), exacte a pi_t constant seulement (regle R7)
+    detail : pi_t variable (delta < 1, volumes non constants) : les residus z ne sont pas echangeables ni les ratios r_t identiquement distribues, la loi exacte de la statistique ne s'applique donc pas et la p-value de Monte-Carlo, simulee sou
+T = 50 (2.7 s) delta 0.439 : p_ex NA p_mc 0.580 p_ret 0.5800 nature Monte-Carlo (bootstrap parametrique, conditionnel au regime interieur de delta estime) ; cor.test 0.5526 ; p_min 6.58e-65
+    loi : loi de S (distribution mahonienne), exacte a pi_t constant seulement, calculee jusqu'a T = 49 seulement (regle R7)
+    detail : pi_t variable (delta < 1, volumes non constants) : les residus z ne sont pas echangeables ni les ratios r_t identiquement distribues, la loi exacte de la statistique ne s'applique donc pas et la p-value de Monte-Carlo, simulee sou
+T = 60 (2.8 s) delta 0.000 : p_ex NA p_mc 0.040 p_ret 0.0400 nature Monte-Carlo (bootstrap parametrique) ; cor.test 0.0388 ; p_min 2.40e-82
+    loi : loi de S (distribution mahonienne), exacte a pi_t constant seulement, calculee jusqu'a T = 49 seulement (regle R7)
+    detail : pi_t variable (delta < 1, volumes non constants) : les residus z ne sont pas echangeables ni les ratios r_t identiquement distribues, la loi exacte de la statistique ne s'applique donc pas et la p-value de Monte-Carlo, simulee sou

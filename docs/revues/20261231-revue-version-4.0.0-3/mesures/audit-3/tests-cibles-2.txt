@@ -1,0 +1,49 @@
+Selection : 14 fichier(s) sur 79 (test_b_effectif_mw.R, test_constante_ponderee.R, test_copies_fk.R, test_detail_deux_phrases.R, test_merz_wuthrich_suite.R, test_merz_wuthrich_trapeze.R, test_nature_p_non_simulee.R, test_origine_non_identifiable.R, test_outdec.R, test_perequation.R, test_registre_add.R, test_retirage_mw.R, test_tables_mw.R, test_textes_inconditionnels.R).
+
+== test_b_effectif_mw.R
+   30 assertions : 30 ok, 0 echec(s), 0 echec(s) attendu(s), 0 succes inattendu(s)  (14.4 s)
+
+== test_constante_ponderee.R
+   37 assertions : 37 ok, 0 echec(s), 0 echec(s) attendu(s), 0 succes inattendu(s)  (25.9 s)
+
+== test_copies_fk.R
+   27 assertions : 27 ok, 0 echec(s), 0 echec(s) attendu(s), 0 succes inattendu(s)  (6.3 s)
+
+== test_detail_deux_phrases.R
+  A2 longueur maximale du texte propre : premium 398, reserve1 398, reserve2 398, premium_ii6 398, premium_net 398, premium_interieur 398, reserve2_trapeze 398
+   70 assertions : 70 ok, 0 echec(s), 0 echec(s) attendu(s), 0 succes inattendu(s)  (93.7 s)
+
+== test_merz_wuthrich_suite.R
+   162 assertions : 162 ok, 0 echec(s), 0 echec(s) attendu(s), 0 succes inattendu(s)  (102.3 s)
+
+== test_merz_wuthrich_trapeze.R
+   171 assertions : 171 ok, 0 echec(s), 0 echec(s) attendu(s), 0 succes inattendu(s)  (52.8 s)
+
+== test_nature_p_non_simulee.R
+   16 assertions : 16 ok, 0 echec(s), 0 echec(s) attendu(s), 0 succes inattendu(s)  (3.4 s)
+
+== test_origine_non_identifiable.R
+   17 assertions : 17 ok, 0 echec(s), 0 echec(s) attendu(s), 0 succes inattendu(s)  (32.6 s)
+
+== test_outdec.R
+   116 assertions : 116 ok, 0 echec(s), 0 echec(s) attendu(s), 0 succes inattendu(s)  (30.7 s)
+
+== test_perequation.R
+   52 assertions : 52 ok, 0 echec(s), 0 echec(s) attendu(s), 0 succes inattendu(s)  (186.2 s)
+
+== test_registre_add.R
+   32 assertions : 32 ok, 0 echec(s), 0 echec(s) attendu(s), 0 succes inattendu(s)  (3.3 s)
+
+== test_retirage_mw.R
+   22 assertions : 22 ok, 0 echec(s), 0 echec(s) attendu(s), 0 succes inattendu(s)  (28.2 s)
+
+== test_tables_mw.R
+   17 assertions : 17 ok, 0 echec(s), 0 echec(s) attendu(s), 0 succes inattendu(s)  (9.1 s)
+
+== test_textes_inconditionnels.R
+   24 assertions : 24 ok, 0 echec(s), 0 echec(s) attendu(s), 0 succes inattendu(s)  (7.8 s)
+
+Duree totale : 596.8 s
+
+TOTAL : 793 assertions, 793 ok, 0 echec(s), 0 echec(s) attendu(s) (defauts connus), 0 succes inattendu(s)
+OK

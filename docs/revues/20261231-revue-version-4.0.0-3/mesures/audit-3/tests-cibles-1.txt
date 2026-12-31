@@ -1,0 +1,47 @@
+Selection : 13 fichier(s) sur 79 (test_defauts_connus.R, test_ex_aequo.R, test_inoperance.R, test_lois_exactes.R, test_lr_delta.R, test_p_famille.R, test_plancher_mc.R, test_regimes_p_exactes.R, test_series_ts.R, test_statistiques.R, test_transmission_arguments.R, test_verdict_sensible_mc.R, test_volumes_constants.R).
+
+== test_defauts_connus.R
+  [xfail] Profil en gamma : minimum en delta sur [0 ; 1] en chaque point, a 1e-6 pres  {#735 : bornes delta = 0 et delta = 1 absentes des candidats d'usp_profil()}
+          -> profil au-dessus du minimum, ecart max 0.091 (gamma = -2.3991) ; 10 point(s) sur 41 au-dessus de 1e-3, 40 au-dessus de 1e-6
+   131 assertions : 130 ok, 0 echec(s), 1 echec(s) attendu(s), 0 succes inattendu(s)  (77.1 s)
+
+== test_ex_aequo.R
+   59 assertions : 59 ok, 0 echec(s), 0 echec(s) attendu(s), 0 succes inattendu(s)  (32.4 s)
+
+== test_inoperance.R
+   143 assertions : 143 ok, 0 echec(s), 0 echec(s) attendu(s), 0 succes inattendu(s)  (23.0 s)
+
+== test_lois_exactes.R
+   144 assertions : 144 ok, 0 echec(s), 0 echec(s) attendu(s), 0 succes inattendu(s)  (4.2 s)
+
+== test_lr_delta.R
+   49 assertions : 49 ok, 0 echec(s), 0 echec(s) attendu(s), 0 succes inattendu(s)  (26.0 s)
+
+== test_p_famille.R
+   30 assertions : 30 ok, 0 echec(s), 0 echec(s) attendu(s), 0 succes inattendu(s)  (11.6 s)
+
+== test_plancher_mc.R
+   55 assertions : 55 ok, 0 echec(s), 0 echec(s) attendu(s), 0 succes inattendu(s)  (73.7 s)
+
+== test_regimes_p_exactes.R
+   94 assertions : 94 ok, 0 echec(s), 0 echec(s) attendu(s), 0 succes inattendu(s)  (5.1 s)
+
+== test_series_ts.R
+   87 assertions : 87 ok, 0 echec(s), 0 echec(s) attendu(s), 0 succes inattendu(s)  (85.3 s)
+
+== test_statistiques.R
+   88 assertions : 88 ok, 0 echec(s), 0 echec(s) attendu(s), 0 succes inattendu(s)  (25.2 s)
+
+== test_transmission_arguments.R
+   83 assertions : 83 ok, 0 echec(s), 0 echec(s) attendu(s), 0 succes inattendu(s)  (16.7 s)
+
+== test_verdict_sensible_mc.R
+   58 assertions : 58 ok, 0 echec(s), 0 echec(s) attendu(s), 0 succes inattendu(s)  (9.3 s)
+
+== test_volumes_constants.R
+   51 assertions : 51 ok, 0 echec(s), 0 echec(s) attendu(s), 0 succes inattendu(s)  (20.8 s)
+
+Duree totale : 410.3 s
+
+TOTAL : 1072 assertions, 1071 ok, 0 echec(s), 1 echec(s) attendu(s) (defauts connus), 0 succes inattendu(s)
+OK

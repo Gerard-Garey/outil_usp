@@ -1,0 +1,6 @@
+delta_equiv nomme : feuilles non identical 3 ; valeurs differentes 0 
+    $tests$2$stat $tests$2$estim $metadata$delta_equiv 
+theta_equiv en ts : feuilles non identical 3 ; valeurs differentes 0 
+    $tests$2$stat $tests$2$estim $metadata$theta_equiv 
+theta_equiv matrix : feuilles non identical 3 ; valeurs differentes 0 
+    $tests$2$stat $tests$2$estim $metadata$theta_equiv 
