@@ -9,3 +9,4 @@
 | `audit-1-issue-691.md` | test de #691 : conforme ; condition sur les triangles retirés confirmée |
 | `actuary-1-avis-amont.md` | avis amont : textes dictés pour le `.tex` et trois paragraphes de l'annotation de l'ADR 0005 |
 | `actuary-1-textes.txt` | les 81 remplacements du § 7 de cet avis, format du § 7 ; fait foi en cas d'écart |
+| `docwriter-1-passage.md` | passage unique sur le document : onze commits, textes écrits par `docwriter` (W1 à W9), contrôles |
