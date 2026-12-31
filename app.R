@@ -1246,7 +1246,12 @@ server <- function(input, output, session) {
     if (est_mw())
       helpText(HTML(paste("Lignes : annees d'accident i = 0..I. Colonnes : annees de",
         "developpement j = 0..J. Seule la partie superieure gauche (i + j &le; I) est",
-        "observee ; les cellules restantes sont laiss&eacute;es vides. Un triangle a",
+        "observee ; les cellules restantes sont laiss&eacute;es vides.",
+        "Les montants C(i,j) sont nets des montants recouvrables de la reassurance",
+        "et des vehicules de titrisation, conformement aux contrats en place pour",
+        "les douze mois a venir, et comprennent les depenses de gestion des",
+        "engagements (annexe XVII, D(2)(f) et (g)) ; l'outil ne le verifie pas.",
+        "Un triangle a",
         "plus d'annees d'accident que de developpement (I &gt; J) s'obtient par import",
         "ou par le fichier de demarrage ; la reinitialisation charge un triangle carre.",
         "Fichier importe : une ligne par annee d'accident, une colonne par annee de",
@@ -1263,6 +1268,10 @@ server <- function(input, output, session) {
         "y_t = pour ces memes sinistres seulement (aucun sinistre survenu pendant",
         "l'exercice), paiements de l'exercice + meilleure estimation de la provision a",
         "la fin de l'exercice (annexe XVII, C(1)(a)).",
+        "Pour le risque de reserve 1, x_t et y_t sont nets des montants recouvrables",
+        "de la reassurance et des vehicules de titrisation, conformement aux contrats",
+        "en place pour les douze mois a venir, et comprennent les depenses de gestion",
+        "des engagements (annexe XVII, C(2)(c) et (d)) ; l'outil ne le verifie pas.",
         "Le fichier d'echange est <code>", FICHIER_LN, "</code>.")))
   })
 
