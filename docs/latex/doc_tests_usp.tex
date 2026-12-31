@@ -496,7 +496,7 @@ Toute logique quantitative~; \code{R/engine.R} n'en dépend pas \\
 \code{app.R} & Saisie, déclenchement, stockage réactif, agencement des onglets &
 Tout calcul statistique ou actuariel \\
 \code{R/display\_helpers.R} & Formatage des nombres et des tableaux, tracés à
-partir de \code{res\$plots\_data}, rapport HTML figé d'un résultat
+partir de \code{res\$plots\_data}, règles et script d'impression des graphiques, rapport HTML figé d'un résultat
 (\code{rapport\_html()}) et identité du code qu'il restitue
 (\code{identite\_code()}) & Tout calcul de statistique, de p-value ou
 de paramètre \\
@@ -552,7 +552,10 @@ isolé dans une session R vierge.
 Le \emph{rapport figé}, produit par \code{rapport\_html()}, est un fichier HTML
 unique, sans ressource externe, qui fige l'objet renvoyé par \code{run\_engine()}
 tel qu'il est en mémoire, et jamais la saisie en cours~; il ne relance aucun
-calcul et refuse un résultat que le moteur a rejeté. Son en-tête porte quatre empreintes md5, chacune sur sa ligne~: celle
+calcul et refuse un résultat que le moteur a rejeté. À graphiques interactifs, il porte les règles et le script
+d'impression de l'application (\code{CSS\_IMPRESSION\_GRAPHES}, \code{JS\_IMPRESSION\_GRAPHES})~: à l'impression, la surface
+en trois dimensions est remplacée par son image, ou par une mention si l'image n'est pas prête~; à graphiques en images, il ne
+porte aucun script. Son en-tête porte quatre empreintes md5, chacune sur sa ligne~: celle
 des données du calcul et celle de l'objet résultat, calculées par \code{engine\_empreinte()}
 (la seconde est stable sur une même machine et dépend de la plateforme,
 §\ref{sec:graines}), et celles des octets de \code{R/engine.R} et de
@@ -15991,7 +15994,7 @@ la concentration sur les années récentes. \\
 \code{plot\_spread()} & LN & H2 & Fiche dédiée. \\
 \code{plot\_qq2ech()} & LN & H2 & Fiche dédiée. \\
 \code{plot\_mw\_regressions()} & MW & M1 & Fiche dédiée. Petits multiples
-$C(i,j+1)$ contre $C(i,j)$, une vignette par année de développement. \\
+$C(i,j+1)$ contre $C(i,j)$, une vignette par année de développement, neuf au plus. \\
 \code{plot\_mw\_origine()} & MW & M1 & Fiche dédiée. Ordonnée à l'origine
 estimée par colonne, avec son intervalle de Student de niveau nominal $1 - \alpha$, lu dans
 \code{plots\_data\$origine}. \\
@@ -16170,8 +16173,11 @@ estimé~» donne $k^{\star}$ et le nombre de tirages retenus, lus dans le moteur
 ligne les niveaux, et un motif de bande du moteur y est restitué, précédé de «~enveloppe
 conditionnelle~:~». Sous la variante marginale (au bord, à volumes constants, sous
 \code{refit = FALSE}), l'enveloppe inconditionnelle est déjà celle de la loi de référence des
-p-values~: rien de plus n'est tracé ni écrit, le motif restant dans l'objet
-(\code{plots\_data\$enveloppes\_regime\$motif}). \emph{Régime rare}~: moins de 20 tirages retenus,
+p-values~: aucun contour n'est ajouté, le motif restant dans l'objet
+(\code{plots\_data\$enveloppes\_regime\$motif}). \emph{Aide de lecture} (\code{note\_bandes()}), sous chacun des deux
+graphiques, dans l'application et au rapport figé~: elle désigne la seule bande qui se lit, simultanée, conditionnelle sous la variante conditionnelle et
+inconditionnelle sous la variante marginale~; si cette bande manque, elle dit qu'aucune sortie ne se lit. Le texte
+est choisi sur la variante et sur les bandes tracées, sans calcul~; aucun n'est affiché sans bande. \emph{Régime rare}~: moins de 20 tirages retenus,
 aucune bande conditionnelle~; de 20 à 499, bande ponctuelle seule~; de 20 à 49, une bande
 ponctuelle existe alors que les p-values de Monte-Carlo manquent (\code{MOTIF\_MC\_REGIME\_RARE})~:
 elle décrit la loi de référence, elle n'atteste pas l'existence d'une p-value. \emph{Mesuré sur
@@ -16564,7 +16570,8 @@ compare les estimateurs pondérés par $C(i,j)^2$, par $C(i,j)$ et non pondéré
 Trois représentations, rattachées à l'hypothèse M1. La première est un ensemble
 de petits multiples~: pour chaque année de développement $j$, le nuage des
 couples $\big(C(i,j),\,C(i,j+1)\big)$, la droite $y = \hat f_j x$ et, à partir de trois points, la droite ajustée avec
-constante. La droite passant par l'origine, sans constante, traduit la lettre de
+constante, si $C(i,j)$ n'est pas constant sur la colonne (pente non identifiable sinon~: seuls le nuage et la droite
+$y = \hat f_j x$ sont tracés). La droite passant par l'origine, sans constante, traduit la lettre de
 l'annexe~XVII, D(2)(h)(iii)~; qu'elle ait le même facteur $f_j$ pour toutes les années de
 survenance, estimé par $\hat f_j$ de D(4)(c), est la lecture de l'outil, non la lettre du texte
 (encadré de la section~\ref{sec:mwm1}). La deuxième porte les ordonnées à l'origine estimées
@@ -16629,9 +16636,11 @@ considéré~; des courbes qui divergent sur une colonne désignent celle où
 l'hypothèse de proportionnalité ou de variance est la plus fragile.
 
 \medskip
-Limite~: seules les neuf premières années de développement sont représentées en
-petits multiples, au-delà la lisibilité s'effondre. Les colonnes suivantes
-comptent de toute façon moins de trois observations et ne sont pas testées.
+Limite~: les petits multiples ont au plus neuf panneaux (\code{MAX\_PANNEAUX\_REGRESSIONS}), dans
+l'ordre des années de développement, la lisibilité s'effondrant au-delà. La dernière ligne de
+\code{note\_m1()}, dans l'application et au rapport figé, nomme alors les colonnes non tracées et, parmi
+elles, celles dont l'ordonnée à l'origine est testée~; à $T = 8$, toutes les colonnes d'au moins deux
+facteurs sont tracées.
 \end{fiche}
 
 \begin{fiche}{Influence et leviers du triangle (Merz--Wüthrich)}
