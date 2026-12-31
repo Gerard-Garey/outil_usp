@@ -653,29 +653,34 @@ usp_bareme_segment <- function(segment, annexe = "II") {
   .engine_saisie(v)
 }
 
-# Point decimal garanti a la racine (#439), en complement des decimal.mark
-# poses appel par appel (#428), qui restent. A appeler en premiere instruction
+# Options d'ecriture des nombres fixees a la racine : point decimal (#439), en
+# complement des decimal.mark poses appel par appel (#428), qui restent ;
+# scipen et digits a leurs valeurs par defaut de R, 0 et 7 (#731 : sous
+# options(scipen = 999), des textes de res$tests changeaient, donc l'objet).
+# A appeler en premiere instruction
 # d'un point d'entree du moteur, c'est-a-dire d'une fonction que l'application
-# (app.R, R/display_helpers.R) appelle directement : pose options(OutDec = ".")
-# le temps de l'appel et restaure l'option de l'appelant en sortie, erreur
+# (app.R, R/display_helpers.R) appelle directement : pose
+# options(OutDec = ".", scipen = 0, digits = 7)
+# le temps de l'appel et restaure les options de l'appelant en sortie, erreur
 # comprise (on.exit enregistre dans le cadre de l'appelant, add = TRUE : les
 # on.exit propres de celui-ci sont conserves ; meme principe que la restauration
 # du RNGkind et de .Random.seed par engine_sous_graine(), ADR 0004). Sans effet
-# quand OutDec vaut deja "." : l'option est reposee a l'identique. Aucune
+# quand les trois options ont deja ces valeurs : reposees a l'identique. Aucune
 # fonction interne ne l'appelle ; les appels directs documentes d'une fonction
 # qui n'est pas un point d'entree (test_mann_kendall(), dw_p_exacte()...) restent
-# protegees par les seuls decimal.mark. Aucun calcul : seule la representation
+# protegees par les seuls decimal.mark, et suivent scipen et digits. Aucun
+# calcul : seule la representation
 # textuelle des nombres est concernee. Ordre : la restauration est enregistree
 # la premiere ; un on.exit pose ensuite par le point d'entree (add = TRUE)
-# s'execute apres elle, donc sous l'option de l'appelant (seul after = FALSE le
-# fait tourner sous ".") : aucun on.exit des points d'entree ne met aujourd'hui
-# de nombre en forme. Refusee au niveau global, ou on.exit est sans effet et
-# l'option resterait posee pour la session.
+# s'execute apres elle, donc sous les options de l'appelant (seul after = FALSE
+# le fait tourner sous les options posees) : aucun on.exit des points d'entree
+# ne met aujourd'hui de nombre en forme. Refusee au niveau global, ou on.exit
+# est sans effet et les options resteraient posees pour la session.
 .engine_point_decimal <- function(envir = parent.frame()) {
   if (identical(envir, globalenv()))
     stop(".engine_point_decimal() s'appelle en premiere instruction d'un point d'entree, pas au niveau global.",
          call. = FALSE)
-  ancien <- options(OutDec = ".")
+  ancien <- options(OutDec = ".", scipen = 0, digits = 7)
   do.call(on.exit, list(bquote(options(.(ancien))), add = TRUE), envir = envir)
   invisible(NULL)
 }
@@ -13061,21 +13066,68 @@ engine_lire_xlsx <- function(chemin, entete = TRUE) {
 ##    L'empreinte ne depend donc que des valeurs ; le texte est renvoye
 ##    (texte_donnees) pour qu'un tiers la recalcule avec n'importe quel outil
 ##    md5. Constance entre plateformes : attendue, non verifiee.
-##  - resultat : md5 de saveRDS(res, version = 3, compress = FALSE), apres
-##    retrait de metadata$horodatage et metadata$duree_sec, seuls champs qui
-##    changent d'un appel a l'autre a graine egale. Elle est stable sur une
-##    meme machine, mais DEPEND DE LA PLATEFORME : les valeurs numeriques de
-##    la branche lognormale different entre plateformes (ADR 0006), l'objet
-##    contient metadata$version_R, et l'en-tete de serialisation version 3
-##    consigne l'encodage natif de la session. Elle identifie donc l'objet sur
-##    la machine qui l'a produit ; elle ne se compare pas d'une plateforme a
-##    l'autre.
+##  - resultat : md5 du texte canonique de l'objet entier
+##    (.empreinte_texte_canonique(), #731), apres retrait de
+##    metadata$horodatage et metadata$duree_sec, seuls champs qui changent
+##    d'un appel a l'autre a graine egale. Le texte porte les valeurs, les
+##    noms et les autres attributs, non la facon dont R les range : elle ne
+##    depend ni de la forme interne d'un vecteur (ALTREP, defaite par un
+##    trace), ni du type entier ou double d'un nombre, ni de la locale ou de
+##    la marque d'encodage d'un texte, ni d'un aller-retour par un .rds
+##    (saveRDS() de l'objet, employe avant #731, en dependait). Elle est
+##    stable sur une meme machine, mais DEPEND DE LA PLATEFORME : les valeurs
+##    numeriques de la branche lognormale different entre plateformes
+##    (ADR 0006) et l'objet contient metadata$version_R. Elle ne se compare
+##    donc pas d'une plateforme a l'autre, ni a l'empreinte "resultat" d'un
+##    rapport produit avant #731.
 ##
 ## Resultat refuse (res$ok = FALSE) : aucune donnee n'a ete utilisee par un
 ## calcul, donnees et texte_donnees valent donc NA ; resultat est l'empreinte
 ## de l'objet refuse lui-meme (ok, validation, metadata sans horodatage),
 ## stable a donnees egales. rapport_html() refuse un tel resultat.
 ## =============================================================================
+
+# Texte canonique d'un objet fait de listes, de vecteurs atomiques et de NULL
+# (#731), en lignes a joindre par LF. Chaque noeud s'ecrit :
+#   - une ligne "nature;longueur;nombre d'attributs" ;
+#   - ses attributs (noms, classe, dimensions, noms de lignes...), tries par nom
+#     (ordre des octets), chacun par son nom puis son propre noeud ;
+#   - ses valeurs, une par ligne, ou les noeuds de ses elements (liste).
+# Natures : "liste", "nombre", "logique", "texte", "NULL". Un entier et un
+# double de meme valeur s'ecrivent pareil. Nombre en "%.17g" (identifie un
+# double IEEE 754) ; NA, NaN, Inf et -Inf distincts, NA entier et NA double
+# confondus ; -0 ecrit 0, comme identical() les confond. Texte en UTF-8, precede
+# de son nombre d'octets : "2:NA" n'est pas NA, et un texte qui contient LF ne
+# peut pas etre pris pour deux valeurs. Les octets sont marques "bytes", pour
+# que paste0() et paste() ne les traduisent pas dans la locale de la session.
+# Autre type (fonction, environnement, complexe...) : erreur, plutot qu'une
+# empreinte qui l'ignorerait ; run_engine() n'en rend pas.
+.empreinte_texte_canonique <- function(o) {
+  textes <- function(v) {
+    u <- enc2utf8(as.vector(v))
+    n <- nchar(u, type = "bytes")
+    Encoding(u) <- "bytes"
+    ifelse(is.na(v), "NA", paste0(n, ":", u))
+  }
+  noeud <- function(o) {
+    nature <- switch(typeof(o), list = "liste", integer = , double = "nombre",
+                     logical = "logique", character = "texte", "NULL" = "NULL",
+                     stop(sprintf("engine_empreinte() : type '%s' non prevu dans un resultat du moteur.",
+                                  typeof(o)), call. = FALSE))
+    at <- attributes(o)
+    at <- at[order(as.character(names(at)), method = "radix")]
+    # Sans classe ni attribut : ni methode S3, ni noms dans les valeurs.
+    attributes(o) <- NULL
+    c(sprintf("%s;%d;%d", nature, length(o), length(at)),
+      unlist(lapply(names(at), function(n) c(textes(n), noeud(at[[n]]))), use.names = FALSE),
+      switch(nature,
+             liste = unlist(lapply(o, noeud), use.names = FALSE),
+             nombre = sprintf("%.17g", as.double(o) + 0),
+             logique = ifelse(is.na(o), "NA", ifelse(o, "TRUE", "FALSE")),
+             texte = textes(o)))
+  }
+  noeud(o)
+}
 
 engine_empreinte <- function(res) {
   .engine_point_decimal()
@@ -13104,13 +13156,14 @@ engine_empreinte <- function(res) {
   md5_donnees <- if (is.na(texte)) NA_character_ else
     md5_octets(function(f) writeBin(charToRaw(enc2utf8(texte)), f))
 
-  # --- Resultat serialise, hors champs d'execution --------------------------
+  # --- Resultat en texte canonique, hors champs d'execution -----------------
   r <- res
   if (!is.null(r$metadata)) {
     r$metadata$horodatage <- NULL
     r$metadata$duree_sec  <- NULL
   }
-  md5_resultat <- md5_octets(function(f) saveRDS(r, f, version = 3, compress = FALSE))
+  md5_resultat <- md5_octets(function(f)
+    writeBin(charToRaw(paste0(paste(.empreinte_texte_canonique(r), collapse = "\n"), "\n")), f))
 
   list(algorithme = "md5",
        donnees = md5_donnees,
@@ -13119,7 +13172,8 @@ engine_empreinte <- function(res) {
        statut = c(
          donnees = paste("texte canonique des donnees du calcul (%.17g, NA, LF) ;",
                          "ne depend que des valeurs"),
-         resultat = paste("saveRDS version 3 sans horodatage ni duree ; stable sur",
+         resultat = paste("texte canonique de l'objet (valeurs en %.17g, textes en UTF-8,",
+                          "noms et attributs, LF), sans horodatage ni duree ; stable sur",
                           "une meme machine, depend de la plateforme")))
 }
 

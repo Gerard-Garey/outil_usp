@@ -20,8 +20,11 @@
 #    3. garantie a la racine (#439) : chacun des 19 points d'entree que
 #       l'application appelle (app.R, R/display_helpers.R ; pour
 #       engine_valider_declarations(), a partir du commit (d2) de S3, #504) pose
-#       options(OutDec = ".") par .engine_point_decimal() et restaure l'option
-#       de l'appelant en sortie, normale ou sur erreur (ADR 0004, par analogie).
+#       options(OutDec = ".", scipen = 0, digits = 7) par
+#       .engine_point_decimal() et restaure les options de l'appelant en
+#       sortie, normale ou sur erreur (ADR 0004, par analogie). scipen et
+#       digits depuis #731 : section 4, objets et empreintes identiques sous
+#       scipen = 999 et -10, avec la garde d'avant #731 comme cas negatif.
 #       Les decimal.mark appel par appel (#428) restent : les sections 1 et 2
 #       les exercent encore, par des fonctions qui ne sont pas des points
 #       d'entree (.engine_quantile()). mw_cellules_observees(), citee par
@@ -288,10 +291,22 @@ for (nm in PE439) {
 # 3b. La fonction utilitaire : pose ".", restaure l'option de l'appelant (",") a la
 # sortie normale et sur erreur, et conserve les on.exit propres de l'appelant
 # (registre `reg` passe en argument : la sonde porte l'environnement du moteur).
+# Depuis #731, les trois options d'ecriture des nombres, lues ensemble.
+opt731 <- function() options()[c("OutDec", "scipen", "digits")]
+POSEES731 <- list(OutDec = ".", scipen = 0, digits = 7)
+memes_options <- function(a, b) identical(names(a), names(b)) && length(a) == 3L &&
+  identical(a$OutDec, b$OutDec) && a$scipen == b$scipen && a$digits == b$digits
+defaut731 <- opt731()
+verifier("options d'ecriture : memes_options() accepte les valeurs par defaut de R et refuse chaque option changee (cas negatifs)",
+         memes_options(defaut731, POSEES731) &&
+           !memes_options(utils::modifyList(defaut731, list(OutDec = ",")), POSEES731) &&
+           !memes_options(utils::modifyList(defaut731, list(scipen = 999)), POSEES731) &&
+           !memes_options(utils::modifyList(defaut731, list(digits = 15)), POSEES731))
 sonde439 <- function(reg, erreur = FALSE) {
   .engine_point_decimal()
   on.exit(reg$propre <- TRUE, add = TRUE)
   reg$dedans <- getOption("OutDec")
+  reg$options <- options()[c("OutDec", "scipen", "digits")]
   if (erreur) stop("x")
   invisible(NULL)
 }
@@ -306,6 +321,18 @@ verifier(".engine_point_decimal() : \".\" pose dans l'appelant, \",\" restituee 
            identical(apres_ok, ",") && identical(apres_err, ","))
 verifier(".engine_point_decimal() : l'on.exit propre de l'appelant est conserve, a la sortie normale et sur erreur",
          isTRUE(reg_ok$propre) && isTRUE(reg_err$propre))
+for (jeu in list(list(OutDec = ",", scipen = 999, digits = 15), list(OutDec = ".", scipen = -10, digits = 3))) {
+  ok731 <- new.env(); err731 <- new.env()
+  options(jeu); appelant731 <- opt731()
+  sonde439(ok731); ap_ok731 <- opt731()
+  leve731 <- inherits(try(sonde439(err731, erreur = TRUE), silent = TRUE), "try-error"); ap_err731 <- opt731()
+  options(defaut731)
+  verifier(sprintf(".engine_point_decimal() : scipen = %d, digits = %d de l'appelant : 0 et 7 poses, options restituees a la sortie normale et sur erreur (#731)",
+                   as.integer(jeu$scipen), as.integer(jeu$digits)),
+           leve731 && !memes_options(appelant731, POSEES731) &&
+             memes_options(ok731$options, POSEES731) && memes_options(err731$options, POSEES731) &&
+             identical(ap_ok731, appelant731) && identical(ap_err731, appelant731))
+}
 reg_pt <- new.env(); sonde439(reg_pt)
 verifier(".engine_point_decimal() : sous \".\", l'option reste \".\" dedans et a la sortie",
          identical(reg_pt$dedans, ".") && identical(getOption("OutDec"), "."))
@@ -351,13 +378,13 @@ verifier("point d'entree : un appel valide prepare pour chacun des 19",
          identical(sort(names(valides439)), sort(PE439)))
 # La restitution seule serait vraie d'une fonction qui ne touche pas a l'option :
 # .engine_point_decimal() est donc remplace, dans l'environnement du moteur
-# (ADR 0016), par une sonde qui l'appelle puis consigne la valeur d'OutDec vue
-# par le point d'entree ; restitue en sortie.
+# (ADR 0016), par une sonde qui l'appelle puis consigne les trois options vues
+# par le point d'entree (TRUE : valeurs posees) ; restitue en sortie.
 pose439 <- function(expr) {
-  reg <- new.env(); reg$vu <- character(0)
+  reg <- new.env(); reg$vu <- logical(0)
   vrai <- get(".engine_point_decimal", envir = env_moteur439)
   assign(".engine_point_decimal", function(envir = parent.frame()) {
-    vrai(envir); reg$vu <- c(reg$vu, getOption("OutDec")); invisible(NULL)
+    vrai(envir); reg$vu <- c(reg$vu, memes_options(opt731(), POSEES731)); invisible(NULL)
   }, envir = env_moteur439)
   on.exit(assign(".engine_point_decimal", vrai, envir = env_moteur439), add = TRUE)
   force(expr)
@@ -367,19 +394,21 @@ for (nm in PE439) {
   if (!peut_ecrire439 && nm %in% c("engine_lire_xlsx", "engine_ecrire_xlsx")) {
     cat(sprintf("  [saute] %s : ni paquet zip ni commande zip\n", nm)); next
   }
-  for (od in c(",", ".")) {
-    options(OutDec = od)
+  for (jeu in list(list(OutDec = ",", scipen = 999, digits = 15), list(OutDec = ".", scipen = -10, digits = 3))) {
+    options(jeu); appelant <- opt731()
     vu_ok <- pose439(suppressWarnings(valides439[[nm]]()))
-    apres <- getOption("OutDec")
+    apres <- opt731()
     erreur <- FALSE
     vu_err <- pose439(erreur <- inherits(try(suppressWarnings(
       do.call(nm, list(), envir = env_moteur439)), silent = TRUE), "try-error"))
-    apres_err <- getOption("OutDec")
-    options(OutDec = ".")
-    verifier(sprintf("point d'entree : %s() voit OutDec = \".\" et restitue \"%s\", sortie normale et sur erreur (%s)",
-                     nm, od, if (erreur) "erreur levee" else "AUCUNE ERREUR LEVEE"),
-             length(vu_ok) >= 1L && all(vu_ok == ".") && identical(apres, od) &&
-               erreur && length(vu_err) >= 1L && all(vu_err == ".") && identical(apres_err, od))
+    apres_err <- opt731()
+    options(defaut731)
+    verifier(sprintf("point d'entree : %s() voit OutDec = \".\", scipen = 0, digits = 7 et restitue \"%s\", %d, %d, sortie normale et sur erreur (%s)",
+                     nm, jeu$OutDec, as.integer(jeu$scipen), as.integer(jeu$digits),
+                     if (erreur) "erreur levee" else "AUCUNE ERREUR LEVEE"),
+             !memes_options(appelant, POSEES731) &&
+               length(vu_ok) >= 1L && all(vu_ok) && identical(apres, appelant) &&
+               erreur && length(vu_err) >= 1L && all(vu_err) && identical(apres_err, appelant))
   }
 }
 options(OutDec = ".")
@@ -445,5 +474,50 @@ if (peut_ecrire439) {
              identical(as.numeric(lu439(",")$v), df_xl439$v))
 }
 unlink(d439, recursive = TRUE)
+
+## --- 4. scipen et digits de la session : meme objet, meme empreinte (#731) ----
+# Triangle dont le developpement se stabilise : des variances sigma2_j sont
+# citees en notation scientifique dans les textes de mw_tests(). La derogation
+# cite un sigma standard decimal, que scipen = -10 ecrivait "6.4e-02".
+tri731 <- tri428
+f731 <- c(1.5, 1.2, 1.1, 1.05, 1.02, 1.01, 1.005)
+for (j in 2:8) for (i in seq_len(9 - j))
+  tri731[i, j] <- tri731[i, j - 1] * (f731[j - 1] + (if (j < 8) 0.02 / 4^(j - 2) else 0) * cos(3 * i + j))
+sous_opt731 <- function(jeu, expr) { avant <- options(jeu); on.exit(options(avant), add = TRUE); force(expr) }
+objets731 <- function() list(
+  reserve2 = sans_horloge(run_engine(methode = "reserve2", triangle = tri731, segment = 1,
+                                     annexe = "II", B = 99, date_reference = DATE_REFERENCE_TESTS)),
+  derogations = engine_derogations(run_engine(
+    xt = x428, yt = y428, methode = "premium", segment = 1, annexe = "II", nature_donnees = "brutes",
+    B = 99, sigma_standard = 0.064, date_reference = DATE_REFERENCE_TESTS)))
+JEUX731 <- list(list(scipen = 999), list(scipen = -10), list(scipen = 100, digits = 3), list(digits = 15))
+ref731 <- objets731()
+verifier("scipen : objets de reference non vides, texte en notation scientifique (reserve2) et decimal 0.064 (derogation)",
+         isTRUE(ref731$reserve2$ok) && any(grepl("[0-9]e-0[0-9]", chaines(ref731$reserve2$tests))) &&
+           any(grepl("0.064", chaines(ref731$derogations), fixed = TRUE)))
+for (jeu in JEUX731) {
+  lib <- paste(names(jeu), unlist(jeu), sep = " = ", collapse = ", ")
+  o <- sous_opt731(jeu, objets731())
+  verifier(sprintf("%s : run_engine(reserve2) et engine_derogations() identiques, meme empreinte du resultat (#731)", lib),
+           identical(o, ref731) &&
+             identical(sous_opt731(jeu, engine_empreinte(o$reserve2)), engine_empreinte(ref731$reserve2)))
+}
+# Cas negatif : garde d'avant #731 (OutDec seul) posee dans l'environnement du
+# moteur (ADR 0016) ; les memes comparaisons doivent alors echouer.
+assign(".engine_point_decimal", function(envir = parent.frame()) {
+  ancien <- options(OutDec = ".")
+  do.call(on.exit, list(bquote(options(.(ancien))), add = TRUE), envir = envir)
+  invisible(NULL)
+}, envir = env_moteur439)
+neg731 <- tryCatch(list(defaut = objets731(), haut = sous_opt731(JEUX731[[1]], objets731()),
+                        bas = sous_opt731(JEUX731[[2]], objets731())),
+                   finally = assign(".engine_point_decimal", pe_moteur439, envir = env_moteur439))
+verifier("scipen, cas negatif : sans la pose de scipen, l'objet et l'empreinte changent sous 999, la derogation sous -10",
+         identical(neg731$defaut, ref731) && isTRUE(neg731$haut$reserve2$ok) &&
+           !identical(neg731$haut$reserve2, ref731$reserve2) &&
+           engine_empreinte(neg731$haut$reserve2)$resultat != engine_empreinte(ref731$reserve2)$resultat &&
+           !identical(neg731$bas$derogations, ref731$derogations))
+verifier("scipen, cas negatif : la garde du moteur est restituee",
+         identical(get(".engine_point_decimal", envir = env_moteur439), pe_moteur439))
 
 fin_fichier()
