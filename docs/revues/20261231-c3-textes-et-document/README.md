@@ -7,3 +7,5 @@
 | `architect-1-plan.md` | point d'étape après C2-6 et plan de C3 : périmètre, passages du `.tex` (§ 4), ordre et critères (§ 5) |
 | `architect-2-adr-et-contexte.md` | ADR 0001 et 0024, `CONTEXT.md` ; textes proposés pour l'ADR 0005 et `docs/exigences.md`, § 5.1 |
 | `audit-1-issue-691.md` | test de #691 : conforme ; condition sur les triangles retirés confirmée |
+| `actuary-1-avis-amont.md` | avis amont : textes dictés pour le `.tex` et trois paragraphes de l'annotation de l'ADR 0005 |
+| `actuary-1-textes.txt` | les 81 remplacements du § 7 de cet avis, format du § 7 ; fait foi en cas d'écart |
