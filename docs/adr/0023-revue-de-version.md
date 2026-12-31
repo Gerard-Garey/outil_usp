@@ -330,10 +330,16 @@ La prochaine revue de la 4.0.0 (`claude/revue-version-4.0.0-3`) lit donc les deu
 |---|---|
 | (b) deux séries `ts` de périodes différentes | **tranché** : pas une rupture |
 | (b) matrice à plusieurs colonnes, à la place d'une série | relève de la règle existante sur l'entrée mal formée (avis d'`actuary`) |
-| (b) série `ts` de fréquence autre qu'annuelle ; série `ts` déclarée « plus récente en premier » | refus **décidés** (E-31/12 (#732, périodes) et (#732, ordre)) ; la question sur le numéro ne nommait pas ces deux cas : rang **à confirmer** par le mainteneur au visa du tableau de #732 |
+| (b) série `ts` de fréquence autre qu'annuelle ; série `ts` déclarée « plus récente en premier » | refus **décidés** (E-31/12 (#732, périodes) et (#732, ordre)) ; la question sur le numéro ne nommait pas ces deux cas : rang **à confirmer** par le mainteneur au visa du tableau de #732 *[tranché le même jour : point 4]* |
 | (b) toute autre entrée bien formée que `run_engine()` acceptait | **ouvert** |
 | (a), (c) et (d) | inchangés (annotation du 27/12/2026) |
 
 Un cas ouvert va au mainteneur, sans choix par défaut. Le numéro 4.1.0 reste à confirmer au gel (#678).
 
 **Effet sur les résultats** : aucun par cette annotation ; ceux de #732 relèvent de son tableau et de son visa.
+
+**4. Complément du même jour : les autres refus de #732** (E-31/12 (numéro, suite)).
+
+- **Décision du mainteneur** : « Garder 4.1.0 » vaut aussi pour trois refus : série `ts` de fréquence autre qu'annuelle ; série `ts` déclarée « plus récente en premier » ; série `zoo` ou `xts`, dont l'outil ne lit pas les dates (refus décidé le même jour, E-31/12 (#732, `zoo` et `xts`)). Raison donnée : « Même raisonnement : ces entrées sont traitées comme mal formées, ce n'est pas une rupture. »
+- **Ce que cela admet** : certains de ces appels rendaient un σ_USP juste avant #732. Ils sont refusés parce que leur ordre ou leurs dates contredisent la lecture par rang, ou ne permettent pas de la contrôler.
+- **Portée** : avec le point 3, le rang de tous les refus nouveaux de #732 est réglé. Toute **autre** entrée bien formée que `run_engine()` acceptait reste un cas **ouvert**, de même que (a), (c) et (d) dans leur état du 27/12/2026.
