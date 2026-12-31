@@ -300,4 +300,63 @@ local({
                   "Merz-Wuthrich, colonnes degeneree et non identifiable (T4d)")
 })
 
+# Graphique "Regressions par annee de developpement" (#729 ; #736, mineur
+# 5 m-1) : sur T4 (C(i,1) constant) et T4e (constant au rang numerique pres),
+# lm() rend une pente NA en j = 1. Attendu : a et b NA tous les deux en j = 1
+# (et en j = 5, n = 2, sans ajustement), et graphique trace en entier, en base
+# R et en plotly : six nuages, six droites f_j, quatre droites avec constante.
+# Avant : a fini et b NA en j = 1, d'ou "'a' and 'b' must be finite" en base R.
+.h729 <- new.env(parent = globalenv())
+sys.source(file.path(.racine273, "R", "display_helpers.R"), envir = .h729)
+# Releve du trace en base R : erreur eventuelle, points de chaque nuage
+# (plot.xy(), appele par plot.default() ; tracer plot.default(), methode S3,
+# laisse la premiere trace active apres untrace()) et couples (a, b) des
+# appels d'abline(), dans l'ordre.
+base729 <- function(pd) {
+  r <- new.env(); r$nuages <- list(); r$droites <- list(); ns <- asNamespace("graphics")
+  option <- options(usp.graphiques_base = TRUE)
+  suppressMessages({
+    trace("plot.xy", where = ns, print = FALSE, tracer = bquote(
+      assign("nuages", c(get("nuages", envir = .(r)), list(xy[c("x", "y")])), envir = .(r))))
+    trace("abline", where = ns, print = FALSE, tracer = bquote(
+      assign("droites", c(get("droites", envir = .(r)), list(c(a, b))), envir = .(r))))
+  })
+  grDevices::pdf(NULL)
+  on.exit({
+    grDevices::dev.off(); options(option)
+    suppressMessages({ untrace("plot.xy", where = ns); untrace("abline", where = ns) })
+  })
+  e <- tryCatch({ .h729$plot_mw_regressions(pd); NULL }, error = conditionMessage)
+  list(erreur = e, nuages = r$nuages, droites = r$droites)
+}
+for (.cas in c("T4", "T4e")) local({
+  aj <- mw_ajuster(list(T4 = t4_273, T4e = t4e_273)[[.cas]])
+  pd <- mw_plots_data(aj, mw_residus(aj), boot = list(), alpha = 0.05)
+  L <- pd$regressions
+  a <- vapply(L, function(e) e$a, 0); b <- vapply(L, function(e) e$b, 0)
+  verifier(sprintf("%s : regressions du graphique, a et b NA tous les deux en j = 1 et j = 5 seulement (#729)", .cas),
+           ok_liste(list(j = identical(vapply(L, function(e) e$j, 0L), 0:5),
+                         a = identical(which(is.na(a)), c(2L, 6L)),
+                         b = identical(which(is.na(b)), c(2L, 6L)))))
+  verifier(sprintf("%s : plot_mw_regressions() en base R, six nuages, six droites f_j et quatre droites avec constante (#729)", .cas),
+           {
+             o <- base729(pd)
+             att <- unlist(lapply(seq_along(L), function(k)
+               c(list(c(0, aj$f[k])), if (!k %in% c(2L, 6L)) list(c(a[k], b[k])))), recursive = FALSE)
+             nua <- lapply(L, function(e) list(x = e$C0, y = e$C1))
+             ok_liste(list(erreur = is.null(o$erreur), six = length(o$nuages) == 6L,
+                           nuages = identical(o$nuages, nua), droites = identical(o$droites, att)))
+           })
+  if (.h729$.plotly_dispo())
+    verifier(sprintf("%s : plot_mw_regressions() en plotly, six nuages, six droites f_j et quatre droites avec constante (#729)", .cas),
+             {
+               x <- plotly::plotly_build(.h729$plot_mw_regressions(pd))$x$data
+               mode <- vapply(x, function(z) z$mode, "")
+               tirets <- vapply(x, function(z) identical(z$line$dash, "dash"), NA)
+               ok_liste(list(nuages = sum(mode == "markers") == 6L,
+                             droites_f = sum(mode == "lines" & !tirets) == 6L,
+                             constante = sum(mode == "lines" & tirets) == 4L))
+             })
+})
+
 fin_fichier()

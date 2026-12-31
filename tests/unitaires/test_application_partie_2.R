@@ -512,6 +512,21 @@ testServer(app, {
       grepl("Profil de vraisemblance en delta : la ligne pointill[^ ]* horizontale \\(rep", h) &&
       grepl("<div style=\"margin-top:6px;color:#7F8C8D;font-size:12.5px\">", h, fixed = TRUE) &&
       regexpr(ns$html, h, fixed = TRUE) < regexpr(ns$aide, h, fixed = TRUE))
+  # Lecture des bandes a 90 % sous les onglets H2 et H3 (issue #730) : texte de
+  # note_bandes(), dans un bloc ; textes et choix verifies par
+  # test_rapport_html.R.
+  nb <- list(spread = note_bandes(pd, "spread"), qq = note_bandes(pd, "qq"))
+  hb <- list(spread = as.character(output$note_bandes_spread$html),
+             qq = as.character(output$note_bandes_qq$html))
+  a("output$note_bandes_spread et note_bandes_qq : le texte de note_bandes() dans un bloc (#730)",
+    all(vapply(names(nb), function(q) !is.null(nb[[q]]) && grepl(nb[[q]], hb[[q]], fixed = TRUE) &&
+                 grepl('class="bloc"', hb[[q]], fixed = TRUE), NA)))
+  # Onglets H2 et H3 : la sortie du texte precede les graphiques.
+  og <- paste(as.character(output$onglets_graphiques$html), collapse = "")
+  a("onglets H2 et H3 : note_bandes_spread avant g_qq2, note_bandes_qq avant g_qq (#730)",
+    all(vapply(list(c("note_bandes_spread", "g_qq2"), c("note_bandes_qq", "g_qq")), function(p) {
+      i <- regexpr(sprintf('id="%s"', p[1]), og, fixed = TRUE); j <- regexpr(sprintf('id="%s"', p[2]), og, fixed = TRUE)
+      i > 0 && j > 0 && i < j }, NA)))
 })
 )---"
   # Import d'un CSV lu en texte (issue #483, #490) : meme motif dans
@@ -665,6 +680,13 @@ testServer(app, {
 testServer(app, {
   do.call(session$setInputs, c(base, list(reinit = 1)))
   d0 <- donnees()
+  # Texte valide mot pour mot (actuary, regulatory) : les restrictions de
+  # B(1)(a) (prime) et de C(1)(a) (reserve no 1) sur y_t.
+  a("aide de saisie des methodes lognormales : y_t restreint aux sinistres survenus dans l'annee (prime) et aux sinistres a payer en debut d'exercice (reserve no 1) (#686)",
+    grepl(paste("Methode risque de prime : x_t = primes acquises de l'annee d'accident t ; y_t = pertes agregees : pour les seuls sinistres survenus dans cette annee, paiements de l'annee + meilleure estimation de la provision a la fin de cette meme annee, non reestimee depuis (annexe XVII, B(1)(a), lecture retenue par l'outil).",
+                "Methode risque de reserve 1 : x_t = meilleure estimation, au debut de l'exercice t, de la provision pour sinistres a payer ; y_t = pour ces memes sinistres seulement (aucun sinistre survenu pendant l'exercice), paiements de l'exercice + meilleure estimation de la provision a la fin de l'exercice (annexe XVII, C(1)(a)).",
+                "Le fichier d'echange est"),
+          gsub("[[:space:]]+", " ", as.character(output$aide_donnees$html)), fixed = TRUE))
   session$setInputs(fichier_import = depot(c("xt,yt", paste(2015:2022, 100:107, 60:67, sep = ","))))
   a("import de series 'xt,yt' dont les lignes portent une colonne d'annees de plus : refuse au motif du moteur, series courantes gardees, aucune colonne ignoree en silence (#518)",
     identical(statut_import()$ok, FALSE) && identical(donnees(), d0) &&
@@ -1069,12 +1091,12 @@ testServer(app, {
   # Legende plotly du graphique des facteurs (#567, constat d'app-review sur
   # rendu reel : a y = -0,30, la premiere des trois entrees du trapeze
   # recouvrait le titre de l'axe j a 395 px) : y = -0,55 a trois entrees
-  # (trapeze calcule ci-dessus), y = -0,30 inchange a deux entrees (carre
-  # par defaut 8 x 8, plots_data construit par les fonctions du moteur).
+  # (trapeze calcule ci-dessus), y = -0,45 a deux entrees (carre par defaut
+  # 8 x 8, plots_data construit par les fonctions du moteur ; #736).
   if (requireNamespace("plotly", quietly = TRUE)) {
     leg567 <- function(pd) {
       b <- suppressWarnings(plotly::plotly_build(plot_mw_facteurs(pd)))$x
-      list(y = b$layout$legend$y,
+      list(y = b$layout$legend$y, o = b$layout$legend$orientation,
            n = sum(vapply(b$data, function(t) !identical(t$showlegend, FALSE), NA)))
     }
     pd_carre567 <- local({
@@ -1082,8 +1104,9 @@ testServer(app, {
       mw_plots_data(aj, mw_residus(aj), list(sigma_boot = numeric(0)), mw_msep(aj), alpha = 0.10)
     })
     lt <- leg567(r$plots_data); lc <- leg567(pd_carre567)
-    a("graphique des facteurs, plotly : legende a y = -0,55 pour les trois entrees du trapeze calcule, y = -0,30 inchange pour les deux entrees du carre 8 x 8 (#567)",
-      identical(lt$n, 3L) && identical(lt$y, -0.55) && identical(lc$n, 2L) && identical(lc$y, -0.30))
+    a("graphique des facteurs, plotly : legende verticale, y = -0,55 pour les trois entrees du trapeze calcule, y = -0,45 pour les deux entrees du carre 8 x 8 (#567, #736)",
+      identical(lt$n, 3L) && identical(lt$y, -0.55) && identical(lc$n, 2L) && identical(lc$y, -0.45) &&
+        identical(lt$o, "v") && identical(lc$o, "v"))
   } else a("graphique des facteurs, plotly : legende du trapeze et du carre : saute (plotly absent)", TRUE)
   t_av <- triangle()
   notifs567 <<- character(0)
@@ -2176,8 +2199,8 @@ rm("showNotification", envir = ea)
                         setwd(.ici)
                       })
   .lignes <- grep("^ASSERT\t", .sortie, value = TRUE)
-  verifier("processus Shiny (partie 2 sur 2) : 262 assertions rendues", length(.lignes) == 262L)
-  if (length(.lignes) != 262L) cat(utils::tail(.sortie, 10), sep = "\n")
+  verifier("processus Shiny (partie 2 sur 2) : 265 assertions rendues", length(.lignes) == 265L)
+  if (length(.lignes) != 265L) cat(utils::tail(.sortie, 10), sep = "\n")
   for (.l in strsplit(.lignes, "\t", fixed = TRUE))
     verifier(paste("Application :", .l[2]), identical(.l[3], "TRUE"))
   # Scenarios du processus fils que leur libelle seul dit sautes : sa sortie

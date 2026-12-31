@@ -2288,8 +2288,8 @@ plot_mw_qq <- function(pd) {
 .LEGENDE_SIGMA_REGLE <- "sigma_(J-1) fixe par la regle de minimum (annexe XVII, D(5)(d)(ii)), non estime"
 # Legende plotly coupee en deux lignes apres "regle de minimum" : sur une
 # ligne, elle est tronquee sous environ 395 px de large (constat
-# d'app-review sur #310, non remesure ici, plotly absent) ; legende placee
-# a y = -0.30 pour la seconde ligne.
+# d'app-review sur #310, non remesure ici, plotly absent) ; position de la
+# legende : voir plot_mw_facteurs().
 .LEGENDE_SIGMA_REGLE_PLOTLY <- sub("regle de minimum ", "regle de minimum<br>",
                                    .LEGENDE_SIGMA_REGLE, fixed = TRUE)
 plot_mw_facteurs <- function(pd) {
@@ -2397,17 +2397,21 @@ plot_mw_facteurs <- function(pd) {
                        margin = 0.03)
   # Haut de la legende sous le titre de l'axe j. plotly.js agrandit la marge
   # basse pour loger la legende (la marge b = 80 n'est qu'un minimum), et le
-  # decalage y, fraction de la zone de trace, diminue avec elle. Deux entrees
-  # (carre) : y = -0,30, rendu inchange. Trois entrees (trapeze, #567), dont
-  # deux sur deux lignes, plus hautes : a y = -0,30, la premiere recouvrait le
-  # titre de l'axe ; y = -0,55 l'en ecarte (mesure d'app-review, puis du
-  # correctif, sous Chromium, plotly.js 2.25.2, figure de 330 px de haut,
-  # largeurs 270 a 584 px).
+  # decalage y, fraction de la zone de trace, diminue avec elle. Legende
+  # verticale dans les deux cas : sa hauteur ne depend pas de la largeur.
+  # Horizontale, ses entrees changeaient de rangee avec la largeur et elle
+  # recouvrait le titre de l'axe j (trapeze : 1 366 a 1 920 px ; carre, a
+  # y = -0,30 : 7 px des l'ouverture du rapport a 584 px, 16 px a 458 px,
+  # #736). Trois entrees (trapeze, #567), dont deux sur deux lignes : y = -0,55.
+  # Deux entrees (carre) : y = -0,45 (mesure sous Chromium, plotly.js 2.11.1 et
+  # 2.28.0, figure de 330 px de haut, largeurs 328 a 584 px : 4 px sous le
+  # titre de l'axe, deux panneaux de 61 px ; a y = -0,35, 6 px de
+  # recouvrement).
   plotly::layout(p, separators = .SEPARATEURS_PLOTLY,
                  title = .titre_plotly(titre_plotly),
                  showlegend = TRUE,
-                 legend = list(orientation = "h", x = 0, xanchor = "left",
-                               y = if (deux) -0.55 else -0.30,
+                 legend = list(orientation = "v", x = 0, xanchor = "left",
+                               y = if (deux) -0.55 else -0.45,
                                yanchor = "top", font = list(size = 10)),
                  paper_bgcolor = COUL$fond, plot_bgcolor = COUL$fond,
                  margin = list(t = .marge_sous_titre(1L), b = 80))
@@ -2551,9 +2555,11 @@ plot_influence_cook <- function(pd) {
         marker = list(color = ifelse(d$influent, COUL$trait, COUL$env),
                       line = list(color = COUL$pt, width = 1)),
         hovertemplate = "annee %{x}<br>Cook = %{y:.4f}<extra></extra>")
+  # inherit = FALSE : sans cela, la ligne de repere herite des marqueurs du
+  # trace barre (un rond a chaque extremite), comme dans plot_mw_dfbeta().
   p <- plotly::add_lines(p, x = range(d$t), y = rep(d$repere_cook[1], 2),
         line = list(color = COUL$trait, dash = "dash"),
-        hovertemplate = "repere 4/T<extra></extra>")
+        hovertemplate = "repere 4/T<extra></extra>", inherit = FALSE)
   .mep(p, "Distance de Cook par annee (repere 4/T)", "annee t", "distance de Cook")
 }
 
@@ -2599,8 +2605,9 @@ plot_influence_sigma <- function(pd) {
         marker = list(color = coul,
                       line = list(color = COUL$pt, width = 1)),
         hovertemplate = "sans l'annee %{x}<br>ecart = %{y:+.2f} %<extra></extra>")
+  # inherit = FALSE : comme dans plot_influence_cook().
   p <- plotly::add_lines(p, x = range(d$t), y = c(0, 0),
-        line = list(color = COUL$pt), hoverinfo = "skip")
+        line = list(color = COUL$pt), hoverinfo = "skip", inherit = FALSE)
   # Titre sur deux lignes : sur une ligne, il debordait a 330 px de large (#500).
   p <- .mep(p, .titre_sup("Influence du retrait d'une annee", "sur sigma_USP (jackknife)"),
             "annee retiree", "ecart relatif (%)")
@@ -2747,7 +2754,32 @@ plot_mw_contributions <- function(pd) {
        y = c(max(0, min(C1) - 0.28 * ey), max(C1) + 0.15 * ey))
 }
 
-plot_mw_regressions <- function(pd, max_panneaux = 9) {
+# Limite d'affichage des petits multiples : panneaux traces par
+# plot_mw_regressions(), dans l'ordre de pd$regressions.
+MAX_PANNEAUX_REGRESSIONS <- 9L
+
+# Phrase nommant les colonnes de pd$regressions au-dela de la limite
+# d'affichage (#729), et celles d'entre elles qui sont dans pd$origine, dont
+# l'ordonnee a l'origine est donc testee. Lecture seulement : aucune regle
+# d'eligibilite du moteur n'est reprise ici. NULL si tout est trace.
+.note_colonnes_non_tracees <- function(pd, max_panneaux = MAX_PANNEAUX_REGRESSIONS) {
+  j <- unlist(lapply(pd$regressions, function(e) e$j))
+  hors <- j[seq_along(j) > max_panneaux]
+  if (!length(hors)) return(NULL)
+  testees <- hors[hors %in% pd$origine$j]
+  liste <- function(x) paste(x, collapse = ", ")
+  paste0(
+    "Graphique des r&eacute;gressions limit&eacute; &agrave; ", max_panneaux, " panneaux : ",
+    if (length(hors) > 1L) paste("les colonnes de d&eacute;veloppement j =", liste(hors),
+                                 "ne sont pas trac&eacute;es")
+    else paste("la colonne de d&eacute;veloppement j =", hors, "n'est pas trac&eacute;e"),
+    if (length(testees))
+      paste0(" ; ", if (length(testees) < length(hors)) "parmi elles, " else "",
+             "l'ordonn&eacute;e &agrave; l'origine est test&eacute;e en j = ", liste(testees)),
+    ".")
+}
+
+plot_mw_regressions <- function(pd, max_panneaux = MAX_PANNEAUX_REGRESSIONS) {
   L <- pd$regressions
   if (is.null(L) || !length(L)) return(.vide("Regressions indisponibles"))
   L <- L[seq_len(min(length(L), max_panneaux))]
@@ -2766,7 +2798,14 @@ plot_mw_regressions <- function(pd, max_panneaux = 9) {
     }
     return(invisible())
   }
-  ps <- lapply(L, function(e) {
+  # Rangees et colonnes de subplot(), qui deduit le nombre de colonnes du
+  # nombre de rangees : 2 x 2 a quatre panneaux, non trois colonnes.
+  n_rangees <- ceiling(length(L) / 3)
+  n_colonnes <- ceiling(length(L) / n_rangees)
+  # Titres d'axes aux seuls panneaux du bord : C(i,j+1) dans la colonne de
+  # gauche, C(i,j) sous le dernier panneau de chaque colonne.
+  ps <- lapply(seq_along(L), function(k) {
+    e <- L[[k]]
     w <- .fenetre_regression(e$C0, e$C1)
     xr <- w$x                                   # les droites traversent la fenetre
     p <- plotly::plot_ly()
@@ -2780,15 +2819,20 @@ plot_mw_regressions <- function(pd, max_panneaux = 9) {
     p <- plotly::add_markers(p, x = e$C0, y = e$C1, text = paste("i =", e$i),
           marker = list(size = 7, color = COUL$pt), showlegend = FALSE,
           hovertemplate = "%{text}<br>C(i,j) = %{x:,.0f}<br>C(i,j+1) = %{y:,.0f}<extra></extra>")
+    # Etiquette ancree a gauche et en haut : ancrage automatique, elle
+    # debordait sur les graduations dans les colonnes centrale et de droite.
     plotly::layout(p,
-      xaxis = list(range = w$x, gridcolor = "#EEEEEE", zeroline = FALSE),
-      yaxis = list(range = w$y, gridcolor = "#EEEEEE", zeroline = FALSE),
+      xaxis = list(range = w$x, gridcolor = "#EEEEEE", zeroline = FALSE,
+                   title = if (k + n_colonnes > length(L)) "C(i,j)" else ""),
+      yaxis = list(range = w$y, gridcolor = "#EEEEEE", zeroline = FALSE,
+                   title = if ((k - 1L) %% n_colonnes == 0L) "C(i,j+1)" else ""),
       annotations = list(list(text = sprintf("j = %d  (n = %d)", e$j, e$n),
         showarrow = FALSE, xref = "paper", yref = "paper", x = 0.02, y = 0.97,
+        xanchor = "left", yanchor = "top",
         font = list(size = 11, color = COUL$pt))))
   })
-  p <- plotly::subplot(ps, nrows = ceiling(length(ps) / 3), margin = 0.045,
-                       titleX = FALSE, titleY = FALSE)
+  p <- plotly::subplot(ps, nrows = n_rangees, margin = 0.045,
+                       titleX = TRUE, titleY = TRUE)
   # Titre sur deux lignes, le complement en <sup> : sur une ligne, il debordait
   # des deux cotes a 330 px de large (#500).
   plotly::layout(p, separators = .SEPARATEURS_PLOTLY, title = .titre_plotly(
@@ -3208,6 +3252,41 @@ note_surface <- function(pd) {
       .num_fr(S$delta_opt, "%.4f"), .num_fr(S$amplitude_delta, "%.4f")), aide = aide)
 }
 
+# Lecture des bandes a 90 % des graphiques dispersion-niveau (onglet H2) et
+# QQ-plot (onglet H3), partagee par app.R et rapport_html() (#730 ; textes
+# d'actuary, docs/revues/20261230-c2-5-graphiques-et-rapport/
+# actuary-1-textes-686-730.md, partie B, et actuary-3-texte-1-dispersion-niveau.md,
+# repris mot pour mot ; ADR 0014 : pas de taux mesure pour la dispersion-niveau).
+# Rang du texte :
+# 1, sous "V3b", bande simultanee conditionnelle tracee ; 2, sous "V3b", elle
+# manque ; 3, sous "V1", bande simultanee tracee ; 4, sous "V1", bande
+# ponctuelle seule. Le choix ne lit ni delta_estime ni le regime : "V1" couvre
+# aussi les volumes constants. Aucun calcul : la variante et les bandes
+# tracees sont lues par les fonctions des graphiques.
+.TEXTES_BANDES <- list(
+  spread = c(
+    "Dispersion-niveau : delta estim&eacute; est int&eacute;rieur, la bande &agrave; lire est la bande simultan&eacute;e en tirets, qui a la m&ecirc;me loi de r&eacute;f&eacute;rence que les p-values Monte-Carlo. Seule la courbe liss&eacute;e s'y compare, non les points. Si elle en sort, c'est un &eacute;cart, que la bande est construite pour limiter &agrave; un cas sur dix au plus sur des donn&eacute;es simul&eacute;es sous le mod&egrave;le ajust&eacute;, &agrave; delta int&eacute;rieur ; si elle y reste, cela ne prouve pas l'ad&eacute;quation. Les autres bandes (aplats et pointill&eacute;s) ne se lisent pas seules.",
+    "Dispersion-niveau : delta estim&eacute; est int&eacute;rieur, mais la bande simultan&eacute;e en tirets n'a pas pu &ecirc;tre calcul&eacute;e (motif sous le titre du graphique) : aucune sortie ne se lit sur ce graphique, et les bandes en aplat ne la remplacent pas.",
+    "Dispersion-niveau : la bande &agrave; lire est la bande simultan&eacute;e (aplat le plus clair). Seule la courbe liss&eacute;e s'y compare, non les points. Une courbe qui y reste ne prouve pas l'ad&eacute;quation ; une sortie de la seule bande ponctuelle n'est pas un signal.",
+    "Dispersion-niveau : la bande simultan&eacute;e n'a pas pu &ecirc;tre calcul&eacute;e (motif sous le titre du graphique) : aucune sortie ne se lit sur ce graphique, et la bande ponctuelle ne la remplace pas."),
+  qq = c(
+    "QQ-plot : delta estim&eacute; est int&eacute;rieur, la bande &agrave; lire est la bande simultan&eacute;e en tirets, qui a la m&ecirc;me loi de r&eacute;f&eacute;rence que les p-values Monte-Carlo. Seuls les points s'y comparent, non la droite. Si au moins un point en sort, c'est un &eacute;cart, que des donn&eacute;es simul&eacute;es sous le mod&egrave;le ajust&eacute;, &agrave; delta int&eacute;rieur, produisent aussi dans environ un cas sur dix ; si tous y restent, cela ne prouve pas l'ad&eacute;quation. Les autres bandes (aplats et pointill&eacute;s) ne se lisent pas seules.",
+    "QQ-plot : delta estim&eacute; est int&eacute;rieur, mais la bande simultan&eacute;e en tirets n'a pas pu &ecirc;tre calcul&eacute;e (motif sous le titre du graphique) : aucune sortie ne se lit sur ce graphique, et les bandes en aplat ne la remplacent pas.",
+    "QQ-plot : la bande &agrave; lire est la bande simultan&eacute;e (aplat le plus clair). Seuls les points s'y comparent, non la droite. Des points qui y restent tous ne prouvent pas l'ad&eacute;quation ; une sortie de la seule bande ponctuelle n'est pas un signal.",
+    "QQ-plot : la bande simultan&eacute;e n'a pas pu &ecirc;tre calcul&eacute;e (motif sous le titre du graphique) : aucune sortie ne se lit sur ce graphique, et la bande ponctuelle ne la remplace pas."))
+# Texte du graphique `quoi` ("spread" ou "qq"), ou NULL : graphique vide,
+# variante absente (objet ancien) ou NA, aucune bande tracee.
+note_bandes <- function(pd, quoi) {
+  if (is.null(pd[[switch(quoi, spread = "spread", qq = "qqline")]])) return(NULL)
+  b <- switch(quoi, spread = .spread_bandes(pd), qq = .qq_bandes(pd))
+  cb <- .cond_bandes(.cond_env(pd, quoi))
+  if (!any(b, cb)) return(NULL)
+  v <- pd$enveloppes_regime$variante
+  rang <- if (identical(v, "V3b")) { if (cb[["sim"]]) 1L else 2L }
+          else if (identical(v, "V1")) { if (b[["sim"]]) 3L else if (b[["ponct"]]) 4L }
+  if (!is.null(rang)) .TEXTES_BANDES[[quoi]][rang]
+}
+
 # Note du volet M1 (#404 ; specification d'actuary-approfondi, decision
 # Q-46-19 du mainteneur du 02/11/2026). Lecture seule de pd$origine, posee
 # par le moteur (.mw_origine_intervalles()) : colonne de plus petite p
@@ -3217,12 +3296,15 @@ note_surface <- function(pd) {
 # corrigees pour la multiplicite, et le verdict est celui de la ligne M1 du
 # moteur. Lettre et lecture de l'outil distinguees selon regulatory (#409) :
 # la droite sans constante est la lettre de D(2)(h)(iii), le facteur f_j
-# commun aux annees de survenance la lecture de l'outil (D(4)(c)). Resultat
+# commun aux annees de survenance la lecture de l'outil (D(4)(c)). Derniere
+# ligne : colonnes non tracees du graphique des regressions, lues dans
+# pd$regressions (.note_colonnes_non_tracees(), #729). Resultat
 # anterieur a #404 (colonnes absentes) : phrases du niveau et de la plus
 # petite p omises.
 note_m1 <- function(pd) {
   d <- pd$origine
-  if (is.null(d) || !nrow(d)) return(NULL)
+  hors <- .note_colonnes_non_tracees(pd)
+  if (is.null(d) || !nrow(d)) return(hors)
   w <- d[d$plus_petite_p %in% TRUE, , drop = FALSE]
   niv <- .qq_niveau_txt(d$niveau[1L])
   paste(c(
@@ -3253,7 +3335,9 @@ note_m1 <- function(pd) {
     paste("Ces lectures colonne par colonne ne sont pas corrig&eacute;es pour la",
           "multiplicit&eacute; et ne portent pas de verdict : le verdict est celui de la",
           "ligne &laquo; Nullite de l'ordonnee a l'origine, colonne par colonne &raquo;",
-          "de la famille M1 des tests (combinaison de Fisher des colonnes).")),
+          "de la famille M1 des tests (combinaison de Fisher des colonnes)."),
+    # Derniere ligne, au plus pres du graphique des regressions (#729).
+    if (!is.null(hors)) paste0("<br><b>", hors, "</b>")),
     collapse = " ")
 }
 
@@ -3542,10 +3626,10 @@ encoder_base64 <- function(octets) {
   list(
     list(titre = "Donn\u00e9es", note = NULL,
          g = list(g(function() plot_ajustement(pd)), g(function() plot_ratio(pd)))),
-    list(titre = "H2 - variance", note = NULL,
+    list(titre = "H2 - variance", note = note_bandes(pd, "spread"),
          g = list(g(function() plot_qq2ech(pd)), g(function() plot_spread(pd)),
                   g(function() plot_residus(pd), 330, TRUE))),
-    list(titre = "H3 - normalit\u00e9", note = NULL,
+    list(titre = "H3 - normalit\u00e9", note = note_bandes(pd, "qq"),
          g = list(g(function() plot_qqnorm(pd), 420, TRUE))),
     list(titre = "Surface objectif",
          note = if (!is.null(ns)) list(html = ns$html, classe = if (ns$alerte) "avert" else "ok",
@@ -3678,6 +3762,200 @@ code { font-size:12px; }
 .defil-detail { overflow-x:auto; }
 @media print { body { max-width:none; margin:0; padding:0; } }
 ", CSS_IMPRESSION_DETAIL)
+
+# Impression des graphiques plotly, ecrite une seule fois pour l'application
+# (app.R) et pour le rapport fige interactif (rapport_html(), mode plotly ;
+# #727) : une regle d'ecran, des regles @media print et un script. Sans eux,
+# plotly garde sur papier la largeur en pixels de l'ecran (bord droit coupe) et
+# le canevas WebGL de la surface est imprime vide.
+CSS_IMPRESSION_GRAPHES <- "
+    /* Graphique WebGL a l'impression (#576) : le bloc de remplacement (image ou
+       mention) que pose JS_IMPRESSION_GRAPHES n'existe que le temps de
+       l'impression ; il reste masque a l'ecran. */
+    .impr-gl { display:none; }
+    @media print {
+      /* Graphiques plotly (#566) : plotly fixe en pixels la largeur de ses
+         calques SVG au dernier affichage a l'ecran ; sur papier, un graphique
+         plus large que la zone utile etait coupe a droite. Le script
+         JS_IMPRESSION_GRAPHES (beforeprint) pose sur chaque graphique
+         data-impression, un viewBox sur ses calques SVG et deux variables
+         (largeur et rapport naturels) ; ici, le conteneur se limite a la
+         largeur utile (jamais agrandi : max-width = largeur naturelle) et le
+         dessin suit, a proportions conservees. Hors impression, ni attribut
+         ni viewBox : ecran inchange. */
+      .js-plotly-plot { break-inside:avoid; }
+      .js-plotly-plot[data-impression] { height:auto !important; }
+      .js-plotly-plot[data-impression] .svg-container { width:100% !important;
+        max-width:var(--impr-largeur); height:auto !important;
+        aspect-ratio:var(--impr-ratio); }
+      .js-plotly-plot[data-impression] svg.main-svg { width:100% !important;
+        height:100% !important; }
+      /* Graphique WebGL (surface 3D, #576) : le canevas WebGL est imprime vide
+         (mesure : image integree au PDF de 2,5 Ko, transparente, dans
+         Chromium sans option graphique). Le graphique est remplace par une
+         image de lui-meme, prise a l'ecran apres son rendu, ou, faute d'image
+         fiable, par une mention neutre (sans renvoi a l'ecran, que WebGL soit
+         disponible ou non) ; jamais un cadre vide. */
+      .js-plotly-plot[data-impr-gl] { height:auto !important; }
+      .js-plotly-plot[data-impr-gl] > :not(.impr-gl) { display:none !important; }
+      .js-plotly-plot[data-impr-gl] > .impr-gl { display:block; }
+      .impr-gl img { display:block; width:100%; max-width:var(--impr-largeur);
+        height:auto; }
+      .impr-gl-mention { border:1px dashed #888; padding:12px 16px; margin:8px 0;
+        color:#333; font-size:10pt; }
+    }
+"
+# Impression des graphiques plotly (#566) : prepare le dessin avant la mise
+# en page d'impression (beforeprint, et le changement de media print pour les
+# navigateurs sans beforeprint), le remet tel quel apres (afterprint). Aucun
+# calcul : lecture de la taille deja affichee par plotly.
+# Graphique WebGL (surface 3D, #576) : beforeprint est synchrone, alors que
+# Plotly.toImage est asynchrone. L'image est donc prise a l'avance, apres
+# chaque rendu du graphique (evenements plotly, fin d'un geste de la souris,
+# delai de 800 ms) ; a beforeprint, elle remplace le graphique si elle est
+# prete et a jour, sinon une mention neutre, exacte aussi sans WebGL (ni
+# renvoi a l'ecran, ni "surface 3D" : le graphique peut etre autre chose).
+# Un geste interrompu (pointercancel, lostpointercapture) leve le drapeau
+# comme pointerup. Aucun calcul : image du graphique tel que plotly l'affiche.
+JS_IMPRESSION_GRAPHES <- r"---(
+    (function() {
+      function estGL(g) { return !!g.querySelector('.gl-container canvas'); }
+      function planifier(g) {
+        var e = g.__impr || (g.__impr = { seq: 0, pret: false, t: null, img: null });
+        e.seq++; e.pret = false; clearTimeout(e.t);
+        if (e.geste) return;
+        e.t = setTimeout(function() { capturer(g); }, 800);
+      }
+      function capturer(g) {
+        var e = g.__impr, n = e.seq, w = g.offsetWidth, h = g.offsetHeight;
+        if (!(w > 0 && h > 0) || !window.Plotly || !window.Plotly.toImage) return;
+        try {
+          window.Plotly.toImage(g, { format: 'png', width: w, height: h, scale: 2 })
+            .then(function(u) {
+              var im = new Image();
+              im.src = u;
+              return im.decode().then(function() {
+                if (n !== e.seq) return;
+                im.alt = 'Image du graphique prise \u00e0 l\u2019\u00e9cran';
+                e.img = im; e.w = w; e.h = h; e.pret = true;
+              });
+            })
+            .catch(function() { if (n === e.seq) e.pret = false; });
+        } catch (err) { e.pret = false; }
+      }
+      function armer() {
+        document.querySelectorAll('.js-plotly-plot').forEach(function(g) {
+          // Le clone cache que Plotly.toImage cree n'a pas d'id : exclu.
+          if (!g.id || g.__imprArme || typeof g.on !== 'function' || !estGL(g)) return;
+          g.__imprArme = true;
+          ['plotly_afterplot', 'plotly_relayout', 'plotly_restyle'].forEach(function(ev) {
+            g.on(ev, function() { planifier(g); }); });
+          g.addEventListener('pointerdown', function() {
+            if (g.__impr) { g.__impr.geste = true; g.__impr.pret = false;
+                            clearTimeout(g.__impr.t); } });
+          planifier(g);
+        });
+      }
+      // Camera vivante du graphique WebGL, ou null. Lit une propriete INTERNE de
+      // plotly.js (_fullLayout.scene._scene.getCamera, plotly.js 2.11.1 de plotly
+      // 4.10.4), non documentee : si elle disparait, la lecture rend null, le
+      // repli est planifier(g) seul, et l'image peut alors montrer l'ancien
+      // angle apres une rotation terminee hors du canevas.
+      function cameraVivante(g) {
+        try {
+          var f = g._fullLayout, s = f && f.scene && f.scene._scene;
+          if (!(s && typeof s.getCamera === 'function')) return null;
+          var c = s.getCamera();
+          if (!(c && c.eye && c.center && c.up)) return null;
+          var v = function(o) { return { x: o.x, y: o.y, z: o.z }; };
+          return { eye: v(c.eye), center: v(c.center), up: v(c.up) };
+        } catch (err) { return null; }
+      }
+      function memeCamera(a, b) {
+        if (!(a && b && a.eye && a.center && a.up && b.eye && b.center && b.up)) return false;
+        return ['eye', 'center', 'up'].every(function(k) {
+          return ['x', 'y', 'z'].every(function(d) {
+            return Math.abs(a[k][d] - b[k][d]) <= 1e-9; }); });
+      }
+      // Souris relachee hors du canevas : gl3d ne reporte pas la camera dans
+      // layout.scene.camera et n'emet aucun plotly_relayout ; Plotly.toImage
+      // redessine depuis layout. Si la camera vivante differe de celle du layout,
+      // un relayout la reporte (il replanifie la capture par plotly_relayout,
+      // sans nouveau geste) ; sinon, ou en cas d'echec, planifier(g) seul.
+      function finGesteGL(g) {
+        var c = cameraVivante(g), l = g.layout && g.layout.scene && g.layout.scene.camera;
+        if (!l && g._fullLayout && g._fullLayout.scene) l = g._fullLayout.scene.camera;
+        if (!c || memeCamera(c, l) || !window.Plotly || !window.Plotly.relayout) {
+          planifier(g); return;
+        }
+        try {
+          Promise.resolve(window.Plotly.relayout(g, { 'scene.camera': c }))
+            .catch(function() { planifier(g); });
+        } catch (err) { planifier(g); }
+      }
+      function finGeste() {
+        document.querySelectorAll('.js-plotly-plot').forEach(function(g) {
+          if (g.__impr && g.__impr.geste) { g.__impr.geste = false; finGesteGL(g); }
+        });
+      }
+      ['pointerup', 'pointercancel', 'lostpointercapture'].forEach(function(ev) {
+        document.addEventListener(ev, finGeste, true); });
+      new MutationObserver(armer).observe(document.documentElement,
+        { childList: true, subtree: true });
+      function remplacerGL(g) {
+        if (!estGL(g) || g.querySelector('.impr-gl')) return;
+        var e = g.__impr, b = document.createElement('div');
+        b.className = 'impr-gl';
+        if (e && e.pret && e.img) {
+          g.style.setProperty('--impr-largeur', e.w + 'px');
+          b.appendChild(e.img);
+        } else {
+          b.className += ' impr-gl-mention';
+          b.textContent = 'Graphique interactif non reproduit \u00e0 l\u2019impression.';
+        }
+        g.appendChild(b);
+        g.setAttribute('data-impr-gl', '1');
+      }
+      function preparer() {
+        document.querySelectorAll('.js-plotly-plot').forEach(remplacerGL);
+        document.querySelectorAll('.js-plotly-plot').forEach(function(g) {
+          var c = g.querySelector('.svg-container');
+          if (!c) return;
+          // Seulement si la taille posee par plotly est en px (sinon, rien).
+          if (!/px$/.test(c.style.width) || !/px$/.test(c.style.height)) return;
+          var w = parseFloat(c.style.width), h = parseFloat(c.style.height);
+          if (!(w > 0 && h > 0)) return;
+          g.querySelectorAll('svg.main-svg').forEach(function(s) {
+            s.setAttribute('viewBox', '0 0 ' + w + ' ' + h); });
+          g.style.setProperty('--impr-largeur', w + 'px');
+          g.style.setProperty('--impr-ratio', w + ' / ' + h);
+          g.setAttribute('data-impression', '1');
+        });
+      }
+      function restaurer() {
+        document.querySelectorAll('.js-plotly-plot[data-impr-gl]').forEach(function(g) {
+          g.removeAttribute('data-impr-gl');
+          g.style.removeProperty('--impr-largeur');
+          g.querySelectorAll(':scope > .impr-gl').forEach(function(b) { b.remove(); });
+        });
+        document.querySelectorAll('.js-plotly-plot[data-impression]').forEach(function(g) {
+          g.removeAttribute('data-impression');
+          g.style.removeProperty('--impr-largeur');
+          g.style.removeProperty('--impr-ratio');
+          g.querySelectorAll('svg.main-svg').forEach(function(s) {
+            s.removeAttribute('viewBox'); });
+        });
+      }
+      window.addEventListener('beforeprint', preparer);
+      window.addEventListener('afterprint', restaurer);
+      if (window.matchMedia) {
+        var mp = window.matchMedia('print');
+        var ecoute = function(e) { if (e.matches) preparer(); else restaurer(); };
+        if (mp.addEventListener) mp.addEventListener('change', ecoute);
+        else if (mp.addListener) mp.addListener(ecoute);
+      }
+    })();
+)---"
 
 # rapport_html(res, selection, chemin, interactif, identite)
 #   res        objet renvoye par run_engine(), ok = TRUE (sinon erreur)
@@ -4065,7 +4343,10 @@ rapport_html <- function(res, selection, chemin, interactif = TRUE, identite = N
     if (mode == "plotly") {
       rt <- htmltools::renderTags(do.call(htmltools::tagList, lapply(items, function(x)
         if (is.character(x)) htmltools::HTML(paste(x, collapse = "\n")) else x)))
-      tete <- c(.dependances_inline(rt$dependencies), as.character(rt$head))
+      # Impression (#727) : regles et script de l'application.
+      tete <- c(.dependances_inline(rt$dependencies), as.character(rt$head),
+                paste0("<style>", CSS_IMPRESSION_GRAPHES, "</style>"),
+                paste0("<script>", JS_IMPRESSION_GRAPHES, "</script>"))
       corps <- as.character(rt$html)
     } else {
       corps <- paste(unlist(items), collapse = "\n")

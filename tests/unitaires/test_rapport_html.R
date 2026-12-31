@@ -3079,7 +3079,7 @@ if (requireNamespace("plotly", quietly = TRUE)) {
   # Nom de trace plotly de T-5 coupe par <br> apres "regle de minimum"
   # (reserve d'app-review sur #310, jointe a #311) : compare a T-5 une fois
   # <br> remplace par une espace.
-  verifier("Graphique des facteurs, plotly : deux sous-graphiques a axe j partage, f_j en haut, sigma_j (axe depuis 0) et T-5 en bas, legende horizontale sous le trace (#310)",
+  verifier("Graphique des facteurs, plotly : deux sous-graphiques a axe j partage, f_j en haut, sigma_j (axe depuis 0) et T-5 en bas, legende verticale sous le trace (#310, #736)",
            {
              b <- b310(pd310); L <- b$layout
              nm <- vapply(b$data, function(t) if (is.null(t$name)) "" else t$name, "")
@@ -3094,7 +3094,7 @@ if (requireNamespace("plotly", quietly = TRUE)) {
                identical(j1$marker$color, COUL$regle) &&
                min(unlist(L$yaxis$domain)) > max(unlist(L$yaxis2$domain)) &&
                identical(unlist(L$yaxis2$range)[1], 0) &&
-               identical(L$legend$orientation, "h") && identical(L$legend$y, -0.30)
+               identical(L$legend$orientation, "v") && identical(L$legend$y, -0.45)
            })
   verifier("Graphique des facteurs, plotly : legende T-5 coupee en deux lignes apres 'regle de minimum' (largeur < 395 px, #311)",
            {
@@ -4084,5 +4084,225 @@ verifier("texte_identite_code() : champ absent, NULL ou NA -> tiret, identite NU
              grepl("2.0.0", l1[1], fixed = TRUE) &&
              all(regexpr(":", c(lig_584, l0, l1), fixed = TRUE) == 22L) })
 
+
+## --- Legende du graphique des facteurs apres agrandissement (C2-5, I m-3) ---
+# La verification au navigateur (recouvrement nul aux largeurs mesurees) ne
+# se rejoue pas ici : on fige l'orientation et le decalage qui l'assurent.
+verifier("Legende du graphique des facteurs, plotly : verticale pour le trapeze (y = -0,55) et pour le carre (y = -0,45), hauteur independante de la largeur, sans recouvrement du titre d'axe (C2-5, I m-3, #736)",
+         !requireNamespace("plotly", quietly = TRUE) || {
+           lg <- function(pd) suppressWarnings(plotly::plotly_build(plot_mw_facteurs(pd)))$x$layout$legend
+           identical(lg(pd567)$orientation, "v") && identical(lg(pd567)$y, -0.55) &&
+             identical(lg(pd310)$orientation, "v") && identical(lg(pd310)$y, -0.45)
+         })
+
+## --- Lignes de repere des graphiques d'influence (C2-5, 6 m-1) ---------------
+# Sans inherit = FALSE, la ligne de repere heritait des marqueurs des barres :
+# mode "lines+markers", un rond a chaque extremite, comme deux observations.
+verifier("Influence, plotly : lignes de repere de Cook (4/T) et de l'axe zero (jackknife) sans marqueur (C2-5, 6 m-1)",
+         !requireNamespace("plotly", quietly = TRUE) ||
+           all(vapply(list(plot_influence_cook, plot_influence_sigma), function(f) {
+             b <- suppressWarnings(plotly::plotly_build(f(res_ln$plots_data)))$x
+             length(b$data) == 2L && identical(b$data[[2]]$mode, "lines")
+           }, NA)))
+
+## --- Regressions par colonne : colonnes non tracees (issue #729) -------------
+# Triangle 15 x 15 construit sans tirage : treize colonnes a au moins deux
+# facteurs (j = 0 a 12), neuf panneaux traces ; l'ordonnee a l'origine est
+# testee jusqu'a j = 11 (trois facteurs au moins).
+tri729 <- local({
+  n <- 15L; m <- matrix(NA_real_, n, n); m[, 1] <- 1000 + 40 * seq_len(n)
+  for (j in seq_len(n - 1L)) {
+    i <- seq_len(n - j)
+    m[i, j + 1L] <- round(m[i, j] * (1 + 2 * exp(-0.5 * j)) * (1 + 0.02 * sin(7 * i + 3 * j)), 2)
+  }
+  m
+})
+res729 <- run_engine(methode = "reserve2", triangle = tri729, segment = 1, B = 99,
+                     date_reference = DATE_REFERENCE_TESTS)
+pd729 <- res729$plots_data
+phrase729 <- paste0("Graphique des r&eacute;gressions limit&eacute; &agrave; 9 panneaux : les colonnes de ",
+                    "d&eacute;veloppement j = 9, 10, 11, 12 ne sont pas trac&eacute;es ; parmi elles, ",
+                    "l'ordonn&eacute;e &agrave; l'origine est test&eacute;e en j = 9, 10, 11.")
+verifier("Regressions, triangle 15 x 15 : colonnes non tracees nommees, derniere ligne de note_m1() (#729)",
+         identical(vapply(pd729$regressions, function(e) as.numeric(e$j), 0), as.numeric(0:12)) &&
+           identical(as.numeric(pd729$origine$j), as.numeric(0:11)) &&
+           identical(.note_colonnes_non_tracees(pd729), phrase729) &&
+           endsWith(note_m1(pd729), paste0("<br><b>", phrase729, "</b>")))
+verifier("Regressions, T = 8 (six colonnes) : aucune mention de colonne non tracee (#729)",
+         length(res_mw$plots_data$regressions) == 6L &&
+           is.null(.note_colonnes_non_tracees(res_mw$plots_data)) &&
+           !grepl("trac&eacute;e", note_m1(res_mw$plots_data), fixed = TRUE))
+# Colonne non tracee a deux facteurs (cas T = 12) : nommee, sans rien dire
+# d'un test ; table d'origine vide : la phrase est rendue seule.
+verifier("Regressions : colonne non tracee sans test de l'ordonnee a l'origine, nommee sans le dire testee ; note reduite a la phrase si aucune colonne n'est testee (#729)",
+         identical(.note_colonnes_non_tracees(list(regressions = pd729$regressions[1:10],
+                                                   origine = pd729$origine[pd729$origine$j <= 8, ])),
+                   "Graphique des r&eacute;gressions limit&eacute; &agrave; 9 panneaux : la colonne de d&eacute;veloppement j = 9 n'est pas trac&eacute;e.") &&
+           identical(note_m1(list(regressions = pd729$regressions, origine = NULL)),
+                     .note_colonnes_non_tracees(list(regressions = pd729$regressions))))
+verifier("Regressions : limite d'affichage ecrite une seule fois, defaut de plot_mw_regressions() et de la phrase (#729)",
+         identical(MAX_PANNEAUX_REGRESSIONS, 9L) &&
+           identical(formals(plot_mw_regressions)$max_panneaux, quote(MAX_PANNEAUX_REGRESSIONS)) &&
+           identical(formals(.note_colonnes_non_tracees)$max_panneaux, quote(MAX_PANNEAUX_REGRESSIONS)))
+rapport729 <- function(interactif) {
+  f <- tempfile(fileext = ".html"); on.exit(unlink(f))
+  rapport_html(res729, NULL, f, interactif = interactif, identite = idt); lire(f)
+}
+verifier("Rapport fige, triangle 15 x 15 (graphiques figes) : la phrase des colonnes non tracees une fois (#729)",
+         compte(rapport729(FALSE), phrase729) == 1L)
+if (requireNamespace("plotly", quietly = TRUE) && requireNamespace("htmltools", quietly = TRUE)) {
+  verifier("Rapport fige, triangle 15 x 15 (graphiques interactifs) : la phrase des colonnes non tracees une fois (#729)",
+           compte(rapport729(TRUE), phrase729) == 1L)
+  # Titres d'axes : C(i,j+1) sur les trois panneaux de gauche, C(i,j) sous les
+  # trois du bas ; etiquettes "j = k" ancrees a gauche et en haut de chacun.
+  verifier("Regressions, plotly : titres d'axes C(i,j) (trois panneaux du bas) et C(i,j+1) (trois de gauche), etiquettes ancrees dans leur panneau (#729)",
+           {
+             L <- suppressWarnings(plotly::plotly_build(plot_mw_regressions(pd729)))$x$layout
+             titres <- function(lettre) {
+               a <- sort(grep(paste0("^", lettre, "axis[0-9]*$"), names(L), value = TRUE))
+               a <- a[order(as.integer(paste0("0", sub("^.axis", "", a))))]
+               unname(vapply(a, function(k) {
+                 t <- L[[k]]$title; if (is.list(t)) t <- t$text; if (is.null(t)) "" else t }, ""))
+             }
+             identical(titres("x"), c(rep("", 6), rep("C(i,j)", 3))) &&
+               identical(titres("y"), rep(c("C(i,j+1)", "", ""), 3)) &&
+               length(L$annotations) == 9L &&
+               all(vapply(L$annotations, function(a) identical(a$xanchor, "left") &&
+                            identical(a$yanchor, "top"), NA))
+           })
+  # De un a neuf panneaux (quatre : 2 x 2 ; 5, 7 et 8 : derniere rangee
+  # incomplete) : la place de chaque panneau est lue dans les domaines de ses
+  # axes, sans supposer le nombre de colonnes ni la numerotation des axes.
+  titres_en_place <- function(n) {
+    b <- suppressWarnings(plotly::plotly_build(plot_mw_regressions(pd729, max_panneaux = n)))$x
+    P <- do.call(rbind, lapply(Filter(function(t) identical(t$mode, "markers"), b$data), function(t) {
+      ax <- b$layout[[sub("^x", "xaxis", t$xaxis)]]; ay <- b$layout[[sub("^y", "yaxis", t$yaxis)]]
+      titre <- function(a) paste0("", if (is.list(a$title)) a$title$text else a$title)
+      data.frame(gauche = ax$domain[1], bas = ay$domain[1], tx = titre(ax), ty = titre(ay))
+    }))
+    bas_colonne <- stats::ave(P$bas, round(P$gauche, 6), FUN = min)
+    nrow(P) == n &&
+      identical(P$ty, ifelse(P$gauche < min(P$gauche) + 1e-6, "C(i,j+1)", "")) &&
+      identical(P$tx, ifelse(P$bas < bas_colonne + 1e-6, "C(i,j)", ""))
+  }
+  verifier("Regressions, plotly, 1 a 9 panneaux : C(i,j+1) sur chaque panneau de la colonne de gauche, C(i,j) sous le dernier panneau de chaque colonne, par leur position (#729, #736)",
+           identical(Filter(function(n) !titres_en_place(n), 1:9), integer(0)))
+}
+
+## --- Lecture des bandes a 90 % (issue #730) ---------------------------------
+# Les huit textes sont recopies ici de l'avis d'actuary (partie B), avec leurs
+# accents, et compares au texte rendu apres lecture des entites HTML. res_cible
+# (V3b, B = 99) et res_ln (V1 au bord, B = 99) portent les rangs 2 et 4 ; les
+# rangs 1 et 3 sont obtenus en posant les bornes simultanees ; volumes
+# constants a B = 599 pour que la bande simultanee du QQ-plot existe.
+.lettres730 <- c(eacute = "\u00e9", egrave = "\u00e8", ecirc = "\u00ea", agrave = "\u00e0")
+txt730 <- function(x) {
+  if (is.null(x)) return(NULL)
+  for (e in names(.lettres730)) x <- gsub(paste0("&", e, ";"), .lettres730[[e]], x, fixed = TRUE)
+  x
+}
+DN <- "Dispersion-niveau : delta estim\u00e9 est int\u00e9rieur, "
+QN <- "QQ-plot : delta estim\u00e9 est int\u00e9rieur, "
+MC <- ", qui a la m\u00eame loi de r\u00e9f\u00e9rence que les p-values Monte-Carlo. "
+SIM <- "que des donn\u00e9es simul\u00e9es sous le mod\u00e8le ajust\u00e9, \u00e0 delta int\u00e9rieur, produisent aussi dans environ un cas sur dix ; "
+AUTRES <- "cela ne prouve pas l'ad\u00e9quation. Les autres bandes (aplats et pointill\u00e9s) ne se lisent pas seules."
+NC <- " n'a pas pu \u00eatre calcul\u00e9e (motif sous le titre du graphique) : aucune sortie ne se lit sur ce graphique, et "
+T730 <- list(
+  spread = c(
+    paste0(DN, "la bande \u00e0 lire est la bande simultan\u00e9e en tirets", MC,
+           "Seule la courbe liss\u00e9e s'y compare, non les points. Si elle en sort, c'est un \u00e9cart, ",
+           "que la bande est construite pour limiter \u00e0 un cas sur dix au plus sur des donn\u00e9es ",
+           "simul\u00e9es sous le mod\u00e8le ajust\u00e9, \u00e0 delta int\u00e9rieur ; si elle y reste, ", AUTRES),
+    paste0(DN, "mais la bande simultan\u00e9e en tirets", NC, "les bandes en aplat ne la remplacent pas."),
+    paste0("Dispersion-niveau : la bande \u00e0 lire est la bande simultan\u00e9e (aplat le plus clair). ",
+           "Seule la courbe liss\u00e9e s'y compare, non les points. Une courbe qui y reste ne prouve pas ",
+           "l'ad\u00e9quation ; une sortie de la seule bande ponctuelle n'est pas un signal."),
+    paste0("Dispersion-niveau : la bande simultan\u00e9e", NC, "la bande ponctuelle ne la remplace pas.")),
+  qq = c(
+    paste0(QN, "la bande \u00e0 lire est la bande simultan\u00e9e en tirets", MC,
+           "Seuls les points s'y comparent, non la droite. Si au moins un point en sort, c'est un \u00e9cart, ",
+           SIM, "si tous y restent, ", AUTRES),
+    paste0(QN, "mais la bande simultan\u00e9e en tirets", NC, "les bandes en aplat ne la remplacent pas."),
+    paste0("QQ-plot : la bande \u00e0 lire est la bande simultan\u00e9e (aplat le plus clair). ",
+           "Seuls les points s'y comparent, non la droite. Des points qui y restent tous ne prouvent pas ",
+           "l'ad\u00e9quation ; une sortie de la seule bande ponctuelle n'est pas un signal."),
+    paste0("QQ-plot : la bande simultan\u00e9e", NC, "la bande ponctuelle ne la remplace pas.")))
+pd_v3b <- res_cible$plots_data
+pd_v1 <- res_ln$plots_data
+pd_sim3b <- local({
+  p <- pd_v3b
+  for (q in c("spread", "qq"))
+    p$enveloppes_regime[[q]]$bandes[c("sim_bas", "sim_haut")] <- p$enveloppes_regime[[q]]$bandes[c("bas", "haut")]
+  p
+})
+pd_sim1 <- local({
+  p <- pd_v1
+  p$spread_enveloppe$bandes[c("sim_bas", "sim_haut")] <- p$spread_enveloppe$bandes[c("bas", "haut")]
+  p$qqnorm$env_sim_bas <- p$qqnorm$env_bas; p$qqnorm$env_sim_haut <- p$qqnorm$env_haut
+  p
+})
+verifier("note_bandes() : jeux au contrat attendu (V3b sans bande simultanee, V1 ponctuelle seule) (#730)",
+         identical(pd_v3b$enveloppes_regime$variante, "V3b") &&
+           identical(pd_v1$enveloppes_regime$variante, "V1") &&
+           identical(.cond_bandes(.cond_env(pd_v3b, "spread")), c(sim = FALSE, ponct = TRUE)) &&
+           identical(.cond_bandes(.cond_env(pd_v3b, "qq")), c(sim = FALSE, ponct = TRUE)) &&
+           identical(.spread_bandes(pd_v1), c(sim = FALSE, ponct = TRUE)) &&
+           identical(.qq_bandes(pd_v1), c(sim = FALSE, ponct = TRUE)))
+for (q in c("spread", "qq"))
+  verifier(sprintf("note_bandes(\"%s\") : les quatre textes d'actuary, mot pour mot, selon la variante et la bande simultanee (#730)", q),
+           identical(txt730(note_bandes(pd_sim3b, q)), T730[[q]][1]) &&
+             identical(txt730(note_bandes(pd_v3b, q)), T730[[q]][2]) &&
+             identical(txt730(note_bandes(pd_sim1, q)), T730[[q]][3]) &&
+             identical(txt730(note_bandes(pd_v1, q)), T730[[q]][4]))
+res_vc730 <- run_engine(xt = rep(110, 8), yt = yt, methode = "premium", segment = 1, B = 599,
+                        nature_donnees = "brutes", date_reference = DATE_REFERENCE_TESTS)
+verifier("note_bandes(), volumes constants : texte 3 sous le QQ-plot, aucun sous la dispersion-niveau (aucune bande) (#730)",
+         identical(res_vc730$plots_data$enveloppes_regime$variante, "V1") &&
+           identical(txt730(note_bandes(res_vc730$plots_data, "qq")), T730$qq[3]) &&
+           !any(.spread_bandes(res_vc730$plots_data)) &&
+           is.null(note_bandes(res_vc730$plots_data, "spread")))
+verifier("note_bandes() : aucun texte sans variante (objet ancien ou NA), sans bande tracee, graphique vide ou methode reserve2 (#730)",
+         all(vapply(c("spread", "qq"), function(q) {
+           ancien <- pd_v3b; ancien$enveloppes_regime <- NULL
+           na <- pd_v1; na$enveloppes_regime$variante <- NA_character_
+           nu <- pd_v1; nu$spread_enveloppe <- NULL; nu$qq_enveloppe <- NULL
+           nu3 <- pd_v3b; nu3$spread_enveloppe <- NULL; nu3$qq_enveloppe <- NULL
+           nu3$enveloppes_regime$qq <- NULL; nu3$enveloppes_regime$spread <- NULL
+           vide <- pd_v1; vide[[switch(q, spread = "spread", qq = "qqline")]] <- NULL
+           all(vapply(list(ancien, na, nu, nu3, vide, res_mw$plots_data),
+                      function(p) is.null(note_bandes(p, q)), NA))
+         }, NA)))
+notes730 <- function(res) lapply(.graphiques_rapport(res)[2:3], function(o) o$note)
+verifier("Rapport fige : les notes H2 et H3 sont celles de note_bandes() (#730)",
+         identical(notes730(res_cible),
+                   list(note_bandes(res_cible$plots_data, "spread"), note_bandes(res_cible$plots_data, "qq"))) &&
+           identical(txt730(notes730(res_ln)[[2]]), T730$qq[4]))
+rapport730 <- function(res, interactif) {
+  f <- tempfile(fileext = ".html"); on.exit(unlink(f))
+  rapport_html(res, NULL, f, interactif = interactif, identite = idt); lire(f)
+}
+present730 <- function(h) {
+  n <- c(note_bandes(res_cible$plots_data, "spread"), note_bandes(res_cible$plots_data, "qq"))
+  length(n) == 2L && all(vapply(n, function(x) compte(h, sprintf("<div class='gris'>%s</div>", x)) == 1L, NA))
+}
+verifier("Rapport fige (graphiques figes) : les deux textes, une fois chacun (#730)",
+         present730(rapport730(res_cible, FALSE)))
+if (requireNamespace("plotly", quietly = TRUE) && requireNamespace("htmltools", quietly = TRUE))
+  verifier("Rapport fige (graphiques interactifs) : les deux textes, une fois chacun (#730)",
+           present730(rapport730(res_cible, TRUE)))
+
+## --- Impression des graphiques du rapport interactif (issue #727) ------------
+if (requireNamespace("plotly", quietly = TRUE) && requireNamespace("htmltools", quietly = TRUE)) {
+  h727 <- rapport730(res_cible, TRUE)
+  verifier("Rapport interactif : regles d'impression des graphiques et script de l'application dans l'en-tete, une fois chacun (#727)",
+           { tete <- substr(h727, 1L, regexpr("<body>", h727, fixed = TRUE))
+             compte(tete, paste0("<style>", CSS_IMPRESSION_GRAPHES, "</style>")) == 1L &&
+               compte(tete, paste0("<script>", JS_IMPRESSION_GRAPHES, "</script>")) == 1L &&
+               compte(h727, JS_IMPRESSION_GRAPHES) == 1L })
+}
+h727p <- rapport730(res_cible, FALSE)
+verifier("Rapport fige (graphiques figes) : ni regle d'impression des graphiques plotly ni script (#727)",
+         exists("JS_IMPRESSION_GRAPHES") && !grepl("<script", h727p, fixed = TRUE) &&
+           !grepl("js-plotly-plot", h727p, fixed = TRUE) && !grepl("impr-gl", h727p, fixed = TRUE))
 
 fin_fichier()

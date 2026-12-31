@@ -19636,7 +19636,10 @@ mw_plots_data <- function(aj, res, boot, msep = NULL, sigma_usp_boot = NULL,
         a <- b <- NA_real_
         if (length(idx) >= 3) {
           m <- try(stats::lm(C1 ~ C0, weights = 1 / C0), silent = TRUE)
-          if (!inherits(m, "try-error") && length(stats::coef(m)) == 2) {
+          # C(i,j) constant sur la colonne : lm() rend une pente NA (rang 1),
+          # et l'ordonnee serait la moyenne ponderee de C(i,j+1). a et b
+          # restent alors NA tous les deux, sans droite avec constante.
+          if (!inherits(m, "try-error") && !anyNA(stats::coef(m))) {
             a <- unname(stats::coef(m)[1]); b <- unname(stats::coef(m)[2])
           }
         }
