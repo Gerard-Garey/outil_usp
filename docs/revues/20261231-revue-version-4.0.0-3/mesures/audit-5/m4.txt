@@ -1,0 +1,2 @@
+sequentiel rc=0 351s
+TOTAL : 1363 assertions, 1363 ok, 0 echec(s), 0 echec(s) attendu(s) (defauts connus), 0 succes inattendu(s)
