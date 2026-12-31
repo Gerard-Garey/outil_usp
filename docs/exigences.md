@@ -117,6 +117,7 @@ L'application reproduit les résultats du moteur à données, paramètres, grain
 ### 5.1 Disposition générale
 
 - Une zone principale de restitution et un **panneau de paramètres à droite**, contenant les paramètres de calcul pertinents.
+- Le panneau recueille, sans valeur par défaut ni présélection, la **date de référence du calcul** (ADR 0019) et les **déclarations** dont dépend le paramètre standard : réassurance non proportionnelle en place (méthode de primes) ou couverture pour développements défavorables qualifiante (méthodes de réserve) (ADR 0019) ; activité soumise à un système de péréquation, demandée quand le moteur la dit exigée (ADR 0022 et 0024). L'application transmet ces réponses et affiche les motifs de refus du moteur ; elle ne compare ni date ni segment : c'est le moteur qui déduit le texte applicable et dit si une déclaration est exigée.
 - Un bouton explicite, **« Relancer les calculs »**. Modifier les données ou les paramètres ne change que les entrées ; seul le clic appelle le moteur, qui retourne un objet complet ; les onglets affichent cet objet sans recalculer. Les modifications ne déclenchent jamais automatiquement la chaîne de calcul.
 
 ### 5.2 Onglet Données

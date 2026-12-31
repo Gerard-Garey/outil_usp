@@ -30,7 +30,7 @@ date: 2026-12-25
 
 - L'article 149, paragraphe 5, **permet** de remplacer ces écarts-types par des paramètres propres, et l'autorité de contrôle **peut l'exiger** (seconde phrase, avec l'art. 110 de la directive). Cette seconde phrase ne change aucun nombre ; elle interdit d'écrire que ces paramètres propres ne sont pas prévus.
 - **Lecture retenue par l'outil** : pour une activité entièrement soumise, la méthode de l'annexe XVII s'applique au segment 1 de l'annexe XIV, avec l'écart-type de l'acte d'exécution comme paramètre standard à remplacer.
-- **Lecture adverse (D-5)** : le silence des articles 218 et 220 et de l'annexe XVII sur l'article 149 laisse ce paramètre sans méthode, d'où le refus. Elle est **écartée par décision** du mainteneur (CV-10) ; **le texte ne la dément pas**. Le dossier doit le dire ainsi.
+- **Lecture adverse (D-5)** : le silence des articles 218 et 220 et de l'annexe XVII sur l'article 149 laisse ce paramètre sans méthode, d'où le refus. Elle est **écartée par décision** du mainteneur (CV-10) ; **le texte ne la dément pas**. Le dossier doit le dire ainsi. *[31/12/2026 : exact pour le règlement délégué ; deux textes de procédure l'éclairent, voir l'annotation du 31 décembre 2026 (bis) en fin d'ADR.]*
 - Deux formulations antérieures de `regulatory` sont corrigées par lui le 25/12 et ne doivent pas être reprises : celle de RP-1, reprise dans CV-10, qui présentait la chaîne comme se lisant sans interprétation (c'est vrai du périmètre, E6, non du rattachement, E4) ; celle de RP-2, qui donnait pour vérifiée l'inclusion d'un réassureur en quote-part (seule la mention de la réassurance proportionnelle par l'acte l'est, point D-4).
 - Les valeurs viennent de l'**article 1er, points a) et b), du règlement d'exécution (UE) 2015/2013** (JO L 295 du 12.11.2015, p. 9), non de l'article 149, qui organise la substitution. L'acte vise « l'assurance frais médicaux et la réassurance proportionnelle y afférente soumises au système de péréquation des risques en matière de santé aux Pays-Bas », et s'adresse aux « entreprises d'assurance et de réassurance » ; l'article 149, § 3 et § 4, ne nomme que les entreprises d'assurance : les deux textes se citent ensemble.
 - Ce que CV-10 retient **n'est pas** l'option « (b) minimale » de l'ADR 0022 telle qu'elle y est écrite : celle-ci appliquait la méthode à un sous-périmètre de données (« activités soumises seulement ») que A(2) ne connaît pas. Ici, l'objet est l'activité de l'entreprise dans le segment entier.
@@ -305,6 +305,7 @@ Une déclaration « entièrement » faite à tort, pour une activité en réalit
   - Sans segment désigné (σ standard saisi seul), la déclaration reste sans objet (limite P-6 de l'ADR 0022, inchangée).
   - Qu'une entreprise contrôlée par l'ACPR exerce cette activité n'est pas établi (CV-9, non rouvert).
   - Sources non consultées par `regulatory` : orientations de l'AEAPP sur les paramètres propres pour ce point, consultation CP-14-060, sources néerlandaises ; statut comptable de la contribution néerlandaise non vérifié par `actuary`.
+  - *[Ajout du 31/12/2026, #705.]* **Réserve n° 2 : la forme sous laquelle les effets du système entrent dans le triangle n'est pas examinée.** Les répartir par année de développement peut contredire D(2)(h) : c'est une hypothèse d'`actuary` (25/12/2026, D-3), ni vérifiée ni levée. L'entreprise documente cette répartition (art. 219, § 1, e), ii)). Le mécanisme chiffré pour la troisième exigence (volumes gonflés) n'existe pas dans cette méthode : σ_USP n'y dépend pas de l'échelle du triangle (*mesuré* sur le cas `reserve2`, triangle multiplié par 1,25, 2 et 1 000).
 - **ADR antérieurs.**
   - **ADR 0022** : amendé. Renversés : le refus de l'activité entièrement soumise (point 3), « aucune colonne numérique » (point 2), le type et le libellé de la déclaration (points 1 et 5), les deux choix de l'application (point 6), l'option « colonne de valeurs » écartée. Gardés : le siège unique, la table lue par la fonction seule, le refus de l'activité soumise en partie, l'exigence en XIV-1 seulement, l'affichage piloté par `perequation_requise`, la limite P-6. Annoté ce jour.
   - **ADR 0019** : exception bornée au point 1 (un seul type par entrée) ; point 3 étendu (deux éléments rendus, dont le premier avertissement de la fonction). Annoté ce jour.
@@ -425,3 +426,21 @@ Les lignes Q3 et Q4 du point 1 gardent les mots sous lesquels le mainteneur a d�
 **5. Conclusion.** Condition **tenue** sur les 136 cas ; hors d'eux, une seule exception est connue, le σ_USP corrigé du point 4. Numéro 4.1.0 gardé, à confirmer au gel (#678), où cette exception est à montrer.
 
 **Effet sur les résultats** : aucun par cette annotation.
+
+## Annotation du 31 décembre 2026 (bis) — lecture « activité entièrement soumise » : motivation complétée par deux textes de procédure (CV-6, #692)
+
+> *Rédigée par l'agent architect (IA) sur `claude/textes-et-document` (branche C3). La lecture est de `regulatory` (`docs/revues/20261226-revue-version-4.0.0-2/regulatory-2-relecture-et-matrice.md`, G-2) ; les textes n'ont pas été relus pour la présente annotation. Le texte qui précède n'est pas réécrit.*
+
+**Origine.** Le Contexte motive la lecture par l'art. 149 et par le silence des art. 218 et 220 et de l'annexe XVII. `regulatory` relève que deux textes de procédure n'en avaient pas été rapprochés. Décision du mainteneur du 26/12/2026 (CV-6) : lecture inchangée, motivation complétée.
+
+**Ce que disent ces textes.**
+- **Règlement d'exécution (UE) 2015/498, art. 6, a)** (relu en entier par `regulatory`) : l'approbation peut être révoquée quand l'entreprise « a cessé de respecter les conditions énoncées à l'article 101 de la directive 2009/138/CE et aux articles 218, 219 et 220 » du règlement délégué. `regulatory` note que la règle vaut pour tout paramètre propre, sans exception pour l'art. 149.
+- **Code des assurances, art. R. 352-5 (V)** (cité par `regulatory` d'après le `.tex`, `sec:biblio` ; texte retrouvé dans la base LEGI le 27/12/2026, `docs/revues/20261227-c1-regles-de-travail/regulatory-1-date-des-sources.md`) : le sous-ensemble remplaçable est « un sous-ensemble des paramètres précisés à l'article 218 », et les modalités « sont précisées aux articles 218 à 220 ».
+
+**Ce que `regulatory` en déduit** (*raisonnement, non texte*). Pour une entreprise contrôlée par l'ACPR, un paramètre propre ne peut être approuvé que s'il est un paramètre de l'art. 218, calculé selon l'art. 220. La lecture de l'outil y répond : le paramètre remplacé est celui de l'art. 218, § 1, c), dont l'acte d'exécution fixe la valeur standard. La lecture adverse priverait d'effet l'art. 149, § 5.
+
+**Limite.** L'art. R. 352-5 peut être retourné : on peut soutenir que l'écart-type de l'acte n'est pas « précisé à l'article 218 ». Ces textes appuient la lecture, ils ne la tranchent pas : le rattachement (E4) reste une **interprétation**, et la lecture adverse reste écartée **par décision** (CV-10).
+
+**Ce qui ne change pas.** Les décisions, le contrat, le code, σ_USP et tout résultat.
+
+Issue : #692 ; constat CV-6 (G-2).

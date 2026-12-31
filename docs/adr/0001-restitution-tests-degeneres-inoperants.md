@@ -147,7 +147,7 @@ Issues : #218, #230 (R4), #298 (R14), #314 (seuil de rejet de la constante, sans
 
 **Pourquoi il n'y a pas de contradiction.**
 - L'annotation du 15/10/2026 (D1-Fb) interdit de classer **sur une puissance estimée**. CV-17 (b) ne le fait pas : aucun seuil de puissance n'intervient.
-- La décision applique un autre titre, déjà en vigueur : **un seul test est désigné par base contre une même alternative**, les autres sont restitués en diagnostic **par décision** (#299, #302). Pour l'autocorrélation d'ordre 1 des résidus standardisés, la ligne désignée est Durbin-Watson.
+- La décision applique un autre titre, déjà en vigueur : **un seul test est désigné par base contre une même alternative**, les autres sont restitués en diagnostic **par décision** (#299, #302). Pour l'autocorrélation d'ordre 1 des résidus standardisés, la ligne désignée est Durbin-Watson. *[31/12/2026 : ce titre n'est pas une règle générale de la batterie ; portée bornée par l'annotation du 31 décembre 2026.]*
 - L'atteignabilité reste nécessaire pour qu'une ligne soit un test ; elle ne suffit pas quand une autre ligne est désignée. La règle R1 est inchangée.
 
 **Restitution.** La ligne reste calculée et affichée, dans tous les régimes : p exacte (à π̂_t constant), p Monte-Carlo et p_min conservées ; verdict INFO ; `sens`, `p_retenue` et `nature_p` à `NA` ; `inoperant = FALSE`. Elle sort de la famille E. et de la p globale, qui n'admettent que les lignes de type test.
@@ -155,3 +155,23 @@ Issues : #218, #230 (R4), #298 (R14), #314 (seuil de rejet de la constante, sans
 **Effet mesuré sur les cinq références lognormales** (`c1b0470` contre son parent) : verdict OK → INFO ; σ_USP et `bootstrap` identiques au bit près ; lignes de type test, 19 → 18 (`premium_interieur` : 25 → 24) ; p de famille E. 0,316 et p globale 0,131 (`premium_interieur` : 0,423 et 0,650).
 
 Issues : #659, #48, #299, #302. Voir ADR 0003, annotation du même jour.
+
+---
+
+## Annotation du 31 décembre 2026 — « un seul test est désigné par base » : portée bornée aux cas décidés (#705, branche C3)
+
+> *Rédigée par l'agent architect (IA) sur `claude/textes-et-document`. Le texte qui précède n'est pas réécrit.*
+
+**Origine.** Défaut mineur m-1 d'`actuary`, seconde revue de version 4.0.0 (`docs/revues/20261226-revue-version-4.0.0-2/actuary-3-relecture-bartels-calibration.md`, § 3).
+
+**Ce qui est corrigé.** L'annotation du 25 décembre 2026 écrit ce titre comme une règle générale. Il ne vaut que là où une décision nomme la ligne qui fait foi :
+- **autocorrélation d'ordre 1** : Durbin-Watson ;
+- **H2** (dépendance de la variance au volume) : Breusch-Pagan studentisé.
+
+Le document le borne ainsi (`sec:nature`, « Diagnostics par décision et retraits »).
+
+**Pourquoi il n'est pas général.** La batterie garde plusieurs tests contre des écarts voisins. Dans les références `premium`, `premium_interieur` et `reserve1` (*lu* le 31/12/2026), six lignes de normalité sur z_t sont de type test dans la famille D. (Shapiro-Wilk, Shapiro-Francia, Anderson-Darling, Lilliefors, Jarque-Bera, asymétrie de D'Agostino), et le test des suites l'est dans la famille E., à côté de Durbin-Watson. Ce titre ne suffit donc pas à reclasser une ligne : il y faut une décision.
+
+**Ce qui ne change pas.** Le classement de Bartels en diagnostic par décision (CV-17 (b)), les règles R1, R3, R14 et R15, et tout résultat.
+
+Issue : #705.

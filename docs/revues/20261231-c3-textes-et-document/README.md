@@ -5,3 +5,4 @@
 | Pièce | Contenu |
 |---|---|
 | `architect-1-plan.md` | point d'étape après C2-6 et plan de C3 : périmètre, passages du `.tex` (§ 4), ordre et critères (§ 5) |
+| `architect-2-adr-et-contexte.md` | ADR 0001 et 0024, `CONTEXT.md` ; textes proposés pour l'ADR 0005 et `docs/exigences.md`, § 5.1 |
