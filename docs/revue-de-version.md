@@ -2,11 +2,11 @@
 
 > *Tenu par la session principale (IA).* Fichier temporaire, dont l'état final est versé dans `docs/revues/` avant son retrait (`docs/agents/revue-de-version.md`, étape 9).
 >
-> **Étape en cours** : 3, arrêt : inventaire et modèle, réponses du mainteneur attendues. Une session qui reprend refait l'export de l'étape 1, qui est hors du dépôt.
+> **Étape en cours** : 4, relecture de fond. Une session qui reprend refait l'export de l'étape 1, qui est hors du dépôt.
 
 ## 1. Périmètre
 
-Version 4.0.0, `Version` 4.1.0 dans `DESCRIPTION` : de `3dae8bb` (inchangé) à `f6c08ce5` (tête de `main` à l'ouverture, fusion de la PR #747). Revue **ciblée après un plan de correction**. Modèle de la relecture de fond : à demander au mainteneur à l'étape 3.
+Version 4.0.0, `Version` 4.1.0 dans `DESCRIPTION` : de `3dae8bb` (inchangé) à `f6c08ce5` (tête de `main` à l'ouverture, fusion de la PR #747). Revue **ciblée après un plan de correction**. Modèle de la relecture de fond : **Fable** (réponse du mainteneur du 31/12/2026) ; `regulatory` sur Opus ; effort `xhigh`.
 
 - **Commande du mainteneur** : 31/12/2026, « Lis le handoff puis continue les travaux », puis réponse « Oui, ouvrir » à la question posée par la session. Handoff : `docs/handoff.md`.
 - **Diff relu** : `git diff 4c5423d2..f6c08ce5` (`4c5423d2` : fusion de la revue précédente, PR #688) ; 211 commits, 444 fichiers, dont 305 sous `docs/revues/`.
@@ -24,7 +24,15 @@ Version 4.0.0, `Version` 4.1.0 dans `DESCRIPTION` : de `3dae8bb` (inchangé) à 
 **Réponses du mainteneur à l'ouverture** (31/12/2026, outil de questions) :
 1. *Ouvrir la revue ?* « Oui, ouvrir ».
 2. *Ajouter à l'audit les fiches d'agents et les skills `audit-main-gpt` et `periode-gpt` ?* « Oui, les ajouter » : à l'étape 7, `audit` relit le diff des branches de correction, et en entier `.claude/agents/`, `.claude/skills/audit-main-gpt/` et `.claude/skills/periode-gpt/`.
-3. *Question ouverte de l'ADR 0023 (annotation du 26/12/2026, point 1)* : « Un seul report ». Si la revue précédente n'a pas mené l'audit complet, la suivante le mène avant sa première séance. À écrire dans l'ADR 0023 et dans `docs/agents/revue-de-version.md`, sur la présente branche. Sans effet sur la présente revue, l'audit complet ayant eu lieu sur #688. ADR 0023 annoté. Reste à confirmer à l'étape 3, avant d'amender la procédure : les conséquences tirées par `architect` (une seule séance, pour les étapes 4 et 7 ; corrections relues par la revue finale) et l'ordre des étapes 4 et 7 entre elles.
+3. *Question ouverte de l'ADR 0023 (annotation du 26/12/2026, point 1)* : « Un seul report ». Si la revue précédente n'a pas mené l'audit complet, la suivante le mène avant sa première séance. À écrire dans l'ADR 0023 et dans `docs/agents/revue-de-version.md`, sur la présente branche. Sans effet sur la présente revue, l'audit complet ayant eu lieu sur #688. ADR 0023 annoté.
+
+**Réponses du mainteneur à l'étape 3** (31/12/2026, outil de questions) :
+1. *Manque-t-il une décision ?* « Aucune ne manque » : 203 décisions, D-1 à D-203 (présentation : `docs/revues/20261231-revue-version-4.0.0-3/inventaire-par-relecteur.md`).
+2. *Fable pour la relecture de fond ?* « Oui, Fable » : `actuary-approfondi` et `architect-approfondi` sur Fable, `regulatory` sur Opus. Vaut pour toute la relecture de fond de cette revue, hors du plafond de trois consultations.
+3. *Conséquences de « un seul report »* : « Confirmer ». Une seule séance porte sur les étapes 4 et 7, lancées ensemble ; les corrections sont relues par la revue finale. `docs/agents/revue-de-version.md` amendé ; à reporter à l'étape 9 dans l'ADR 0023, dont l'annotation donne encore l'ordre des étapes 4 et 7 pour non tranché.
+4. *La consigne de sélectivité du 29/12 vaut-elle pour cette revue ?* « Oui » : les défauts bloquants ou majeurs et les décisions à reconfirmer vont en séance ; les mineurs sont listés, sans correction, sauf choix contraire du mainteneur.
+
+À reporter aussi à l'étape 9 : la CI de `main` à `f6c08ce5` (53009607300) s'est terminée en `success`.
 
 **Export hors du dépôt**, à refaire par une session qui reprend : pour chaque PR ci-dessus et #688, `gh api repos/Gerard-Garey/outil_usp/pulls/<n>`, `issues/<n>/comments`, `pulls/<n>/comments`, `pulls/<n>/reviews` ; pour chaque issue fermée, `issues/<n>` et `issues/<n>/comments`.
 

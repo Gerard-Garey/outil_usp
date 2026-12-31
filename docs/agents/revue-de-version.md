@@ -85,7 +85,7 @@ Chaque relecteur rend ce que décrit « Ce que rend un relecteur ». Si le volum
 
 ### 5. Première séance
 
-Présenter au mainteneur les constats de version de l'étape 4, selon « Présenter un constat de version ». Noter chaque décision dans le fichier dès qu'elle est prise, puis compter les défauts et les corrections retenues (« Seuil »).
+Présenter au mainteneur les constats de version de l'étape 4, selon « Présenter un constat de version ». Si l'audit complet a été reporté par la revue précédente, l'étape 7 précède cette séance, qui porte aussi sur ses constats (« Revue ciblée après un plan de correction »). Noter chaque décision dans le fichier dès qu'elle est prise, puis compter les défauts et les corrections retenues (« Seuil »).
 
 **Fait quand** chaque constat de l'étape 4 porte la décision du mainteneur, datée.
 
@@ -183,7 +183,7 @@ Le décompte porte sur les constats de version de nature **défaut** (bloquants 
 
 1. `architect-approfondi` établit le plan à partir des constats et des décisions du mainteneur : une issue par correction retenue (comme à l'étape 6, la décision prise en séance vaut accord pour la créer), des branches de correction de trois à cinq issues, leur ordre, l'agent et le circuit de chaque tâche, et, en dernier, une nouvelle revue de version, ciblée.
 2. Le mainteneur approuve le plan ; `architect` l'inscrit alors dans la feuille de route, la version passant à « en correction ». La première branche de correction qui touche `R/` relève `Version` dans `DESCRIPTION` (commit `repo:`) ; plusieurs états de `main` portent ensuite ce numéro, et seule l'étiquette désigne celui de la version. Si le numéro change en cours de correction, le message de l'étiquette dit qu'aucun état n'a été étiqueté sous l'ancien (ADR 0023, annotation du 24/12/2026).
-3. La branche de revue se termine là : les corrections déjà commitées y restent, les autres partent dans le plan, et leurs lignes `Closes` sont retirées de la PR. Si le plan est décidé dès la première séance, les étapes 6 à 8 n'ont pas lieu, `audit` relisant dans la nouvelle revue (exception du mainteneur pour la seule seconde revue de la 4.0.0 : ADR 0023, annotation du 26/12/2026). Puis étape 9, points 2 à 7 sauf le point 5 (« Étiquette »), l'état de la version restant « en correction » : au point 2, `docwriter` ne documente que les corrections déjà commitées, les corrections de documentation ou d'ADR encore à faire partent dans le plan avec les autres, et au point 3 `architect` reporte les décisions sans toucher aux ADR dont la correction part dans le plan ; sans tête auditée, la revue finale complète suit la règle 10 ordinaire, sur tout le diff de la branche. La version reste ouverte.
+3. La branche de revue se termine là : les corrections déjà commitées y restent, les autres partent dans le plan, et leurs lignes `Closes` sont retirées de la PR. Si le plan est décidé dès la première séance, les étapes 6 à 8 n'ont pas lieu, `audit` relisant dans la nouvelle revue (exception du mainteneur pour la seule seconde revue de la 4.0.0 : ADR 0023, annotation du 26/12/2026). L'audit complet n'est ainsi reporté qu'une fois : la nouvelle revue le mène avant sa première séance (« Revue ciblée après un plan de correction »). Puis étape 9, points 2 à 7 sauf le point 5 (« Étiquette »), l'état de la version restant « en correction » : au point 2, `docwriter` ne documente que les corrections déjà commitées, les corrections de documentation ou d'ADR encore à faire partent dans le plan avec les autres, et au point 3 `architect` reporte les décisions sans toucher aux ADR dont la correction part dans le plan ; sans tête auditée, la revue finale complète suit la règle 10 ordinaire, sur tout le diff de la branche. La version reste ouverte.
 4. Les branches de correction fusionnées, la nouvelle revue de version s'ouvre à l'étape 1, sur commande du mainteneur.
 
 ### Revue ciblée après un plan de correction
@@ -193,7 +193,12 @@ Les étapes 1 à 9 s'appliquent, avec un périmètre réduit (ADR 0023, annotati
 - **Base du diff** : le SHA de départ de la version ne change pas, mais le diff relu part du **commit de fusion de la revue précédente** : `git diff <fusion de la revue précédente>..origin/main`.
 - **Inventaire** (étape 2) : les décisions prises pendant la correction, visas et ADR compris.
 - **Relecture de fond** (étape 4) : ces décisions, les parties de la théorie modifiées et le diff des branches de correction ; la matrice de `regulatory` porte sur ce qui a changé, celle de la revue précédente valant pour le reste.
-- **Audit** (étape 7) : le diff des branches de correction. **Exception** : si l'étape 7 n'a pas eu lieu dans la revue précédente, `audit` et `app-review` relisent tout le code, les tests et l'interface.
+- **Audit** (étape 7) : le diff des branches de correction. **Exception, un seul report** (ADR 0023, annotation du 31/12/2026 ; confirmée par le mainteneur le même jour) : si l'étape 7 n'a pas été achevée dans la revue précédente, `audit` et `app-review` relisent tout le code, les tests et l'interface, **avant la première séance** :
+  - ordre : étapes 4 et 7, lancées ensemble, puis 5, 6 et 9 ; la théorie arrêtée est celle des textes à la tête auditée ;
+  - une seule séance (étape 5) porte sur les constats des étapes 4 et 7 ; l'étape 8 est sans objet ;
+  - seuil et alerte se comptent une fois, à la fin de cette séance, constats de l'audit compris ;
+  - `/code-review` relit les corrections de l'étape 6 avant l'étape 9, et la revue finale complète part de la tête auditée (étape 9, point 4) ;
+  - si un plan est décidé à cette séance, les étapes 6 et 8 n'ont pas lieu ; l'étape 7 étant faite, la revue suivante n'audite que le diff.
 - **Décompte** du seuil et de l'alerte : à zéro.
 
 ## Trame de `docs/revue-de-version.md`
