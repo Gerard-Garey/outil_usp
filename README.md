@@ -184,6 +184,25 @@ sans attribut de position `r` ou une balise de cellule de forme non reconnue
 l'utilisateur et que l'application affiche tel quel ; un fichier qui n'est pas
 une archive ZIP, un classeur sans feuille ou un CSV vide lève une erreur ordinaire.
 
+Valeurs masquées d'un classeur (#749). Les deux refus n'ont pas la même forme :
+
+- **lignes** : `engine_lire_xlsx()` lève une erreur `usp_refus_lecture` si une
+  ligne qui porte une valeur est masquée, filtrée, repliée ou de hauteur nulle,
+  ou si le masquage est écrit sous une forme que l'outil ne lit pas ;
+- **colonnes** : `engine_lire_xlsx()` cite dans l'attribut `colonnes_masquees` du
+  tableau les colonnes masquées ou de largeur nulle qui portent une valeur ;
+  `engine_lire_donnees_csv()` et `engine_lire_triangle()` refusent celles qu'ils
+  lisent, par un motif d'`erreurs`. Une colonne masquée qu'ils ne lisent pas est
+  sans effet.
+
+Donner donc à ces deux fonctions le tableau tel que lu. Choisir ou retirer des
+colonnes avant (par exemple `df[, c("t", "xt", "yt")]`, `subset()`,
+`transform()`, `as.matrix()`, `df$note <- NULL`) perd l'attribut ou le rend
+faux : une colonne masquée peut alors être lue sans refus, ou une colonne
+visible refusée à tort. Un fichier CSV ne dit pas quelles lignes étaient
+masquées : exporté d'une feuille filtrée, il peut les contenir, et elles sont
+alors lues sans message.
+
 `charger_moteur()` (`R/charger_moteur.R`, ADR 0016) charge le moteur dans un
 environnement dédié dont la chaîne de résolution ne voit que le moteur, les
 exports de `stats` et `base` : un objet de l'environnement global (une
