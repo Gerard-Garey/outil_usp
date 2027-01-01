@@ -203,6 +203,32 @@ visible refusée à tort. Un fichier CSV ne dit pas quelles lignes étaient
 masquées : exporté d'une feuille filtrée, il peut les contenir, et elles sont
 alors lues sans message.
 
+Formules d'un classeur (#764). L'outil ne les calcule pas, il lit leur valeur
+enregistrée : `engine_lire_xlsx()` lève une erreur `usp_refus_lecture` si une
+cellule de la feuille lue, même hors des colonnes utiles, porte une formule
+sans valeur enregistrée (classeur écrit par un programme et jamais ouvert dans
+un tableur, par exemple). Ouvrir le classeur dans un tableur, l'enregistrer,
+puis le fournir de nouveau. Limite : dans une formule matricielle, seule la
+première cellule porte la formule ; si les autres sont sans valeur en dernière
+ligne, l'année manque sans message (forme que n'a produite aucun des logiciels
+essayés : openpyxl, LibreOffice, XlsxWriter).
+
+Série sans colonne `t` (#770). Si le tableau porte une autre colonne que `xt`
+et `yt` qui a au moins une valeur, `engine_lire_donnees_csv()` le signale dans
+`avertissements_lecture` (« Aucune colonne t : les annees n'ont pas ete
+controlees »), sans refuser : vérifier que les lignes sont des années
+consécutives, de la plus ancienne à la plus récente, sans ligne de total, ou
+donner l'en-tête `t` à la colonne des années. `run_engine()` ne répète pas
+cette information.
+
+Entiers de 64 bits (#771). En appel direct, `run_engine()` refuse `T`,
+`delta_equiv` et `theta_equiv` de classe `integer64` (`data.table::fread()`
+rend parfois de tels entiers), par un motif de `validation`, que le paquet
+`bit64` soit chargé ou non. Pour `T` et `delta_equiv`, charger d'abord `bit64`,
+puis passer `as.double()` de la valeur ; sans `bit64`, la conversion rend une
+valeur fausse. `theta_equiv`, compris entre 0 et 1 exclus, ne peut pas être un
+entier.
+
 `charger_moteur()` (`R/charger_moteur.R`, ADR 0016) charge le moteur dans un
 environnement dédié dont la chaîne de résolution ne voit que le moteur, les
 exports de `stats` et `base` : un objet de l'environnement global (une
