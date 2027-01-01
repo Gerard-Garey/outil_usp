@@ -20860,10 +20860,9 @@ d'une ligne vaut environ $0{,}0095$ à $p = 0{,}10$ et $n = 999$. Deux témoins
 oracle significatifs de la mesure de calibration posent mécaniquement un profil d'alerte sur la
 méthode Merz--Wüthrich~; la section~\ref{sec:calib-mc-mw} l'explique~: constat documenté, sans modification du moteur, les lignes
 restant des diagnostics. Sur les cas de référence, le moteur courant donne à chaque ligne un nombre
-de membres de cette composition. En méthode lognormale, une seconde exécution, aux mêmes graines et à un
-état ultérieur du moteur, a rendu les mêmes p-values au bit près sur les 4\,000 jeux
-(section~\ref{sec:calibration-mc})~; l'égalité n'est établie ni pour la méthode Merz--Wüthrich, ni avec le moteur
-courant. \emph{Statut}~: constats de simulation sous ces quatre plans~;
+de membres de cette composition. En méthode lognormale, une nouvelle exécution, aux mêmes graines et au moteur courant, donne les mêmes
+taux (section~\ref{sec:calibration-mc})~: vérification de non-changement, non réplication indépendante. Cette
+vérification n'est pas faite pour la méthode Merz--Wüthrich. \emph{Statut}~: constats de simulation sous ces quatre plans~;
 l'incertitude de Clopper--Pearson (fonction de $R$) et l'erreur de Monte-Carlo de chaque p
 (fonction de $n$) sont distinctes de l'erreur d'approximation en $T$, que la mesure ne borne pas.
 
@@ -21390,8 +21389,17 @@ mêmes graines, a été exécuté à un état ultérieur du moteur, consigné en
 \code{docs/tableaux/}\allowbreak\code{20261226-}\allowbreak\code{issue297-}\allowbreak\code{calibration-}\allowbreak\code{famille-ln.md}
 (valeurs brutes de même préfixe). Les 192 colonnes communes aux deux fichiers de valeurs brutes y sont
 identiques au bit près sur les 4\,000 jeux~: preuve que le calcul est le même à ces deux états, non
-réplication indépendante. Cette preuve ne porte ni sur le moteur courant, postérieur, ni sur les méthodes de réserve.
-L'exécution ajoute la statistique de Bartels, dont la p-value est restituée sans être retenue. Sa p-value de
+réplication indépendante. Une troisième exécution, de même protocole, au moteur courant
+(\code{docs/tableaux/}\allowbreak\code{20270101-}\allowbreak\code{issue297-}\allowbreak\code{calibration-}\allowbreak\code{famille-ln.md}),
+redonne les mêmes valeurs au bit près pour 3\,999 jeux sur 4\,000. Dans le jeu de rang~96 de J1, sept
+p-values de Monte-Carlo et la p de famille de E. augmentent de $0{,}001$ ou $0{,}002$~: la graine de son
+bootstrap étant celle des jeux simulés (coïncidence signalée au protocole), la réplication de rang~96 y
+reproduit, à $\hat\delta^{*} = 1$, les résidus standardisés du jeu, et la tolérance de la
+section~\ref{sec:ex-aequo} compte des égalités que la comparaison exacte perdait à l'arrondi. Aucune p-value
+ne franchit $0{,}10$ ni $0{,}05$~: les taux de la mesure sur les lignes de lecture conjointe sont inchangés au
+moteur courant. Les deux contrôles numériques de la famille~H y sont \code{OK} dans tous les jeux. Cette
+vérification ne porte pas sur les méthodes de réserve.
+Ces deux dernières exécutions ajoutent la statistique de Bartels, dont la p-value est restituée sans être retenue. Sa p-value de
 Monte-Carlo est inférieure à $0{,}10$ dans $0{,}1025$ $[0{,}0895~;~0{,}1166]$ des jeux de J1 et $0{,}1035$
 $[0{,}0905~;~0{,}1177]$ de ceux de J2, et à $0{,}05$ dans $0{,}0455$ $[0{,}0368~;~0{,}0556]$ et $0{,}0515$
 $[0{,}0422~;~0{,}0621]$~: compatible avec la taille lissée ($0{,}0932$ et $0{,}0447$) sur les deux jeux et aux
