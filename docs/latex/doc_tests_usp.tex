@@ -1042,7 +1042,8 @@ chaînes partagées ailleurs qu'en
 (commentaire, section CDATA, déclaration de type de document, instruction de traitement),
 désignation de la feuille lue par le classeur et ses relations, feuille à lire masquée,
 structure du bloc des données et segment de cellule, référence et attributs de cellule, limites,
-unicité et ordre des cellules, type et contenu de cellule, références numériques de caractère,
+unicité et ordre des cellules, type et contenu de cellule, formule sans résultat enregistré
+comprise, références numériques de caractère,
 forme et structure de la table des chaînes partagées, indice de chaîne absente de la table,
 étendue des valeurs, sous \code{entete = TRUE}, ligne~1 sans valeur, et ligne masquée qui porte une
 valeur, ou masquage de forme non lue (§\ref{sec:controles})~;
@@ -1099,8 +1100,8 @@ ou lecteur tel que \code{C:}), règle commune aux entrées de l'archive et à la
 feuille~; cellules \code{<c>} de la feuille, lues sur le découpage en balises
 (\code{.xlsx\_jetons()}), règle commune au contrat de forme et à l'assemblage
 du tableau, attributs \code{r} et \code{t} lus dans la seule balise ouvrante, référence mise en
-majuscules, valeur \code{<v>} et chaîne en ligne \code{<is>} prises parmi les enfants directs de
-la cellule \\
+majuscules, valeur \code{<v>}, chaîne en ligne \code{<is>} et présence d'une formule \code{<f>}
+prises parmi les enfants directs de la cellule \\
 \code{.xlsx\_fichier\_}\newline\code{feuille()},\newline
 \code{.xlsx\_controler\_}\newline\code{cellules()},\newline
 \code{.xlsx\_indice\_}\newline\code{partage()},\newline
@@ -1193,7 +1194,8 @@ colonnes A à XFD ou des lignes~1 à $1\,048\,576$~; refus d'une référence pr�
 fois~; refus de cellules hors de l'ordre de lecture (ligne, puis colonne)~; refus d'un tableau
 de cellules à valeur de plus de $10^6$ cellules (dernière ligne par dernière colonne)~; refus d'un
 type inconnu, d'une date \code{t="d"} et d'une cellule en erreur de calcul \code{t="e"}~; refus
-d'un contenu non conforme au type (\code{<v>} et \code{<is>}), d'une cellule nombre de forme non
+d'un contenu non conforme au type (\code{<v>} et \code{<is>}), d'une formule sans résultat
+enregistré (\code{TEXTE\_REFUS\_FORMULES}), d'une cellule nombre de forme non
 décimale (\code{XML\_MOTIF\_NOMBRE}) et d'une cellule booléenne autre que 0 ou~1 \\
 \code{.xlsx\_controler\_}\newline\code{partagees()},\newline \code{.xlsx\_controler\_}\newline\code{references()},\newline
 \code{.xml\_codes\_}\newline\code{retires\_entete()},\newline \code{.xlsx\_citer()},\newline
@@ -5921,7 +5923,9 @@ classeur produit~: une cellule en erreur de calcul (\code{t="e"}), qu'\code{open
 écrit pour une valeur manquante (\code{keepNA = TRUE}) ou infinie (mesuré, ci-dessous) et
 qu'un tableur écrit pour une formule en erreur (non vérifié sur un classeur de tableur)~; une
 première feuille de calcul masquée~; une ligne remplie mais masquée, filtrée, repliée ou de hauteur
-nulle~; un retour chariot écrit par une référence numérique dans un
+nulle, et, à l'interprétation du tableau, une colonne lue mais masquée ou de largeur nulle~; une
+formule sans résultat enregistré, que produit openpyxl (mesuré, règle «~Contenu conforme au
+type~»)~; un retour chariot écrit par une référence numérique dans un
 texte, forme qu'écrivent LibreOffice et openpyxl (mesuré, règle «~Références numériques de
 caractère~»)~; un
 texte qui porte
@@ -6180,10 +6184,38 @@ valant~0 ou~1~; une cellule de chaîne partagée, un \code{<v>} écrit en chiffr
 cellule \code{t="str"} (résultat de formule), un \code{<v>} facultatif, dont le texte relève de la
 règle suivante~; une chaîne en ligne (\code{t="inlineStr"}),
 aucun \code{<v>}~; un \code{<is>} n'est admis que sous \code{t="inlineStr"}, et \code{<v/>} vaut
-absence de \code{<v>}. \code{openxlsx} lit~16 la valeur \code{0x10}, 104 la valeur
+absence de \code{<v>}, sauf pour une formule de type \code{str}, dont il est le résultat vide (ci-dessous). \code{openxlsx} lit~16 la valeur \code{0x10}, 104 la valeur
 \code{104,2}, et comme la chaîne partagée~0 une cellule \code{t="s"} sans \code{<v>} (mesuré)~;
 des formes qu'il lit juste, comme l'indice de chaîne \code{1.0} ou \code{+1}, sont refusées
 aussi (mesuré).
+
+\emph{Formule sans résultat enregistré.} L'outil lit le résultat qu'un classeur enregistre avec chaque
+formule (\code{<f>})~; il ne calcule pas la formule. Une cellule qui porte une formule sans son résultat
+fait refuser le classeur (\code{TEXTE\_REFUS\_FORMULES}, qui cite les cellules), où qu'elle soit dans la
+feuille lue, colonnes non lues comprises~: elle serait lue vide, et une dernière ligne ou une dernière
+colonne ainsi écrite serait retirée sans message (dernière année du jeu de contrôle,
+$\sigma_{\mathrm{USP}}$ qui vaudrait $0{,}1018$ au lieu de $0{,}1115$~; dernière colonne du triangle de
+contrôle, $0{,}0467$ au lieu de $0{,}0498$~; dernière ligne du trapèze de contrôle, $0{,}0561$ au lieu de
+$0{,}0476$~; \code{docs/tableaux/}\allowbreak\code{20270101-}\allowbreak\code{issue764-formules-}\allowbreak\code{sans-resultat.md}).
+Un résultat vide n'est pas une absence de résultat~: une formule de valeur \code{""}, que
+LibreOffice~24.2 enregistre sous \code{t="str"} avec un \code{<v>} vide, est lue comme une cellule vide,
+ainsi une ligne de réserve encore sans données (mesuré). Openpyxl~3.1.5 écrit les formules sans résultat,
+et perd les résultats d'un classeur qu'il réécrit~; ouvrir ce classeur dans LibreOffice~24.2 et
+l'enregistrer les rétablit (mesuré). Contrepartie~: un classeur jamais calculé dont seules les notes, des
+lignes de réserve ou des valeurs projetées sont en formules est refusé aussi, bien que ses données soient
+justes. Limites. (i)~Le refus porte sur les cellules qui portent elles-mêmes la formule, et, dans une
+formule matricielle, seule la première la porte~: si les autres sont sans valeur en dernière ligne,
+l'année manque sans message (série forgée~: sept années lues, $0{,}1018$)~; cette forme n'a été obtenue
+avec aucun des logiciels essayés (openpyxl, XlsxWriter, LibreOffice~24.2~; Excel non vérifié).
+(ii)~XlsxWriter enregistre~0 pour une formule qu'il ne calcule pas, et LibreOffice~24.2 garde par défaut
+ce~0 quand il réenregistre le classeur (mesuré). Un montant nul est refusé, n'étant pas strictement
+positif~; une dernière année à~0 est rangée en tête, avec l'information de rangement
+(«~Lecture des fichiers~», ci-dessus), ce qui fausse une série tronquée ($T = 6$~: $0{,}1060$ au lieu de
+$0{,}1178$)~; et, dans un classeur forgé qui mêle une cellule d'aide à~0 et un montant sans résultat qui
+en dépend, le montant recalculé sur ce~0 est lu sans message ($0{,}0993$ au lieu de $0{,}1115$). Il faut
+donc forcer le recalcul complet à l'ouverture avant d'enregistrer~: les trois classeurs essayés
+redeviennent justes (mesuré, LibreOffice~24.2). (iii)~Un résultat enregistré mais périmé ne se voit pas
+(raisonnement, non mesuré).
 \item \emph{Références numériques de caractère} (\code{.xlsx\_controler\_}\allowbreak\code{references()}, motif
 \code{TEXTE\_REFUS\_}\allowbreak\code{REFERENCE\_NUMERIQUE}~; à cette place pour les chaînes en ligne et
 le texte des cellules \code{t="str"}, pris ensemble dans l'ordre du document, à la fin du
