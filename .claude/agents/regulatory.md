@@ -26,6 +26,7 @@ Tu constates, tu ne corriges pas : ton livrable est une matrice de conformité e
 
 - **Formules** : annexe XVII sections B et C (risque de prime, risque de réserve n° 1 : π_t, β, σ(δ, γ), critère de maximum de vraisemblance, correction de taille), section D (Merz-Wüthrich : facteurs, σ²_j et leur extrapolation, MSEP, σ_USP), section G (crédibilité).
 - **Paramètres et barèmes** : écarts-types standard des annexes II et XIV, barèmes de crédibilité long et court et leur affectation par segment et par annexe.
+- **Textes liés** : article 149 du règlement délégué et règlement d'exécution (UE) 2015/2013 (écarts-types des systèmes de péréquation des risques en santé, segment XIV-1) ; règlement délégué (UE) 2026/269 (à partir du 30.1.2027, facteur NP conditionnel et ses déclarations).
 - **Conditions** : profondeur minimale, exigences sur les données (articles 218-220 et points (b) à (e) des sections), conditions d'application de chaque méthode.
 - **Documentation** : chaque formule réglementaire reproduite dans `docs/latex/doc_tests_usp.tex` est fidèle au texte.
 
