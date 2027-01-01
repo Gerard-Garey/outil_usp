@@ -2,7 +2,7 @@
 
 > *Tenu par la session principale (IA).* Fichier temporaire, dont l'état final est versé dans `docs/revues/` avant son retrait (`docs/agents/revue-de-version.md`, étape 9).
 >
-> **Étape en cours** : 8, seconde séance, à ouvrir : CV-17 à CV-24, puis les mineurs de l'étape 7. Étapes 6 et 7 faites. Une session qui reprend refait l'export de l'étape 1, qui est hors du dépôt.
+> **Étape en cours** : 8, seconde séance, ouverte le 01/01/2027 : CV-17 à CV-20 tranchés ; restent CV-21 à CV-24, puis les mineurs de l'étape 7. Étapes 6 et 7 faites. Une session qui reprend refait l'export de l'étape 1, qui est hors du dépôt.
 
 ## 1. Périmètre
 
@@ -276,10 +276,10 @@ Lectures : une relance ciblée d'`actuary-approfondi` et une de `coder-approfond
 | CV-14 | 1 | `architect` (O-4) | décision à reconfirmer | normale | Plafond d'une reprise de la documentation, dépassé dans les trois branches qui ont touché le document (D-26, D-66, D-112, D-123) | **Seconde reprise de droit, bornée** (solution 2) (31/12/2026) | #760 ; `CLAUDE.md`, règle 9 (étape 6) ; ADR 0010 à annoter (étape 9) |
 | CV-15 | 1 | `architect` (O-5) | décision à reconfirmer | normale | La trace d'un visa cite un commit qui disparaît (D-24, D-142) | **Commit d'entrée et md5 entiers** (solution 1) (31/12/2026) | #761 ; `CLAUDE.md` et skill (étape 6) ; branche `claude/regeneration-732` supprimable par le mainteneur |
 | CV-16 | 1 | `architect` (question du lot O-), session | décision à reconfirmer | normale | Le script de couverture de l'intervalle bootstrap ne se relance plus (D-34) | **Réparer** (solution 1) (31/12/2026) | #762 ; circuit 3 ; second script à essayer |
-| CV-17 | 2 | `audit` (MB-1), `actuary` | défaut, majeur | normale | Formules jamais calculées d'un classeur : années ou colonne perdues sans message (D-60) | | |
-| CV-18 | 2 | `audit` (MD-1) | défaut, majeur | normale | Consigne de sélectivité, décidée temporaire, écrite comme permanente (D-33, CV-12, #758) | | |
-| CV-19 | 2 | `audit` (MD-2) | défaut, majeur | normale | Fiches d'agents contraires à la seconde reprise de `docwriter` (D-112, CV-14, #760) | | |
-| CV-20 | 2 | `audit` (MD-3) | défaut, majeur | normale | Copies par `git clone` : le code non commité n'y est pas, l'ancien code est jugé sans message (D-180, CV-13, #759) | | |
+| CV-17 | 2 | `audit` (MB-1), `actuary` | défaut, majeur | normale | Formules jamais calculées d'un classeur : années ou colonne perdues sans message (D-60) | **Refuser le classeur** (solution 1) (01/01/2027) | issue à créer ; circuit 1 ; tableau avant / après et visa |
+| CV-18 | 2 | `audit` (MD-1) | défaut, majeur | normale | Consigne de sélectivité, décidée temporaire, écrite comme permanente (D-33, CV-12, #758) | **Écrire la condition de levée** (solution 1) (01/01/2027) | issue à créer ; `CLAUDE.md` |
+| CV-19 | 2 | `audit` (MD-2) | défaut, majeur | normale | Fiches d'agents contraires à la seconde reprise de `docwriter` (D-112, CV-14, #760) | **Renvoi à la règle 9**, cas manquant tranché : la correction compte comme une première reprise (solution 1) (01/01/2027) | issue à créer ; trois fiches, jumelles, `CLAUDE.md`, sonde |
+| CV-20 | 2 | `audit` (MD-3) | défaut, majeur | normale | Copies par `git clone` : le code non commité n'y est pas, l'ancien code est jugé sans message (D-180, CV-13, #759) | **Patch et md5 transmis, contrôlés par le vérificateur** (solution 1) (01/01/2027) | issue à créer ; `CLAUDE.md`, fiches `coder` et `audit` |
 | CV-21 | 2 | `audit` (MC-1) | défaut, majeur | normale | Une PR qui ne change que le README reste verte, puis casse `main` (D-151) | | |
 | CV-22 | 2 | `app-review` (IA-1) | défaut, majeur à la limite | normale | À l'impression, OK, ALERTE et ECHEC sortent du même gris pâle (D-195) | | |
 | CV-23 | 2 | `audit` (MB-2), `actuary` | décision à reconfirmer | normale | Série : colonne d'années titrée « annee » ignorée sans message | | |
