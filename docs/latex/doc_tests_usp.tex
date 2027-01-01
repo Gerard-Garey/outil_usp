@@ -11217,9 +11217,10 @@ sachant $\hat\pi_t$ constant ($6\,216$ des $12\,000$ jeux), Mann--Kendall rejett
 $[0{,}128~;~0{,}145]$ des jeux quand les petits volumes sont en milieu de période, et dans $0{,}056$
 $[0{,}050~;~0{,}062]$ quand ils sont aux extrémités. \emph{Statut}~: constat de simulation, indicatif, sans
 script versionné, sous un seul plan et un seul jeu de volumes, l'ordre étant fixé avant l'exécution~; rien
-n'établit qu'il soit le plus défavorable, et les autres valeurs de $T$ ne sont pas mesurées. Sur une série de
-plus de huit années, à $\hat\pi_t$ constant et petits volumes en milieu de période, une \code{ALERTE} de
-Mann--Kendall peut donc survenir, sous le modèle, plus souvent que le seuil ne l'annonce. La p-value exacte
+n'établit qu'il soit le plus défavorable, et les autres valeurs de $T$ ne sont pas mesurées. Dans ce cas,
+une \code{ALERTE} ou un \code{ECHEC} de Mann--Kendall survient, sous le modèle, plus souvent que le seuil de
+$0{,}10$ ne l'annonce~; sur une autre série de plus de huit années, à $\hat\pi_t$ constant et petits volumes
+en milieu de période, cela n'est pas exclu. La p-value exacte
 reste retenue, celle de Monte-Carlo estimant la même quantité.
 
 \emph{Conséquence.} À $\hat\pi_t$ constant et sur des volumes disposés comme ceux de J2, un \code{OK}
