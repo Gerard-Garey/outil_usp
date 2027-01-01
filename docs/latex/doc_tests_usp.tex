@@ -14527,8 +14527,10 @@ code~52 d'\code{optim()}. Les valeurs du démarrage retenu sont restituées dans
 à $7{,}1\cdot 10^{-15}$ près, $g_\gamma$ entre $-4{,}6\cdot 10^{-8}$ et $1{,}3\cdot 10^{-7}$), la
 décision \code{\$kkt\_au\_moins\_un} restant comparée.
 \Usage
-\textbf{Réserve sur le repère $10^{-6}$.} Ce repère est une convention (rubrique~5), et \textbf{le taux
-de faux \code{ECHEC} du contrôle sur des données du modèle n'est pas mesuré}. La règle «~au moins un
+\textbf{Réserve sur le repère $10^{-6}$.} Ce repère est une convention (rubrique~5). Sous les modèles
+ajustés à J1 et à J2, le contrôle ne sort \code{ECHEC} dans aucune des $2\,000$ réplications de chaque
+jeu ($[0~;~0{,}0018]$, section~\ref{sec:calibration-mc}~; constat de simulation, Linux, R~4.3.3)~; le
+taux n'est mesuré ni sous un autre modèle, ni sur une autre plateforme. La règle «~au moins un
 démarrage~» repose sur un mécanisme, non sur une fréquence~: à objectif égal, le démarrage retenu dépend
 de l'ordre de la grille, et son point d'arrêt pourrait dépasser le repère quand celui d'un démarrage
 équivalent le respecte. Les tests unitaires (\code{tests/unitaires/test\_controles\_numeriques.R}) en
@@ -14999,8 +15001,9 @@ règle~R1~; à $\hat\pi_t$ variable, la règle~R1 y lit le plancher Monte-Carlo
 $p_{\min}^{\mathrm{MC}}$ (section~\ref{sec:nature}, point~(i))~: sur \code{premium\_interieur},
 $0{,}062 \ge \alpha/2$, et le commentaire dit l'\code{ECHEC} inatteignable (gabarit de la
 règle~R1)~; sur le jeu à $\hat\delta = 0{,}683$ de \code{tests/unitaires/test\_regimes\_p\_exactes.R},
-$0{,}026$ ($B = 999$), sous $0{,}0571$. Ce plancher peut donc s'écarter de $0{,}0571$, sans sens général,
-et la plus rare des deux extrémités de $R$ le fixe~; s'il atteint $\alpha$, la ligne est un test
+$0{,}026$ ($B = 999$), sous $0{,}0571$. Ce plancher peut donc s'écarter de $0{,}0571$~; aucun sens
+général n'est établi. La plus rare des deux extrémités de $R$ fixe ce plancher~; s'il
+atteint $\alpha$, la ligne est un test
 inopérant, possibilité dont la fréquence n'est pas mesurée. Membre, quand elle est de type test, de
 la p de famille de H4 (famille E.) et de la p globale (fiches~\ref{fiche:p-famille}
 et~\ref{fiche:p-globale}), par sa p-value de Monte-Carlo~; verdict inchangé.
