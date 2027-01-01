@@ -169,6 +169,12 @@
 #     validation_live au-dessus de la grille, sous les statuts (ordre des
 #     sorties de l'interface) ; legende plotly du graphique des facteurs a
 #     y = -0,55 pour les trois entrees du trapeze, -0,45 pour le carre.
+#   - refus d'import apres un import accepte (issue #773) : avec shiny, motif
+#     du refus puis avertissements de lecture des donnees conservees (series,
+#     triangle), un seul motif apres deux refus, rien apres un import accepte
+#     sans avertissement ou une reinitialisation, pas de repetition de
+#     l'information de demarrage ; aide sur la virgule sous le champ sigma
+#     standard.
 #  La partie Shiny tourne dans un processus R distinct : app.R attache shiny
 #  et recharge le moteur dans l'environnement global, ce qui ne doit pas
 #  toucher les fichiers de tests suivants.

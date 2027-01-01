@@ -174,8 +174,8 @@ AIDE_DEFAUT <- paste("Le diagnostic technique (message R, appel, pile) est consi
 AIDE_USAGE  <- "Verifier les parametres du panneau de droite."
 AIDE_T_VIDE <- paste("Le champ \"Profondeur T retenue\" du panneau de droite est vide :",
                      "y saisir le nombre d'annees a retenir.")
-# Aide commune aux deux grilles (#772) : dans un champ de nombre, Chromium
-# regle en anglais retire la virgule tapee.
+# Aide commune aux deux grilles (#772) et au champ "sigma standard" (#773) :
+# dans un champ de nombre, Chromium regle en anglais retire la virgule tapee.
 AIDE_VIRGULE <- paste("Dans un champ de nombre, un navigateur en anglais ne lit pas la virgule",
                       "decimale (&laquo; 110,5 &raquo; devient 1105) : taper un point.")
 
@@ -269,13 +269,17 @@ statut_fichier <- function(ok, src, texte, avertissements = character(0))
 # Rendu d'un statut de fichier (demarrage ou import) : message, puis les
 # avertissements du moteur tels quels, en liste. Un succes sans avertissement
 # garde le vert ; un succes avec avertissement prend l'orange de la classe
-# "avert" (#518). Aucun calcul : le texte vient du moteur.
+# "avert" (#518). Un refus d'import reste en rouge ; ses avertissements sont
+# ceux des donnees conservees, et le titre le dit (#773). Aucun calcul : le
+# texte vient du moteur.
 statut_ui <- function(st) {
   av <- st$avertissements
   div(class = if (st$ok) "avert" else "err",
       style = if (st$ok && !length(av)) "border-left-color:#1E8449;background:#EAFAF1" else NULL,
       st$msg,
-      if (length(av)) tags$div(tags$b("Avertissements :"), tags$ul(lapply(av, tags$li))))
+      if (length(av)) tags$div(
+        tags$b(if (st$ok) "Avertissements :" else "Avertissements sur les donnees conservees :"),
+        tags$ul(lapply(av, tags$li))))
 }
 
 REFUS_DEMARRAGE <- paste("Aucune donnee n'a ete chargee a sa place : corriger le",
@@ -849,6 +853,7 @@ ui <- fluidPage(
           conditionalPanel("input.sigma_manuel",
                            numericInput("sigma_std", "sigma standard",
                                         value = 0.10, min = 0.01, max = 1, step = 0.005),
+                           helpText(HTML(AIDE_VIRGULE)),
                            helpText("Saisie libre : derogation au parametre reglementaire,",
                                     "signalee dans les resultats et le rapport fige.")),
           numericInput("profondeur", "Profondeur T retenue", value = T_INIT,
@@ -1660,9 +1665,11 @@ server <- function(input, output, session) {
     nom <- paste(c(fi$name, attr(lu$df, "feuille_lue")), collapse = ", feuille ")
     # Refus d'import, quatre branches, une seule restitution (#556) : statut
     # (texte_refus_import()) et notification unique ; donnees courantes
-    # jamais touchees.
+    # jamais touchees, leurs avertissements de lecture (dernier import accepte
+    # de la famille) gardes sous le motif, refus apres refus (#773).
     refuser_import <- function(motifs) {
-      poser_statut_import(list(ok = FALSE, msg = texte_refus_import(nom, ext, motifs)))
+      poser_statut_import(list(ok = FALSE, msg = texte_refus_import(nom, ext, motifs),
+                               avertissements = statut_import()$avertissements))
       showNotification(NOTIFICATION_REFUS_IMPORT, type = "error", duration = 8)
     }
     if (!is.null(lu$erreur)) {

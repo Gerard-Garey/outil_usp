@@ -8,7 +8,7 @@
 #  lance un second processus R, qui rejoue seize des vingt-deux blocs
 #  testServer (#155, #212, #199, #240, #498, #236, #412, #483, #499, #497,
 #  #518, #556, #569, #567, #636, #637, #722 et #723), puis les blocs de #634, de
-#  #725 et de #726 ; les six autres (#212 garde, #236 base,
+#  #725, de #726 et de #773 ; les six autres (#212 garde, #236 base,
 #  #226, #380, #488, #504)
 #  et les assertions hors processus sont dans test_application.R. Chaque bloc
 #  garde son texte et son ordre relatif ; les aides communes de la grille
@@ -2179,6 +2179,100 @@ testServer(app_c, {
 ea <- ea726
 rm("showNotification", envir = ea)
 )---"
+  # Refus d'import apres un import accepte (issue #773) : les avertissements de
+  # lecture des donnees conservees restent sous le motif ; aide sur la virgule
+  # sous le champ sigma standard. depot() : bloc de #483 ; fichier_tri() :
+  # bloc de #155.
+  .bloc_773 <- r"---(
+## Refus d'import : avertissements des donnees conservees ; virgule sous sigma standard (issue #773)
+TITRE773 <- "Avertissements sur les donnees conservees :"
+html773 <- function(output) as.character(output$import_statut$html)
+li773 <- function(x) paste0("<li>", htmltools::htmlEscape(x), "</li>")
+# Nombre de motifs de refus a l'ecran.
+n773 <- function(h) lengths(regmatches(h, gregexpr("refuse ; donnees courantes conservees", h, fixed = TRUE)))
+total773 <- c("annee,xt,yt", paste(c(2015:2022, "Total"), c(100:107, sum(100:107)),
+                                   c(60:67, sum(60:67)), sep = ","))
+garde773 <- function(output, st, av, d) {
+  h <- html773(output)
+  identical(st$ok, FALSE) && identical(st$avertissements, av) && n773(h) == 1L &&
+    grepl(d$name, h, fixed = TRUE) && grepl(htmltools::htmlEscape(st$msg), h, fixed = TRUE) &&
+    grepl(li773(av), h, fixed = TRUE) && !grepl("1E8449", h, fixed = TRUE) &&
+    regexpr("Motif :", h, fixed = TRUE) < regexpr(TITRE773, h, fixed = TRUE)
+}
+sans773 <- function(output, st) identical(st$ok, FALSE) && !length(st$avertissements) &&
+  !grepl("Avertissements", html773(output), fixed = TRUE)
+testServer(app, {
+  do.call(session$setInputs, c(base, list(reinit = 1)))
+  session$setInputs(fichier_import = depot(total773))
+  av <- statut_import()$avertissements; d <- donnees()
+  r1 <- depot(c("xt,zz", "100,60")); session$setInputs(fichier_import = r1)
+  a("series : import sans colonne t avec une ligne de total, puis import refuse : motif du refus, information de lecture des donnees conservees dessous, 9 lignes gardees (#773)",
+    length(av) == 1L && grepl("Aucune colonne t", av, fixed = TRUE) && nrow(d) == 9L &&
+      identical(donnees(), d) && garde773(output, statut_import(), av, r1))
+  r2 <- depot(character(0)); suppressMessages(session$setInputs(fichier_import = r2))
+  a("series : second refus (fichier illisible) : un seul motif affiche, le dernier, information toujours la (#773)",
+    garde773(output, statut_import(), av, r2) && !grepl(r1$name, html773(output), fixed = TRUE))
+  session$setInputs(methode = "reserve2")
+  session$setInputs(fichier_import = depot(c("j0,j1,j2", "1,300,960,1560", "1,310,980,", "1,320,,")))
+  a("triangle refuse apres un avertissement des series : aucune information des series sous le triangle (#773)",
+    sans773(output, statut_import()))
+  session$setInputs(methode = "reserve1")
+  a("retour aux series : refus et information des series intacts (#773)",
+    garde773(output, statut_import(), av, r2))
+  session$setInputs(fichier_import = depot(c("xt,yt", paste(100:107, 60:67, sep = ","))))
+  ok <- identical(statut_import()$ok, TRUE) && !length(statut_import()$avertissements)
+  session$setInputs(fichier_import = r1)
+  a("series : import accepte sans avertissement, puis refus : l'ancienne information n'est plus affichee (#773)",
+    ok && sans773(output, statut_import()))
+  session$setInputs(fichier_import = depot(total773))
+  session$setInputs(reinit = 2)
+  efface <- is.null(statut_import())
+  session$setInputs(fichier_import = r1)
+  a("series : reinitialisation puis refus : information effacee (#773)",
+    efface && sans773(output, statut_import()))
+})
+tri773 <- ea$triangle_defaut(8); tri773[row(tri773) + col(tri773) - 2L > 7L] <- 1000
+testServer(app, {
+  do.call(session$setInputs, c(base, list(reinit = 1)))
+  session$setInputs(methode = "reserve2", reinit = 2)
+  session$setInputs(fichier_import = fichier_tri(tri773))
+  av <- statut_import()$avertissements; t0 <- triangle()
+  r1 <- depot(c("j0,j1,j2", "1,300,960,1560", "1,310,980,", "1,320,,"))
+  session$setInputs(fichier_import = r1)
+  g1 <- garde773(output, statut_import(), av, r1)
+  r2 <- fichier_tri(ea$triangle_defaut(41)); session$setInputs(fichier_import = r2)
+  a("triangle : cellules sous la diagonale, puis deux refus (recevabilite, dimension) : un seul motif, avertissement garde, triangle garde (#773)",
+    length(av) == 1L && grepl("sous la diagonale", av, fixed = TRUE) && g1 &&
+      garde773(output, statut_import(), av, r2) && identical(triangle(), t0))
+  session$setInputs(reinit = 3)
+  session$setInputs(fichier_import = r1)
+  a("triangle : reinitialisation puis refus : avertissement efface (#773)",
+    sans773(output, statut_import()))
+})
+# Demarrage : l'information du fichier lu reste dans le statut de demarrage, et
+# le refus ne la repete pas.
+tmp <- tempfile("app773_"); dir.create(file.path(tmp, "R"), recursive = TRUE)
+invisible(file.copy(c("app.R", "DESCRIPTION"), tmp))
+invisible(file.copy(file.path("R", c("engine.R", "charger_moteur.R", "display_helpers.R")), file.path(tmp, "R")))
+writeLines(total773, file.path(tmp, "usp_donnees_LN.csv"))
+ici <- setwd(tmp); ed <- new.env(); app_d <- source("app.R", local = ed)$value; setwd(ici)
+ea773 <- ea; ea <- ed
+testServer(app_d, {
+  do.call(session$setInputs, base)
+  session$setInputs(fichier_import = depot(c("xt,zz", "100,60")))
+  av <- statut_demarrage()$LN$avertissements
+  a("demarrage a information de lecture, puis import refuse : information une seule fois, au statut de demarrage (#773)",
+    length(av) == 1L && grepl(li773(av), as.character(output$statut_demarrage$html), fixed = TRUE) &&
+      sans773(output, statut_import()))
+})
+ea <- ea773
+ui773 <- paste(as.character(ea$ui), collapse = "")
+bloc773 <- substring(ui773, regexpr('id="sigma_std"', ui773, fixed = TRUE),
+                     regexpr('id="profondeur"', ui773, fixed = TRUE))
+a("aide sur la virgule affichee sous le champ sigma standard, meme texte que sous les grilles (#773)",
+  grepl("Dans un champ de nombre, un navigateur en anglais ne lit pas la virgule decimale (&laquo; 110,5 &raquo; devient 1105) : taper un point.",
+        bloc773, fixed = TRUE) && grepl(ea$AIDE_VIRGULE, bloc773, fixed = TRUE))
+)---"
   .script <- tempfile(fileext = ".R")
   writeLines(c(
     'suppressMessages(library(shiny))',
@@ -2229,7 +2323,7 @@ rm("showNotification", envir = ea)
     '             seed = 20260831, delta_apriori = FALSE, theta_equiv = 0.10,',
     '             methode = "premium", nature_donnees = "brutes", profondeur = 8,',
     '             date_reference = DATE_REFERENCE_TESTS)',
-    .bloc_155, .bloc_212, .bloc_199, .bloc_240, .bloc_498, .bloc_236, .bloc_412, .bloc_483, .bloc_499, .bloc_497, .bloc_518, .bloc_556, .bloc_569, .bloc_567, .bloc_636, .bloc_634, .bloc_637, .bloc_725, .bloc_726), .script)
+    .bloc_155, .bloc_212, .bloc_199, .bloc_240, .bloc_498, .bloc_236, .bloc_412, .bloc_483, .bloc_499, .bloc_497, .bloc_518, .bloc_556, .bloc_569, .bloc_567, .bloc_636, .bloc_634, .bloc_637, .bloc_725, .bloc_726, .bloc_773), .script)
   # Processus fils lance depuis la racine du depot : app.R y source
   # R/engine.R par chemin relatif. --vanilla ignore .Renviron et .Rprofile :
   # les bibliotheques de ce processus (.libPaths()) lui sont transmises par
@@ -2246,8 +2340,8 @@ rm("showNotification", envir = ea)
                         setwd(.ici)
                       })
   .lignes <- grep("^ASSERT\t", .sortie, value = TRUE)
-  verifier("processus Shiny (partie 2 sur 2) : 271 assertions rendues", length(.lignes) == 271L)
-  if (length(.lignes) != 271L) cat(utils::tail(.sortie, 10), sep = "\n")
+  verifier("processus Shiny (partie 2 sur 2) : 281 assertions rendues", length(.lignes) == 281L)
+  if (length(.lignes) != 281L) cat(utils::tail(.sortie, 10), sep = "\n")
   for (.l in strsplit(.lignes, "\t", fixed = TRUE))
     verifier(paste("Application :", .l[2]), identical(.l[3], "TRUE"))
   # Scenarios du processus fils que leur libelle seul dit sautes : sa sortie
