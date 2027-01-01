@@ -1,0 +1,7 @@
+replications 4000 ; colonnes communes 196 ; cellules 784000 dont non NA 645295 ; nouvelles : 
+    
+     bord0 bord1 interieur
+  J1   930   995        75
+  J2   814   722       464
+ECART : 22 cellule(s) differente(s), 1 replication(s) ; colonnes : p_mc:DW = 1 ; p_mc:Grubbs = 1 ; p_mc:BP = 1 ; p_mc:BP79 = 1 ; p_mc:White = 1 ; p_mc:GQ = 1 ; p_mc:LB2 = 1 ; e_mc:DW = 1 ; e_mc:Grubbs = 1 ; e_mc:BP = 1 ; e_mc:BP79 = 1 ; e_mc:White = 1 ; e_mc:GQ = 1 ; e_mc:LB2 = 1 ; p_retenue:Heteroscedasticite vs volume - Breusch-Pagan studentise (Koenker) = 1 ; p_retenue:Ljung-Box (retard 2) = 1 ; p_retenue:Valeur aberrante isolee (Grubbs) = 1 ; minf:C. = 1 ; pf:E. = 1 ; ef:E. = 1 ; sf:E. = 1 ; minf:E. = 1
+cas negatifs detectes : ulp TRUE ; colonne TRUE ; partielle TRUE ; vide TRUE 

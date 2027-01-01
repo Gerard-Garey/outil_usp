@@ -24,3 +24,4 @@ Scripts versés tels qu'exécutés, chemins de session compris ; classeurs, imag
 
 Les SHA cités par les rapports `docwriter-1` et `architect-4` sont ceux des clones de travail des agents ; les commits ont été repris à contenu identique sous d'autres SHA (`git log 49598091..9b8472e9`).
 - `audit-10/`, `app-review-5/` : correction de l'interface (#773), `app.R` de md5 `8d6c1c0e7fa84ea9a87206e6809c851d`.
+- `actuary-14/` : visa de la calibration du 01/01/2027 (#677) ; comparaison avec la mesure du 26/12, rejeu de la réplication 96 à quatre états du moteur, mécanisme, recomptage.
