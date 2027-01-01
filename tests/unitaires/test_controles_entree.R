@@ -2914,21 +2914,23 @@ if (nzchar(Sys.which("zip"))) {
   # est la meme pour les primes et la reserve no 1 (engine_lire_donnees_csv()).
   # feuille749 : tableau d en ligne 1 et suivantes ; att, attributs de <row>,
   # nommes par la ligne ; sup, cellules ajoutees en fin de ligne, de meme (une
-  # ligne sans donnees est ajoutee) ; avant, XML place avant <sheetData>.
+  # ligne sans donnees est ajoutee) ; avant, XML place avant <sheetData> ; cel,
+  # cellules ecrites a la place de celles du tableau, nommees par la reference.
   s749 <- utils::read.csv(file.path(RACINE, "tests", "donnees", "donnees_ln.csv"))
   t749 <- utils::read.csv(file.path(RACINE, "tests", "donnees", "triangle_mw.csv"))
   anc749 <- rbind(data.frame(t = -1:0, xt = c(95, 99), yt = c(85, 60)), s749)
   note749 <- cbind(s749, note = 41:48)
-  feuille749 <- function(d, att = character(0), avant = "", sup = character(0)) {
+  feuille749 <- function(d, att = character(0), avant = "", sup = character(0), cel = character(0)) {
     lettres <- LETTERS[seq_along(d)]
     n <- max(nrow(d) + 1L, as.integer(names(sup)))
     x <- vapply(seq_len(n), function(i) {
       v <- if (i == 1L) names(d) else if (i <= nrow(d) + 1L) unlist(d[i - 1L, ]) else numeric(0)
       ref <- paste0(lettres[seq_along(v)], rep(i, length(v)))
-      cel <- if (i == 1L) en487(ref, sprintf("<t>%s</t>", v)) else nb487(ref, sprintf("%.17g", v))[!is.na(v)]
+      x <- if (i == 1L) en487(ref, sprintf("<t>%s</t>", v)) else nb487(ref, sprintf("%.17g", v))
+      x[is.na(v)] <- ""; x[ref %in% names(cel)] <- cel[intersect(ref, names(cel))]
       k <- as.character(i)
       sprintf('<row r="%d"%s>%s%s</row>', i, if (k %in% names(att)) paste0(" ", att[[k]]) else "",
-              paste(cel, collapse = ""), if (k %in% names(sup)) sup[[k]] else "")
+              paste(x, collapse = ""), if (k %in% names(sup)) sup[[k]] else "")
     }, "")
     classeur487(list(list(nom = "D", fichier = "sheet1.xml", xml = paste(x, collapse = ""))), avant = avant)
   }
@@ -2976,9 +2978,9 @@ if (nzchar(Sys.which("zip"))) {
   # Cellule qui compte : texte lu non vide (.nettoyer_cellules()). Ligne 10
   # sous les huit annees : le tableau garde sa ligne de fin, l'interpretation la retire.
   reserve749 <- function(cellules) lu749(feuille749(s749, c("10" = 'hidden="1"'), sup = c("10" = cellules)))$int
-  verifier("xlsx (#749) : ligne masquee sans valeur (cellules stylees, <v/>, texte blanc ou vide, chaine partagee vide, formule de resultat \"\" ou sans <v>) : series identical() ; ligne masquee a note seule, zero, booleen ou formule de resultat non vide : refus",
+  verifier("xlsx (#749) : ligne masquee sans valeur (cellules stylees, <v/>, texte blanc ou vide, chaine partagee vide, formule de resultat \"\") : series identical() ; ligne masquee a note seule, zero, booleen ou formule de resultat non vide : refus",
            all(vapply(c('<c r="A10" s="0"/><c r="B10"><v/></c>', en487("A10", "<t> </t>"), en487("A10", "<t></t>"), '<c r="A10" t="str"><f>A1</f><v></v></c>',
-                        '<c r="A10" t="str"><f>A1</f><v>&#10;</v></c>', '<c r="A10"><f>A1</f></c>'),
+                        '<c r="A10" t="str"><f>A1</f><v>&#10;</v></c>'),
                       function(x) identical(reserve749(x), temoin749$s$int), NA)) &&
              { f <- classeur487(list(list(nom = "D", fichier = "sheet1.xml", xml = paste0(ent574, ligne487(2, c(nb487("A2", 1), nb487("B2", 11.5), nb487("C2", 2))),
                                                                                           '<row r="3" hidden="1">', ps487("A3", 0), "</row>"))), shared = "<si><t> </t></si>")
@@ -3058,6 +3060,42 @@ if (nzchar(Sys.which("zip"))) {
   verifier("xlsx (#749) : feuille masquee partout mais sans valeur, ou vide : meme lecture qu'avant (tableau vide)",
            { f <- classeur487(list(list(nom = "D", fichier = "sheet1.xml", xml = '<row r="1" hidden="1"><c r="A1" s="1"/></row>')), avant = '<x:cols><x:col min="1" max="1" hidden="1"/></x:cols>')
              r <- lu749(f); identical(dim(r$tab), c(0L, 0L)) && identical(r$int$erreurs, "Fichier vide ou illisible comme tableau.") })
+
+  # Cellule a formule sans resultat enregistre (#764, regle R8 ; cas de test de
+  # l'avis d'actuary, docs/revues/20261231-revue-version-4.0.0-3/
+  # actuary-8-avis-seconde-seance.md, par. 1). formes764 : ecritures d'une
+  # formule sans resultat ; f764, cellules nommees par leur reference.
+  trap764 <- utils::read.csv(file.path(RACINE, "tests", "donnees", "triangle_mw_trapeze.csv"))
+  formes764 <- c('<c r="%s"><f>1+1</f></c>', '<c r="%s"><f>1+1</f><v/></c>', '<c r="%s"><f>1+1</f><v></v></c>', '<c r="%s" t="n"><f>1+1</f></c>',
+                 '<c r="%s" t="str"><f>1+1</f></c>', '<c r="%s"><f t="shared" si="0"/></c>')
+  f764 <- function(refs, forme = formes764[1L]) stats::setNames(sprintf(forme, refs), refs)
+  formules764 <- function(f, k) leve749(f, sprintf(TEXTE_REFUS_FORMULES, k))
+  verifier("xlsx (#764) : derniere annee d'une serie en formules sans resultat (sans <v>, <v/>, <v></v>, t=\"n\", t=\"str\" sans <v>, formule partagee) : refus, cellules citees, texte exact (avant : 7 annees lues pour 8, sans message, sauf <v></v>, refuse)",
+           all(vapply(formes764, function(x) formules764(feuille749(s749, cel = f764(c("A9", "B9", "C9"), x)), "A9, B9, C9"), NA)) &&
+             identical(sprintf(TEXTE_REFUS_FORMULES, "A9"), "Classeur refuse : cellule(s) a formule sans valeur calculee dans la feuille lue (A9). L'outil ne calcule pas les formules : il lirait ces cellules comme vides, et une annee pourrait manquer sans message. Ouvrir le classeur dans un tableur, verifier les valeurs calculees, l'enregistrer, puis le fournir de nouveau. Si le refus persiste, remplacer ces formules par leurs valeurs."))
+  verifier("xlsx (#764) : formules sans resultat en derniere ligne d'un trapeze (i et montant), en derniere colonne du triangle 8 x 8 (en-tete et montant) : refus, cellules citees (avant : 7 x 6 et 8 x 7 lus)",
+           identical(dim(trap764), c(8L, 7L)) && formules764(feuille749(trap764, cel = f764(c("A9", "B9"))), "A9, B9") &&
+             formules764(feuille749(t749, cel = c(f764("I1", formes764[5L]), f764("I2"))), "I1, I2"))
+  verifier("xlsx (#764) : formule sans resultat sous la diagonale, dans une colonne de notes non lue (cinq cellules citees puis le nombre des autres), sur une ligne de reserve, visible ou masquee (motif des formules, avant celui des lignes masquees) : refus",
+           formules764(feuille749(t749, cel = f764("I9")), "I9") &&
+             formules764(feuille749(note749, cel = f764(paste0("D", 2:9))), "D2, D3, D4, D5, D6 et 3 autre(s)") &&
+             all(vapply(list(character(0), c("10" = 'hidden="1"')), function(a)
+               formules764(feuille749(s749, a, sup = c("10" = paste(f764(c("A10", "B10")), collapse = ""))), "A10, B10"), NA)) &&
+             formules764(feuille749(s749, c("9" = 'hidden="1"'), cel = f764("B9")), "B9"))
+  verifier("xlsx (#764) : formule de resultat vide (t=\"str\", <v></v> ou <v/>), ligne masquee ou non ; formules a valeur enregistree, ou a chaine en ligne ; cellule stylee ou <v/> sans formule ; <f> dans un <extLst> : lus comme avant",
+           all(vapply(c("<v></v>", "<v/>"), function(v) all(vapply(list(character(0), c("10" = 'hidden="1"')), function(a)
+             identical(lu749(feuille749(s749, a, sup = c("10" = sprintf('<c r="A10" t="str"><f>A9</f>%s</c>', v))))$int, temoin749$s$int), NA)), NA)) &&
+             pareil749(feuille749(s749, cel = c(A9 = '<c r="A9"><f>A8+1</f><v>8</v></c>', B9 = sprintf('<c r="B9"><f t="shared" si="0"/><v>%.17g</v></c>', s749$xt[8L]),
+                                                C1 = '<c r="C1" t="str"><f>A1</f><v>yt</v></c>', B1 = '<c r="B1" t="inlineStr"><f>A1</f><is><t>xt</t></is></c>')), "s") &&
+             all(vapply(c('<c r="D9" s="0"/>', '<c r="D9"><v/></c>', '<c r="D9" s="0"><extLst><ext uri="u"><f>A1</f></ext></extLst></c>'),
+                        function(x) pareil749(feuille749(s749, sup = c("9" = x)), "s"), NA)) &&
+             pareil749(feuille749(s749, cel = c(C9 = sprintf('<c r="C9"><v>%.17g</v><extLst><ext uri="u"><f>A1</f></ext></extLst></c>', s749$yt[8L]))), "s"))
+  verifier("xlsx (#764) : ordre des refus : erreur de calcul (R7), contenu et type (t=\"s\" ou t=\"b\" sans <v>, formule comprise), formule sans resultat (t=\"b\" a <v></v> comprise), puis nombre",
+           leve749(feuille749(s749, cel = c(f764("A9"), C9 = '<c r="C9" t="e"><f>1/0</f><v>#DIV/0!</v></c>')),
+                   "Cellule(s) en erreur de calcul dans la feuille lue (C9 : #DIV/0!) : une cellule en erreur ne porte pas de donnee. Corriger ou effacer ces cellules, puis enregistrer de nouveau le classeur.") &&
+             all(vapply(c("s", "b"), function(t) leve749(feuille749(s749, cel = c(f764("A9"), C9 = sprintf('<c r="C9" t="%s"><f>A1</f></c>', t))),
+                                                         texte574r8c(sprintf('C9 : t="%s" sans <v>', t))), NA)) &&
+             formules764(feuille749(s749, cel = c(A9 = '<c r="A9" t="b"><f>A1</f><v></v></c>', C9 = '<c r="C9"><v>0x10</v></c>')), "A9"))
   verifier("xlsx (#574, R3) : <x:c>, <v> dans l'<extLst> d'une cellule avant son <v> (avant : 9 lu par les deux chemins ; refus du segment), </v >, texte dans <is> hors de <t>, <is/>, \"<\" hors balise, texte dans <row> : refus R3, position citee",
            rb574(feuille575(ser574('<x:c r="B2"><x:v>11.5</x:v></x:c>'), NULL), texte574r3("balise <x:c>, apres la cellule A2")) &&
              rb574(feuille575(ser574('<c r="B2"><extLst><ext uri="u"><v>9</v></ext></extLst><v>11.5</v></c>'), NULL),
@@ -3390,7 +3428,7 @@ if (nzchar(Sys.which("zip"))) {
              rb574(b2_574c('<c r="B2" t="inlineStr"><v>11.5</v><is><t>11.5</t></is></c>'), texte574r8c("B2 : t=\"inlineStr\" avec <v>")) &&
              rb574(b2_574c('<c r="B2" t="inlineStr"><v>11.5</v></c>'), texte574r8c("B2 : t=\"inlineStr\" avec <v>")) &&
              rb574(b2_574c('<c r="B2" t="s"/>', '<c r="D2"><v>0x10</v></c>'), texte574r8c("B2 : t=\"s\" sans <v>")))
-  verifier("xlsx (#574, R7, R8) : temoins lus (xt = 11.5) : blancs XML de bord, CR final, +1.15E+1, t=\"n\", <f> puis <v>, t=\"s\" d'indice 01, t=\"str\", t=\"inlineStr\" portant <v/> ; \"11.\" lu 11, \"+.5e-3\" lu 5e-4, 1e400 lu Inf ; B2 NA : <v/> sans t, <f> sans <v>, t=\"str\" sans <v> ou avec <v/>, t=\"inlineStr\" sans <is> ou avec <v/> seul ; t=\"str\" <v></v> lu \"\"",
+  verifier("xlsx (#574, R7, R8) : temoins lus (xt = 11.5) : blancs XML de bord, CR final, +1.15E+1, t=\"n\", <f> puis <v>, t=\"s\" d'indice 01, t=\"str\", t=\"inlineStr\" portant <v/> ; \"11.\" lu 11, \"+.5e-3\" lu 5e-4, 1e400 lu Inf ; B2 NA : <v/> sans t, t=\"str\" sans <v>, ou a formule avec <v/>, t=\"inlineStr\" sans <is> ou avec <v/> seul ; t=\"str\" <v></v> lu \"\"",
            local({ lit <- function(x) chemins483(b2_574c(x), lire487)
              val <- function(x, attendu) tous487(lit(x), function(d) is.data.frame(d) && identical(as.numeric(d$xt[1]), attendu))
              brut <- function(x, attendu) tous487(lit(x), function(d) is.data.frame(d) && identical(d$xt[1], attendu))
@@ -3399,7 +3437,7 @@ if (nzchar(Sys.which("zip"))) {
                           '<c r="B2" t="str"><f>A1</f><v>11.5</v></c>', '<c r="B2" t="inlineStr"><v/><is><t>11.5</t></is></c>'),
                         val, logical(1), attendu = 11.5)) &&
                val('<c r="B2"><v>11.</v></c>', 11) && val('<c r="B2"><v>+.5e-3</v></c>', 5e-4) && val('<c r="B2"><v>1e400</v></c>', Inf) &&
-               all(vapply(c('<c r="B2"><v/></c>', '<c r="B2"><f>1+1</f></c>', '<c r="B2" t="str"><f>A1</f></c>',
+               all(vapply(c('<c r="B2"><v/></c>', '<c r="B2" t="str"/>',
                             '<c r="B2" t="str"><f>""</f><v/></c>', '<c r="B2" t="inlineStr"/>', '<c r="B2" t="inlineStr"><v/></c>'),
                           function(x) tous487(lit(x), function(d) is.data.frame(d) && is.na(d$xt[1])), logical(1))) &&
                brut('<c r="B2" t="str"><f>""</f><v></v></c>', "") }))
@@ -3409,7 +3447,8 @@ if (nzchar(Sys.which("zip"))) {
   verifier("xlsx (#574, R7, R8) : 10^6 cellules dont 2 x 10^5 fautives : refus R8 puis R7 en moins de 10 s chacun, controle seul, cinq positions citees puis \"et 199995 autre(s)\"",
            local({ n <- 1e6
              cc <- list(balise = rep("<c>", n), typ = rep(c(NA, "n", "str", "s", "b"), length.out = n),
-                        v = rep(c("0x10", "1.5e3", "x", "12", "1"), length.out = n), is = rep(FALSE, n), r_brut = rep("A1", n))
+                        v = rep(c("0x10", "1.5e3", "x", "12", "1"), length.out = n), is = rep(FALSE, n), r_brut = rep("A1", n),
+                        formule = rep(TRUE, n), v_balise = rep(TRUE, n))
              t0 <- proc.time()[["elapsed"]]
              m8 <- tryCatch(.xlsx_controler_contenus(cc), error = function(e) conditionMessage(e))
              t8 <- proc.time()[["elapsed"]] - t0

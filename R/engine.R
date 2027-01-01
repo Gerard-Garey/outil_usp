@@ -10327,8 +10327,8 @@ engine_ecrire_csv <- function(df, chemin) {
 # reference de forme non attendue (#557, D-S1-9), attribut hors liste (R4) ; limites
 # d'une feuille (R5) ; reference en double (R6) ; ordre de lecture (R6b,
 # D-S1-11) ; type de cellule, t="d" et t="e" compris (R7, D-S1-2) ; contenu
-# de cellule (R8) et references numeriques de caractere (D-S1-18,
-# D-S1-23) ; table des chaines partagees (R9 : segments <r> sans <rPr>,
+# de cellule, formule sans resultat enregistre comprise (R8, #764), et
+# references numeriques de caractere (D-S1-18, D-S1-23) ; table des chaines partagees (R9 : segments <r> sans <rPr>,
 # #557, <rPh .../> auto-fermante et plusieurs <t> directs, #572, regle
 # generale) ; indice de chaine partagee hors de la table (R10, #575) ;
 # etendue des cellules (R11) ; ligne 1 sans aucune valeur (R12, #522) ; ligne
@@ -10778,7 +10778,8 @@ XML_MOTIF_BALISE <- "<[^<>\"']*+(?:(?:\"[^\"<]*+\"|'[^'<]*+')[^<>\"']*+)*+>"
 # feuille admise par la regle R3 (.xlsx_controler_structure()), chaque
 # cellule porte au plus un <v> et un <is>, sans balise dans <v> ni texte
 # hors de <t> dans <is>. Renvoie list(cellules, balise, ref, typ, r_brut, v,
-# is, is_contenu, deb, fin_ouv, fin, v_deb, v_fin, is_deb, is_fin, t_fin) :
+# is, is_contenu, deb, fin_ouv, fin, v_deb, v_fin, is_deb, is_fin, t_fin,
+# formule, v_balise) :
 # ref et typ valent NA pour un attribut absent ; r_brut, la reference telle
 # qu'ecrite ; v, le texte entre <v ...> et </v> (NA sans <v> ni pour <v/>) ;
 # is, vrai si la cellule porte <is> ; is_contenu, le texte entre <is> et
@@ -10786,7 +10787,8 @@ XML_MOTIF_BALISE <- "<[^<>\"']*+(?:(?:\"[^\"<]*+\"|'[^'<]*+')[^<>\"']*+)*+>"
 # cellule), fin_ouv (dernier de sa balise ouvrante), fin (dernier de la
 # cellule), v_deb et v_fin (debut de <v ...> et de </v>), is_deb et is_fin
 # (debut de <is> et dernier octet de </is>), t_fin (debut du </t> qui ferme
-# le premier <t> de <is>). j : decoupage deja fait de xml (.xlsx_jetons()).
+# le premier <t> de <is>) ; formule et v_balise, vrais si la cellule a pour
+# enfant direct un <f>, resp. un <v>, meme vide (<f .../>, <v/> ; #764). j : decoupage deja fait de xml (.xlsx_jetons()).
 .xlsx_cellules <- function(xml, j = .xlsx_jetons(xml)) {
   g <- j$genre; nm <- j$nom; n <- length(g)
   delta <- ifelse(g == "o", 1L, ifelse(g == "f", -1L, 0L))
@@ -10803,9 +10805,10 @@ XML_MOTIF_BALISE <- "<[^<>\"']*+(?:(?:\"[^\"<]*+\"|'[^'<]*+')[^<>\"']*+)*+>"
   }
   fe <- ifelse(g[ic] == "v", ic, suivante(ic, fc))
   fe[is.na(fe)] <- ic[is.na(fe)]
-  # enfant direct de nom e, ouvrant (non vide) : premier par cellule
-  enfant <- function(e) {
-    cand <- which(nm == e & g == "o")
+  # enfant direct de nom e : premier par cellule ; ouvrant (non vide), ou aussi
+  # vide avec genres = c("o", "v")
+  enfant <- function(e, genres = "o") {
+    cand <- which(nm == e & g %in% genres)
     k <- findInterval(cand, ic)
     a <- k > 0L
     cand <- cand[a]; k <- k[a]
@@ -10843,7 +10846,8 @@ XML_MOTIF_BALISE <- "<[^<>\"']*+(?:(?:\"[^\"<]*+\"|'[^'<]*+')[^<>\"']*+)*+>"
        is_contenu = ifelse(is.na(ii), NA_character_, ifelse(is.na(fi), "", extrait(ii, fi))),
        deb = j$deb[ic], fin_ouv = j$fin[ic], fin = j$fin[fe],
        v_deb = pos(iv, "deb"), v_fin = pos(fv, "deb"),
-       is_deb = pos(ii, "deb"), is_fin = pos(fi, "fin"), t_fin = pos(ft, "deb"))
+       is_deb = pos(ii, "deb"), is_fin = pos(fi, "fin"), t_fin = pos(ft, "deb"),
+       formule = !is.na(enfant("f", c("o", "v"))), v_balise = !is.na(enfant("v", c("o", "v"))))
 }
 
 # Texte cite dans un refus du contrat ferme (#574 ; avis amont d'actuary, par.
@@ -11802,10 +11806,22 @@ XML_MOTIF_NOMBRE <- "^[ \t\r\n]*[+-]?([0-9]+(\\.[0-9]*)?|\\.[0-9]+)([eE][+-]?[0-
 #  - inlineStr : sans <v> (<is> facultatif) ;
 #  - cellule sans <v> ni <is> admise, sauf t="s" et t="b" (amendement Q5 :
 #    openxlsx lit sharedStrings[0] et "FALSE", et alloue 128 Go en
-#    XFD1048576, mesures).
-# Trois refus, dans cet ordre : contenu et type (positions "B2 : t=\"s\"
+#    XFD1048576, mesures) et, depuis #764, sauf si elle porte une formule ;
+#  - cellule a formule (<f> enfant direct : un <f> du contenu d'un <extLst>
+#    n'en est pas une) : resultat enregistre exige (decision du mainteneur du
+#    01/01/2027, avis d'actuary, docs/revues/20261231-revue-version-4.0.0-3/
+#    actuary-8-avis-seconde-seance.md, par. 1 ; revient, pour les seules
+#    formules, sur l'amendement Q5). A un resultat : un <v> non vide, une
+#    chaine en ligne, ou t="str" a <v> meme vide (<v></v>, <v/> : formule de
+#    resultat "", forme de LibreOffice). L'outil ne calcule pas les formules :
+#    sans resultat, la cellule etait lue vide, et une derniere annee ecrite en
+#    formules disparaissait sans message (8 annees lues 7, sigma_USP
+#    0.1018180583 au lieu de 0.1114524114 ; triangle 8 x 8 lu 8 x 7, mesures).
+#    Refus partout dans la feuille, colonnes non lues comprises.
+# Quatre refus, dans cet ordre : contenu et type (positions "B2 : t=\"s\"
 # avec <is>", "B2 : t=\"s\" sans <v>", "B2 : indice de chaine non entier",
-# "B2 : <is> sans t=\"inlineStr\"", "B2 : t=\"inlineStr\" avec <v>"), nombre
+# "B2 : <is> sans t=\"inlineStr\"", "B2 : t=\"inlineStr\" avec <v>"), formule
+# sans resultat ("B2" ; TEXTE_REFUS_FORMULES, texte d'actuary), nombre
 # ("B2 : 0x10", "B2 : valeur vide") et booleen ("B2 : 2"). Mesures avant
 # (185a3e7, openxlsx 4.2.5.2) : <v>0x10</v> lu 16, <v>1&#48;4.2</v>,
 # <v>1&lt;2</v>, <v>1>2</v> et <v>1e</v> lus 1, <v>104,2</v> lu 104 par
@@ -11813,6 +11829,7 @@ XML_MOTIF_NOMBRE <- "^[ \t\r\n]*[+-]?([0-9]+(\\.[0-9]*)?|\\.[0-9]+)([eE][+-]?[0-
 # ok = TRUE ; t="s" sans <v> lu 11.5 par openxlsx (sigma_USP 0.2005042338) ;
 # t="s" portant <is> : erreur R brute d'openxlsx (SET_STRING_ELT) ; <is>
 # sans t="inlineStr" lu 11.5. Cinq positions au plus par refus.
+TEXTE_REFUS_FORMULES <- "Classeur refuse : cellule(s) a formule sans valeur calculee dans la feuille lue (%s). L'outil ne calcule pas les formules : il lirait ces cellules comme vides, et une annee pourrait manquer sans message. Ouvrir le classeur dans un tableur, verifier les valeurs calculees, l'enregistrer, puis le fournir de nouveau. Si le refus persiste, remplacer ces formules par leurs valeurs."
 .xlsx_controler_contenus <- function(cc) {
   if (!length(cc$balise)) return(invisible(NULL))
   t <- ifelse(is.na(cc$typ), "", cc$typ)
@@ -11830,6 +11847,9 @@ XML_MOTIF_NOMBRE <- "^[ \t\r\n]*[+-]?([0-9]+(\\.[0-9]*)?|\\.[0-9]+)([eE][+-]?[0-
   if (length(k))
     .refus_lecture(sprintf("Classeur illisible : cellule dont le contenu ne correspond pas a son type (%s) dans la feuille lue ; l'outil ne lit pas cette forme de facon sure (une valeur pourrait etre mal lue). Enregistrer de nouveau le classeur depuis un tableur.",
                            .xlsx_cinq(k, function(i) paste0(ref(k[i]), " : ", ct[k[i]]))))
+  resultat <- (av & nzchar(v)) | is | (t == "str" & cc$v_balise)
+  k <- which(cc$formule & !resultat)
+  if (length(k)) .refus_lecture(sprintf(TEXTE_REFUS_FORMULES, .xlsx_cinq(k, function(i) ref(k[i]))))
   cite <- function(k) ifelse(grepl("^[ \t\r\n]*\\z", v[k], perl = TRUE), "valeur vide", .xlsx_citer(v[k]))
   k <- which(nombre & av & !grepl(XML_MOTIF_NOMBRE, v, perl = TRUE))
   if (length(k))
@@ -12398,7 +12418,7 @@ XML_CODES_REFERENCE_BLANCS <- c(9:13, 0x1680, 0x2000:0x2006, 0x2008:0x200A, 0x20
 # .xml_decoder(), comme a l'assemblage d'engine_lire_xlsx(), #606). Une
 # cellule nombre, booleenne ou d'erreur qui porte <v> reste une valeur ; une
 # cellule mise en forme sans valeur (<c r="A1" s="1"/>), <v/>, ou une
-# formule sans <v> n'en est pas une. Une reference de chaine partagee
+# formule sans <v> (refusee avant par R8, #764) n'en est pas une. Une reference de chaine partagee
 # illisible, ou hors de la table en appel direct, reste une valeur (pas de
 # refus ici sur une cellule mal formee ; engine_lire_xlsx() refuse avant
 # l'indice hors de la table, regle R10, #575). La sonde
@@ -13156,7 +13176,8 @@ CRC32_TABLE <- local({
 # lecture (regles R3 a R6, R6b et R11, #574), ou dont une ligne masquee porte
 # une valeur (regle R13, #749), ou dont une cellule a un type
 # hors de la liste (t absent, n, s, str, inlineStr, b) ou un contenu non
-# conforme a son type (regles R7 et R8, #574), ou dont la table des chaines
+# conforme a son type (regles R7 et R8, #574), ou dont une formule n'a pas de
+# resultat enregistre (regle R8, #764), ou dont la table des chaines
 # partagees sort de la structure admise (regle R9, #574). Le lecteur
 # dimensionne son tableau sur les seules cellules a valeur : une cellule
 # mise en forme sans valeur n'y est pas placee (openxlsx l'ignorait aussi).
