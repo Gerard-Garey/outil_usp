@@ -922,7 +922,8 @@ est absent au sens d'\code{.entete\_absent()}, lignes et colonnes vides selon
 position en lignes de données, de même que toute cellule renseignée d'une colonne ni numérique,
 ni texte, ni facteur (logique, date, instant, durée, octets bruts, complexe, liste), lue \code{NA} par
 \code{.en\_numerique()} (§\ref{sec:controles})~;
-conversion numérique d'un facteur par ses valeurs \\
+conversion numérique d'un facteur par ses valeurs~; refus d'une colonne~$t$, \code{xt} ou \code{yt} masquée dans
+le classeur lu (attribut \code{colonnes\_masquees}) \\
 \code{.echapper\_texte()} & textes, \code{guillemets} (\code{FALSE}) & textes cités dans un
 motif, de façon indépendante de la locale~: caractères de contrôle ASCII écrits par
 \code{encodeString()} (\code{\textbackslash t}, \code{\textbackslash n}), blanc, caractère de
@@ -1010,7 +1011,8 @@ puis refus d'un tel en-tête présent plusieurs fois,
 lignes et colonnes vides selon
 \code{.retirer\_lignes\_}\allowbreak\code{colonnes\_vides()}, valeurs de la colonne \code{i}
 contrôlées par \code{.motifs\_colonne\_i()}, dont le motif est remplacé par celui de la suite
-d'en-têtes en chiffres romains quand le I de la suite est la colonne \code{i}, puis colonne retirée,
+d'en-têtes en chiffres romains quand le I de la suite est la colonne \code{i}, puis colonne retirée, refus de toute colonne gardée qui est masquée dans le classeur lu
+(attribut \code{colonnes\_masquees}), colonne \code{i} comprise, avant les contrôles de contenu,
 en-têtes des années de développement contrôlés par \code{.entetes\_}\allowbreak\code{developpement()}, cellule non numérique refusée avec
 sa position, une cellule renseignée d'une colonne ni numérique, ni texte, ni facteur (logique,
 date\ldots) l'étant de même, colonne d'années d'accident d'un autre en-tête que \code{i} refusée par
@@ -1042,7 +1044,8 @@ désignation de la feuille lue par le classeur et ses relations, feuille à lire
 structure du bloc des données et segment de cellule, référence et attributs de cellule, limites,
 unicité et ordre des cellules, type et contenu de cellule, références numériques de caractère,
 forme et structure de la table des chaînes partagées, indice de chaîne absente de la table,
-étendue des valeurs et, sous \code{entete = TRUE}, ligne~1 sans valeur (§\ref{sec:controles})~;
+étendue des valeurs, sous \code{entete = TRUE}, ligne~1 sans valeur, et ligne masquée qui porte une
+valeur, ou masquage de forme non lue (§\ref{sec:controles})~;
 ces refus sont des erreurs de classe
 \code{usp\_refus\_lecture}, dont l'application affiche le texte, le refus d'une entrée dont le
 chemin sort du dossier de lecture et celui d'un fichier qui n'est pas une archive ZIP ou sans
@@ -1065,7 +1068,9 @@ rendue numérique que si toutes ses cellules à valeur sont des cellules nombre,
 caractères, interprétée en aval (§\ref{sec:controles})~; une colonne booléenne, rendue en
 caractères, est refusée en aval avec la position de ses cellules renseignées si elle porte $t$,
 \code{xt}, \code{yt} ou une colonne du triangle (\code{.en\_numerique()}, mesuré)~; nom de la
-feuille lue en attribut \code{feuille\_lue} du tableau si le classeur a plusieurs feuilles \\
+feuille lue en attribut \code{feuille\_lue} du tableau si le classeur a plusieurs feuilles, et
+positions des colonnes masquées qui portent une valeur en attribut \code{colonnes\_masquees}, s'il y
+en a \\
 \code{.xlsx\_texte()},\newline \code{.xml\_fins\_de\_ligne()},\newline \code{.xml\_decoder()},\newline \code{.xml\_textes()},\newline
 \code{.xlsx\_paires()},\newline \code{.xlsx\_attribut()},\newline \code{.xlsx\_balises()},\newline
 \code{.xlsx\_chemin\_sort()},\newline \code{.xlsx\_cellules()}
@@ -1146,8 +1151,8 @@ d'une partie~; texte des relations~; balises \code{<sheet>} et \code{<Relationsh
 relations, balises \code{<Relationship>}, rangs de la feuille retenue et de sa relation,
 identifiant de celle-ci &
 contrôle unique d'admission du contrat de forme du classeur, règles appliquées dans l'ordre
-du §\ref{sec:controles}, qui rend le rang de la feuille, son XML, les chaînes de la table et les
-cellules admises~; position du premier octet nul ou du premier octet de la première séquence
+du §\ref{sec:controles}, qui rend le rang de la feuille, son XML, les chaînes de la table, les
+cellules admises et les positions des colonnes masquées qui portent une valeur~; position du premier octet nul ou du premier octet de la première séquence
 UTF-8 invalide, \code{NA} pour un texte valide~; refus d'un commentaire, d'une section CDATA,
 d'une déclaration de type de document ou d'une instruction de traitement, la seule déclaration
 XML initiale conforme à sa grammaire étant admise~; refus, dans le texte des relations aux fins
@@ -1205,6 +1210,19 @@ en-têtes (\code{XML\_CODES\_REFERENCE\_BLANCS}, ou blanc de la locale de la ses
 tronqué à 20~caractères suivis de «~\code{...}~», puis échappé par \code{.echapper\_texte()}~;
 cinq premières positions distinctes, suivies du nombre des autres~; position d'un octet dite
 par rapport aux cellules («~\code{dans la cellule B2}~», «~\code{apres la cellule B2}~»\ldots) \\
+\code{.xlsx\_controler\_}\newline\code{masquage()},\newline \code{.xlsx\_masquage()},\newline
+\code{.xlsx\_attribut\_}\newline\code{unique()},\newline \code{.xlsx\_valeurs()},\newline
+\code{.motif\_colonnes\_}\newline\code{masquees()}
+& XML de la feuille, chaînes de la table, cellules~; balises \code{<row>} ou \code{<col>}, attribut
+de dimension (\code{ht} ou \code{width})~; balises, nom d'attribut~; cellules, chaînes de la table,
+rangs~; positions de colonnes &
+refus des lignes masquées qui portent une valeur (\code{TEXTE\_REFUS\_LIGNES\_MASQUEES}) et d'un
+masquage de forme non lue (\code{TEXTE\_REFUS\_FORME\_MASQUAGE}), positions des colonnes masquées qui
+portent une valeur rendues~; pour chaque balise, masquée ou non, et formes non lues de
+\code{hidden} et de la dimension~; valeur de l'attribut dans chaque balise, et faute s'il est répété
+ou préfixé (\code{XML\_MOTIF\_PAIRE})~; texte lu de chaque cellule, le même pour la règle du masquage
+et pour le tableau rendu~; motif de refus des colonnes lues mais masquées, citées par leurs lettres
+(\code{MOTIF\_COLONNES\_MASQUEES}), commun aux séries et au triangle (§\ref{sec:controles}) \\
 \code{engine\_ecrire\_xlsx()} & \code{df}, \code{chemin}, \code{feuille} (\code{"Donnees"}) &
 chemin du fichier écrit par l'écrivain interne, seul écrivain de l'outil,
 résolu avant tout changement de répertoire (\code{.xlsx\_chemin\_sortie()}) et rendu seulement si
@@ -5876,7 +5894,9 @@ CSV en gardant ses lignes vides. Un classeur est lu dans sa première
 feuille de calcul, dans l'ordre que le classeur lui-même donne à ses feuilles, les feuilles de
 graphique placées avant étant passées, et non dans le premier
 fichier de feuille par ordre alphabétique. Si cette feuille est masquée, le classeur est refusé
-(règle «~Désignation de la feuille lue~»)~; une autre feuille masquée est sans effet. Limite~: un
+(règle «~Désignation de la feuille lue~»)~; une autre feuille masquée est sans effet. Dans la feuille
+lue, une ligne masquée, ou une colonne masquée que l'outil lit, est refusée (règle «~Lignes et
+colonnes masquées~»). Limite~: un
 brouillon \emph{visible} placé en tête est lu à la place des données, l'outil ne pouvant l'en
 distinguer (mesuré)~; quand le classeur a plusieurs feuilles, le lecteur rend donc le nom de celle
 qu'il a lue (attribut \code{feuille\_lue}), que l'application affiche dans le statut d'import, et non au démarrage.
@@ -5900,7 +5920,8 @@ liraient juste l'un et l'autre. Il refuse en outre des formes qu'un outil d'écr
 classeur produit~: une cellule en erreur de calcul (\code{t="e"}), qu'\code{openxlsx::write.xlsx()}
 écrit pour une valeur manquante (\code{keepNA = TRUE}) ou infinie (mesuré, ci-dessous) et
 qu'un tableur écrit pour une formule en erreur (non vérifié sur un classeur de tableur)~; une
-première feuille de calcul masquée~; un retour chariot écrit par une référence numérique dans un
+première feuille de calcul masquée~; une ligne remplie mais masquée, filtrée, repliée ou de hauteur
+nulle~; un retour chariot écrit par une référence numérique dans un
 texte, forme qu'écrivent LibreOffice et openpyxl (mesuré, règle «~Références numériques de
 caractère~»)~; un
 texte qui porte
@@ -6262,11 +6283,54 @@ le lecteur interne alloue un tableau de A1 à la dernière cellule à valeur, co
 \code{openxlsx}, à qui une valeur placée en XFD1048576 demande une allocation de 128~Go (mesuré).
 \item \emph{Ligne~1}~: sous \code{entete = TRUE}, une ligne~1 sans valeur est refusée
 (ci-dessous).
+\item \emph{Lignes et colonnes masquées} (\code{.xlsx\_controler\_}\allowbreak\code{masquage()}). L'outil
+lit toutes les lignes de la feuille~: sans ce refus, des années masquées, filtrées ou repliées dans
+le tableur entreraient dans le calcul sans message (mesuré~: jeu de contrôle précédé de deux années
+masquées, $\sigma_{\mathrm{USP}}$ qui vaudrait $0{,}1198$, au lieu de $0{,}1115$ sur les huit années
+visibles~; trapèze de contrôle dont les années d'accident 0 et~1 sont masquées, $0{,}0476$ au lieu de
+$0{,}0588$). Une ligne ou une colonne est tenue pour masquée si son attribut \code{hidden} vaut
+\code{1} ou \code{true}, ou si sa dimension (\code{ht}, \code{width}) est nulle~; elle n'est jugée que
+si une de ses cellules porte une valeur une fois lue, ce que n'est ni un texte fait de blancs, ni une
+formule de résultat vide. Une \emph{ligne} masquée, ligne d'en-tête comprise, fait refuser le classeur
+(\code{TEXTE\_REFUS\_}\allowbreak\code{LIGNES\_MASQUEES}). Pour une \emph{colonne}, seule
+l'interprétation du tableau dit si elle est lue~: sa position accompagne le tableau rendu (attribut
+\code{colonnes\_masquees}), et c'est \code{engine\_lire\_donnees\_csv()} qui la refuse si elle est~$t$,
+\code{xt} ou \code{yt}, et \code{engine\_lire\_triangle()} dans tous les cas, colonne \code{i} comprise,
+par un motif d'erreurs (\code{MOTIF\_COLONNES\_MASQUEES}) et non par une erreur levée~; une colonne
+masquée qu'une série ne lit pas (notes) est sans effet (mesuré). Est refusé aussi un attribut
+\code{hidden}, \code{ht} ou \code{width} répété, préfixé ou d'une autre forme (\code{hidden="TRUE"},
+dimension négative ou non numérique), ou une balise \code{<col>} masquée dont les bornes ne se lisent
+pas (\code{TEXTE\_REFUS\_}\allowbreak\code{FORME\_MASQUAGE})~: l'outil ne peut pas dire si la valeur est
+visible. Une dimension nulle sans \code{hidden} est refusée par précaution, alors que LibreOffice~24.2
+affiche la ligne ou la colonne (mesuré)~: XlsxWriter écrit ainsi une colonne de largeur nulle
+(mesuré), et ce que montre Excel n'est pas vérifié. L'attribut \code{zeroHeight}, qui masque les
+lignes par défaut, est au contraire sans effet~: il ne cache que les lignes absentes du fichier,
+LibreOffice~24.2 affichant celles qui y sont écrites (mesuré). Contrepartie~: un classeur aux données
+justes est refusé aussi si sa ligne d'en-tête, ou une colonne qu'il faut lire, est masquée~; il suffit
+de l'afficher et d'enregistrer (\code{docs/tableaux/}\allowbreak\code{20261231-}\allowbreak\code{issue749-lignes-}\allowbreak\code{colonnes-masquees.md}).
+Le motif invite à supprimer les lignes ou les colonnes qui ne doivent pas être lues~: écarter une année
+est un choix de données, que l'entreprise documente (article~219, paragraphe~1, point~e)).
 \end{itemize}
-Tous ces refus sont des erreurs de classe \code{usp\_refus\_lecture}, dont l'application affiche
+Tous ces refus, hors celui d'une colonne masquée, sont des erreurs de classe \code{usp\_refus\_lecture}, dont l'application affiche
 le texte~; le refus d'une entrée dont le chemin sort du dossier de lecture, un fichier qui n'est pas
 une archive ZIP et une feuille introuvable («~\code{Classeur illisible : aucune feuille trouvee.}~»)
 restent des erreurs ordinaires, signalées par le message fixe de l'application.
+
+\emph{Valeurs invisibles~: limites.} Un fichier CSV ne dit pas quelles lignes étaient masquées~:
+exporté d'une feuille filtrée, il peut porter toutes les lignes, que l'outil lit alors sans message
+(mesuré, LibreOffice~24.2~: dix années lues pour huit visibles, $\sigma_{\mathrm{USP}} = 0{,}1198$ au
+lieu de $0{,}1115$~; comportement d'Excel non vérifié). Ne sont pas reconnus non plus dans un
+classeur~: une hauteur ou une largeur très petite mais non nulle~; un plan replié signalé par le seul
+attribut \code{collapsed}, que LibreOffice masque et qu'aucun écrivain essayé ne produit (mesuré)~;
+une largeur de colonne nulle par défaut (\code{defaultColWidth})~; une valeur rendue invisible par sa
+couleur ou son format de nombre. La règle des lignes et colonnes masquées n'a été essayée sur aucun
+classeur écrit par Excel~: qu'il marque par \code{hidden} les lignes filtrées et repliées est une hypothèse. Seule la relecture des
+données affichées contre leur source couvre ces cas. En appel direct, l'attribut
+\code{colonnes\_masquees} se perd si l'on choisit des colonnes avant l'interprétation
+(\code{df[, c("t", "xt", "yt")]}, par exemple), et devient faux si l'on en retire une
+(\code{df[["note"]] <- NULL})~: une colonne masquée peut alors être lue sans refus, ou une autre refusée à
+tort (mesuré). Le tableau se transmet donc tel que le rend \code{engine\_lire\_xlsx()}, ce que fait
+l'application.
 
 \emph{Lecteur unique et ses limites.} Un classeur admis est lu par le seul lecteur interne~: sa
 lecture dépend du code de \code{R/engine.R} et de~R, que l'empreinte md5 de
@@ -23313,8 +23377,10 @@ par \code{.xlsx\_controler\_}\allowbreak\code{balises\_relation()},
 \code{.xlsx\_controler\_}\allowbreak\code{partagees()}, indices par
 \code{.xlsx\_controler\_}\allowbreak\code{indices\_partages()}, étendue par
 \code{.xlsx\_controler\_}\allowbreak\code{etendue()}, ligne d'en-tête par
-\code{.xlsx\_controler\_}\allowbreak\code{ligne\_entete()}, refus motivés par
-\code{.refus\_lecture()}) \\
+\code{.xlsx\_controler\_}\allowbreak\code{ligne\_entete()}, lignes et colonnes masquées par
+\code{.xlsx\_controler\_}\allowbreak\code{masquage()}, refus motivés par
+\code{.refus\_lecture()})~; colonnes lues mais masquées refusées par
+\code{.motif\_colonnes\_}\allowbreak\code{masquees()} \\
 Contrôles numériques de l'estimation (famille~H~; §\ref{sec:controles},
 fiches~\ref{fiche:foc} et~\ref{fiche:multi-demarrages}) & \code{usp\_controles\_numeriques()},
 qui produit les deux entrées ajoutées à \code{res\$controles} par \code{run\_engine()}~;
