@@ -19,3 +19,7 @@ Scripts versés tels qu'exécutés, chemins de session compris ; classeurs, imag
 - `actuary-13/` : relecture de la reprise ; classeur réenregistré par LibreOffice à dernière année restée à 0 (`w.py`, `m2.R`, `m3.R`), types des lignes M1 à M3 (`m.R`).
 - `regulatory-6/` : année supprimée dans le fichier, sans trace (`m.R`, recopié de la commande exécutée, le fichier ayant été remplacé ensuite par un homonyme).
 - `app-review-4/` : revue finale de l'interface au navigateur ; captures, rapports et PDF non versés.
+- `audit-9/` : revue finale du code ; interactions entre #764, #770 et #771, ancien et nouveau moteur comparés par `identical()`.
+- `regulatory-7/` : veille du 01/01/2027, requêtes et relevés (Office des publications, bases LEGI et JORF).
+
+Les SHA cités par les rapports `docwriter-1` et `architect-4` sont ceux des clones de travail des agents ; les commits ont été repris à contenu identique sous d'autres SHA (`git log 49598091..9b8472e9`).

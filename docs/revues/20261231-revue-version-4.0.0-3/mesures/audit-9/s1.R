@@ -1,0 +1,27 @@
+setwd("/tmp/claude-0/s/250433500012/scratchpad/clone-audit")
+source("R/charger_moteur.R"); m <- new.env(parent=globalenv()); charger_moteur("R/engine.R", dans=m)
+d <- read.csv("tests/donnees/donnees_ln.csv"); x <- d$xt; y <- d$yt
+L <- function(df) { r <- m$engine_lire_donnees_csv(df); cat(sprintf("  ok=%s n=%s err=%s\n  av=%s\n", r$ok, r$n, paste(r$erreurs,collapse="|"), paste(r$avertissements_lecture,collapse="|"))) }
+cat("t vide + annee\n"); L(data.frame(t=NA, annee=2015:2022, xt=x, yt=y))
+cat("t vide + annee, caract\n"); L(data.frame(t="", annee=2015:2022, xt=x, yt=y))
+cat("t vide seul\n"); L(data.frame(t=NA, xt=x, yt=y))
+cat("entete long %\n"); z <- data.frame(a=1:8, xt=x, yt=y); names(z)[1] <- paste0("%d%s<b>", strrep("z",300)); L(z)
+cat("entete NA / newline\n"); names(z)[1] <- "an\nnee"; L(z)
+cat("XT en double casse\n"); z <- data.frame(XT=1:8, xt=x, yt=y); L(z)
+cat("matrice\n"); L(as.matrix(data.frame(annee=1:8, xt=x, yt=y)))
+cat("colonne liste\n"); z <- data.frame(xt=x, yt=y); z$l <- as.list(1:8); L(z)
+cat("masquee\n"); z <- data.frame(annee=2015:2022, xt=x, yt=y); attr(z,"colonnes_masquees") <- 1L; L(z)
+cat("0 ligne valable\n"); L(data.frame(annee=1:2, xt=NA, yt=NA))
+source("tests/outils_classes_simulees.R"); print(ls(pattern="simul|METH|avec"))
+i <- simuler_integer64
+R <- function(...) { r <- tryCatch(m$run_engine(...), error=function(e) e); if (inherits(r,"error")) cat("  ERREUR", conditionMessage(r), "\n") else cat("  ok=",r$ok," ", paste(r$validation$erreurs,collapse=" | "), " s=", format(r$parametre_final$sigma_usp,digits=10), "\n") }
+A <- list(x,y,methode="premium",segment=1,B=99,nature_donnees="nettes",date_reference="2026-12-31")
+go <- function(...) do.call(R, modifyList(A, list(...)))
+cat("temoin\n"); go()
+cat("theta\n"); go(theta_equiv=i(1)); go(theta_equiv=i(1), delta_equiv=9); go(theta_equiv=i(0))
+cat("delta+T+nature\n"); go(T=i(6), delta_equiv=i(9), nature_donnees="brutes")
+cat("B seed alpha sigma segment\n"); go(B=i(99)); go(seed=i(1)); go(alpha=i(0)); go(sigma_standard=i(1)); go(segment=i(1))
+tri <- as.matrix(read.csv("tests/donnees/triangle_mw.csv")[,-1])
+cat("reserve2 T i64\n"); R(methode="reserve2",triangle=tri,segment=1,B=99,nature_donnees="nettes",date_reference="2026-12-31",T=i(6))
+cat("difftime/ts T\n"); go(T=structure(6,class="difftime",units="days")); go(T=structure(6,class="foo"))
+cat("integer64 en liste\n"); go(T=list(i(6))); go(delta_equiv=data.frame(a=i(9)))
