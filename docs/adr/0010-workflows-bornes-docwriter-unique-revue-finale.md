@@ -177,3 +177,28 @@ Règle en vigueur : `CLAUDE.md`, règle 9.
 **Écartés** : interdire à `actuary` de fournir un texte (séparation plus stricte, davantage de reprises) ; remplacer « un passage » par « un passage, puis des reprises », qui ferait perdre le plafond.
 
 **Ce que l'annotation ne change pas.** Un seul passage complet de `docwriter`, en fin de branche ; les exceptions (a) et (b) ; la validation du diff du `.tex` par `actuary`. Aucun effet sur les résultats.
+
+---
+
+## Annotation du 1er janvier 2027 — règle 9 : seconde reprise de droit, bornée ; compte du rappel d'après la revue finale (CV-14, #760 ; CV-19, #766)
+
+> *Rédigée par l'agent architect (IA) sur `claude/revue-version-4.0.0-3` (PR brouillon #748), en application de deux décisions du mainteneur : E-31/12 (CV-14) et E-01/01 (CV-19) (`docs/feuille-de-route.md`, § 4). Le texte qui précède n'est pas réécrit.*
+
+**Fait.** Le plafond d'une reprise par vérification (annotation du 27/12/2026, point 1) a été dépassé dans les trois branches qui ont touché le document depuis, chaque fois sur autorisation expresse et pour une faute écrite par la première reprise. Deux agents ont aussi lu la règle différemment en C3.
+
+**Décisions.**
+
+1. **Seconde reprise de droit** (CV-14). Elle est bornée aux phrases écrites par la première, relue par une autre consultation que celle qui a rendu la réserve, et notée d'une ligne dans la PR. **Au-delà**, arrêt et compte rendu au mainteneur. Ce point remplace, dans l'annotation du 27/12/2026, « une reprise par vérification ; au-delà, arrêt ».
+2. **Rappel borné d'après la revue finale** (exception (b) de l'annotation du 23/12/2026). Il reste de droit ; son compte dépend de sa cause :
+
+| Cause du rappel | Compte |
+|---|---|
+| une correction de la revue finale a rendu le passage faux | hors plafond |
+| faute de rédaction, passage jamais repris (CV-19) | première reprise |
+| faute de rédaction, passage déjà repris (CV-14) | seconde reprise |
+
+**Écartés** : maintenir le plafond d'une reprise (une question au mainteneur par branche) ; recopier la règle dans les fiches `actuary`, `regulatory` et `docwriter`, qui y renvoient désormais (`64a0a334`).
+
+**Ce que l'annotation ne change pas.** Un seul passage complet de `docwriter` ; les exceptions (a), (b) et (d) ; la relecture d'un texte fourni par `actuary` par une autre consultation. Aucun effet sur les résultats.
+
+Règle en vigueur : `CLAUDE.md`, règle 9.
