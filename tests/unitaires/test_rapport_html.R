@@ -4463,4 +4463,21 @@ verifier("Rapport fige (graphiques figes) : ni regle d'impression des graphiques
          exists("JS_IMPRESSION_GRAPHES") && !grepl("<script", h727p, fixed = TRUE) &&
            !grepl("js-plotly-plot", h727p, fixed = TRUE) && !grepl("impr-gl", h727p, fixed = TRUE))
 
+## --- Impression des badges de verdict (issue #769) ---------------------------
+# Sans print-color-adjust, le navigateur n'imprime pas le fond du badge : le
+# texte blanc sort gris pale, sans distinction entre OK, ALERTE et ECHEC. La
+# mesure sur un PDF (Chromium) n'est pas rejouee ici : le test tient le style.
+.style769 <- function(v) sub("^<span style='([^']*)'>.*$", "\\1", badge_verdict(v))
+.decl769 <- function(v) strsplit(.style769(v), ";", fixed = TRUE)[[1]]
+verifier("badge_verdict() : fond, texte blanc, print-color-adjust:exact et -webkit-print-color-adjust:exact dans le style du badge, pour OK, ALERTE, ECHEC et INFO (#769)",
+         all(vapply(c("OK", "ALERTE", "ECHEC", "INFO"), function(v) {
+           d <- .decl769(v)
+           all(c("color:#fff", "print-color-adjust:exact", "-webkit-print-color-adjust:exact") %in% d) &&
+             sum(startsWith(d, "background:#")) == 1L && endsWith(badge_verdict(v), paste0(">", v, "</span>"))
+         }, logical(1))))
+verifier("Rapport fige (graphiques figes) : chaque badge de verdict a fond colore porte print-color-adjust:exact (#769)",
+         { s <- regmatches(h727p, gregexpr("<span style='background:[^']*'>(OK|ALERTE|ECHEC|INFO)</span>", h727p))[[1]]
+           length(s) > 0L && all(grepl(";-webkit-print-color-adjust:exact;print-color-adjust:exact'>", s, fixed = TRUE)) &&
+             compte(h727p, "border-radius:10px") == length(s) })
+
 fin_fichier()

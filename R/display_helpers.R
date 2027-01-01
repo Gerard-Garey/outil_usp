@@ -295,10 +295,16 @@ filtrer_selection <- function(tb, s) {
   s$garde
 }
 
+# print-color-adjust (#769) : le navigateur n'imprime pas les fonds par
+# defaut ; le texte blanc du badge sortait gris pale, OK, ALERTE et ECHEC de la
+# meme teinte. La propriete force l'impression du fond dans le rapport fige
+# (forme -webkit- pour Chromium et Safari). Sans effet dans l'application, que
+# la feuille d'impression de Bootstrap 3 imprime en noir sur blanc.
 badge_verdict <- function(v) {
   coul <- switch(v, "OK" = "#1E8449", "ALERTE" = "#B9770E", "ECHEC" = "#922B21", "#5D6D7E")
   sprintf(paste0("<span style='background:%s;color:#fff;padding:2px 9px;",
-                 "border-radius:10px;font-size:11px;font-weight:600'>%s</span>"), coul, v)
+                 "border-radius:10px;font-size:11px;font-weight:600;",
+                 "-webkit-print-color-adjust:exact;print-color-adjust:exact'>%s</span>"), coul, v)
 }
 
 badge_nature <- function(n) {
