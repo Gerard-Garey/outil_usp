@@ -776,7 +776,7 @@ même longueur (refus par le motif de longueur d'\code{engine\_valider\_donnees(
 (§\ref{sec:controles}) \\
 \code{engine\_valider\_}\newline\code{profondeur()} & \code{T}, $n$ (années fournies),
 \code{T\_min} (5) & motifs de refus d'une profondeur $T$ autre que \code{NULL} ou qu'un entier
-scalaire fini, \code{T\_min} $\le T \le n$, contrôlée avant toute troncature~; vide si $T$
+scalaire fini, \code{T\_min} $\le T \le n$, ou de classe \code{integer64}, contrôlée avant toute troncature~; vide si $T$
 convient (§\ref{sec:controles}) \\
 \code{NATURES\_DONNEES},\newline \code{.nature\_erreurs()} & \code{methode},
 \code{nature\_donnees} & natures recevables (\code{"brutes"}, \code{"nettes"})~; motifs de refus~:
@@ -874,8 +874,8 @@ point d'entrée (section~\ref{sec:notations}, «~Graphie des textes produits par
 triangle est totalement dégénéré (\code{.mw\_triangle\_}\allowbreak\code{totalement\_degenere()}, un
 seul motif, sans avertissement de colonnes) \\
 \code{usp\_lire\_vecteur()},\newline \code{usp\_charger()} & chemins de fichiers CSV,
-\code{sep}, \code{dec}~; pour la seconde, $T$ (\code{NULL} ou entier, $1 \le T \le n$, contrôlé
-par \code{engine\_valider\_}\newline\code{profondeur()}, erreur sinon) et le sens chronologique des
+\code{sep}, \code{dec}~; pour la seconde, $T$ (\code{NULL} ou entier, $1 \le T \le n$, classe
+\code{integer64} refusée, contrôlé par \code{engine\_valider\_}\newline\code{profondeur()}, erreur sinon) et le sens chronologique des
 données &
 vecteur lu dans le fichier ouvert par \code{engine\_lire\_csv()}, cellule vide, non numérique ou non finie au milieu de la série refusée avec sa
 position, ligne d'en-têtes sans cellule numérique ni cellule à l'allure de valeur manquante ou
@@ -5237,7 +5237,19 @@ diffèrent de plus de \code{TOL\_PERIODE\_TS} $= 10^{-5}$, l'appariement par ran
 différents~; une série \code{ts} avec \code{plus\_recent\_en\_dernier = FALSE}, contraire à ses dates (contrôle de
 \code{run\_engine()} seule)~; une série de classe \code{zoo} ou \code{xts}, dont l'outil ne lit pas les dates~; un
 vecteur d'entiers sur 64 bits (\code{integer64}) quand le paquet \code{bit64} n'est pas chargé, ses valeurs étant alors
-illisibles (paquet chargé, il est converti par valeur). Un triangle garde ses dimensions et ses noms, sans autre
+illisibles (paquet chargé, il est converti par valeur). Un \emph{paramètre} de cette classe est au
+contraire toujours refusé, que \code{bit64} soit chargé ou non~: la profondeur $T$ et les marges $\Delta$
+et $\theta$ du TOST par un refus de données, et \code{B}, \code{seed}, \code{alpha},
+\code{sigma\_standard} et \code{segment} par une erreur d'usage (ci-dessous). Sans ce refus, $T = 6$
+serait ignoré sans message, \code{bit64} chargé ($\sigma_{\mathrm{USP}} = 0{,}1115$ sur huit années au
+lieu de $0{,}1178$ sur six, jeu de contrôle), et une marge dans ce format fausserait la p-value du TOST,
+parfois son verdict, non $\sigma_{\mathrm{USP}}$ (jeu à $\hat\delta$ intérieur, $\Delta = 9$,
+\code{bit64} non chargé~: $p = 0{,}640$ et \code{INFO} au lieu de $0{,}136$ et \code{ALERTE}~;
+\code{docs/tableaux/}\allowbreak\code{20270101-}\allowbreak\code{issue771-parametres-}\allowbreak\code{entier64.md},
+classe \code{integer64} simulée). Le motif demande de charger \code{bit64} avant de convertir $T$ ou
+$\Delta$ par \code{as.double()}~: sans lui, la conversion rend une valeur fausse, que l'outil accepte
+pour une marge ($9$ devient $4{,}4\cdot 10^{-323}$, mesuré). L'application n'est pas concernée~: elle ne transmet que des
+nombres ordinaires. Un triangle garde ses dimensions et ses noms, sans autre
 attribut. Limite~: une seule série \code{ts} est appariée par rang à l'autre série, sans contrôle de ses dates, et les noms d'un vecteur ne sont
 pas lus.
 
@@ -5484,8 +5496,8 @@ porte que le texte notifié.
 Profondeur minimale & $T \ge 5$~; $T$ demandé~: \code{NULL} (toute la série) ou entier
 scalaire fini, $5 \le T \le n$ ($n$ années fournies) & Annexe XVII, B/C(2)(b). Bloquant.
 Le $T$ demandé est contrôlé par \code{engine\_valider\_profondeur()} \emph{avant} toute
-troncature~: une valeur non entière, manquante, infinie, multiple, textuelle ou vide est
-refusée sans tronquer la série. Pour $T < n$, les $n - T$ années les plus anciennes sont écartées, si
+troncature~: une valeur non entière, manquante, infinie, multiple, textuelle, vide ou de classe
+\code{integer64} est refusée sans tronquer la série. Pour $T < n$, les $n - T$ années les plus anciennes sont écartées, si
 $x_t$ et $y_t$ ont la même longueur~: des séries de longueurs différentes ne sont pas tronquées et
 sont refusées par le motif de longueur d'\code{engine\_valider\_donnees()}, comme sans $T$, car
 tronquées sur les indices de $x_t$ elles apparieraient chaque $x_t$ à une autre année de $y_t$~; $n$ est
@@ -5526,7 +5538,7 @@ Crédibilité pleine & $c(T, \text{barème appliqué}) = 1$, durée $T$ retenue 
 $T \ge 15$ au barème long G(1), $T \ge 10$ au barème court G(2) & Informatif, non bloquant,
 annexe~XVII, section~G~; barème appliqué et avertissements sous le tableau. \\
 Marge du test d'équivalence & $0 < \theta < 1$~; si $\Delta$ est fourni,
-$0 < \Delta < \bar y$, $\theta$ étant alors ignoré & Paramètre du TOST, non une donnée
+$0 < \Delta < \bar y$, $\theta$ étant alors ignoré~; ni l'un ni l'autre de classe \code{integer64} & Paramètre du TOST, non une donnée
 (fiche~\ref{fiche:tost-constante})~; contrôlé par \code{engine\_valider\_donnees()} seul.
 Bloquant. \\
 \end{longtable}
@@ -11811,8 +11823,8 @@ rangée dans \code{p\_asymptotique}, \code{p\_exacte} valant \code{NA}. Pour un 
 $\Delta$ à l'avance et le documenter.
 
 Cinq cas sont non applicables, examinés dans cet ordre~: volumes constants (section~\ref{sec:volumes-constants})~; pertes constantes
-(sous-section~\ref{sec:modele-auxiliaire-regles})~; marge invalide ($\theta$, ou $\Delta$ si elle est fournie, non fini ou
-non strictement positif)~; $x_t$ écarté par \code{lm()} hors de la bande de tolérance
+(sous-section~\ref{sec:modele-auxiliaire-regles})~; marge invalide ($\theta$, ou $\Delta$ si fournie, non fini, $\le 0$ ou
+de classe \code{integer64})~; $x_t$ écarté par \code{lm()} hors de la bande de tolérance
 (garde-fou~R12)~; statistique non définie (poids non valides, ou $\hat a$ ou
 $\widehat{\mathrm{se}}(\hat a)$ non calculable)~; mêmes motifs que la constante, le commentaire
 se réduisant au motif. Les gardes «~marge~» et «~statistique non définie~» ne servent qu'à un
