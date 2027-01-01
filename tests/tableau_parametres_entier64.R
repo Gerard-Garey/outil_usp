@@ -51,8 +51,8 @@
 #  ou 1. L'historique git doit contenir le commit d'avant.
 ###############################################################################
 
-AVANT     <- "588a9a28110d73207f02f03a5af9b9c3dd658a0a"  # a recaler : commit d'entree de #764
-MD5_AVANT <- "24daec703d0d5fb699e14cceff8c266b"          # md5 de son R/engine.R
+AVANT     <- "f17988ad2356244fb603e4bc059875833727781e"  # commit d'entree de #764
+MD5_AVANT <- "cbd59529e7d67799b9bcbafb09c8a317"          # md5 de son R/engine.R
 
 t_debut <- Sys.time()
 
