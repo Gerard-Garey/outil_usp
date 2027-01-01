@@ -212,3 +212,62 @@ La décision (un seul lecteur de production) ne change pas. Trois règles du con
 Le refus de `&#13;` est gardé, **reconfirmé par le mainteneur le 29/12/2026** en connaissance de ces mesures. C'est une précaution, non une protection contre une valeur fausse connue : un retour chariot en clair est lu comme un saut de ligne et sa référence ne l'est pas, mais l'admettre n'a produit aucune valeur fausse dans les essais. L'utilisateur a une issue, que le motif lui indique : réenregistrer le classeur, puis, si le refus persiste, ressaisir la cellule.
 
 **Limite inchangée** : aucun classeur écrit par Excel n'a été essayé.
+
+## Annotation du 1er janvier 2027 — lignes et colonnes masquées refusées ; formules sans résultat enregistré refusées, retour partiel sur l'amendement Q5 (#749, #764)
+
+> *Rédigée par l'agent architect (IA) sur `claude/revue-version-4.0.0-3` (PR brouillon #748), en application de deux décisions du mainteneur : E-31/12 (CV-1) et E-01/01 (CV-17) (`docs/feuille-de-route.md`, § 4). Le texte qui précède n'est pas réécrit. Pièces : `docs/revues/20261231-revue-version-4.0.0-3/`.*
+
+La décision (un seul lecteur de production) ne change pas. Le contrat fermé gagne une règle, R13, et sa règle R8 se resserre. Chacune a son avis d'`actuary`, son audit et le visa du mainteneur. Aucune n'a pour motif le comportement d'`openxlsx` : les formes visées sont produites par LibreOffice, openpyxl ou XlsxWriter.
+
+### 1. Lignes et colonnes masquées (#749, `1a0344ba`, visa du 31/12/2026)
+
+**Le défaut.** Des années masquées, filtrées ou repliées entraient dans le calcul sans message : σ_USP 0,1198 au lieu de 0,1115 (primes, dix années lues pour huit visibles).
+
+**La règle.** Une valeur que l'outil lit doit être visible dans le tableur.
+
+| Objet | Ce que fait le lecteur | Qui refuse |
+|---|---|---|
+| Ligne masquée, ou de hauteur nulle, qui porte une valeur | R13, dernière règle de `.xlsx_admettre()` : refus `usp_refus_lecture`, qui cite les lignes | le lecteur |
+| Colonne masquée, ou de largeur nulle, qui porte une valeur | sa position est transmise par l'attribut `colonnes_masquees` du tableau, absent sinon | `engine_lire_donnees_csv()` et `engine_lire_triangle()`, par un motif « erreurs », si elles lisent cette colonne |
+| Masquage ou dimension écrits sous une forme non lue, sur une ligne ou une colonne qui porte une valeur | refus de forme | le lecteur |
+
+**Motif du partage.** Toute ligne à valeur devient une année, quel que soit l'objet lu : le lecteur peut refuser seul. Une colonne n'est lue que selon son en-tête et l'objet, que le lecteur ne connaît pas.
+
+**Sans effet** : une ligne ou une colonne masquée sans valeur ; une colonne masquée que l'outil ne lit pas ; `zeroHeight`, qui ne masque que les lignes absentes du fichier (mesuré, LibreOffice 24.2), alors que la règle proposée en séance le citait. Placée en dernier, R13 ne voit que des classeurs admis jusque-là, un fichier déjà refusé à l'admission garde son motif.
+
+**Écartés** : refuser à l'admission toute colonne masquée à valeur (un classeur à colonne de notes masquée serait refusé, contre la décision) ; un argument `objet` d'`engine_lire_xlsx()`, déjà écarté plus haut (« Conséquences », #594).
+
+**Limites.**
+- En appel direct, l'attribut se perd si l'appelant choisit des colonnes avant l'interprétation, et devient faux s'il en retire une : une colonne masquée peut alors être lue sans refus.
+- Un CSV tiré d'une feuille filtrée ne dit pas quelles lignes étaient masquées.
+- `collapsed` seul, que LibreOffice masque et qu'aucun écrivain essayé ne produit, n'est pas détecté.
+- Une ligne ou une colonne de dimension nulle est refusée bien que LibreOffice l'affiche, Excel n'ayant pas été essayé.
+
+### 2. Formules sans résultat enregistré (#764, `f17988ad`, visa du 01/01/2027)
+
+**La règle (R8).** Une cellule de la feuille lue qui porte une formule (`<f>`, enfant direct) sans résultat enregistré fait refuser le classeur, colonnes non lues comprises. Ont un résultat : un `<v>` non vide ; une chaîne en ligne ; une cellule `t="str"` qui porte un `<v>`, même vide (formule de résultat `""`, forme de LibreOffice).
+
+**Ce que la règle change à une décision antérieure.** L'amendement Q5 du 15/11/2026 (`docs/revues/20261115-s1-rejeu/actuary-avis-lot-b.md`, Q5) disait : « Une cellule sans `<v>` ni `<is>` est admise, sauf `t="s"` et `t="b"` ». **Il ne vaut plus pour les cellules à formule.** Il reste entier pour les autres : une cellule mise en forme, sans valeur ni formule, est toujours admise.
+
+**Pourquoi y revenir.** Q5 cherchait les formes qui inventent une valeur ou arrêtent la lecture, et la formule seule n'en est pas. Il n'avait pas vu la perte : la cellule est lue vide, et une dernière ligne ou une dernière colonne ainsi écrite est retirée comme blanche, sans message. Mesures :
+
+| Classeur jamais calculé | Lu avant | σ_USP avant | σ_USP des mêmes données en valeurs |
+|---|---|---|---|
+| Série, 8e année en formules | 7 années | 0,1018180583 | 0,1114524114 |
+| Triangle 8 × 8, dernière colonne en formules | 8 × 7 | 0,0467061159 | 0,0497764613 |
+| Trapèze 8 × 6, dernière ligne en formules | 7 × 6 | 0,0561423452 | 0,0475797067 |
+
+openpyxl, sans `lxml`, écrit cette forme, y compris quand il réécrit un classeur juste.
+
+**Pourquoi partout dans la feuille.** Le même classeur était déjà refusé partout quand openpyxl écrivait `<v></v>` (avec `lxml`), et le remède est un seul geste : ouvrir et enregistrer dans un tableur. Limiter le refus aux cellules lues demanderait de transmettre des positions, pour un gain faible.
+
+**Coût accepté** : des classeurs jamais calculés, dont les données sont des valeurs et les seules formules des notes, des lignes de réserve ou des projections, étaient lus justement et sont refusés aussi.
+
+**Limites.**
+- **Formule matricielle.** Seule sa première cellule porte la formule. Si les autres cellules de la dernière ligne sont sans valeur, ou absentes du fichier, l'année manque sans message (7 années lues, 0,1018180583, sur un classeur forgé). Aucun des trois logiciels essayés (LibreOffice, openpyxl, XlsxWriter) n'écrit cette forme ; Excel n'est pas vérifié. Réponse du mainteneur du 01/01/2027 : « Écrire la limite », sans code. L'affirmation « toute formule sans résultat est refusée » serait donc trop large : le refus porte sur les cellules qui portent elles-mêmes la formule.
+- XlsxWriter enregistre 0 comme résultat d'une formule qu'il n'a pas calculée : R8 ne le voit pas, et c'est le contrôle des montants strictement positifs qui le refuse (mesuré en primes).
+- Une valeur enregistrée périmée ne se voit pas (raisonnement, non mesuré).
+
+### 3. Ce qui ne change pas
+
+La signature d'`engine_lire_xlsx()`, les 38 classeurs du dépôt, lus et interprétés à l'identique, et les références. **Aucun classeur écrit par Excel n'a été essayé** : limite maintenue par le mainteneur le 31/12/2026 (E-31/12 (CV-6)).
