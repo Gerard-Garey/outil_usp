@@ -368,8 +368,40 @@ Un cas ouvert va au mainteneur, sans choix par défaut. Le numéro 4.1.0 reste �
 
 **6. Coût accepté** : l'audit complet peut porter sur du code que les corrections de la même revue, ou un nouveau plan, changeront ensuite. C'est le motif du point 19 ; il cède devant le risque d'une version dont personne n'a relu le code en entier.
 
-**7. Non tranché** : l'ordre des étapes 4 et 7 entre elles (l'une après l'autre, ou lancées ensemble). La décision impose seulement que les deux précèdent la séance.
+**7. Non tranché** : l'ordre des étapes 4 et 7 entre elles (l'une après l'autre, ou lancées ensemble). La décision impose seulement que les deux précèdent la séance. *[31/12/2026, étape 3 : tranché, lancées ensemble ; annotation du 01/01/2027, point 5]*
 
 **Portée** : les revues à venir. Sans effet sur la revue `claude/revue-version-4.0.0-3`, l'audit complet ayant eu lieu sur #688. `docs/agents/revue-de-version.md` est à amender sur la même branche.
+
+**Effet sur les résultats** : aucun.
+
+## Annotation du 1er janvier 2027 — numéro 4.1.0 confirmé sur la liste entière de ce qui change ; ordre des étapes 4 et 7 (CV-4 ; E-31/12 (un seul report, conséquences))
+
+> *Rédigée par l'agent architect (IA) sur `claude/revue-version-4.0.0-3` (PR brouillon #748), en application de décisions du mainteneur du 31/12/2026 (`docs/feuille-de-route.md`, § 4). Elle complète les annotations du 27/12 et du 31/12/2026 sur le rang du numéro. Le texte qui précède n'est pas réécrit.*
+
+**1. Décision du mainteneur** (première séance de la troisième revue, CV-4) : « Garder 4.1.0 ». La question du 31/12 sur #732 ne nommait pas tout ce qui change ; celle-ci a été posée liste montrée, refus des lignes et colonnes masquées (#749) compris.
+
+**2. La liste montrée**, entre 4.0.0 et l'état courant :
+- deux σ_USP corrigés pour une entrée admise par 4.0.0, en appel direct : `integer64` (0,1106439252 → 0,1112067739) ; fichier de vecteurs lu par `usp_charger()` (0,0866195292 → 0,1114524114) ;
+- neuf clés de ligne sur 54 renommées (libellé de la famille H4, #694) ;
+- les verdicts et p-values de C2-2 (#712, #713, #714) ;
+- l'empreinte du résultat, non comparable à celle d'un rapport antérieur à `4db46137` ;
+- les refus nouveaux, de fichiers et d'appels.
+
+**3. Deux précédents de rang inchangé**, pour 4.1.0, qui précisent le tableau des cas :
+
+| Cas | État après cette décision |
+|---|---|
+| (a) valeurs changées | **tranché pour un σ_USP corrigé hors des cas de référence**, sur une entrée étroite dont la lecture était fautive. **Ouvert** pour un σ_USP changé sur un cas de référence |
+| (c) ligne renommée | **tranché pour des clés de ligne renommées par un libellé de famille**. **Ouvert** pour un champ de `usp_engine` retiré ou renommé et pour une ligne retirée |
+| (b) fichier refusé à la lecture (#749, puis #764) | règle de l'annotation du 27/12/2026, inchangée : rang mineur si `run_engine()` et ses objets restent compatibles |
+| (d) | inchangé |
+
+Comme en décembre, ces précédents disent que le rang mineur n'a pas monté, pour une version qui ajoute par ailleurs une capacité ; ils ne disent rien du choix entre mineur et correctif.
+
+**4. Cas apparu depuis, non tranché ici** : `T`, `delta_equiv` et `theta_equiv` en `integer64`, refusés par `run_engine()` (#771, visa du 01/01/2027). Le moteur de 4.0.0 calculait les deux marges, et T avec `bit64` chargé ; σ_USP était juste pour une marge (0,1114524114, mesuré sur `v4.0.0`, `donnees_ln.csv`, classe simulée) et faux pour T = 6, ignoré. C'est un cas (b) pour une entrée que `run_engine()` acceptait, que l'annotation du 31/12/2026 laisse **ouvert**, et la question de CV-4 lui est antérieure. Les pièces de la branche ne portent pas de question sur le numéro pour ce refus. À poser au mainteneur, au plus tard au gel (#678).
+
+**5. Ordre des étapes 4 et 7** (point 7 de l'annotation précédente, « Non tranché »). Les deux étapes sont **lancées ensemble**, puis une seule séance porte sur leurs constats, et la revue finale relit les corrections : conséquences de « Un seul report », confirmées par le mainteneur le 31/12/2026 (« Confirmer »). `docs/agents/revue-de-version.md` a été amendé en ce sens (`4783d2b1`).
+
+Le numéro reste à **confirmer au gel** (#678), et la liste du point 2, complétée de #764 et de #771, va au message de l'étiquette.
 
 **Effet sur les résultats** : aucun.
