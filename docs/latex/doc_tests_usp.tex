@@ -5168,7 +5168,8 @@ refusés aussi, le motif indiquant le remède dans chaque cas. De même, une col
 triangle (total, primes, charge ultime), laissée à côté d'un trapèze, serait lue comme une année de
 développement. Est refusée, après la règle précédente et où qu'elle soit placée, toute colonne autre
 que \code{i} qui réunit quatre conditions~: son en-tête est vide ou sans chiffre~; un autre en-tête
-au moins porte un chiffre~; elle est renseignée sur toutes les lignes, cinq au moins~; une autre
+au moins porte un chiffre, les formes \code{V<k>} et \code{X<k>} d'un en-tête absent (paragraphe
+«~Lecture des fichiers~»), à leur propre position, n'étant pas comptées~; elle est renseignée sur toutes les lignes, cinq au moins~; une autre
 colonne au moins l'est aussi (\code{.motif\_colonne\_}\allowbreak\code{en\_plus()}~; mesuré~:
 trapèze de contrôle suivi d'une colonne «~Total~», $\sigma_{\mathrm{USP}}$ qui vaudrait
 $0{,}0417$ au lieu de $0{,}0476$~; six premières années de développement du triangle de
@@ -5188,7 +5189,8 @@ d'années a un en-tête qui porte un chiffre (\code{annee1}), ou, si aucun autre
 des années qui ne se suivent pas ou décroissantes, avec, à la lecture,
 le seul avertissement des cellules sous la diagonale~; un trapèze suivi d'une colonne en plus dont
 l'en-tête porte un chiffre («~Total 2024~»), qui a une case vide sous la diagonale, ou dont aucun
-autre en-tête ne porte de chiffre ($0{,}0417$ au lieu de $0{,}0476$ dans les trois cas), avec le même avertissement,
+autre en-tête ne porte de chiffre, ce qui est aussi le cas de colonnes titrées «~V1~» à «~V6~» à
+leur propre position, tenues pour sans en-tête ($0{,}0417$ au lieu de $0{,}0476$ dans tous ces cas), avec le même avertissement,
 ou qui n'est renseignée que sur les premières lignes (charge ultime des deux premières années
 d'accident~: $0{,}0474$ au lieu de $0{,}0476$), sans avertissement à la lecture~; un triangle \textbf{carré} transposé, une
 ligne par année de développement, que rien ne distingue d'un triangle droit hors des en-têtes en
@@ -5912,7 +5914,11 @@ est refusée, avec ou sans colonne~$t$, comme année manquante présumée (B/C(3
 un motif qui cite sa position en lignes de données, faute de quoi la série serait lue sur une
 année de moins présentée comme consécutive (mesuré~: une ligne vide en troisième ligne de
 données, sans colonne~$t$, est refusée par le motif des lignes vides intercalées, qui la situe
-«~\code{(ligne(s) de donnees 3)}~»). Dans une série, une colonne entièrement vide sans en-tête est
+«~\code{(ligne(s) de donnees 3)}~»). Limite~: sans colonne~$t$, une ligne de total placée en fin de
+série est lue comme une année de plus (mesuré~: jeu de contrôle en colonnes \code{xt} et \code{yt}, suivi
+de son total, $\sigma_{\mathrm{USP}} = 0{,}0906$ au lieu de $0{,}1115$, sans message). Le remède est une
+colonne~$t$ qui porte les années~: un total y est refusé, faute d'année~; de simples numéros de ligne,
+total compris, passent le contrôle et ne le signalent pas (mesuré). Dans une série, une colonne entièrement vide sans en-tête est
 retirée où qu'elle soit (pour le triangle, la règle des colonnes est celle des contrôles du
 triangle, en tête de la présente section)~; une colonne vide qui
 porte un en-tête est laissée aux contrôles par nom (\code{xt}, \code{yt} ou~$t$ vides refusés,
@@ -6388,7 +6394,9 @@ lieu de $0{,}1115$~; comportement d'Excel non vérifié). Ne sont pas reconnus n
 classeur~: une hauteur ou une largeur très petite mais non nulle~; un plan replié signalé par le seul
 attribut \code{collapsed}, que LibreOffice masque et qu'aucun écrivain essayé ne produit (mesuré)~;
 une largeur de colonne nulle par défaut (\code{defaultColWidth})~; une valeur rendue invisible par sa
-couleur ou son format de nombre. La règle des lignes et colonnes masquées n'a été essayée sur aucun
+couleur ou son format de nombre~; une ligne recouverte par une fusion de cellules qui en a gardé le
+contenu (mesuré, classeur de LibreOffice~24.2~: neuf années lues pour huit visibles, $0{,}1380$ au lieu de
+$0{,}1115$). La règle des lignes et colonnes masquées n'a été essayée sur aucun
 classeur écrit par Excel~: qu'il marque par \code{hidden} les lignes filtrées et repliées est une hypothèse. Seule la relecture des
 données affichées contre leur source couvre ces cas. En appel direct, l'attribut
 \code{colonnes\_masquees} se perd si l'on choisit des colonnes avant l'interprétation
@@ -6454,7 +6462,13 @@ plus 17 chiffres significatifs, valeur manquante écrite «~\code{NA}~», année
 séparées par «~\code{;}~», chaque ligne terminée par un saut de ligne LF), fonction des seules valeurs utilisées. Elle identifie ces valeurs~;
 elle ne révèle une valeur fausse que si un tiers la recalcule à partir des valeurs de la source,
 sans passer par le lecteur de l'outil, en reproduisant ce texte~; sa constance entre plateformes
-est attendue, non vérifiée.
+est attendue, non vérifiée. Dans l'application, le calcul lit les montants de la grille de saisie, qui n'en
+garde que 15~chiffres significatifs~: pour un fichier dont les montants en portent davantage, l'empreinte
+des données de l'application diffère de celle d'un appel direct sur le même fichier. L'effet sur le
+résultat est celui d'un arrondi (mesuré sur les montants du jeu de contrôle divisés par trois~: écart
+relatif d'au plus $10^{-15}$ sur les montants, de $2{,}3\cdot 10^{-10}$ sur $\sigma_{\mathrm{USP}}$ en
+valeur absolue, mêmes verdicts). Une comparaison d'empreintes se fait donc entre deux calculs menés par la
+même voie.
 Une colonne dont toutes les cellules à valeur sont booléennes
 (\code{t="b"}) ou des textes «~\code{TRUE}~» ou «~\code{FALSE}~» est rendue en caractères, chaque
 cellule booléenne valant «~\code{TRUE}~» ou «~\code{FALSE}~»~; placée en $t$, \code{xt}, \code{yt}
