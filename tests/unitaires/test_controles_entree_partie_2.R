@@ -359,8 +359,8 @@ ligne_tost_coherente153 <- function(lt, r, x) {
     "x ecarte" = paste("regression de y sur x : x ecarte par lm() pour colinearite,",
                        "test non applicable"),
     "marge" = paste("marge Delta invalide (sans delta_equiv : theta_equiv non",
-                    "fini ou <= 0 ; ou delta_equiv non fini ou <= 0) : test",
-                    "non applicable"),
+                    "fini, <= 0 ou de classe integer64 ; ou delta_equiv non",
+                    "fini, <= 0 ou de classe integer64) : test non applicable"),
     "statistique non definie" = DETAIL_TOST153,
     return(FALSE))
   identical(lt$type, "non applicable") && identical(lt$verdict, "INFO") && is.na(lt$p_retenue) &&

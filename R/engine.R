@@ -4476,8 +4476,8 @@ usp_poids_gls <- function(x, pi) {
 # branche calculee (p_bas, p_haut a NA, et non absents : sprintf() sur NULL
 # rendait un detail character(0) qui faisait planter engine_table_tests()) et
 # le motif, "volumes constants" (regression y ~ x non definie) ou "marge"
-# (sans delta_abs : theta non fini ou <= 0 ; avec delta_abs : delta_abs non
-# fini ou <= 0 ; theta est alors ignore). Les volumes constants priment sur la
+# (sans delta_abs : theta non fini, <= 0 ou de classe integer64, #771 ; avec
+# delta_abs : delta_abs de meme ; theta est alors ignore). Les volumes constants priment sur la
 # marge. ddl = T - 2 y est renseigne : il ne depend que de T, pas de la
 # regression, et le garder donne aux deux branches les memes noms de champs.
 # theta = Inf donnait Delta = Inf, p = 0 et un verdict OK "preuve positive" :
@@ -4502,8 +4502,8 @@ test_tost_intercept <- function(x, y, pi, theta = 0.10, delta_abs = NULL,
   # constants, avant la marge.
   motif <- if (usp_volumes_constants(x)) "volumes constants"
   else if (usp_pertes_constantes(y)) "pertes constantes"
-  else if ((is.null(delta_abs) && (!is.finite(theta) || theta <= 0)) ||
-           (!is.null(delta_abs) && (!is.finite(delta_abs) || delta_abs <= 0))) "marge"
+  else if ((is.null(delta_abs) && (inherits(theta, "integer64") || !is.finite(theta) || theta <= 0)) ||
+           (!is.null(delta_abs) && (inherits(delta_abs, "integer64") || !is.finite(delta_abs) || delta_abs <= 0))) "marge"
   else NA_character_
   non_applicable <- function(motif)
     list(stat = NA_real_, p = NA_real_, delta = NA_real_,
@@ -7157,8 +7157,8 @@ usp_tests <- function(fit, boot, alpha = 0.10,
         # pente et Fisher.
         "pertes constantes" = txt_pertes_cst_test,
         "marge" = paste("marge Delta invalide (sans delta_equiv : theta_equiv non",
-                        "fini ou <= 0 ; ou delta_equiv non fini ou <= 0) : test",
-                        "non applicable"),
+                        "fini, <= 0 ou de classe integer64 ; ou delta_equiv non",
+                        "fini, <= 0 ou de classe integer64) : test non applicable"),
         # La valeur de Delta n'est pas imprimee (elle est dans estim) : sur
         # les donnees de test, 0,1 * moyenne(y) = 8,5005 tombe sur un point
         # de bascule de %.4g, et une perturbation relative de 1e-12 des
@@ -13416,6 +13416,31 @@ engine_empreinte <- function(res) {
                 "convertir d'abord ces valeurs en nombres ordinaires par as.double(), bit64 charge."),
           objet)
 
+# Parametre scalaire au format integer64 : refuse (issue #771, decisions du
+# mainteneur du 01/01/2027), que bit64 soit charge ou non, pour la profondeur T
+# et les marges delta_equiv et theta_equiv ; B, seed, alpha, sigma_standard et
+# segment le sont par .engine_verifier_usage(), tout attribut y etant refuse.
+# Avant (mesures) :
+#   - T = 6, bit64 charge : ignore sans message (8 annees lues, sigma_USP
+#     0.1114524114 au lieu de 0.1178034897) ; non charge : refuse ;
+#   - delta_equiv, bit64 non charge : lue comme une marge presque nulle (bits de
+#     l'entier) ; charge : bien lue, mais a + Delta et a - Delta rendaient un
+#     integer64, ou la constante estimee a perdait ses decimales (3.587 lu 3,
+#     -2.130 lu -2) ;
+#   - theta_equiv = 1, hors de 0 < theta < 1, bit64 non charge : acceptee, lue
+#     comme presque nulle ; charge : refusee. Aucun entier n'y est recevable : le
+#     motif du domaine suffit (engine_valider_donnees()).
+# Motif de T et de delta_equiv : charger bit64 avant de convertir, comme
+# .engine_motif_entier64() ; sans lui, as.double() rend les bits (9 lu
+# 4.4e-323), valeur que l'outil accepte pour une marge. La valeur n'est pas citee : sans bit64, elle
+# n'est pas lisible. objet : le parametre, en mots ; nom : l'argument.
+.engine_motif_parametre_entier64 <- function(objet, nom)
+  sprintf(paste("%s de classe integer64 (entiers du paquet bit64) : ce format n'est pas admis",
+                "pour ce parametre. Charger d'abord bit64 (loadNamespace(\"bit64\")), puis fournir",
+                "un nombre ordinaire, as.double(%s) ; sans bit64, cette conversion rend une valeur",
+                "fausse."),
+          objet, nom)
+
 # Valeurs simples d'une entree numerique (issue #732) : regle unique des points
 # d'entree (run_engine(), engine_valider_serie_retenue(),
 # engine_valider_donnees(), mw_valider_triangle()). Une classe ou un attribut
@@ -13550,7 +13575,8 @@ TOL_PERIODE_TS <- 1e-5        # ecart de bornes tolere : defaut de ts() (ts.eps)
 # (TOST), memes valeurs par defaut que run_engine(). Un parametre hors de son
 # domaine est une erreur d'entree, refusee ici (issue #33, avis d'actuary du
 # 24/09/2026) : theta reel fini, 0 < theta < 1 ; delta_equiv, s'il est
-# fourni, reel fini, 0 < Delta < moyenne(yt), theta etant alors ignore (seul
+# fourni, reel fini, 0 < Delta < moyenne(yt), theta etant alors ignore ; ni l'un
+# ni l'autre de classe integer64 (#771) (seul
 # celui des deux qui sert est controle). Pour theta >= 1 (ou Delta >= ybar),
 # H1 : |a| < Delta contient le modele a = ybar, b = 0, negation de la
 # proportionnalite : un rejet de H0 ne se lirait plus "proportionnalite
@@ -13659,7 +13685,9 @@ engine_valider_donnees <- function(xt, yt, T_min = 5, theta_equiv = 0.10,
   # deparse() a 15 chiffres). Valeur manquante (champ vide) citee
   # "NA (valeur manquante)" par .engine_saisie_lisible() (#527).
   if (!is.null(delta_equiv)) {
-    if (!scalaire_fini(delta_equiv) || delta_equiv <= 0)
+    if (inherits(delta_equiv, "integer64"))
+      err <- c(err, .engine_motif_parametre_entier64("Marge Delta du test d'equivalence (delta_equiv)", "delta_equiv"))
+    else if (!scalaire_fini(delta_equiv) || delta_equiv <= 0)
       err <- c(err, sprintf(paste("Marge Delta du test d'equivalence (delta_equiv) = %s : un nombre",
                                   "fini strictement positif est attendu."),
                             .engine_saisie_lisible(delta_equiv)))
@@ -13675,7 +13703,7 @@ engine_valider_donnees <- function(xt, yt, T_min = 5, theta_equiv = 0.10,
                                   "ou egale a la perte moyenne (%s) : l'equivalence ne se lirait plus",
                                   "comme une proportionnalite ; 0 < Delta < moyenne des y_t est attendu."),
                             .engine_saisie(delta_equiv), .engine_saisie(moy_yt)))
-  } else if (!scalaire_fini(theta_equiv) || theta_equiv <= 0 || theta_equiv >= 1)
+  } else if (inherits(theta_equiv, "integer64") || !scalaire_fini(theta_equiv) || theta_equiv <= 0 || theta_equiv >= 1)
     err <- c(err, sprintf(paste("Marge theta du test d'equivalence (theta_equiv) = %s : un nombre",
                                 "fini, 0 < theta < 1 (fraction de la perte moyenne), est attendu."),
                           .engine_saisie_lisible(theta_equiv)))
@@ -13750,7 +13778,7 @@ engine_valider_donnees <- function(xt, yt, T_min = 5, theta_equiv = 0.10,
 # serie de n annees. NULL : toute la serie, aucune erreur. Sinon, un nombre
 # entier scalaire fini, T_min <= T <= n, est exige (annexe XVII,
 # B/C(2)(b) : au moins 5 annees) ; une valeur non numerique, vide, multiple,
-# NA, infinie ou non entiere est refusee, faute de quoi l'indice
+# NA, infinie, non entiere ou de classe integer64 (#771) est refusee, faute de quoi l'indice
 # (n - T + 1):n tronquait la serie en silence (T = 5.5 : 3.5:8, soit les
 # annees 3 a 7). Retourne les motifs de refus (character(0) si T convient),
 # sans erreur R. T_min = 1 pour un simple chargement (usp_charger()), la
@@ -13765,6 +13793,8 @@ engine_valider_profondeur <- function(T, n, T_min = 5) {
   # L'annexe XVII n'est citee que si la borne est la sienne (T_min >= 5) ;
   # pour un simple chargement (T_min = 1), les motifs sont neutres.
   source_T <- if (T_min >= 5) " (annexe XVII, B/C(2)(b))" else ""
+  if (inherits(T, "integer64"))
+    return(paste(.engine_motif_parametre_entier64("Profondeur T", "T"), "La serie n'est pas tronquee."))
   # T refuse cite par .engine_saisie() (issue #180) : deparse() a 15
   # chiffres citait 8 + 1.8e-15, refuse comme non entier, "T = 8". Champ
   # vide cite "NA (valeur manquante)" par .engine_saisie_lisible() (#527).
@@ -20204,7 +20234,7 @@ mw_plots_data <- function(aj, res, boot, msep = NULL, sigma_usp_boot = NULL,
 #                  "brutes" refuse (ok = FALSE, C(2)(c), D(2)(f))
 #   T              profondeur retenue (les T dernieres annees) ; NULL = tout ;
 #                  sinon entier scalaire fini, 5 <= T <= nombre d'annees, et
-#                  toute autre valeur donne ok = FALSE, sans troncature
+#                  toute autre valeur, ou un integer64 (#771), donne ok = FALSE, sans troncature
 #                  (engine_valider_profondeur(), issue #87) ; le nombre
 #                  d'annees fournies est restitue par metadata$n_fournies, et
 #                  une troncature (n_fournies > T) par une ligne "profondeur"
@@ -20225,8 +20255,8 @@ mw_plots_data <- function(aj, res, boot, msep = NULL, sigma_usp_boot = NULL,
 #                  fraction de la perte moyenne, 0 < theta < 1 ; ignoree si
 #                  delta_equiv est fourni ; methodes lognormales seulement
 #   delta_equiv    marge absolue Delta du TOST, fixee a priori, 0 < Delta <
-#                  moyenne(yt) ; NULL : marge theta_equiv ; methodes
-#                  lognormales seulement
+#                  moyenne(yt) ; NULL : marge theta_equiv ; integer64 refuse
+#                  (#771) ; methodes lognormales seulement
 #   plus_recent_en_dernier TRUE si xt et yt sont dans l'ordre chronologique
 #                  (annee la plus recente en dernier), FALSE sinon (series
 #                  inversees avant tout calcul) ; logique scalaire non NA ;

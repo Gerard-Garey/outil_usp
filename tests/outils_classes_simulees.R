@@ -2,7 +2,8 @@
 #  tests/outils_classes_simulees.R  --  CLASSES DE PAQUETS ABSENTS, SIMULEES
 #  (issue #732) : zoo, xts et integer64 (bit64), sans dependance
 #
-#  Lu par tests/unitaires/test_series_ts.R et tests/tableau_series_ts.R.
+#  Lu par tests/unitaires/test_series_ts.R, tests/tableau_series_ts.R et
+#  tests/tableau_parametres_entier64.R (#771).
 #  Deux situations, que le moteur distingue :
 #    - paquet non charge (objet relu d'un .rds) : l'objet n'a que ses attributs
 #      et ses bits, sans aucune methode. simuler_zoo(), simuler_xts() et

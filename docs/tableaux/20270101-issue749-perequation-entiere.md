@@ -224,11 +224,11 @@ Cas négatifs exécutés par les mêmes fonctions que les contrôles ; un cas es
 | Commande | `LC_ALL=C.UTF-8 Rscript tests/tableau_perequation_entiere.R --sortie docs/tableaux/20270101-issue749-perequation-entiere.md --remplacer` (racine du dépôt) |
 | Moteur 4.0.0 | `R/engine.R` de `e25dc06e789aee384cdbacf3ee3383aa8bf3d5df` (`git show`), md5 `393cfe9d2ff8b4c1f355baf681a83740` |
 | Moteur d'avant #670 | `R/engine.R` de `e6381bce0630e6d27ab53ef2e3f83b23f6649b55` (`git show`), md5 `4288b3a7f715fc987db962dce2af1cdb` |
-| Moteur nouveau | `R/engine.R` de l'arbre de travail, md5 `cbd59529e7d67799b9bcbafb09c8a317` (le relevé ne vaut que pour ce fichier) |
+| Moteur nouveau | `R/engine.R` de l'arbre de travail, md5 `3a07c6041b1b2d42bb4a5df9c7d5c098` (le relevé ne vaut que pour ce fichier) |
 | Autres fichiers (arbre de travail) | `R/charger_moteur.R` md5 `5ed6226c768d5ad781ea03a7306ccc11` ; `R/display_helpers.R` md5 `adba1724b409b68037fb8b51d631774a` ; `tests/outils_tests.R` md5 `4b530d6e711bd308978d2f010c8061b0` ; `tests/tableau_perequation_entiere.R` md5 `108b776dd1b7e23a57c7d1a31b265a82` |
-| HEAD à l'exécution | `0c9fe846f6773d1b89bcc7d6eac48c28d7f171c4 (arbre de travail modifié)` |
+| HEAD à l'exécution | `9b6585dd7089b3f11656a862e9aeafee52d979b6 (arbre de travail modifié)` |
 | R, plateforme | R version 4.3.3 (2024-02-29) ; Ubuntu 24.04.5 LTS ; BLAS : /usr/lib/x86_64-linux-gnu/blas/libblas.so.3.12.0 |
 | Paramètres | B = 99 (réduit : 999 par défaut, σ_USP n'en dépend pas ; références à 999) ; graine 20260831 ; alpha = 0,10 ; jeux `tests/donnees/donnees_ln.csv` et `triangle_mw.csv` ; à la date du texte 2026/269, `reassurance_np = TRUE` (primes nettes) et `cdd_qualifiante = FALSE` (réserve) |
-| Processus, durée | 4 ; 591 s |
+| Processus, durée | 4 ; 605 s |
 
 CONTROLES OK

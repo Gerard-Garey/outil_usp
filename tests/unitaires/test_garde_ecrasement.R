@@ -663,7 +663,7 @@ verifier("tests/outils_tests.R : commit_depot(), motifs_non_versionnable() et ga
 # pas la garde. Limites : une garde sous if (FALSE) passe ; une ecriture faite
 # avant la garde sans ouverture "wb" (writeLines() sur le chemin) n'est pas vue.
 SCRIPTS_SORTIE <- c("tableau_lecture_fichiers.R", "tableau_levee_mw04.R", "tableau_p_values_et_lois.R",
-                    "tableau_perequation_entiere.R", "tableau_refus_xiv1.R", "tableau_series_ts.R")
+                    "tableau_parametres_entier64.R", "tableau_perequation_entiere.R", "tableau_refus_xiv1.R", "tableau_series_ts.R")
 ecarts_tableaux <- function(dossier, inscrits) {
   f <- list.files(dossier, pattern = "^tableau_.*[.][Rr]$")
   list(vide = !length(f), non_inscrits = setdiff(f, inscrits), disparus = setdiff(inscrits, f))
