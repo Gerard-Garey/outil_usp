@@ -5857,11 +5857,20 @@ Sans ces refus, des années seraient perdues ou faussées sans message (mesuré~
 «~\code{5" tuyau}~» à la cinquième des huit années du jeu de contrôle n'en laisse que cinq,
 $\sigma_{\mathrm{USP}} = 0{,}0888$ au lieu de $0{,}1115$). La règle juge la forme des lignes, non
 leurs valeurs~: elle refuse aussi des fichiers qui seraient lus juste, tels une note ou un en-tête
-qui porte un saut de ligne, ou un triangle écrit sans ses séparateurs de fin de ligne (mesuré). Limite~: deux
+qui porte un saut de ligne, ou un triangle écrit sans ses séparateurs de fin de ligne (mesuré). Trois
+limites. (i)~Deux
 fautes qui se compensent sur une même ligne ne sont pas reconnues (mesuré~: jeu de contrôle muni
 d'une colonne de note, sixième année à virgule décimale en \code{xt} et à note omise avec son
 séparateur~; la série est lue et $\sigma_{\mathrm{USP}} = 0{,}2374$ au lieu de $0{,}1115$, sans
-message)~; seule la relecture des données affichées contre leur source peut les révéler.
+message). (ii)~Un fichier coupé dans sa dernière valeur est lu sans message de lecture, rien n'y
+signalant la coupure (mesuré~: $117{,}37$, dernière valeur du jeu de contrôle, coupée en
+«~\code{117.}~», $0{,}1111$ au lieu de $0{,}1115$~; coupée en «~\code{11}~», $0{,}4163$, avec pour seul
+signe l'avertissement de plausibilité du ratio). (iii)~Une série collée sur une seule ligne, dont la
+virgule est à la fois le séparateur et la marque décimale, est lue par \code{usp\_lire\_vecteur()} en
+deux fois plus de valeurs, aucune autre ligne ne révélant le décompte (mesuré~: cinq premières années du
+jeu de contrôle écrites \code{104,2,102,25,}\ldots, lues en dix années, $0{,}4835$ au lieu de
+$0{,}0888$, avec pour seuls signes les avertissements du ratio et de l'amplitude des volumes). Seule la
+relecture des données lues contre leur source peut révéler ces trois cas.
 
 \code{engine\_lire\_donnees\_csv()} (colonnes $t$, \code{xt},
 \code{yt}) convertit une colonne de type facteur par ses valeurs (\code{.en\_numerique()}),
