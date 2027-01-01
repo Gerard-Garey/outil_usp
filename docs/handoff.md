@@ -1,53 +1,55 @@
 # Handoff — claude/revue-version-4.0.0-3 (1er janvier 2027, cours de branche)
 
-> *Rédigé par la session principale (IA).* État mesuré : tête `b1e0408a` ; `R/engine.R` md5 `24daec703d0d5fb699e14cceff8c266b`. Batteries passées dans la session sur `48e7114e`, dont le code est celui de la tête : reproductibilité, 7 cas, 0 échec ; unitaires, 6 363 assertions, 0 échec, 1 échec attendu (#735). CI de la tête : verte (53061285599). PR #748, en brouillon.
+> *Rédigé par la session principale (IA).* État mesuré : tête `4e7f43aa` ; `R/engine.R` md5 `3a07c6041b1b2d42bb4a5df9c7d5c098`. Batteries passées dans la session sur `b803f381`, au code identique à celui de la tête, hors deux constantes de `tests/tableau_parametres_entier64.R` : reproductibilité, 7 cas, 0 échec ; unitaires, 6 406 assertions, 0 échec, 1 échec attendu (#735) ; concordance stricte, 0 écart. CI de la tête : verte (53147884228). PR #748, en brouillon.
 
 ## 1. Suite prévue
 
-Troisième revue de la version 4.0.0 : étapes 5, 6 et 7 faites. **Prochaine étape : 8, seconde séance** (`docs/agents/revue-de-version.md`). Tout l'état est dans `docs/revue-de-version.md` : fiches CV-17 à CV-24, « Mineurs de l'étape 7 », rubrique 5 (tête auditée `48e7114e`).
+Troisième revue de la version 4.0.0, **étape 9** (`docs/agents/revue-de-version.md`) : point 1 fait (seconde séance close, code et règles des issues #764 à #772 entrés, deux visas accordés). **Prochaine étape : point 2, la documentation.**
 
-**Première action** : ouvrir la séance avec le mainteneur. Une question par constat, quatre au plus par tour, dans l'ordre CV-17 à CV-24, puis les mineurs en une question ; noter et commiter après chaque tour.
+**Première action** : sonde des fiches, puis `docwriter` en `high`, avec la consigne `docs/revues/20261231-revue-version-4.0.0-3/brief-docwriter-etape-9.md`. Lui donner un dossier de clone ; la session reprend ses commits.
 
 Ensuite :
 
-1. Neuf défauts cumulés, sous le seuil (« au-delà de dix »). L'alerte des corrections retenues, refusée en première séance, est à reposer si la seconde en ajoute.
-2. Étape 9, point 1 : une issue par correction retenue, puis les corrections (rubrique 2).
-3. Étape 9, points 2 à 7 : `docwriter` en un passage, `architect` (feuille de route, ADR, `CONTEXT.md`), revue finale de ce qui suit `48e7114e`, gel, versement, PDF, handoff.
+1. Validation du diff du `.tex` par `actuary-approfondi`, et par `regulatory` (péréquation, art. 219 (1) (e)). Textes dictés relus par une autre consultation que leur auteur : limites de #749 (`actuary-5`, § A.8), phrase de #756 (`regulatory-2`, G-2).
+2. README, `CONTEXT.md`, ADR et feuille de route : rubrique 2.
+3. Revue finale de `48e7114e..HEAD` : `audit` en `high`, `app-review` sur Opus, `/code-review`.
+4. Gel (#678), versement et retrait de `docs/revue-de-version.md`, PDF, handoff de fin de branche, sortie du brouillon.
 
 ## 2. En cours, et pourquoi
 
-- **CV-17 (formules jamais calculées)**, si le refus est retenu : seul constat qui change un résultat. Circuit 1, code sur `claude/regeneration-<issue>`, tableau et visa propres ; règle, motif et cas dans `actuary-8-avis-seconde-seance.md`, § 1. Aucune ligne du tableau visé de #749 ne change.
-- **Ordre des corrections** : CV-17, CV-22 et CV-23 touchent `R/`, donc chacun demande un relevé de #702. Une seule pièce par jour est admise dans `docs/tableaux/` : deux entrées le même jour obligent à `--remplacer` ou à attendre. La date imprimée est en UTC.
-- **CV-19 et CV-20 avant tout appel de `docwriter`** : les fiches d'agents contredisent la règle écrite à l'étape 6. Fiche modifiée : jumelles régénérées, puis sonde.
-- **CV-21 avant la fusion** : corriger `ci.yml` après la fusion qui clôt la version ferait refuser l'étiquette.
-- **Issues déjà traitées, à compléter à l'étape 9** : #749 (ADR 0020, `CONTEXT.md`, `.tex`) ; #752, #758, #760 (annotations des ADR 0024, 0018, 0010) ; #753, #754 (passage sur la règle R1 à faire juger par `actuary`), #756, #751, #763 (`.tex`) ; #757 (ancrage au gel).
-- **Pour `docwriter`** : ne pas écrire « R13 » au document, ce nom y désigne déjà une autre règle ; texte des limites de #749 dicté par `actuary` (`actuary-5`, § A.8), à faire relire par une autre consultation ; phrase d'`actuary-6` sur les années supprimées (§ 4) ; surface d'impact dans `coder-4`.
-- **Pour `CONTEXT.md`** : phrases proposées dans `coder-4`, à corriger selon la réserve R2 d'`actuary-6`.
-- **Écart assumé** : l'étape 7 a été lancée avant l'entrée de #749, sur une copie ; identité du code vérifiée ensuite (rubrique 5 du fichier de revue).
-- **Tâche longue en session cloud** : une commande d'arrière-plan est arrêtée au bout de 2 h ; l'attente de minuit l'a été une fois, sans perte.
+- **Passage R1 (#754)** : avis rendu, `actuary-11-avis-754-751.md` ; corrections du `.tex` non faites. La règle R1 tient sur l'argument de structure de `sec:nature`. Deux affirmations du document sont fausses en général : volume aberrant du test de Pitman (`fiche:student-pente`, rubrique 2) et plancher des suites sur ratios bruts (`fiche:suites-ratios-bruts`, rubrique 6). Elles se corrigent dans ce même passage.
+- **README, à écrire par la session** : refus des formules sans résultat enregistré (#764) ; refus de `T`, `delta_equiv` et `theta_equiv` en `integer64` (#771) ; information « Aucune colonne t » (#770). Le point README de #772 (`colonnes_masquees`) y est déjà (#749).
+- **`CONTEXT.md`, par `architect`** : lignes et colonnes masquées (phrases de `coder-4`, corrigées selon la réserve R2 d'`actuary-6`) ; formules sans résultat (#764).
+- **ADR, par `architect`** : 0020 (#749, #764 ; la seconde revient, pour les seules formules, sur l'amendement Q5 du 15/11/2026) ; 0024 (#752, CV-4) ; 0023 (CV-4) ; 0018 (#758, #765) ; 0010 (#760, #766).
+- **Feuille de route, par `architect`** : § 4, une ligne par constat CV-1 à CV-24, les réponses des deux séances, les visas de #749, #764 et #771 (trace : PR, « Résultats modifiés »), l'extension à `theta_equiv` et la limite des formules matricielles ; section « Versions ».
+- **Textes dictés encore à relire** : puce « Textes liés » et « Conditions » de la fiche `regulatory` (`ee021091`), dictées par `regulatory-4` ; à joindre à la revue finale.
+- **#769** : le fond des verdicts ne s'imprime que dans le rapport figé ; l'application, elle, s'imprime en noir sur blanc (Bootstrap). Ne pas écrire le contraire au document.
+- **Relevé de #702** : `20270101-issue749-perequation-entiere.md` a été refait à chaque commit de code du 1er janvier (une seule pièce par jour). Tout nouveau commit sur `R/engine.R` ou `R/display_helpers.R` en demande un.
+- **CI et corps de PR** : modifier le corps pendant la CI annule le contrôle des mots-clés en cours, rejoué aussitôt ; un contrôle « cancelled » n'est alors pas un échec.
+- **Fiches d'agents** : le rechargement a pris entre 8 et 15 minutes après la modification.
 
 ## 3. En attente du mainteneur
 
-1. **Seconde séance** : CV-17 à CV-24, puis les onze mineurs qui touchent σ_USP, un verdict, la conformité ou la procédure du visa, et le sort des autres. Signaler alors `audit-5`, m-1 (six scripts de tableau sans contrôle de leur garde d'écrasement), dont l'équivalent CV-46 avait été classé majeur.
-2. **Branches distantes à supprimer** : `claude/regeneration-749` et `claude/regeneration-732`. La seconde n'a plus de raison d'être gardée (CV-15 tranché) ; la suppression est refusée aux sessions cloud selon la skill, non réessayée ici.
-3. **#677**, relance de la calibration au gel : accord exprès, nombre de segments, branche de sauvegarde ou poste. Environ 3,5 h sur quatre processus, estimation de l'issue.
-4. **Gel (#678)** : batterie sous Windows au poste ; contrôles de #674 le même jour. CV-24 propose un essai plus tôt.
+1. **Essai sous Windows (CV-24)**, possible dès maintenant, avant la revue finale : sur la branche `claude/revue-version-4.0.0-3` à jour, `Rscript tests/test_unitaires.R`, sans relevé formel. La batterie du gel reste due.
+2. **Branches distantes à supprimer** : `claude/regeneration-732`, `claude/regeneration-749`, `claude/regeneration-764` (suppression de la dernière essayée et refusée à la session).
+3. **#677**, calibration au gel : accord exprès, nombre de segments, branche de sauvegarde ou poste. Environ 3,5 h sur quatre processus, estimation de l'issue.
+4. **Gel (#678)** : numéro, batterie sous Windows, contrôles de #674 le même jour. Critères complétés le 01/01/2027.
 5. **#673** : « Fiches d'agents » obligatoire sur `main`, puis `.github/ruleset-main.json`. Réglages de sécurité marqués « à vérifier » au README.
 
-D'ici à la correction de CV-17, pour tout calcul du dossier : ouvrir puis enregistrer dans un tableur tout classeur produit par un script, et vérifier le nombre d'années lues.
+Aucune question ouverte sur les constats de la revue, aucun visa en attente.
 
 ## 4. Renvois
 
-- PR #748 : trace du visa de #749, consultations, bilan du journal, lignes de fermeture (#749 à #763).
-- Rapports et scripts : `docs/revues/20261231-revue-version-4.0.0-3/` ; audit de version : `audit-3` à `audit-6`, `app-review-2`, `actuary-8`.
-- Commits de l'étape 6 : `8226cbaf`, `a1892055`, `0f1aebd8` (règles) ; `849545b2`, `a93b2eb1` (#755) ; `6a8314e3` (#762) ; `1a0344ba` (#749).
-- Décisions de séance, à porter au § 4 de la feuille de route à l'étape 9 : `docs/revue-de-version.md`, rubriques 1 et 3, dont les réponses à l'étape 6 et la ligne du visa de #749.
-- Gel : #678 (complétée le 31/12), #677, #674. Mesure après l'étiquette : #676.
+- PR #748 : visas, escalades, bilan du journal, mineurs laissés, lignes de fermeture (#749 à #772).
+- `docs/revue-de-version.md` : décisions des deux séances (rubriques 3 et 4).
+- Commits de l'étape 9 : règles et CI, `588a9a28`, `ee021091`, `e7b97d58` et précédents ; `a63f0529` (#770), `7c8b3159` (#769), `0c9fe846` (#772), `f17988ad` (#764), `2a4fceb9` (#771), `4e7f43aa`.
+- Rapports : `docs/revues/20261231-revue-version-4.0.0-3/`, `coder-6` à `coder-7b`, `audit-7` à `audit-8`, `actuary-9` à `actuary-11`, `app-review-3`, `regulatory-4` ; scripts sous `mesures/`.
+- Tableaux visés : `docs/tableaux/20270101-issue764-formules-sans-resultat.md`, `20270101-issue771-parametres-entier64.md`.
 - Veille réglementaire : faite le 31/12/2026 (PR #747) ; à refaire le jour du PDF de fin de branche, et le 30/01/2027.
 
 ## 5. Skills, agents et workflows suggérés
 
-- Session neuve : sonde des fiches (`docs/agents/routage.md`, § 2) avant toute consultation ; `docwriter` n'a pas encore été sondé.
-- CV-17 : `coder-approfondi` en `high`, `audit`, relecture du motif dicté par une autre consultation, skill `verifier-reproductibilite`.
-- CV-22 et CV-23 : `coder`, `app-review` ; CV-23 touche `R/engine.R`, donc `audit`.
-- Étape 9 : `docwriter` en `high`, `actuary-approfondi` et `regulatory` sur le diff du `.tex`, `architect` ; revue finale : `audit` en `high`, `app-review` sur Opus, `/code-review` ; skill `compiler-doc` pour le PDF.
+- Session neuve : sonde des fiches avant toute consultation (`docs/agents/routage.md`, § 2).
+- `docwriter` en `high` ; `actuary-approfondi` et `regulatory` sur son diff ; `architect` pour `CONTEXT.md`, les ADR et la feuille de route ; skill `compiler-doc`, mode contrôle puis fin de branche.
+- Revue finale : `audit` en `high`, `app-review` sur Opus, `/code-review`.
+- Skill `verifier-reproductibilite` si la revue finale fait toucher au code.
