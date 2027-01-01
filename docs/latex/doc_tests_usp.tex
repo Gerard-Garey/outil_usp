@@ -910,7 +910,8 @@ pas \\
 (colonnes $t$, \code{xt}, \code{yt})~; vecteur & \code{\$ok}, \code{\$erreurs}, \code{\$xt},
 \code{\$yt}, \code{\$n}, \code{\$avertissements\_lecture}, lignes rangées par $t$ (entier,
 sans doublon, consécutif), information de lecture rendue dans \code{\$avertissements\_lecture}
-si et seulement si ce rangement change l'ordre des lignes (vide pour un refus), BOM retiré
+si et seulement si ce rangement change l'ordre des lignes ou si, sans colonne~$t$, une colonne non lue
+porte une valeur (vide pour un refus), BOM retiré
 du premier nom de colonne, refus de tout en-tête déclaré d'encodage \code{"bytes"}, quelle que
 soit sa colonne, par un motif propre, un par colonne, qui ne cite pas le nom, refus d'une ligne~1
 sans valeur (\code{.ligne1\_sans\_valeur()}), colonne~$t$ désignée par l'en-tête \code{t}, en minuscule ou en majuscule,
@@ -937,7 +938,7 @@ en locales \code{C} et \code{C.UTF-8}, et sous toute plateforme par construction
 limite consignée~: une chaîne non UTF-8 d'encodage non déclaré, dans une locale non UTF-8, reste
 citée selon la locale, mesuré)~; entre guillemets doubles sous \code{guillemets =
 TRUE} (noms d'année d'accident de \code{mw\_valider\_triangle()}), sans guillemets sinon (colonnes
-présentes du motif d'\code{engine\_lire\_donnees\_csv()}, en-têtes des colonnes vides du motif de
+présentes ou non lues que cite \code{engine\_lire\_donnees\_csv()}, en-têtes des colonnes vides du motif de
 \code{.retirer\_lignes\_}\allowbreak\code{colonnes\_vides()}) \\
 \code{.vers\_utf8()} & chaînes & chaînes en UTF-8, comme par \code{enc2utf8()}, sauf une
 chaîne déclarée Latin-1, convertie octet par octet par une table fixe, indépendante de la
@@ -973,7 +974,8 @@ lecture, cinq au plus, suivies du nombre des autres, commune aux motifs des lign
 vides, des en-têtes en double, de la colonne \code{i}, des cellules non numériques des colonnes
 \code{xt}, \code{yt} et~$t$ et du triangle, des cellules renseignées sous la diagonale, des
 en-têtes numériques des années de développement, des colonnes en plus d'un triangle, de
-la suite d'en-têtes en chiffres romains et des lignes déplacées par le rangement par~$t$, ainsi que des motifs du contrat de forme du classeur (\code{.xlsx\_cinq()}, relations, désignation de la feuille, balises de relation)~; motifs de refus des valeurs de la
+la suite d'en-têtes en chiffres romains, des lignes déplacées par le rangement par~$t$, des colonnes non
+lues d'une série sans colonne~$t$ et des lignes et colonnes masquées d'un classeur, ainsi que des motifs du contrat de forme du classeur (\code{.xlsx\_cinq()}, relations, désignation de la feuille, balises de relation)~; motifs de refus des valeurs de la
 colonne \code{i} (entiers croissants de pas~1, sans vide, départ libre), vides et non entières ou non numériques
 cumulées, puis valeurs répétées, ordre non croissant ou écart supérieur à~1, exclusifs dans cet
 ordre (§\ref{sec:controles})~; positions de la première suite d'au moins deux en-têtes I, II,
@@ -5873,8 +5875,18 @@ fichier, le lecteur rend dans \code{\$avertissements\_lecture} une information, 
 («~\code{Lignes du tableau rangees par annee t croissante pour le calcul}~»), qui cite les lignes
 de données déplacées, cinq au plus, et rappelle que l'ordre de la colonne~$t$ détermine notamment les
 p-values et les verdicts des tests sensibles à l'ordre des années et, si la profondeur $T$
-retenue est inférieure au nombre de lignes, les années retenues~; ce champ est vide pour un
-fichier déjà rangé, sans colonne~$t$ ou refusé (mesuré). L'application restitue l'information
+retenue est inférieure au nombre de lignes, les années retenues. Quand aucun en-tête ne désigne la
+colonne~$t$ et qu'une colonne autre que \code{xt} et \code{yt} porte au moins une valeur, ce champ
+porte une autre information, non bloquante elle aussi («~\code{Aucune colonne t : les annees n'ont pas ete
+controlees.}~»)~: elle cite ces colonnes non lues par leur position et leur en-tête, dit que les lignes
+sont prises pour des années consécutives, de la plus ancienne à la plus récente, demande de vérifier
+qu'il n'y a ni ligne de total, ni année manquante ou répétée, ni ordre inverse, et de donner l'en-tête
+\code{t} à la colonne qui porterait les années. L'outil ne reconnaît aucun autre titre à la place
+de~$t$ et ne refuse pas le fichier, dont le résultat est juste si chaque ligne est bien une année, dans l'ordre (mesuré~: jeu de
+contrôle muni d'une colonne «~\code{annee}~», $\sigma_{\mathrm{USP}} = 0{,}1115$~; suivi en outre d'une
+ligne de total, $0{,}0906$, avec cette information). Le champ est vide pour un fichier déjà rangé
+par~$t$, pour un fichier sans colonne~$t$ où \code{xt} et \code{yt} sont seules à porter des valeurs, et
+pour un fichier refusé (mesuré). L'application restitue l'une ou l'autre information
 sous le statut du fichier, au démarrage et à l'import, que les données chargées passent ou non
 les contrôles de validité~: la grille ne montre que les lignes déjà rangées. Un en-tête désigne la colonne~$t$ s'il vaut \code{t},
 en minuscule ou en majuscule, une fois retirés le BOM et les blancs de bord de la classe \code{[[:space:]]}
@@ -6695,7 +6707,7 @@ Un seul avertissement par triangle, cinq positions au plus~; \code{engine\_lire\
 rend aussi dans \code{\$avertissements\_lecture}, avec celui des en-têtes en millésimes (ci-dessus),
 seuls avertissements de la lecture d'un triangle
 que l'application restitue à l'import et au démarrage, les autres étant calculés sans segment ni
-annexe (pour les séries, information de rangement par~$t$, paragraphe «~Lecture des fichiers~»). \\
+annexe (pour les séries, informations de rangement par~$t$ ou d'absence de colonne~$t$, paragraphe «~Lecture des fichiers~»). \\
 Positivité des cumulés & $C(i,j) > 0$ & Les facteurs $F(i,j)$ et la pondération
 en $C(i,j)$ doivent être définis. \\
 Domaine numérique & chaque cellule observée ($i + j \le I$) dans $[10^{-50}\,;10^{50}]$, bornes
