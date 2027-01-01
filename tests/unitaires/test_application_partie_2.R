@@ -729,6 +729,10 @@ testServer(app, {
   a("import de series avec une colonne en surnombre NOMMEE : importee, colonne ignoree par nom (convention du moteur), 8 annees (#518)",
     isTRUE(statut_import()$ok) && identical(donnees(), data.frame(t = 1:8, xt = as.numeric(100:107),
                                                                   yt = as.numeric(60:67))))
+  a("import de series sans colonne t, colonne 'annee' non lue : information du moteur sous le statut d'import, telle quelle (#770)",
+    length(statut_import()$avertissements) == 1L &&
+      grepl("Colonne(s) non lue(s) : 3 (annee).", statut_import()$avertissements, fixed = TRUE) &&
+      grepl(paste0("<li>", htmltools::htmlEscape(statut_import()$avertissements), "</li>"), as.character(output$import_statut$html), fixed = TRUE))
 })
 rm("showNotification", envir = ea)
 )---"
@@ -2233,8 +2237,8 @@ rm("showNotification", envir = ea)
                         setwd(.ici)
                       })
   .lignes <- grep("^ASSERT\t", .sortie, value = TRUE)
-  verifier("processus Shiny (partie 2 sur 2) : 270 assertions rendues", length(.lignes) == 270L)
-  if (length(.lignes) != 270L) cat(utils::tail(.sortie, 10), sep = "\n")
+  verifier("processus Shiny (partie 2 sur 2) : 271 assertions rendues", length(.lignes) == 271L)
+  if (length(.lignes) != 271L) cat(utils::tail(.sortie, 10), sep = "\n")
   for (.l in strsplit(.lignes, "\t", fixed = TRUE))
     verifier(paste("Application :", .l[2]), identical(.l[3], "TRUE"))
   # Scenarios du processus fils que leur libelle seul dit sautes : sa sortie

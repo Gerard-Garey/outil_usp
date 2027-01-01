@@ -4686,6 +4686,69 @@ if (nzchar(Sys.which("zip")) || requireNamespace("zip", quietly = TRUE)) {
                         identical(r$avertissements_lecture, character(0)), logical(1))))
 } else cat("  [saute] lignes rangees par t (#569), classeur : aucune voie d'ecriture xlsx\n")
 
+## --- Information de lecture : aucune colonne t (#770) ------------------------
+# Decision CV-23 du mainteneur ; regle et texte d'actuary
+# (docs/revues/20261231-revue-version-4.0.0-3/actuary-8-avis-seconde-seance.md,
+# § 2), verifies ici mot pour mot. Information dans avertissements_lecture si,
+# et seulement si, la serie est acceptee, aucune colonne n'est designee par t
+# et une colonne autre que xt et yt porte une valeur ; xt, yt, n et erreurs
+# inchanges. Chemins CSV (csv555()) et classeur.
+SANS_T770 <- function(cols, n = 8L) sprintf(paste0("Aucune colonne t : les annees n'ont pas ete controlees. ",
+  "Colonne(s) non lue(s) : %s. Les %d lignes ont ete prises pour %d annees consecutives, de la plus ancienne ",
+  "a la plus recente. Verifier qu'il n'y a ni ligne de total, ni annee manquante ou repetee, ni ordre inverse. ",
+  "Si une de ces colonnes porte les annees, lui donner l'en-tete t : l'outil les controlera."), cols, n, n)
+ref770 <- ls555(ser555(c("xt", "yt"), list(x, y)))
+meme770 <- function(r) identical(r[c("ok", "erreurs", "xt", "yt", "n")], ref770[c("ok", "erreurs", "xt", "yt", "n")])
+verifier("Aucune colonne t (#770) : colonne \"annee\" : serie acceptee, information exacte citant \"1 (annee)\", series identiques a celles du fichier sans elle",
+         {
+           r <- ls555(ser555(c("annee", "xt", "yt"), list(2015:2022, x, y)))
+           isTRUE(ref770$ok) && identical(ref770$avertissements_lecture, character(0)) &&
+             identical(r$avertissements_lecture, SANS_T770("1 (annee)")) && meme770(r) &&
+             identical(names(r), NOMS569)
+         })
+verifier("Aucune colonne t (#770) : aucune information pour \"xt,yt\" seuls, pour \"t,xt,yt,note\", pour une colonne \"annee\" vide ou faite de blancs, ni pour une colonne vide sans en-tete",
+         all(vapply(list(ser555(c("xt", "yt"), list(x, y)),
+                         ser555(c("t", "xt", "yt", "note"), list(1:8, x, y, rep("a", 8))),
+                         ser555(c("T", "xt", "yt", "annee"), list(1:8, x, y, 2015:2022)),
+                         ser555(c("annee", "xt", "yt"), list(rep("", 8), x, y)),
+                         ser555(c("annee", "xt", "yt"), list(rep("  ", 8), x, y)),
+                         ser555(c("", "xt", "yt"), list(rep("", 8), x, y))),
+                    function(l) { r <- ls555(l)
+                      meme770(r) && identical(r$avertissements_lecture, character(0)) }, logical(1))))
+verifier("Aucune colonne t (#770) : colonne sans en-tete citee \"(sans en-tete)\" ; positions du tableau recu, colonne vide retiree comprise ; une seule valeur suffit ; en-tete en double cite tel que recu",
+         identical(ls555(ser555(c("", "xt", "yt"), list(1:8, x, y)))$avertissements_lecture,
+                   SANS_T770("1 (sans en-tete)")) &&
+           identical(ls555(ser555(c("", "xt", "yt", "annee"), list(rep("", 8), x, y, 2015:2022)))$avertissements_lecture,
+                     SANS_T770("4 (annee)")) &&
+           identical(ls555(ser555(c("xt", "note", "yt"), list(x, c(rep("", 7), "a"), y)))$avertissements_lecture,
+                     SANS_T770("2 (note)")) &&
+           identical(ls555(ser555(c("note", "note", "xt", "yt"), list(rep("a", 8), rep("b", 8), x, y)))$avertissements_lecture,
+                     SANS_T770("1 (note), 2 (note)")))
+verifier("Aucune colonne t (#770) : cinq colonnes citees au plus (\"et 2 autre(s)\")",
+         identical(ls555(ser555(c("xt", "yt", paste0("n", 1:7)), c(list(x, y), rep(list(rep("a", 8)), 7))))$avertissements_lecture,
+                   SANS_T770("3 (n1), 4 (n2), 5 (n3), 6 (n4), 7 (n5) et 2 autre(s)")))
+verifier("Aucune colonne t (#770) : ligne de total : lue comme une 9e annee, information a 9 lignes",
+         {
+           r <- ls555(ser555(c("annee", "xt", "yt"), list(c(2015:2022, "Total"), c(x, sum(x)), c(y, sum(y)))))
+           isTRUE(r$ok) && identical(r$n, 9L) && identical(r$avertissements_lecture, SANS_T770("1 (annee)", 9L))
+         })
+verifier("Aucune colonne t (#770) : serie refusee (valeur non numerique) : avertissements_lecture = character(0)",
+         {
+           r <- ls555(ser555(c("annee", "xt", "yt"), list(2015:2022, c("abc", x[-1]), y)))
+           !r$ok && identical(r$avertissements_lecture, character(0))
+         })
+if (nzchar(Sys.which("zip")) || requireNamespace("zip", quietly = TRUE)) {
+  verifier("Aucune colonne t (#770), classeur : colonne \"annee\" en nombres, colonne vide : meme information qu'en CSV",
+           {
+             xl <- function(d) { f <- tempfile(fileext = ".xlsx"); on.exit(unlink(f))
+               engine_ecrire_xlsx(d, f); engine_lire_donnees_csv(engine_lire_xlsx(f)) }
+             r <- xl(data.frame(annee = 2015:2022, xt = x, yt = y))
+             v <- xl(data.frame(annee = rep(NA_real_, 8), xt = x, yt = y))
+             meme770(r) && identical(r$avertissements_lecture, SANS_T770("1 (annee)")) &&
+               meme770(v) && identical(v$avertissements_lecture, character(0))
+           })
+} else cat("  [saute] aucune colonne t (#770), classeur : aucune voie d'ecriture xlsx\n")
+
 ## --- usp_controle_donnees ----------------------------------------------------
 verifier("Controles qualite : 8 lignes ; jeu de test OK sauf credibilite pleine (T < 10)",
          {

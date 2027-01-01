@@ -247,9 +247,11 @@ triangle_defaut <- function(T = 8) {
 # engine_lire_triangle(), #518, soit les cellules renseignees sous la
 # diagonale de #491, que la grille des cellules observees
 # (mw_cellules_observees(), i + j <= I, carre ou I > J) ne montre pas ; series :
-# engine_lire_donnees_csv(), #569, soit l'information de lignes rangees par
-# t croissante, que la grille t = 1..n ne montre pas), restitues sous le
-# statut par statut_ui() ; vides pour un refus (aucune donnee chargee).
+# engine_lire_donnees_csv(), soit l'information de lignes rangees par t
+# croissante (#569), ou celle d'un fichier sans colonne t dont une colonne non
+# lue porte une valeur (#770), que la grille t = 1..n ne montre pas),
+# restitues sous le statut par statut_ui() ; vides pour un refus (aucune
+# donnee chargee).
 # Le statut ne dit que la lecture du fichier (issue #726) : des series lues
 # mais hors des controles de validite sont chargees avec un statut de succes,
 # leurs motifs etant ceux de l'apercu validation_live, qui suit la saisie et
@@ -385,7 +387,8 @@ charger_ln <- function() {
   # chargees, pour etre corrigees au besoin dans la grille. Le statut ne porte
   # aucun verdict (issue #726) : affiche jusqu'a un import ou une
   # reinitialisation, il contredirait la saisie corrigee. Information de
-  # lecture du moteur (lignes rangees par t, #569) : passee telle quelle.
+  # lecture du moteur (lignes rangees par t, #569 ; colonne non lue sans
+  # colonne t, #770) : passee telle quelle.
   list(valeur = d, statut = statut_fichier(TRUE, src,
     sprintf("charge au demarrage (%d annees).", r$n), r$avertissements_lecture))
 }
@@ -1710,8 +1713,9 @@ server <- function(input, output, session) {
       # Meme politique qu'au demarrage (charger_ln()) : des series lisibles sont
       # chargees meme hors des controles de validite, pour etre corrigees dans
       # la grille. Statut de lecture seul, sans verdict (issue #726), avec
-      # l'information de lecture du moteur (lignes rangees par t, champ
-      # avertissements_lecture, #569), telle quelle.
+      # l'information de lecture du moteur (champ avertissements_lecture :
+      # lignes rangees par t, #569, ou colonne non lue sans colonne t, #770),
+      # telle quelle.
       poser_statut_import(list(ok = TRUE, msg = sprintf("%d annees importees depuis %s (%s).",
                                                         r$n, nom, toupper(ext)),
                                avertissements = r$avertissements_lecture))

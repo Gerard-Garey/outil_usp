@@ -8902,9 +8902,15 @@ engine_lire_csv <- function(chemin, entete = TRUE, sep = ",") {
 # Renvoie list(ok, erreurs, xt, yt, n, avertissements_lecture).
 # avertissements_lecture (issue #569, decision Q-66-6 (a), texte d'actuary) :
 # information propre au fichier lu, que run_engine(), qui recoit des
-# vecteurs deja ranges, ne peut pas voir ; un seul motif quand le tri par t
-# change l'ordre des lignes (any(o != seq_along(o)), o <- order(t)),
-# character(0) sinon : fichier deja range, sans colonne t, ou refus.
+# vecteurs deja ranges, ne peut pas voir. Deux informations, exclusives l'une
+# de l'autre, et character(0) dans les autres cas, dont tout refus :
+#  - colonne t presente : le tri par t change l'ordre des lignes
+#    (any(o != seq_along(o)), o <- order(t), #569) ;
+#  - aucune colonne designee par t, et une colonne autre que xt et yt porte au
+#    moins une valeur (#770, regle et texte d'actuary) : les annees n'ont pas
+#    ete controlees ; les colonnes non lues sont citees par leur position dans
+#    le tableau recu et leur en-tete. Aucun refus, aucun titre ("annee",
+#    "exercice"...) reconnu a la place de t.
 # Restituee par l'application sous le statut du fichier, comme le champ de
 # meme nom d'engine_lire_triangle() (#518).
 # Regle des lignes et colonnes vides, commune a la lecture des series
@@ -9559,6 +9565,26 @@ engine_lire_donnees_csv <- function(df) {
                                        "T plus recentes selon t). Verifier que la colonne t porte l'annee de chaque ligne ; aucune",
                                        "action n'est requise si c'est le cas."),
                                  .liste_positions(which(o != seq_along(o))))
+    }
+  } else {
+    # Information de lecture (#770, texte d'actuary,
+    # docs/revues/20261231-revue-version-4.0.0-3/actuary-8-avis-seconde-seance.md,
+    # § 2) : colonnes autres que xt et yt portant au moins une valeur (cellule
+    # vide : meme sens que pour les lignes et colonnes vides). Positions et
+    # en-tetes du tableau recu (gardees) : la selection de colonnes de R
+    # renomme un doublon.
+    autres <- which(!(noms_recus[lv$gardees] %in% c("xt", "yt")))
+    autres <- autres[vapply(autres, function(j) !all(.cellules_vides(.cellules_nettoyees(df[[j]]))), NA)]
+    if (length(autres)) {
+      k <- lv$gardees[autres]
+      titres <- rep("sans en-tete", length(noms_recus))
+      titres[!.entete_absent(noms_recus)] <- .echapper_texte(noms_recus[!.entete_absent(noms_recus)])
+      avert_lecture <- sprintf(paste("Aucune colonne t : les annees n'ont pas ete controlees. Colonne(s) non lue(s) : %s.",
+                                     "Les %d lignes ont ete prises pour %d annees consecutives, de la plus ancienne a la",
+                                     "plus recente. Verifier qu'il n'y a ni ligne de total, ni annee manquante ou repetee,",
+                                     "ni ordre inverse. Si une de ces colonnes porte les annees, lui donner l'en-tete t :",
+                                     "l'outil les controlera."),
+                               .liste_positions(sprintf("%d (%s)", k, titres[k])), length(xt), length(xt))
     }
   }
   list(ok = length(err) == 0, erreurs = err, xt = xt, yt = yt, n = length(xt),
