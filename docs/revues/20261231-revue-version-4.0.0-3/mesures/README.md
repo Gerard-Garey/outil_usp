@@ -13,3 +13,4 @@ Scripts versés tels qu'exécutés, chemins de session compris ; classeurs, imag
 
 - `coder-6/`, `audit-8/`, `app-review-3/`, `actuary-10/` : lot A (#769, #770, #772), moteur de md5 `7de1b82b34770ee2c8bc5d91e3c87927` ; `actuary-10/m3.R` et `x3.py`, formules matricielles, moteur `c7ca0fb16bbbb58f39a1edbf938a860b`.
 - `coder-7/`, `audit-7/`, `actuary-9/` : lot B (#764, #771), moteurs `dd9f6f07aa416d609ae1f80b63891223`, puis `3a07c6041b1b2d42bb4a5df9c7d5c098` après la reprise.
+- `actuary-11/` : avis sur les mentions « sans script versionné » (#754) et la rubrique 7 de `mw:m3cor` (#751), moteur `cbd59529e7d67799b9bcbafb09c8a317` ; se lancent depuis la racine du dépôt.

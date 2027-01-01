@@ -2,7 +2,7 @@
 
 > *Tenu par la session principale (IA).* Fichier temporaire, dont l'état final est versé dans `docs/revues/` avant son retrait (`docs/agents/revue-de-version.md`, étape 9).
 >
-> **Étape en cours** : 9, corriger et clore (seconde séance tenue le 01/01/2027, close). Issues #764 à #772. Une session qui reprend refait l'export de l'étape 1, qui est hors du dépôt.
+> **Étape en cours** : 9, corriger et clore (seconde séance tenue le 01/01/2027, close). Issues #764 à #772 ; code et règles faits, reste `docwriter` (`brief-docwriter-etape-9.md`), puis points 2 à 7. Une session qui reprend refait l'export de l'étape 1, qui est hors du dépôt.
 
 ## 1. Périmètre
 

@@ -1,0 +1,5 @@
+source("R/charger_moteur.R"); charger_moteur()
+x8 <- c(50, 200, 80, 150, 60, 180, 100, 120); y8 <- c(27.25, 105.90, 57.04, 117.04, 64.50, 152.70, 95.28, 113.69)
+o<-parallel::mclapply(c(20260831,1,2,3),function(s){z<-run_engine(xt=x8,yt=y8,methode="premium",segment=1,annexe="II",nature_donnees="brutes",B=999,seed=s,date_reference="2026-12-31")
+b<-z$bootstrap;c(s=s,d=z$ajustement$delta,unlist(b$p_min_mc)[c("Runs","Runsr","CoxStuart","Smirnov")])},mc.cores=4)
+print(do.call(rbind,o)); q<-2/70; print(c(2*pbinom(10,999,q),pbinom(6,999,q)))
