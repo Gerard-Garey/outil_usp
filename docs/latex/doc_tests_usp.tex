@@ -19841,11 +19841,8 @@ inchangé.
 \textbf{Pertinence à $T = 8$.} Ligne de type test sur le triangle $8\times 8$ ($p_{\min}^{\mathrm{MC}} = 0{,}002$ sur \code{reserve2}). Test inopérant au seuil $\alpha = 0{,}10$ sur le sous-triangle $5 \times 5$ du triangle de contrôle (une paire de trois facteurs, $p_{\min} = 1/3$, $p_{\min}^{\mathrm{MC}} = 0{,}33$ par \code{run\_engine()}, $B = 999$)~: ligne restituée en diagnostic, sans verdict (règle~R1 sur le plancher Monte-Carlo, même section). \emph{Puissance contre une persistance dans l'année de survenance} (erreurs standardisées des transitions successives d'une même année en AR(1) de variance marginale~1, 500 triangles par cellule, $B = 999$~; \code{tests/puissance\_mw\_t8.R}, mode \code{-{}-familles}, \code{docs/tableaux/}\allowbreak\code{20261127-}\allowbreak\code{issue379-issue494-}\allowbreak\code{puissance-mw.md})~: à $\alpha = 0{,}10$, $0{,}238$ $[0{,}201~;~0{,}278]$ à $\rho = 0{,}3$ et $0{,}474$ $[0{,}429~;~0{,}519]$ à $\rho = 0{,}5$ sous P1, $0{,}432$ $[0{,}388~;~0{,}477]$ à $\rho = 0{,}5$ sous P2, pour $0{,}088$ et $0{,}114$ sur les mêmes triangles sous $H_0$~: puissance faible, intermédiaire sous P1 à $\rho = 0{,}5$ (seuil conventionnel $0{,}5$ des classes, section~\ref{sec:lecture-conjointe}). Durbin--Watson sur résidus de Mack, sur les mêmes triangles, n'est distingué du niveau que dans une cellule sur six~: il ne corrobore pas la ligne contre cette alternative (mécanisme non établi). Taux sous des alternatives d'une autre famille~: \code{docs/tableaux/}\allowbreak\code{20261021-}\allowbreak\code{issue309-puissance-mw.md}, non repris. Niveau réel de la p-value de Monte-Carlo, mesuré sous le plan du triangle de contrôle ($B = 999$, \code{docs/tableaux/}\allowbreak\code{20261011-}\allowbreak\code{issue206-calibration-mw.md}, section~\ref{sec:calib-mc-mw})~: à $0{,}10$, $0{,}0965$ (N), $0{,}0995$ (E), $0{,}088$ (A), pour $\rho = 0{,}098$~; à $0{,}05$, $0{,}0515$, $0{,}052$, $0{,}044$ ($\rho = 0{,}048$)~; compatible sous les trois lois et aux deux seuils. Ces niveaux et ces puissances
 ont été mesurés avec un comptage des égalités exact au bit, et non
 à la tolérance de la section~\ref{sec:ex-aequo}. La tolérance ne pouvant qu'augmenter la p-value
-d'une ligne, elle ne peut qu'abaisser ces taux~; chaque réplication du triangle de contrôle $8 \times 8$ étant prise à son tour comme observée
-($B = 999$, 24~graines, constat de simulation sans script versionné), la baisse à $0{,}10$ est de $0{,}0005$
-en moyenne et d'au plus $0{,}002$ selon la graine, sous l'erreur type de simulation ($0{,}0067$ pour un taux
-de $0{,}10$ et 2\,000 triangles). Elle n'est mesurée ni sous les lois N, E et A, ni pour les puissances~;
-taux non remesurés.
+d'une ligne, elle ne peut qu'abaisser ces taux, non remesurés~; l'ordre de grandeur de la baisse est donné
+à la section du niveau de Monte-Carlo, citée ci-dessus.
 
 \textbf{Statut des valeurs.} $p_{\min}$~: exacte sous la loi de référence échangeable, non sous le modèle de Mack~; plancher~: exact, fonction de $B$. Taux de rejet sous $H_0$~: constat de simulation sous un plan (section~\ref{sec:calib-mc-mw}), intervalles de Clopper--Pearson fonction du nombre de triangles simulés, distincts de l'erreur de Monte-Carlo en $B$. Puissance contre l'AR(1)~: constat de simulation sous un seul modèle simulé (Mack gaussien, triangle de contrôle, première colonne fixée) et une seule forme de dépendance, P3 non mesuré.
 \end{fiche}
@@ -22180,10 +22177,13 @@ distorsion matérielle n'est du côté libéral. Sur 26 intervalles, environ $1{
 référence sont attendues par le seul hasard (intervalles corrélés~: ordre de grandeur, non un
 test). Tous ces taux ont été mesurés avec un comptage des égalités exact au bit, et non à la tolérance de la
 section~\ref{sec:ex-aequo}. La tolérance ne pouvant qu'augmenter la p-value d'une ligne, elle ne peut que les
-abaisser. Parmi les statistiques courantes, seule \code{CorrDev} y est sensible~: sur les réplications du
-triangle de contrôle prises comme observées, sa p-value change dans environ quatre cas sur dix, celle de toute
-autre statistique dans moins d'un cas sur cent (ampleur et conditions~: fiche~\ref{mw:m3cor}, rubrique~7).
-Taux non remesurés.
+abaisser. Parmi les statistiques courantes, seule \code{CorrDev} (fiche~\ref{mw:m3cor}) y est sensible. Sur le
+triangle de contrôle $8 \times 8$, chaque réplication étant prise à son tour comme observée ($B = 999$,
+24~graines~; constat de simulation, indicatif, sans script versionné), sa p-value change dans environ quatre
+cas sur dix, celle de toute autre statistique dans moins d'un cas sur cent, et son taux de rejet à $0{,}10$
+baisse de $0{,}0005$ en moyenne et d'au plus $0{,}002$ selon la graine, moins que l'erreur type de simulation
+des taux ci-dessus ($0{,}0067$ pour un taux de $0{,}10$ et 2\,000 triangles). Cette baisse n'est mesurée ni
+sous les lois N, E et A, ni pour les puissances. Taux non remesurés.
 Lecture, ligne par ligne, dans la rubrique~7 de chaque fiche~; trois statistiques se
 distinguent.
 \begin{itemize}[itemsep=2pt]
