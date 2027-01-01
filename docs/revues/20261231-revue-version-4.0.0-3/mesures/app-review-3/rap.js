@@ -1,0 +1,35 @@
+const { chromium } = require('playwright');
+const M = '/tmp/claude-0/s/692414190370/scratchpad/appA/mes/';
+(async () => {
+  const b = await chromium.launch();
+  const p = await b.newPage({ viewport: { width: 1366, height: 900 }, locale: 'fr-FR', acceptDownloads: true });
+  await p.goto('http://127.0.0.1:7391');
+  await p.waitForSelector('#x_1', { state: 'attached', timeout: 60000 });
+  await p.fill('#date_reference', '2026-12-31');
+  await p.check('input[name="nature_donnees"][value="brutes"]');
+  await p.check('input[name="reassurance_np"][value="non"]');
+  await p.waitForTimeout(1500);
+  await p.click('#go');
+  const onglet = t => p.locator('a[data-toggle="tab"], a[data-bs-toggle="tab"]').filter({ hasText: t }).first().click();
+  await onglet(/^\s*Tests/);
+  await p.waitForSelector('#tests_par_hypothese table', { timeout: 300000 });
+  await p.waitForTimeout(3000);
+  const badges = () => p.evaluate(() => { const c = {}; document.querySelectorAll('span[style*="print-color-adjust"]').forEach(s => { const k = s.textContent + '|' + getComputedStyle(s).printColorAdjust; c[k] = (c[k] || 0) + 1; }); return c; });
+  console.log('badges appli (DOM)', JSON.stringify(await badges()));
+  await p.screenshot({ path: M + 'tests_ecran.png' });
+  await p.pdf({ path: M + 'appli_tests.pdf', format: 'A4', printBackground: false });
+  await onglet(/Descriptif/);
+  await p.waitForSelector('#dl_rapport', { state: 'visible', timeout: 60000 });
+  const [d] = await Promise.all([p.waitForEvent('download', { timeout: 180000 }), p.click('#dl_rapport')]);
+  await d.saveAs(M + 'rapport.html');
+  const r = await b.newPage();
+  await r.goto('file://' + M + 'rapport.html', { waitUntil: 'load' });
+  await r.waitForTimeout(6000);
+  console.log('badges rapport (DOM)', JSON.stringify(await r.evaluate(() => { const c = {}; document.querySelectorAll('span[style*="print-color-adjust"]').forEach(s => { const k = s.textContent + '|' + getComputedStyle(s).printColorAdjust; c[k] = (c[k] || 0) + 1; }); return c; })));
+  await r.pdf({ path: M + 'rapport.pdf', format: 'A4', printBackground: false });
+  // contre-epreuve : meme page sans la propriete
+  await r.evaluate(() => document.querySelectorAll('span[style*="print-color-adjust"]').forEach(s => { s.style.removeProperty('print-color-adjust'); s.style.removeProperty('-webkit-print-color-adjust'); }));
+  await r.pdf({ path: M + 'rapport_sans.pdf', format: 'A4', printBackground: false });
+  console.log('chromium', b.version());
+  await b.close();
+})();

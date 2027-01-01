@@ -6,3 +6,10 @@ Scripts et sorties des consultations de la relecture de fond, versés tels qu'ex
 - `actuary-4/` : identité du carré et du trapèze 8 × 7, recomptages, pour D-93 à D-95, D-102 et D-107.
 - `actuary-3/` : lignes et colonnes masquées d'un classeur (`mk.py`, `mk2.py`, `m1.R`, `m6.R`), `integer64` et vecteurs contre `v4.0.0` (`m2.R` à `m5.R`), pour AL-1 et AL-2.
 - `session/` : rejeu d'AL-1 par la session principale sur les classeurs d'`actuary-3`. Sortie : témoin, 8 années, σ_USP 0,1114524114 ; deux lignes masquées, 10 années, 0,1198444416 ; filtre, 16 années, 0,1985377623 ; aucun avertissement de lecture. `tests/couverture_ic_sigma_mw_t8.R --essai`, rejoué aussi : « INTEGRITE ECHEC : 10 » (64 s).
+
+# Mesures de l'étape 9 (01/01/2027)
+
+Scripts versés tels qu'exécutés, chemins de session compris ; classeurs, images et PDF d'essai non versés. Dans les rapports `coder-6` et `coder-7`, seuls les pieds des commits proposés ont été retirés.
+
+- `coder-6/`, `audit-8/`, `app-review-3/`, `actuary-10/` : lot A (#769, #770, #772), moteur de md5 `7de1b82b34770ee2c8bc5d91e3c87927` ; `actuary-10/m3.R` et `x3.py`, formules matricielles, moteur `c7ca0fb16bbbb58f39a1edbf938a860b`.
+- `coder-7/`, `audit-7/`, `actuary-9/` : lot B (#764, #771), moteurs `dd9f6f07aa416d609ae1f80b63891223`, puis `3a07c6041b1b2d42bb4a5df9c7d5c098` après la reprise.
