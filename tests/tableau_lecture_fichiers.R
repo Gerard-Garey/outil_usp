@@ -1,7 +1,8 @@
 ###############################################################################
 #  tests/tableau_lecture_fichiers.R  --  TABLEAUX AVANT / APRES DE LA BRANCHE
 #  C2-3 (lecture des fichiers) : une section par issue (#717 a #721), et une
-#  seconde pour #718 (718-colonne-en-plus)
+#  seconde pour #718 (718-colonne-en-plus) ; puis #749 (troisieme revue de la
+#  version 4.0.0)
 #
 #  OUTIL HORS CI, sur le modele de tests/tableau_p_values_et_lois.R : ni
 #  batterie de tests, ni generateur de references ; lance ni par la CI, ni par
@@ -94,6 +95,14 @@
 #    admis : refuse avant par la regle des references ; apres, tableau,
 #      resultat et motif identical() a ceux du fichier en clair ;
 #    refuse : refuse avant et apres, meme reference citee.
+#
+#  Section #749 (lignes et colonnes masquees), voie "classeur" ; moteur d'avant
+#  f6c08ce5 (main), seul ecart de l'arbre #749 :
+#    sain : corpus, exports de l'outil, masquages sans effet ; identical() ;
+#    note : colonne masquee non lue ; de meme, a l'attribut "colonnes_masquees"
+#      du tableau pres ;
+#    refuse_apres : comme au #717, motif exact de #749, a la lecture (ligne,
+#      forme) ou a l'interpretation (colonne).
 #
 #  Ajouter une section : un element de SECTIONS nomme par le numero de l'issue
 #  (suivi d'un tiret et d'un objet pour une seconde section de la meme issue),
@@ -220,7 +229,8 @@ lecteur <- function(moteur, f_app = NULL) {
     if (is.null(r$erreur)) r$df else stop(r$erreur, call. = FALSE)
   })
 }
-# Essai d'un cas k = list(voie, objet, fichiers) par un lecteur : list(lu,
+# Essai d'un cas k = list(voie, objet, fichiers ; methode d'une serie, primes si
+# absente) par un lecteur : list(lu,
 # tableau, resultat, T, sigma, motif, motive, avert). avert : avertissements de
 # lecture du moteur. objet "table" : lecture seule ; "triangle_lu" : lecture et
 # interpretation, sans calcul. motive : erreur de classe
@@ -245,7 +255,8 @@ essayer <- function(L, k) {
   if (k$objet == "triangle_lu") { r["resultat"] <- list(v); return(r) }
   commun <- list(segment = 1, annexe = "II", B = B_MESURE, seed = GRAINE, date_reference = OT$DATE_REFERENCE_TESTS)
   res <- OT$nettoyer(suppressWarnings(do.call(m$run_engine, c(commun, if (mw) list(methode = "reserve2", triangle = v$triangle) else
-    list(methode = "premium", nature_donnees = "brutes", xt = v$xt, yt = v$yt)))))
+    if (is.null(k$methode)) list(methode = "premium", nature_donnees = "brutes", xt = v$xt, yt = v$yt) else
+      list(methode = k$methode, xt = v$xt, yt = v$yt)))))
   r["resultat"] <- list(res)
   r$T <- if (mw) paste(dim(v$triangle), collapse = " \u00d7 ") else as.character(length(v$xt))
   if (isTRUE(res$ok)) r$sigma <- res$parametre_final$sigma_usp else r$motif <- paste(res$validation$erreurs, collapse = " ")
@@ -1472,6 +1483,194 @@ section_721 <- function(AVANT, APRES) {
        jugements = list(juger_sain, juger_admis, juger_refus_garde))
 }
 
+# --- Section #749 : lignes et colonnes masquees d'un classeur -----------------------------
+section_749 <- function(AVANT, APRES) {
+  don <- function(...) file.path(RACINE, "tests", "donnees", ...)
+  n_f <- 0L
+  exporte <- function(d, nom) { f <- file.path(DOSSIER, nom); AVANT$moteur$engine_ecrire_xlsx(d, f); f }
+  LN <- utils::read.csv(don("donnees_ln.csv")); TRI <- utils::read.csv(don("triangle_mw.csv"))
+  TRA <- utils::read.csv(don("triangle_mw_trapeze.csv"))
+  # Deux annees plus anciennes, placees en lignes 2 et 3 ; huit lignes d'un
+  # autre segment, de meme ; colonne de notes.
+  ANCIEN <- rbind(data.frame(t = -1:0, xt = c(95, 99), yt = c(85, 60)), LN)
+  FILTRE <- rbind(data.frame(segment = "B", xt = LN$xt * 3, yt = LN$yt * 1.7), data.frame(segment = "A", xt = LN$xt, yt = LN$yt))
+  NOTE <- cbind(LN, note = 41:48)
+  # Classeur de l'ecrivain d'avant, puis attributs poses dans la feuille :
+  # lignes, attributs de <row> nommes par la ligne ("*" : toutes les autres) ; tete,
+  # XML place avant <sheetData> ; fin, <row> ajoutees ; suite, XML place apres.
+  classeur <- function(d, lignes = character(0), tete = "", fin = "", suite = "") {
+    n_f <<- n_f + 1L; f <- file.path(DOSSIER, sprintf("m%02d.xlsx", n_f)); x <- file.path(DOSSIER, sprintf("dm%02d", n_f))
+    utils::unzip(exporte(d, "gabarit.xlsx"), exdir = x); p <- file.path(x, "xl", "worksheets", "sheet1.xml")
+    s <- paste(readLines(p, warn = FALSE, encoding = "UTF-8"), collapse = "\n")
+    remplacer <- function(de, par) {
+      if (lengths(regmatches(s, gregexpr(de, s, fixed = TRUE))) != 1L) pv_refuser("classeur non construit : ", de)
+      s <<- sub(de, par, s, fixed = TRUE)
+    }
+    if ("*" %in% names(lignes)) { autres <- setdiff(seq_len(nrow(d) + 1L), names(lignes))
+      lignes <- c(lignes[names(lignes) != "*"], stats::setNames(rep(lignes[["*"]], length(autres)), autres)) }
+    for (k in names(lignes)) remplacer(sprintf('<row r="%s">', k), sprintf('<row r="%s" %s>', k, lignes[[k]]))
+    if (nzchar(tete)) remplacer("<sheetData>", paste0(tete, "<sheetData>"))
+    if (nzchar(fin) || nzchar(suite)) remplacer("</sheetData>", paste0(fin, "</sheetData>", suite))
+    writeLines(enc2utf8(s), p, useBytes = TRUE)
+    wd <- setwd(x); on.exit(setwd(wd))
+    if (utils::zip(f, sort(list.files(".", recursive = TRUE, all.files = TRUE), method = "radix"), flags = "-9rXq") != 0L) pv_refuser("commande zip en echec")
+    f
+  }
+  H <- 'hidden="1"'; deux <- function(a) c("2" = a, "3" = a)
+  cols <- function(...) paste0("<cols>", paste0("<col ", c(...), "/>", collapse = ""), "</cols>")
+  # Attributs que LibreOffice 24.2 ecrit sur chaque ligne (releve a la main sur un
+  # classeur reenregistre, hors de ce script).
+  lo <- function(h) sprintf('customFormat="false" ht="15" hidden="%s" customHeight="false" outlineLevel="0" collapsed="false"', h)
+  LO_COL <- '<cols><col collapsed="false" customWidth="false" hidden="false" outlineLevel="0" max="16384" min="1" style="0" width="8.68"/></cols>'
+  L <- function(k) sprintf(APRES$moteur$TEXTE_REFUS_LIGNES_MASQUEES, k)
+  K <- function(k) sprintf(APRES$moteur$MOTIF_COLONNES_MASQUEES, k)
+  cas <- function(type, objet, f, ...) list(type = type, voie = "classeur", objet = objet, fichiers = f, ...)
+  # refus : lecture, vrai si le refus est leve a la lecture (lignes, forme).
+  refuse <- function(objet, f, avant, motif, sans_faute, lecture = TRUE, ...)
+    cas("refuse_apres", objet, f, avant = avant, motif = motif, sans_faute = sans_faute, lecture = lecture, ...)
+  corpus <- sort(list.files(don("classeurs"), "\\.xlsx$", recursive = TRUE), method = "radix")
+  CORPUS <- stats::setNames(lapply(corpus, function(n) cas("sain", if (grepl("triangle", n)) "triangle" else "series", don("classeurs", n))), sprintf("`%s`", corpus))
+  ls8 <- "export Excel des s\u00e9ries"; lr8 <- "export Excel des s\u00e9ries, r\u00e9serve n\u00b0 1"; lt <- "export Excel du triangle"; lv <- "trap\u00e8ze sans ses deux premi\u00e8res lignes"
+  CAS <- c(list(
+    "export Excel des s\u00e9ries" = cas("sain", "series", exporte(LN, "e_series.xlsx")),
+    "export Excel du triangle" = cas("sain", "triangle", exporte(TRI, "e_tri.xlsx")),
+    "export Excel du trap\u00e8ze" = cas("sain", "triangle", exporte(TRA, "e_tra.xlsx")),
+    "export Excel des s\u00e9ries, r\u00e9serve n\u00b0 1" = cas("sain", "series", exporte(LN, "e_res.xlsx"), methode = "reserve1"),
+    "trap\u00e8ze sans ses deux premi\u00e8res lignes" = cas("sain", "triangle", exporte(TRA[-(1:2), ], "e_trv.xlsx")),
+    "s\u00e9ries, `hidden=\"false\"` sur toutes les lignes et colonnes (forme de LibreOffice)" = cas("sain", "series", classeur(LN, c("*" = lo("false")), LO_COL)),
+    "s\u00e9ries, `zeroHeight` et colonnes D \u00e0 XFD masqu\u00e9es (forme de XlsxWriter)" = cas("sain", "series",
+      classeur(LN, tete = paste0('<sheetFormatPr defaultRowHeight="15" zeroHeight="1"/>', cols('min="4" max="16384" width="0" hidden="1" customWidth="1"')))),
+    "triangle, colonnes J \u00e0 XFD masqu\u00e9es" = cas("sain", "triangle", classeur(TRI, tete = cols('min="10" max="16384" hidden="1"'))),
+    "s\u00e9ries, ligne 10 masqu\u00e9e, formule de r\u00e9sultat vide" = cas("sain", "series",
+      classeur(LN, fin = '<row r="10" hidden="1"><c r="A10" t="str"><f>A9</f><v></v></c></row>')),
+    "s\u00e9ries, colonne de notes visible" = cas("sain", "series", classeur(NOTE)),
+    "s\u00e9ries, colonne de notes masqu\u00e9e" = cas("note", "series", classeur(NOTE, tete = cols('min="4" max="4" hidden="1"')), colonnes = 4L),
+    # Lus avant sur d'autres donnees que celles vues.
+    "primes, 2 ann\u00e9es anciennes masqu\u00e9es" = refuse("series", classeur(ANCIEN, deux(H)), "faux", L("2, 3"), ls8),
+    "r\u00e9serve n\u00b0 1, m\u00eame classeur" = refuse("series", classeur(ANCIEN, deux(H)), "faux", L("2, 3"), lr8, methode = "reserve1"),
+    "primes, m\u00eames ann\u00e9es, plan repli\u00e9" = refuse("series", classeur(ANCIEN, c(deux('hidden="1" outlineLevel="1"'), "4" = 'collapsed="1"')), "faux", L("2, 3"), ls8),
+    "primes, m\u00eames ann\u00e9es, `ht=\"0\"`" = refuse("series", classeur(ANCIEN, deux('ht="0" customHeight="1"')), "faux", L("2, 3"), ls8),
+    "primes, m\u00eames ann\u00e9es, forme de LibreOffice" = refuse("series", classeur(ANCIEN, c(deux(lo("true")), "*" = lo("false")), LO_COL), "faux", L("2, 3"), ls8),
+    "primes, 8 lignes d'un autre segment filtr\u00e9es" = refuse("series",
+      classeur(FILTRE, stats::setNames(rep(H, 8L), 2:9), suite = '<autoFilter ref="A1:C17"/>'), "faux", L("2, 3, 4, 5, 6 et 3 autre(s)"), ls8),
+    "triangle, j6 et j7 masqu\u00e9es" = refuse("triangle", classeur(TRI, tete = cols('min="8" max="9" hidden="1"')), "faux", K("H, I"), "export Excel du trap\u00e8ze", lecture = FALSE),
+    "trap\u00e8ze, deux premi\u00e8res lignes masqu\u00e9es" = refuse("triangle", classeur(TRA, deux(H)), "faux", L("2, 3"), lv),
+    # Lus justement avant.
+    "s\u00e9ries, ligne d'en-t\u00eate masqu\u00e9e" = refuse("series", classeur(LN, c("1" = H)), "juste", L("1"), ls8),
+    "s\u00e9ries, colonne yt masqu\u00e9e" = refuse("series", classeur(LN, tete = cols('min="3" max="3" hidden="1"')), "juste", K("C"), ls8, lecture = FALSE),
+    "s\u00e9ries, colonne t masqu\u00e9e" = refuse("series", classeur(LN, tete = cols('min="1" max="1" hidden="1"')), "juste", K("A"), ls8, lecture = FALSE),
+    "s\u00e9ries, colonne yt de largeur nulle (`width=\"0\"`, forme de XlsxWriter)" = refuse("series", classeur(LN, tete = cols('min="3" max="3" width="0" customWidth="1"')), "juste", K("C"), ls8, lecture = FALSE),
+    "triangle, colonne i masqu\u00e9e" = refuse("triangle", classeur(TRI, tete = cols('min="1" max="1" hidden="1"')), "juste", K("A"), lt, lecture = FALSE),
+    "triangle, derni\u00e8re ligne masqu\u00e9e" = refuse("triangle", classeur(TRI, c("9" = H)), "juste", L("9"), lt),
+    "s\u00e9ries, `hidden=\"TRUE\"` sur la ligne 2 (forme non pr\u00e9vue)" = refuse("series", classeur(LN, c("2" = 'hidden="TRUE"')), "juste",
+      sprintf(APRES$moteur$TEXTE_REFUS_FORME_MASQUAGE, "ligne 2 : hidden"), ls8),
+    # Deja refuse.
+    "s\u00e9ries, note seule en ligne 10 masqu\u00e9e" = refuse("series", classeur(LN, fin = '<row r="10" hidden="1"><c r="D10" t="inlineStr"><is><t>total</t></is></c></row>'),
+      "refuse", L("10"), ls8)),
+    CORPUS)
+
+  noms <- names(CAS)
+  if (anyDuplicated(noms)) pv_refuser("cas en double")
+  plan <- expand.grid(cas = noms, moteur = c("avant", "apres"), stringsAsFactors = FALSE)
+  cles <- paste(plan$moteur, plan$cas)
+  r <- executer_tout(stats::setNames(seq_along(cles), cles), function(i)
+    suppressWarnings(essayer(if (plan$moteur[i] == "avant") AVANT else APRES, CAS[[plan$cas[i]]])))
+  A <- function(n) r[[paste("avant", n)]]; P <- function(n) r[[paste("apres", n)]]
+  # Colonne masquee non lue : seul ecart admis, l'attribut "colonnes_masquees".
+  juger_note <- function(a, b, colonnes) {
+    k <- attr(b$tableau, "colonnes_masquees"); if (!is.null(b$tableau)) attr(b$tableau, "colonnes_masquees") <- NULL
+    c(juger_sain(a, b), motifs("colonnes masquees autres que declarees" = !identical(k, colonnes)))
+  }
+  # Refus au motif exact, a la lecture (erreur de classe usp_refus_lecture) ou a
+  # l'interpretation ; ref : essai d'apres du fichier des donnees voulues.
+  juger_refus <- function(a, b, ref, avant, motif, lecture) {
+    e <- motifs("fichier des donnees voulues sans sigma_USP" = !is.finite(ref$sigma),
+                "tableau d'avant presque vide" = !isTRUE(a$lu) || presque_vide(a))
+    if (length(e)) return(e)
+    etat <- if (!is.finite(a$sigma)) "refuse" else if (identical(a$sigma, ref$sigma)) "juste" else "faux"
+    e <- motifs("etat d'avant autre que declare" = !identical(etat, avant), "calcule apres" = is.finite(b$sigma) || !is.null(b$resultat))
+    if ("calcule apres" %in% e) return(e)
+    c(e, motifs("refus sans la classe usp_refus_lecture" = lecture && !isTRUE(b$motive),
+                "refus a la lecture d'une colonne" = !lecture && !isTRUE(b$lu),
+                "motif de refus inattendu" = !identical(b$motif, motif)))
+  }
+  du_type <- function(t) setdiff(noms[vapply(CAS, `[[`, "", "type") == t], names(CORPUS))
+  releve <- function(ns, juge) unlist(lapply(ns, function(n) relever(n, juge(n))))
+  SAINS <- du_type("sain"); NOTES <- du_type("note"); REFUSES <- du_type("refuse_apres"); etat <- vapply(CAS[REFUSES], `[[`, "", "avant")
+  sain <- function(n) juger_sain(A(n), P(n))
+  note <- function(n) juger_note(A(n), P(n), CAS[[n]]$colonnes)
+  refus <- function(n, a = A(n), b = P(n), k = CAS[[n]], ref = P(k$sans_faute)) juger_refus(a, b, ref, k$avant, k$motif, k$lecture)
+  avec_sigma <- function(ns) sum(vapply(ns, function(n) is.finite(P(n)$sigma), NA))
+  blocs <- list(
+    "lus avant sur d'autres donn\u00e9es que celles vues : refus\u00e9s apr\u00e8s" = list(n = sum(etat == "faux"), attendu = 8L, echecs = releve(REFUSES[etat == "faux"], refus)),
+    "lus justement avant : refus\u00e9s apr\u00e8s" = list(n = sum(etat == "juste"), attendu = 7L, echecs = releve(REFUSES[etat == "juste"], refus)),
+    "d\u00e9j\u00e0 refus\u00e9 : refus\u00e9 apr\u00e8s" = list(n = sum(etat == "refuse"), attendu = 1L, echecs = releve(REFUSES[etat == "refuse"], refus)),
+    "exports de l'outil et masquages sans effet : identiques au bit, \u03c3_USP rendu" = list(n = avec_sigma(SAINS), attendu = 10L, echecs = releve(SAINS, sain)),
+    "colonne masqu\u00e9e non lue : identique au bit \u00e0 l'attribut pr\u00e8s, \u03c3_USP rendu" = list(n = avec_sigma(NOTES), attendu = 1L, echecs = releve(NOTES, note)),
+    "classeurs du corpus : tableau, r\u00e9sultat et motif identiques au bit" = list(n = length(CORPUS), attendu = 38L, echecs = releve(names(CORPUS), sain)),
+    "dont classeurs \u00e0 \u03c3_USP rendu" = list(n = avec_sigma(names(CORPUS)), attendu = 36L, echecs = NULL))
+
+  n0 <- ls8; nn <- NOTES[1L]; nl <- REFUSES[1L]; nk <- "triangle, j6 et j7 masqu\u00e9es"
+  declare <- function(n, ...) utils::modifyList(CAS[[n]], list(...))
+  negatifs <- list(
+    "fichier masqu\u00e9, lu apr\u00e8s comme avant" = neg("calcule apres", refus(nl, b = A(nl))),
+    "colonne masqu\u00e9e, lue apr\u00e8s comme avant" = neg("calcule apres", refus(nk, b = A(nk))),
+    "fichier refus\u00e9 apr\u00e8s, jug\u00e9 comme sain" = neg("lecture refusee apres", sain(nl)),
+    "refus d'avant jug\u00e9 comme sain" = neg("lecture refusee avant", juger_sain(P(nl), P(n0))),
+    "tableaux sans ligne" = neg("tableau ou resultat presque vide",
+      juger_sain(modifier(A(n0), "tableau", A(n0)$tableau[0L, ]), modifier(P(n0), "tableau", P(n0)$tableau[0L, ]))),
+    "tableau d'avant sans ligne, jug\u00e9 refus\u00e9" = neg("tableau d'avant presque vide", refus(nl, a = modifier(A(nl), "tableau", A(nl)$tableau[0L, ]))),
+    "\u03c3_USP d\u00e9cal\u00e9 de deux \u00e9carts machine" = neg("resultats ou motifs differents",
+      juger_sain(A(n0), modifier(P(n0), "sigma", P(n0)$sigma * (1 + 2 * .Machine$double.eps)))),
+    "attribut jug\u00e9 comme un \u00e9cart de tableau" = neg("tableaux lus differents", sain(nn)),
+    "attribut absent alors qu'une colonne est masqu\u00e9e" = neg("colonnes masquees autres que declarees", juger_note(A(nn), A(nn), CAS[[nn]]$colonnes)),
+    "colonne de notes masqu\u00e9e, jug\u00e9e refus\u00e9e" = neg("calcule apres",
+      juger_refus(A(nn), P(nn), P(n0), "juste", K("D"), FALSE)),
+    "refus d'une ligne sans la classe `usp_refus_lecture`" = neg("refus sans la classe usp_refus_lecture", refus(nl, b = modifier(P(nl), "motive", FALSE))),
+    "refus d'une colonne lev\u00e9 \u00e0 la lecture" = neg("refus a la lecture d'une colonne", refus(nk, b = modifier(P(nk), "lu", FALSE))),
+    "refus d'autres lignes" = neg("motif de refus inattendu", refus(nl, k = declare(nl, motif = L("2")))),
+    "lecture d\u00e9cal\u00e9e d\u00e9clar\u00e9e juste" = neg("etat d'avant autre que declare", refus(nl, k = declare(nl, avant = "juste"))),
+    "donn\u00e9es voulues sans \u03c3_USP" = neg("fichier des donnees voulues sans sigma_USP", refus(nl, ref = P(nl))))
+  temoins <- list(sain(n0), note(nn), refus(nl), refus(nk))
+
+  resultat <- function(e) if (is.finite(e$sigma)) cel(e$sigma, 10) else "refus\u00e9"
+  Tn <- function(e) if (is.na(e$T)) "\u2014" else e$T
+  court <- function(e) sub(" (L'outil lit toutes|Leurs valeurs seraient|;) .*$", "", e$motif)
+  table_sains <- function(ns, juge = sain) c(
+    entete("Classeur", "T ou triangle", "\u03c3_USP avant", "\u03c3_USP apr\u00e8s", "Tableau, r\u00e9sultat et motif identiques"),
+    vapply(ns, function(n) ligne_md(n, Tn(P(n)), resultat(A(n)), resultat(P(n)), oui(!length(juge(n)))), ""), "")
+  lignes <- c(
+    "## Ce qui change",
+    "",
+    "L'outil lisait toutes les lignes et toutes les colonnes utiles d'un classeur, m\u00eame masqu\u00e9es, filtr\u00e9es ou repli\u00e9es, sans le dire. Il refuse maintenant le classeur si une ligne qui porte une valeur, ou une colonne qu'il lit, est masqu\u00e9e ou de dimension nulle. Le motif cite les lignes ou les colonnes et dit quoi faire.",
+    "",
+    "**\u00c0 regarder d'abord : le paragraphe 1.** Des classeurs dont les donn\u00e9es \u00e9taient justes, mais en partie masqu\u00e9es, donnaient le bon \u03c3_USP et sont refus\u00e9s aussi. Il suffit d'afficher la ligne ou la colonne et d'enregistrer. LibreOffice 24.2 affiche une ligne ou une colonne de dimension nulle sans `hidden` (essai \u00e0 la main, hors de ce relev\u00e9) ; elle est refus\u00e9e quand m\u00eame, Excel n'ayant pas \u00e9t\u00e9 essay\u00e9.",
+    "",
+    "**Un \u00e9cart avec la r\u00e8gle retenue en s\u00e9ance** : elle citait `zeroHeight` ; il reste sans effet. Cet attribut ne masque que les lignes absentes du fichier : LibreOffice 24.2 affiche les lignes \u00e9crites (essai \u00e0 la main, hors de ce relev\u00e9), et XlsxWriter l'emploie pour cacher les lignes inutilis\u00e9es (paragraphe 4).",
+    "",
+    "Une colonne masqu\u00e9e que l'outil ne lit pas (notes) et une ligne masqu\u00e9e sans valeur restent sans effet (paragraphe 4).",
+    "",
+    "## 1. Lus justement avant, refus\u00e9s apr\u00e8s", "",
+    entete("Classeur", "T ou triangle avant", "\u03c3_USP avant", "Apr\u00e8s", "Motif rendu apr\u00e8s (d\u00e9but)"),
+    vapply(REFUSES[etat == "juste"], function(n) ligne_md(n, Tn(A(n)), resultat(A(n)), resultat(P(n)), court(P(n))), ""), "",
+    "## 2. Lus avant sur d'autres donn\u00e9es que celles vues, refus\u00e9s apr\u00e8s", "",
+    entete("Classeur", "T ou triangle avant", "\u03c3_USP avant", "\u03c3_USP des donn\u00e9es visibles", "Apr\u00e8s", "Motif rendu apr\u00e8s (d\u00e9but)"),
+    vapply(REFUSES[etat == "faux"], function(n) ligne_md(n, Tn(A(n)), resultat(A(n)), cel(P(CAS[[n]]$sans_faute)$sigma, 10), resultat(P(n)), court(P(n))), ""), "",
+    "Les donn\u00e9es visibles du triangle sans j6 ni j7 sont celles de `tests/donnees/triangle_mw_trapeze.csv`.", "",
+    "## 3. D\u00e9j\u00e0 refus\u00e9 : le motif seul change", "",
+    entete("Classeur", "Motif avant", "Motif apr\u00e8s (d\u00e9but)"),
+    vapply(REFUSES[etat == "refuse"], function(n) ligne_md(n, A(n)$motif, court(P(n))), ""), "",
+    "## 4. Inchang\u00e9s : exports de l'outil, masquages sans effet", "", table_sains(SAINS),
+    "Colonne masqu\u00e9e que l'outil ne lit pas : le tableau lu porte en plus sa position (attribut `colonnes_masquees`).", "", table_sains(NOTES, note),
+    "## 5. Classeurs du d\u00e9p\u00f4t (`tests/donnees/classeurs/`)", "", table_sains(names(CORPUS)),
+    sprintf("Les %d classeurs refus\u00e9s le sont avant comme apr\u00e8s, au m\u00eame motif.", length(CORPUS) - avec_sigma(names(CORPUS))), "",
+    "## 6. Textes complets des motifs", "", paste("-", c(P(nl)$motif, P(nk)$motif, P("s\u00e9ries, `hidden=\"TRUE\"` sur la ligne 2 (forme non pr\u00e9vue)")$motif)), "")
+  list(lignes = lignes, blocs = blocs, temoins = temoins, negatifs = negatifs,
+       parametres = sprintf("s\u00e9ries : primes, donn\u00e9es brutes, sauf mention de la r\u00e9serve n\u00b0 1 ; triangles : r\u00e9serve n\u00b0 2 ; segment II-1 ; B = %d ; graine %d ; alpha = 0,10 ; date de r\u00e9f\u00e9rence %s",
+                            B_MESURE, GRAINE, OT$DATE_REFERENCE_TESTS),
+       jugements = list(juger_sain, juger_note, juger_refus))
+}
+
 # --- Sections ----------------------------------------------------------------------
 SECTIONS <- list(
   "717" = list(titre = "lecture d'un CSV, refus d'un fichier dont les lignes ne se lisent pas une \u00e0 une (issue #717)",
@@ -1491,7 +1690,9 @@ SECTIONS <- list(
                md5_app = "d39c79ca9dec8d34c7c622912589f25c", executer = section_720),
   "721" = list(titre = "classeur, saut de ligne et tabulation \u00e9crits par r\u00e9f\u00e9rence num\u00e9rique (issue #721)",
                avant = "a3d7f5c2018d88f8b867fe9a156c9213467c9008", md5 = "72cb92b59a10ca68718f6bebde8f2174",
-               md5_app = "d39c79ca9dec8d34c7c622912589f25c", executer = section_721))
+               md5_app = "d39c79ca9dec8d34c7c622912589f25c", executer = section_721),
+  "749" = list(titre = "classeur dont des lignes ou des colonnes lues sont masqu\u00e9es (issue #749)",
+               avant = "f6c08ce542d21647f52d3ac93bf319ffcbc4baf5", md5 = "628769146d46e15757a2a46365c1a0d4", executer = section_749))
 if (is.null(ISSUE) || !ISSUE %in% names(SECTIONS))
   pv_refuser("--issue obligatoire, parmi : ", paste(names(SECTIONS), collapse = ", "))
 SECTION <- SECTIONS[[ISSUE]]

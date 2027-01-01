@@ -2909,6 +2909,155 @@ if (nzchar(Sys.which("zip"))) {
              v <- engine_lire_xlsx(f, entete = FALSE); unlink(f)
              isTRUE(ref_ser$ok) && isTRUE(ref_tri$ok) && identical(engine_lire_donnees_csv(s), ref_ser) && identical(engine_lire_triangle(t), ref_tri) &&
                identical(dim(v), c(0L, 0L)) && identical(attr(v, "feuille_lue"), "\"Vide\"") })
+  # Lignes et colonnes masquees (#749, regle R13 et attribut colonnes_masquees ;
+  # table du par. A.4 de la specification d'actuary du 31/12/2026). La lecture
+  # est la meme pour les primes et la reserve no 1 (engine_lire_donnees_csv()).
+  # feuille749 : tableau d en ligne 1 et suivantes ; att, attributs de <row>,
+  # nommes par la ligne ; sup, cellules ajoutees en fin de ligne, de meme (une
+  # ligne sans donnees est ajoutee) ; avant, XML place avant <sheetData>.
+  s749 <- utils::read.csv(file.path(RACINE, "tests", "donnees", "donnees_ln.csv"))
+  t749 <- utils::read.csv(file.path(RACINE, "tests", "donnees", "triangle_mw.csv"))
+  anc749 <- rbind(data.frame(t = -1:0, xt = c(95, 99), yt = c(85, 60)), s749)
+  note749 <- cbind(s749, note = 41:48)
+  feuille749 <- function(d, att = character(0), avant = "", sup = character(0)) {
+    lettres <- LETTERS[seq_along(d)]
+    n <- max(nrow(d) + 1L, as.integer(names(sup)))
+    x <- vapply(seq_len(n), function(i) {
+      v <- if (i == 1L) names(d) else if (i <= nrow(d) + 1L) unlist(d[i - 1L, ]) else numeric(0)
+      ref <- paste0(lettres[seq_along(v)], rep(i, length(v)))
+      cel <- if (i == 1L) en487(ref, sprintf("<t>%s</t>", v)) else nb487(ref, sprintf("%.17g", v))[!is.na(v)]
+      k <- as.character(i)
+      sprintf('<row r="%d"%s>%s%s</row>', i, if (k %in% names(att)) paste0(" ", att[[k]]) else "",
+              paste(cel, collapse = ""), if (k %in% names(sup)) sup[[k]] else "")
+    }, "")
+    classeur487(list(list(nom = "D", fichier = "sheet1.xml", xml = paste(x, collapse = ""))), avant = avant)
+  }
+  partout749 <- function(a, n = 11L) stats::setNames(rep(a, n), seq_len(n))
+  cols749 <- function(...) paste0("<cols>", paste0("<col ", c(...), "/>", collapse = ""), "</cols>")
+  # Lecture puis interpretation : list(tab, int) ; tab, l'erreur si refus.
+  lu749 <- function(f) {
+    on.exit(unlink(f))
+    tab <- tryCatch(engine_lire_xlsx(f), error = identity)
+    list(tab = tab, int = if (is.data.frame(tab)) (if ("j0" %in% names(tab)) engine_lire_triangle else engine_lire_donnees_csv)(tab))
+  }
+  # Refus a la lecture, au motif exact ; refus de l'interpretation, colonnes
+  # citees par leurs lettres ; lecture sans le masquage, attribut compris.
+  leve749 <- function(f, texte) { r <- lu749(f)$tab; inherits(r, "usp_refus_lecture") && identical(conditionMessage(r), texte) }
+  lignes749 <- function(f, k) leve749(f, sprintf(TEXTE_REFUS_LIGNES_MASQUEES, k))
+  forme749 <- function(f, k) leve749(f, sprintf(TEXTE_REFUS_FORME_MASQUAGE, k))
+  colonnes749 <- function(f, k) { r <- lu749(f); is.data.frame(r$tab) && identical(r$int$ok, FALSE) &&
+    identical(r$int$erreurs, sprintf(MOTIF_COLONNES_MASQUEES, k)) }
+  temoin749 <- list(s = lu749(feuille749(s749)), anc = lu749(feuille749(anc749)), note = lu749(feuille749(note749)), t = lu749(feuille749(t749)))
+  pareil749 <- function(f, ref) identical(lu749(f), temoin749[[ref]])
+  verifier("xlsx (#749) : temoins lus (8 et 10 annees, colonne note, triangle 8 x 8), sans attribut colonnes_masquees",
+           all(vapply(temoin749, function(r) isTRUE(r$int$ok) && is.null(attr(r$tab, "colonnes_masquees")), NA)) &&
+             identical(temoin749$s$int$xt, s749$xt) && identical(temoin749$anc$int$n, 10L) &&
+             identical(names(temoin749$note$tab), names(note749)) && identical(dim(temoin749$t$int$triangle), c(8L, 8L)))
+  verifier("xlsx (#749) : textes exacts des trois motifs",
+           lignes749(feuille749(anc749, c("2" = 'hidden="1"')), "2") &&
+             identical(sprintf(TEXTE_REFUS_LIGNES_MASQUEES, "2"), "Classeur refuse : dans la feuille lue, des lignes qui portent des valeurs sont masquees ou de hauteur nulle (ligne(s) 2). L'outil lit toutes les lignes : ces valeurs seraient lues sans etre visibles dans le tableur. Afficher toutes les lignes (retirer le filtre, deplier le plan, puis afficher les lignes masquees), verifier leurs valeurs, supprimer celles qui ne doivent pas etre lues, puis enregistrer le classeur. Si le tableur ne propose pas ces commandes, copier les donnees voulues dans un nouveau classeur et verifier qu'il ne porte rien d'autre.") &&
+             identical(sprintf(MOTIF_COLONNES_MASQUEES, "C"), "Colonne(s) C de la feuille lue : masquee(s) ou de largeur nulle, alors que l'outil les lit. Leurs valeurs seraient lues sans etre visibles dans le tableur. Afficher ces colonnes, verifier leurs valeurs, supprimer celles qui ne doivent pas etre lues, puis enregistrer le classeur.") &&
+             identical(sprintf(TEXTE_REFUS_FORME_MASQUAGE, "ligne 2 : hidden"), "Classeur illisible : dans la feuille lue, le masquage ou la dimension d'une ligne ou d'une colonne est ecrit sous une forme que l'outil ne lit pas (ligne 2 : hidden) ; l'outil ne peut pas dire si les valeurs sont visibles. Enregistrer de nouveau le classeur depuis un tableur, puis verifier que toutes les lignes et colonnes utiles sont affichees."))
+  verifier("xlsx (#749) : ligne a valeur masquee (hidden 1, true, apostrophes, &#49;), de hauteur nulle (0 avec ou sans customHeight, 0.0), avec zeroHeight : refus, ligne citee (avant : annee lue sans message)",
+           all(vapply(c('hidden="1"', 'hidden="true"', "hidden='1'", 'hidden="&#49;"', 'ht="0"', 'ht="0" customHeight="1"', 'ht="0.0"', 'ht="15" hidden="1"'),
+                      function(a) lignes749(feuille749(anc749, c("2" = a)), "2"), NA)) &&
+             lignes749(feuille749(anc749, c("2" = 'hidden="1"'), '<sheetFormatPr defaultRowHeight="15" zeroHeight="1"/>'), "2"))
+  verifier("xlsx (#749) : plan replie (hidden et outlineLevel, collapsed sur la ligne visible), lignes filtrees (hidden et <autoFilter>), en-tete masque, premiere et derniere lignes d'un triangle : refus, lignes citees",
+           lignes749(feuille749(anc749, c("2" = 'hidden="1" outlineLevel="1"', "3" = 'hidden="1" outlineLevel="1"', "4" = 'collapsed="1"')), "2, 3") &&
+             lignes749(retoucher574(feuille749(anc749, c("2" = 'hidden="1"', "3" = 'hidden="1"')), fe574, "</sheetData>",
+                                    charToRaw('</sheetData><autoFilter ref="A1:C11"/>')), "2, 3") &&
+             lignes749(feuille749(s749, c("1" = 'hidden="1"')), "1") && lignes749(feuille749(t749, c("1" = 'hidden="1"')), "1") &&
+             lignes749(feuille749(t749, c("2" = 'hidden="1"')), "2") && lignes749(feuille749(t749, c("9" = 'hidden="1"')), "9"))
+  verifier("xlsx (#749) : hidden=\"0\" ou \"false\" sur toutes les lignes (forme de LibreOffice), zeroHeight (lignes sans hidden, hidden=\"0\", ht=\"15\"), outlineLevel, collapsed seul (limite), ht=\"0.75\", x14ac:dyDescent, Hidden=\"1\" : tableau et interpretation identical() au classeur sans ces attributs",
+           all(vapply(c('hidden="0"', 'hidden="false"', 'outlineLevel="1"', 'collapsed="1"', 'ht="0.75" customHeight="1"', 'spans="1:3" x14ac:dyDescent="0.25"', 'Hidden="1"'),
+                      function(a) pareil749(feuille749(anc749, partout749(a)), "anc"), NA)) &&
+             all(vapply(list(character(0), partout749('hidden="0"'), partout749('ht="15" customHeight="1"')),
+                        function(a) pareil749(feuille749(anc749, a, '<sheetFormatPr defaultRowHeight="15" zeroHeight="1"/>'), "anc"), NA)))
+  # Cellule qui compte : texte lu non vide (.nettoyer_cellules()). Ligne 10
+  # sous les huit annees : le tableau garde sa ligne de fin, l'interpretation la retire.
+  reserve749 <- function(cellules) lu749(feuille749(s749, c("10" = 'hidden="1"'), sup = c("10" = cellules)))$int
+  verifier("xlsx (#749) : ligne masquee sans valeur (cellules stylees, <v/>, texte blanc ou vide, chaine partagee vide, formule de resultat \"\" ou sans <v>) : series identical() ; ligne masquee a note seule, zero, booleen ou formule de resultat non vide : refus",
+           all(vapply(c('<c r="A10" s="0"/><c r="B10"><v/></c>', en487("A10", "<t> </t>"), en487("A10", "<t></t>"), '<c r="A10" t="str"><f>A1</f><v></v></c>',
+                        '<c r="A10" t="str"><f>A1</f><v>&#10;</v></c>', '<c r="A10"><f>A1</f></c>'),
+                      function(x) identical(reserve749(x), temoin749$s$int), NA)) &&
+             { f <- classeur487(list(list(nom = "D", fichier = "sheet1.xml", xml = paste0(ent574, ligne487(2, c(nb487("A2", 1), nb487("B2", 11.5), nb487("C2", 2))),
+                                                                                          '<row r="3" hidden="1">', ps487("A3", 0), "</row>"))), shared = "<si><t> </t></si>")
+               identical(lu749(f)$int$n, 1L) } &&
+             all(vapply(c(en487("D10", "<t>total</t>"), nb487("A10", 0), '<c r="A10" t="b"><v>0</v></c>', '<c r="A10" t="str"><f>A1</f><v>x</v></c>'),
+                        function(x) lignes749(feuille749(s749, c("10" = 'hidden="1"'), sup = c("10" = x)), "10"), NA)))
+  verifier("xlsx (#749) : <row> d'un <extLst>, dans la ligne masquee ou dans une ligne visible : sans effet sur la ligne de la cellule",
+           { ext <- function(h) sprintf('<c r="D%s"><v>1</v><extLst><ext uri="u"><row hidden="%s"/></ext></extLst></c>', "%d", h)
+             d <- cbind(anc749[0L, ], x = numeric(0))
+             lignes749(feuille749(anc749, c("2" = 'hidden="1"'), sup = c("2" = paste0(sprintf(ext("0"), 2L), nb487("E2", 1)))), "2") &&
+               isTRUE(lu749(feuille749(anc749, sup = c("2" = paste0(sprintf(ext("1"), 2L), nb487("E2", 1)))))$int$ok) })
+  # Feuille aux lignes 1, 5 et 7 seules (att, attributs de la ligne 5) : le rang
+  # d'une <row> n'est pas le numero de ligne de ses cellules.
+  trous749 <- function(att = "") classeur487(list(list(nom = "D", fichier = "sheet1.xml", xml = paste0(ent574,
+    sprintf('<row r="5"%s>', att), nb487("A5", 1), nb487("B5", 11.5), nb487("C5", 2), "</row>",
+    ligne487(7, c(nb487("A7", 2), nb487("B7", 12.5), nb487("C7", 3)))))))
+  verifier("xlsx (#749) : lignes absentes du fichier (1, 5 et 7 seules ecrites) : ligne 5 masquee ou de forme non lue, refus citant la ligne 5 ; visible, tableau lu a ses lignes",
+           lignes749(trous749(' hidden="1"'), "5") && forme749(trous749(' hidden="TRUE"'), "ligne 5 : hidden") &&
+             identical(as.numeric(lu749(trous749())$tab$xt), c(NA, NA, NA, 11.5, NA, 12.5)))
+  verifier("xlsx (#749) : hidden repete, prefixe, \"TRUE\", \"2\", vide ou borde de blancs, ht non decimal ou negatif, sur une ligne a valeur : refus de forme, position citee ; sur une ligne sans valeur : lu",
+           all(vapply(c('hidden="0" hidden="1"', 'x:hidden="1"', 'hidden="TRUE"', 'hidden="2"', 'hidden=""', 'hidden=" 1 "', 'hidden="0" x:hidden="0"'),
+                      function(a) forme749(feuille749(anc749, c("2" = a)), "ligne 2 : hidden"), NA)) &&
+             all(vapply(c('ht="abc"', 'ht="-1"', 'ht=""', 'ht="0,5"', 'ht="15" ht="15"', 'x:ht="15"'),
+                        function(a) forme749(feuille749(anc749, c("2" = a)), "ligne 2 : ht"), NA)) &&
+             identical(lu749(feuille749(s749, c("10" = 'hidden="TRUE" ht="abc"'), sup = c("10" = '<c r="A10" s="0"/>')))$int, temoin749$s$int))
+  verifier("xlsx (#749) : colonne lue masquee (hidden 1 ou true, avec ou sans width, plan replie) ou de largeur nulle (0, 0.0) : refus de l'interpretation, lettre citee, series (t, xt, yt) et triangle (i, derniere annee de developpement)",
+           all(vapply(c('hidden="1"', 'width="9" hidden="true"', 'width="9" hidden="1" outlineLevel="1"', 'width="0"', 'width="0" customWidth="1"', 'width="0.0"'), function(a)
+             all(vapply(1:3, function(k) colonnes749(feuille749(s749, avant = cols749(sprintf('min="%d" max="%d" %s', k, k, a))), LETTERS[k]), NA)) &&
+               all(vapply(c(1L, 9L), function(k) colonnes749(feuille749(t749, avant = cols749(sprintf('min="%d" max="%d" %s', k, k, a))), LETTERS[k]), NA)), NA)))
+  verifier("xlsx (#749) : plage de colonnes masquees 2 a 16384 : colonnes a valeur seules citees (cinq au plus) ; <col> qui se chevauchent, une seule masquee, dans les deux ordres : refus",
+           colonnes749(feuille749(s749, avant = cols749('min="2" max="16384" hidden="1"')), "B, C") &&
+             colonnes749(feuille749(t749, avant = cols749('min="2" max="16384" hidden="1"')), "B, C, D, E, F et 3 autre(s)") &&
+             colonnes749(feuille749(s749, avant = cols749('min="2" max="3" width="9" hidden="1"', 'min="2" max="3" width="9"')), "B, C") &&
+             colonnes749(feuille749(s749, avant = cols749('min="1" max="3" width="9"', 'min="3" max="3" hidden="1"')), "C"))
+  verifier("xlsx (#749) : colonnes vides masquees jusqu'a 16384, hidden=\"0\" ou \"false\", defaultColWidth=\"0\", collapsed seul, <col> non masquee a bornes illisibles : tableau et interpretation identical()",
+           all(vapply(c("s", "t"), function(r) { d <- list(s = s749, t = t749)[[r]]
+             all(vapply(list(cols749(sprintf('min="%d" max="16384" width="0" hidden="1"', ncol(d) + 1L)), cols749('min="1" max="9" hidden="0"'),
+                             cols749('min="1" max="9" width="9" hidden="false"'), cols749('min="1" max="9" collapsed="1"'), cols749('width="9"'),
+                             cols749('min="9" max="1" width="9"'), '<sheetFormatPr defaultColWidth="0" defaultRowHeight="15"/>'),
+                        function(a) pareil749(feuille749(d, avant = a), r), NA)) }, NA)))
+  verifier("xlsx (#749) : colonne note masquee d'une serie : lue, attribut colonnes_masquees a sa position, tableau (attribut retire) et series identical() ; meme colonne dans un triangle : refus",
+           { r <- lu749(feuille749(note749, avant = cols749('min="4" max="4" hidden="1"')))
+             pos <- attr(r$tab, "colonnes_masquees"); attr(r$tab, "colonnes_masquees") <- NULL
+             identical(pos, 4L) && identical(r, temoin749$note) } &&
+             colonnes749(feuille749(cbind(t749, total = 41:48), avant = cols749('min="10" max="10" hidden="1"')), "J"))
+  verifier("xlsx (#749) : colonne masquee a en-tete seul : sans effet dans une serie si elle n'est pas t ; colonne t vide : refus ; triangle : motif d'avant (colonne vide portant un en-tete)",
+           isTRUE(lu749(feuille749(cbind(s749, note = NA), avant = cols749('min="4" max="4" hidden="1"')))$int$ok) &&
+             colonnes749(feuille749(transform(s749, t = NA), avant = cols749('min="1" max="1" hidden="1"')), "A") &&
+             { d <- cbind(t749, note = NA); a <- lu749(feuille749(d)); b <- lu749(feuille749(d, avant = cols749('min="10" max="10" hidden="1"')))
+               identical(a$int, b$int) && startsWith(b$int$erreurs, "Colonne(s) vide(s) portant un en-tete") })
+  verifier("xlsx (#749) : <col> a hidden repete, prefixe ou \"TRUE\", width non decimal ou negatif, couvrant une valeur ; <col> masquee a bornes absentes, non entieres, hors de 1 a 16384, inversees ou repetees ; <cols> ou <col> prefixe : refus de forme, position citee (series et triangle)",
+           all(vapply(list(s749, t749), function(d) {
+             f <- function(a, k) forme749(feuille749(d, avant = cols749('min="1" max="1" width="9"', a)), paste("balise <col> 2 :", k))
+             all(vapply(c('hidden="0" hidden="1"', 'x:hidden="1"', 'hidden="TRUE"'), function(a) f(paste('min="2" max="2"', a), "hidden"), NA)) &&
+               all(vapply(c('width="abc"', 'width="-1"', 'x:width="9"'), function(a) f(paste('min="2" max="2"', a), "width"), NA)) &&
+               all(vapply(c('max="3"', 'min="x" max="3"', 'min="0" max="3"', 'min="2.0" max="3"', 'min="3" max="2"', 'min="2" min="2" max="3"'),
+                          function(a) f(paste(a, 'hidden="1"'), "min"), NA)) &&
+               all(vapply(c('min="2"', 'min="2" max="16385"', 'min="2" max="99999999999"', 'min="2" x:max="3"'), function(a) f(paste(a, 'width="0"'), "max"), NA)) &&
+               forme749(feuille749(d, avant = '<x:cols><col min="3" max="3" hidden="1"/></x:cols>'), "balise <cols> prefixee") &&
+               forme749(feuille749(d, avant = '<cols><x:col min="3" max="3"/></cols>'), "balise <col> prefixee") }, NA)))
+  verifier("xlsx (#749) : forme non lue de hidden sur une <col> sans valeur : sans effet ; <xdr:col> et <xdr:row> apres </sheetData> : sans effet",
+           pareil749(feuille749(s749, avant = cols749('min="4" max="9" hidden="TRUE" width="abc"')), "s") &&
+             all(vapply(c("s", "t"), function(r) pareil749(retoucher574(feuille749(list(s = s749, t = t749)[[r]]), fe574, "</sheetData>",
+               charToRaw('</sheetData><controls><anchor><from><xdr:col hidden="1">1</xdr:col><xdr:row hidden="1">1</xdr:row></from></anchor></controls>')), r), NA)))
+  verifier("xlsx (#749) : combinaisons : lignes et colonnes masquees, motif des lignes seul ; forme non lue et ligne masquee, motif de forme seul ; sept lignes masquees, cinq citees ; ligne masquee sans en-tete (entete = FALSE) : refus",
+           lignes749(feuille749(anc749, c("2" = 'hidden="1"'), cols749('min="3" max="3" hidden="1"')), "2") &&
+             forme749(feuille749(anc749, c("2" = 'hidden="1"', "3" = 'hidden="TRUE" ht="x"'), cols749('min="3" max="3" hidden="TRUE"')),
+                      "balise <col> 1 : hidden, ligne 3 : hidden, ligne 3 : ht") &&
+             lignes749(feuille749(anc749, partout749('hidden="1"', 7L)), "1, 2, 3, 4, 5 et 2 autre(s)") &&
+             { f <- feuille749(anc749, c("2" = 'hidden="1"')); e <- tryCatch(engine_lire_xlsx(f, entete = FALSE), error = identity); unlink(f)
+               identical(class(e)[1L], "usp_refus_lecture") })
+  verifier("xlsx (#749) : classeur deja refuse a l'admission et masque : motif d'avant (reference en double R6, ligne 1 vide R12, premiere feuille masquee #720)",
+           rb574(retoucher574(feuille575(ser574(paste0(nb487("B2", 11.5), nb487("B2", 999))), NULL), fe574, '<row r="2">', charToRaw('<row r="2" hidden="1">')), texte574r6("B2")) &&
+             leve749(classeur487(list(list(nom = "D", fichier = "sheet1.xml", xml = paste0('<row r="2" hidden="1">', nb487("A2", 1), "</row>")))), MOTIF_LIGNE1_VIDE) &&
+             leve749(retoucher574(feuille749(anc749, c("2" = 'hidden="1"')), wb574, '<sheet name="D"', charToRaw('<sheet state="hidden" name="D"')),
+                     sprintf(TEXTE_REFUS_FEUILLE_MASQUEE, '"D"', "hidden")))
+  verifier("xlsx (#749) : feuille masquee partout mais sans valeur, ou vide : meme lecture qu'avant (tableau vide)",
+           { f <- classeur487(list(list(nom = "D", fichier = "sheet1.xml", xml = '<row r="1" hidden="1"><c r="A1" s="1"/></row>')), avant = '<x:cols><x:col min="1" max="1" hidden="1"/></x:cols>')
+             r <- lu749(f); identical(dim(r$tab), c(0L, 0L)) && identical(r$int$erreurs, "Fichier vide ou illisible comme tableau.") })
   verifier("xlsx (#574, R3) : <x:c>, <v> dans l'<extLst> d'une cellule avant son <v> (avant : 9 lu par les deux chemins ; refus du segment), </v >, texte dans <is> hors de <t>, <is/>, \"<\" hors balise, texte dans <row> : refus R3, position citee",
            rb574(feuille575(ser574('<x:c r="B2"><x:v>11.5</x:v></x:c>'), NULL), texte574r3("balise <x:c>, apres la cellule A2")) &&
              rb574(feuille575(ser574('<c r="B2"><extLst><ext uri="u"><v>9</v></ext></extLst><v>11.5</v></c>'), NULL),
