@@ -6385,17 +6385,21 @@ LibreOffice~24.2 affichant celles qui y sont écrites (mesuré). Contrepartie~: 
 justes est refusé aussi si sa ligne d'en-tête, ou une colonne qu'il faut lire, est masquée~; il suffit
 de l'afficher et d'enregistrer (\code{docs/tableaux/}\allowbreak\code{20261231-}\allowbreak\code{issue749-lignes-}\allowbreak\code{colonnes-masquees.md}).
 Le motif invite à supprimer les lignes ou les colonnes qui ne doivent pas être lues~: écarter une année
-est un choix de données, que l'entreprise documente (article~219, paragraphe~1, point~e)).
+est un choix de données, que l'entreprise doit justifier (article~19, paragraphe~1, point~b), rendu
+applicable par l'article~219, paragraphe~1, point~a)) et documenter (article~219, paragraphe~1,
+point~e))~; l'outil ne garde pas trace d'une année supprimée dans le fichier.
 \end{itemize}
 Tous ces refus, hors celui d'une colonne masquée, sont des erreurs de classe \code{usp\_refus\_lecture}, dont l'application affiche
 le texte~; le refus d'une entrée dont le chemin sort du dossier de lecture, un fichier qui n'est pas
 une archive ZIP et une feuille introuvable («~\code{Classeur illisible : aucune feuille trouvee.}~»)
 restent des erreurs ordinaires, signalées par le message fixe de l'application.
 
-\emph{Valeurs invisibles~: limites.} Un fichier CSV ne dit pas quelles lignes étaient masquées~:
+\emph{Valeurs invisibles~: limites.} Un fichier CSV ne dit pas quelles lignes ni quelles colonnes
+étaient masquées~:
 exporté d'une feuille filtrée, il peut porter toutes les lignes, que l'outil lit alors sans message
 (mesuré, LibreOffice~24.2~: dix années lues pour huit visibles, $\sigma_{\mathrm{USP}} = 0{,}1198$ au
-lieu de $0{,}1115$~; comportement d'Excel non vérifié). Ne sont pas reconnus non plus dans un
+lieu de $0{,}1115$~; comportement d'Excel non vérifié)~; une colonne masquée y figure de même (mesuré,
+LibreOffice~24.2). Ne sont pas reconnus non plus dans un
 classeur~: une hauteur ou une largeur très petite mais non nulle~; un plan replié signalé par le seul
 attribut \code{collapsed}, que LibreOffice masque et qu'aucun écrivain essayé ne produit (mesuré)~;
 une largeur de colonne nulle par défaut (\code{defaultColWidth})~; une valeur rendue invisible par sa
