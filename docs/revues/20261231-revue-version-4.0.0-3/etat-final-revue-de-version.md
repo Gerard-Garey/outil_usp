@@ -2,7 +2,7 @@
 
 > *Tenu par la session principale (IA).* Fichier temporaire, dont l'état final est versé dans `docs/revues/` avant son retrait (`docs/agents/revue-de-version.md`, étape 9).
 >
-> **Étape en cours** : 9, corriger et clore (seconde séance tenue le 01/01/2027, close). Issues #764 à #772 ; code et règles faits, reste `docwriter` (`brief-docwriter-etape-9.md`), puis points 2 à 7. Une session qui reprend refait l'export de l'étape 1, qui est hors du dépôt.
+> **État final, versé le 01/01/2027** (étape 9, point 6). Corrections de #749 à #773 entrées, documentation validée, revue finale conforme, calibration #677 relancée et visée, veille faite. **Restent** : essai et batterie sous Windows par la session suivante, avant la sortie du brouillon de la PR #748 (réponse du mainteneur du 01/01/2027, « Avant la fusion »), puis l'étiquette (#678). Constats de la revue finale et leurs suites : `audit-9`, `app-review-4`, `code-review-2`, et #773.
 
 ## 1. Périmètre
 
