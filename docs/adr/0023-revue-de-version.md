@@ -398,10 +398,28 @@ Un cas ouvert va au mainteneur, sans choix par défaut. Le numéro 4.1.0 reste �
 
 Comme en décembre, ces précédents disent que le rang mineur n'a pas monté, pour une version qui ajoute par ailleurs une capacité ; ils ne disent rien du choix entre mineur et correctif.
 
-**4. Cas apparu depuis, non tranché ici** : `T`, `delta_equiv` et `theta_equiv` en `integer64`, refusés par `run_engine()` (#771, visa du 01/01/2027). Le moteur de 4.0.0 calculait les deux marges, et T avec `bit64` chargé ; σ_USP était juste pour une marge (0,1114524114, mesuré sur `v4.0.0`, `donnees_ln.csv`, classe simulée) et faux pour T = 6, ignoré. C'est un cas (b) pour une entrée que `run_engine()` acceptait, que l'annotation du 31/12/2026 laisse **ouvert**, et la question de CV-4 lui est antérieure. Les pièces de la branche ne portent pas de question sur le numéro pour ce refus. À poser au mainteneur, au plus tard au gel (#678).
+**4. Cas apparu depuis, non tranché ici** : `T`, `delta_equiv` et `theta_equiv` en `integer64`, refusés par `run_engine()` (#771, visa du 01/01/2027). Le moteur de 4.0.0 calculait les deux marges, et T avec `bit64` chargé ; σ_USP était juste pour une marge (0,1114524114, mesuré sur `v4.0.0`, `donnees_ln.csv`, classe simulée) et faux pour T = 6, ignoré. C'est un cas (b) pour une entrée que `run_engine()` acceptait, que l'annotation du 31/12/2026 laisse **ouvert**, et la question de CV-4 lui est antérieure. Les pièces de la branche ne portent pas de question sur le numéro pour ce refus. À poser au mainteneur, au plus tard au gel (#678). *[01/01/2027 : tranché, « Garder 4.1.0 » ; annotation du même jour sur les paramètres en `integer64`]*
 
 **5. Ordre des étapes 4 et 7** (point 7 de l'annotation précédente, « Non tranché »). Les deux étapes sont **lancées ensemble**, puis une seule séance porte sur leurs constats, et la revue finale relit les corrections : conséquences de « Un seul report », confirmées par le mainteneur le 31/12/2026 (« Confirmer »). `docs/agents/revue-de-version.md` a été amendé en ce sens (`4783d2b1`).
 
 Le numéro reste à **confirmer au gel** (#678), et la liste du point 2, complétée de #764 et de #771, va au message de l'étiquette.
 
 **Effet sur les résultats** : aucun.
+
+## Annotation du 1er janvier 2027 — rang du numéro : paramètres en `integer64` refusés par `run_engine()` (E-01/01 (numéro, #771))
+
+> *Rédigée par l'agent architect (IA) sur `claude/revue-version-4.0.0-3` (PR brouillon #748), en application de la décision du mainteneur du 01/01/2027. Elle règle le point 4 de l'annotation précédente, « non tranché ». Le texte qui précède n'est pas réécrit.*
+
+**1. Décision du mainteneur** : « Garder 4.1.0 », malgré le refus de `T`, `delta_equiv` et `theta_equiv` en `integer64` (#771), que 4.0.0 calculait, parfois à tort. Motif donné par la question : même traitement que les refus précédents, cas très rare, appel direct seulement.
+
+**2. Précédent ajouté** au tableau des cas :
+
+| Cas | État après cette décision |
+|---|---|
+| (b) `T`, `delta_equiv` ou `theta_equiv` en `integer64` | **tranché** : pas une rupture, même quand l'appel rendait un σ_USP juste sous 4.0.0 |
+| (b) toute autre entrée bien formée que `run_engine()` acceptait | **ouvert**, inchangé |
+| (a), (c) et (d) | inchangés (annotation précédente, point 3) |
+
+Le numéro 4.1.0 reste à confirmer au gel (#678), et #771 figure dans la liste du message de l'étiquette.
+
+**Effet sur les résultats** : aucun par cette annotation ; ceux de #771 relèvent de son tableau et de son visa.
