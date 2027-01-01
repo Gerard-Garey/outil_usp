@@ -444,3 +444,25 @@ Les lignes Q3 et Q4 du point 1 gardent les mots sous lesquels le mainteneur a d�
 **Ce qui ne change pas.** Les décisions, le contrat, le code, σ_USP et tout résultat.
 
 Issue : #692 ; constat CV-6 (G-2).
+
+## Annotation du 1er janvier 2027 — la preuve de compatibilité vaut jusqu'à l'étiquette 4.1.0 ; exceptions de σ_USP complétées (CV-5, #752 ; CV-4)
+
+> *Rédigée par l'agent architect (IA) sur `claude/revue-version-4.0.0-3` (PR brouillon #748), en application de deux décisions du mainteneur du 31/12/2026 : E-31/12 (CV-5) et E-31/12 (CV-4) (`docs/feuille-de-route.md`, § 4). Elle complète l'annotation du 31/12/2026, « preuve tenue à jour ». Le texte qui précède n'est pas réécrit.*
+
+**1. Terme de la preuve** (décision : « Fin à l'étiquette »). L'annotation du 31/12/2026, point 3, exige un relevé neuf de `tests/tableau_perequation_entiere.R` dans tout commit qui touche `R/engine.R` ou `R/display_helpers.R`. Cette exigence **vaut jusqu'à l'étiquette 4.1.0**, et cesse avec elle.
+- **Motif** : le relevé n'admet aucun nombre changé. Après l'étiquette, la première évolution voulue, par exemple #735, trouverait une CI rouge (déduit de la lecture, non exécuté).
+- **Au gel** (#678) : dire quand et par qui sont retirés `tests/unitaires/test_fraicheur_preuves.R` et les lignes « Jusqu'à l'étiquette 4.1.0 » de `CLAUDE.md` et de la skill `verifier-reproductibilite`. Jusque-là, rien n'est retiré.
+- **Écartés** : une preuve glissante d'une version à l'autre ; le maintien sans date de fin.
+
+**2. Exceptions de σ_USP.** Au point 5 de l'annotation du 31/12/2026, « une seule exception est connue » ne se lit plus. Hors des 136 cas, **deux** σ_USP sont corrigés pour une entrée admise par 4.0.0, en appel direct :
+
+| Entrée | 4.0.0 | État courant |
+|---|---|---|
+| `xt` en `integer64` et `yt` décimale (#732) | 0,1106439252 | 0,1112067739 |
+| fichier de vecteurs lu par `usp_charger()` : 16 années lues, les années et les montants, au lieu de 8 | 0,0866195292 | 0,1114524114 |
+
+Changent aussi, hors de σ_USP, des clés de ligne, des verdicts et l'empreinte du résultat ; des refus s'ajoutent. La liste entière est un critère de #678.
+
+**3. Numéro.** La condition reste tenue sur les 136 cas. Le mainteneur a gardé 4.1.0 le 31/12/2026, cette liste sous les yeux ; portée et cas apparu depuis (#771) : ADR 0023, annotation du 01/01/2027.
+
+**Effet sur les résultats** : aucun par cette annotation.
