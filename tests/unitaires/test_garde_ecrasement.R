@@ -15,7 +15,9 @@
 #      tout chargement du moteur) ;
 #  git indisponible (commande introuvable) ou racine hors d'un depot, et
 #  fichier existant : refus, meme avec --remplacer ; test statique : chacun
-#  des vingt-sept scripts appelle la garde avant toute ecriture ; puissance_t8.R
+#  des vingt-sept scripts appelle la garde avant toute ecriture ; de meme chacun
+#  des six scripts tests/tableau_*.R, qui ecrivent par --sortie (#772) ;
+#  puissance_t8.R
 #  --ecrire (hors --combiner) dans un depot git temporaire ou le tableau du
 #  jour est suivi : refus des l'analyse des options, avant tout calcul
 #  (constat m2 d'audit de #173).
@@ -651,6 +653,77 @@ for (sc in SCRIPTS_MESURE)
 verifier("tests/outils_tests.R : commit_depot(), motifs_non_versionnable() et garde_ecrasement() definies une seule fois",
          { d <- noms_definis(file.path(.tests, "outils_tests.R"))
            all(vapply(GARDES_UNIQUES, function(n) sum(d == n) == 1L, logical(1))) })
+
+## --- Scripts de tableau a --sortie (#772) -------------------------------------
+# Les scripts tests/tableau_*.R ecrivent les tableaux vises par --sortie, sans
+# --ecrire : hors de SCRIPTS_ECRIRE. Completude : tout fichier tableau_*.R de
+# tests/ est dans SCRIPTS_SORTIE, et inversement. Controle statique de chacun :
+# il lit --sortie, appelle garde_ecrasement() sur ce fichier (SORTIE ou
+# OPT_SORTIE) avant la premiere ouverture en ecriture "wb", et ne redefinit
+# pas la garde. Limites : une garde sous if (FALSE) passe ; une ecriture faite
+# avant la garde sans ouverture "wb" (writeLines() sur le chemin) n'est pas vue.
+SCRIPTS_SORTIE <- c("tableau_lecture_fichiers.R", "tableau_levee_mw04.R", "tableau_p_values_et_lois.R",
+                    "tableau_perequation_entiere.R", "tableau_refus_xiv1.R", "tableau_series_ts.R")
+ecarts_tableaux <- function(dossier, inscrits) {
+  f <- list.files(dossier, pattern = "^tableau_.*[.][Rr]$")
+  list(vide = !length(f), non_inscrits = setdiff(f, inscrits), disparus = setdiff(inscrits, f))
+}
+# Motifs d'ecart d'un script de tableau ; character(0) : aucun. Les chaines
+# sont videes avant de chercher l'appel : un message qui cite la garde ne
+# compte pas.
+ecarts_garde_sortie <- function(f) {
+  code <- sub("#.*$", "", readLines(f, encoding = "UTF-8"))
+  i_garde <- grep("garde_ecrasement[(](OPT_)?SORTIE\\b", gsub("\"[^\"]*\"", "\"\"", code))
+  i_ecrit <- grep("open = \"wb\"|\\bfile\\([^()]*, \"wb\"\\)", code)
+  c(if (!lit_chaine(f, "--sortie")) "--sortie non lu",
+    if (!length(i_garde)) "aucun appel a garde_ecrasement() sur le fichier de --sortie",
+    if (!length(i_ecrit)) "aucune ouverture en ecriture reperee",
+    if (length(i_garde) && length(i_ecrit) && min(i_garde) >= min(i_ecrit)) "ouverture en ecriture avant la garde",
+    if (affecte(f, GARDES_UNIQUES)) "garde redefinie")
+}
+.et <- ecarts_tableaux(.tests, SCRIPTS_SORTIE)
+verifier(sprintf("Completude : tests/tableau_*.R non vide, tout script de tableau dans SCRIPTS_SORTIE (non inscrits : %s)",
+                 paste(.et$non_inscrits, collapse = ", ")), !.et$vide && !length(.et$non_inscrits))
+verifier(sprintf("Completude : tout script de SCRIPTS_SORTIE existe dans tests/, sans doublon (absents : %s)",
+                 paste(.et$disparus, collapse = ", ")), !length(.et$disparus) && !anyDuplicated(SCRIPTS_SORTIE))
+for (sc in SCRIPTS_SORTIE) {
+  e <- ecarts_garde_sortie(file.path(.tests, sc))
+  verifier(sprintf("%s : garde_ecrasement() sur le fichier de --sortie, avant toute ouverture en ecriture (%s)",
+                   sc, paste(e, collapse = ", ")), !length(e))
+  # Cas negatif sur le script reel : le meme, prive de son appel a la garde.
+  verifier(sprintf("%s : prive de son appel a garde_ecrasement(), l'ecart est detecte", sc),
+           { L <- readLines(file.path(.tests, sc), encoding = "UTF-8")
+             M <- sub("OT$garde_ecrasement(", "identity(", L, fixed = TRUE)
+             g <- tempfile("sans_garde_", fileext = ".R"); writeLines(M, g, useBytes = TRUE)
+             sum(M != L) >= 1L &&
+               identical(ecarts_garde_sortie(g), "aucun appel a garde_ecrasement() sur le fichier de --sortie") })
+}
+# Cas negatifs sur des scripts fictifs.
+local({
+  d <- tempfile("tableaux_"); dir.create(d)
+  lire_s <- 'SORTIE <- if ("--sortie" %in% a) a[2] else NA'
+  garde <- "invisible(OT$garde_ecrasement(SORTIE, FALSE, RACINE))"
+  ecrit <- 'con <- file(SORTIE, open = "wb")'
+  juger <- function(nom, ...) { writeLines(c(...), file.path(d, nom)); ecarts_garde_sortie(file.path(d, nom)) }
+  SANS <- "aucun appel a garde_ecrasement() sur le fichier de --sortie"
+  verifier("ecarts_garde_sortie() : script fictif conforme, aucun ecart",
+           !length(juger("tableau_conforme.R", lire_s, garde, ecrit)))
+  verifier("ecarts_garde_sortie() : garde absente, en commentaire, dans un message ou sur un autre fichier : detectee",
+           identical(juger("tableau_sans.R", lire_s, ecrit), SANS) &&
+             identical(juger("tableau_commentaire.R", lire_s, paste("#", garde), ecrit), SANS) &&
+             identical(juger("tableau_message.R", lire_s, 'message("garde_ecrasement(SORTIE) omise")', ecrit), SANS) &&
+             identical(juger("tableau_autre.R", lire_s, "OT$garde_ecrasement(AUTRE, FALSE, RACINE)", ecrit), SANS))
+  verifier("ecarts_garde_sortie() : ouverture avant la garde, aucune ouverture reperee, --sortie non lu, garde redefinie : detectes",
+           identical(juger("tableau_apres.R", lire_s, ecrit, garde), "ouverture en ecriture avant la garde") &&
+             identical(juger("tableau_muet.R", lire_s, garde, "writeLines(x, SORTIE)"), "aucune ouverture en ecriture reperee") &&
+             identical(juger("tableau_option.R", garde, ecrit), "--sortie non lu") &&
+             identical(juger("tableau_redefinie.R", lire_s, "garde_ecrasement <- function(...) NULL", garde, ecrit),
+                       "garde redefinie"))
+  o <- ecarts_tableaux(d, c("tableau_conforme.R", "tableau_disparu.R"))
+  verifier("ecarts_tableaux() : script de tableau non inscrit et script inscrit disparu detectes",
+           !o$vide && "tableau_sans.R" %in% o$non_inscrits && !("tableau_conforme.R" %in% o$non_inscrits) &&
+             identical(o$disparus, "tableau_disparu.R"))
+})
 
 # Ordre d'execution (lecture par getParseData()) : pour chaque appel de
 # fonction (ou fonction passee en argument) hors des corps de function()

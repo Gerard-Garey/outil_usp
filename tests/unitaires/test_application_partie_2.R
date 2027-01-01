@@ -693,13 +693,17 @@ testServer(app, {
       identical(statut_import()$avertissements, "Colonnes titrees par des millesimes : elles sont lues comme annees de developpement ; verifier que le triangle n'est pas transpose.") &&
       grepl("Fichier importe : une ligne par annee d'accident, une colonne par annee de developpement. Un triangle carre transpose n'est pas detecte : il serait calcule, avec un resultat faux.",
             gsub("[[:space:]]+", " ", as.character(output$aide_donnees$html)), fixed = TRUE))
+  # Virgule tapee dans un navigateur en anglais (#772), aide des deux grilles.
+  virgule772 <- "Dans un champ de nombre, un navigateur en anglais ne lit pas la virgule decimale (&laquo; 110,5 &raquo; devient 1105) : taper un point."
   # Texte relu (actuary, regulatory) : D(2)(f) et (g) pour le triangle.
   h755 <- gsub("[[:space:]]+", " ", as.character(output$aide_donnees$html))
   a("aide de saisie de la reserve no 2 : C(i,j) nets de reassurance et de titrisation, depenses de gestion comprises ; phrase de la reserve no 1 absente (#755)",
     grepl(paste("les cellules restantes sont laiss&eacute;es vides.",
                 "Les montants C(i,j) sont nets des montants recouvrables de la reassurance et des vehicules de titrisation, conformement aux contrats en place pour les douze mois a venir, et comprennent les depenses de gestion des engagements (annexe XVII, D(2)(f) et (g)) ; l'outil ne le verifie pas.",
                 "Un triangle a plus d'annees"), h755, fixed = TRUE) &&
-      !grepl("Pour le risque de reserve 1", h755, fixed = TRUE) && !grepl("C(2)(c)", h755, fixed = TRUE))
+      grepl(virgule772, h755, fixed = TRUE) &&
+      !grepl("Pour le risque de reserve 1", h755, fixed = TRUE) && !grepl("C(2)(c)", h755, fixed = TRUE) &&
+      !grepl("B(2)(e)", h755, fixed = TRUE))
 })
 testServer(app, {
   do.call(session$setInputs, c(base, list(reinit = 1)))
@@ -710,15 +714,20 @@ testServer(app, {
   # Phrase de la reserve no 1 (#755) : paragraphe commun aux deux methodes, d'ou
   # sa mention de la methode ; C(2)(c) et (d).
   nets755 <- "Pour le risque de reserve 1, x_t et y_t sont nets des montants recouvrables de la reassurance et des vehicules de titrisation, conformement aux contrats en place pour les douze mois a venir, et comprennent les depenses de gestion des engagements (annexe XVII, C(2)(c) et (d)) ; l'outil ne le verifie pas."
+  # Rappel de B(2)(e) (#772).
+  cat772 <- "Pour le risque de prime, les pertes agregees sont ajustees pour tenir compte des sinistres catastrophiques dans la mesure ou le risque de ces sinistres est pris en consideration dans les sous-modules &laquo; risque de catastrophe en non-vie &raquo; ou &laquo; risque de catastrophe en sante &raquo; (annexe XVII, B(2)(e)) ; l'outil ne le verifie pas."
   a("aide de saisie des methodes lognormales : y_t restreint aux sinistres survenus dans l'annee (prime) et aux sinistres a payer en debut d'exercice (reserve no 1) (#686) ; depenses de gestion comprises dans y_t en prime, B(2)(f) (#755)",
     grepl(paste("Methode risque de prime : x_t = primes acquises de l'annee d'accident t ; y_t = pertes agregees : pour les seuls sinistres survenus dans cette annee, paiements de l'annee + meilleure estimation de la provision a la fin de cette meme annee, non reestimee depuis (annexe XVII, B(1)(a), lecture retenue par l'outil) ; y_t comprend les depenses de gestion des engagements (B(2)(f)).",
+                cat772,
                 "Methode risque de reserve 1 : x_t = meilleure estimation, au debut de l'exercice t, de la provision pour sinistres a payer ; y_t = pour ces memes sinistres seulement (aucun sinistre survenu pendant l'exercice), paiements de l'exercice + meilleure estimation de la provision a la fin de l'exercice (annexe XVII, C(1)(a)).",
                 nets755, "Le fichier d'echange est"),
           gsub("[[:space:]]+", " ", as.character(output$aide_donnees$html)), fixed = TRUE))
   session$setInputs(methode = "reserve1")
   h755 <- gsub("[[:space:]]+", " ", as.character(output$aide_donnees$html))
+  virgule772 <- "Dans un champ de nombre, un navigateur en anglais ne lit pas la virgule decimale (&laquo; 110,5 &raquo; devient 1105) : taper un point."
   a("aide de saisie de la reserve no 1 : x_t et y_t nets de reassurance et de titrisation, depenses de gestion comprises ; phrase du triangle absente (#755)",
     grepl(paste("(annexe XVII, C(1)(a)).", nets755, "Le fichier d'echange est"), h755, fixed = TRUE) &&
+      grepl(virgule772, h755, fixed = TRUE) &&
       !grepl("C(i,j)", h755, fixed = TRUE) && !grepl("D(2)(f)", h755, fixed = TRUE))
   session$setInputs(methode = "premium")
   session$setInputs(fichier_import = depot(c("xt,yt", paste(2015:2022, 100:107, 60:67, sep = ","))))
