@@ -1,0 +1,14 @@
+
+BILAN ln 13 180 
+    verdict ALERTE -> ECHEC | MK                               2
+    verdict ALERTE -> INFO | Runsr                             1
+    verdict ECHEC -> ALERTE | MK                               1
+    verdict ECHEC -> INFO | Runsr                              1
+    verdict OK -> INFO | Runsr                                 24
+  calcules                                                     168
+  LR []                                                        28
+  MK exact T>12 [MK]                                           32
+  p de famille ou globale []                                   90
+  p_mc en hausse (egalites) [Smirnov]                          16
+  suites, ex aequo a la mediane [Runs]                         27
+  suites, ex aequo a la mediane [Runsr]                        56

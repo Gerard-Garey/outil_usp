@@ -1,0 +1,25 @@
+$ln
+[1] "d81244ff6e0b04748a123a04bbba24e5"
+
+$mw
+[1] "a32fa0df87f118676b3c8b4d4a942421"
+
+contrasts = sum                          ln TRUE mw TRUE ; empreinte ln TRUE mw TRUE
+contrasts = SAS                          ln TRUE mw TRUE ; empreinte ln TRUE mw TRUE
+na.action = na.fail                      ln TRUE mw TRUE ; empreinte ln TRUE mw TRUE
+na.action = na.exclude                   ln TRUE mw TRUE ; empreinte ln TRUE mw TRUE
+warn = 2                                 ln TRUE mw TRUE ; empreinte ln TRUE mw TRUE
+scipen 999, digits 15, OutDec ,          ln TRUE mw TRUE ; empreinte ln TRUE mw TRUE
+digits.secs = 6                          ln TRUE mw TRUE ; empreinte ln TRUE mw TRUE
+stringsAsFactors, encoding latin1        ln TRUE mw TRUE ; empreinte ln TRUE mw TRUE
+ts.eps = 10                              ln TRUE mw TRUE ; empreinte ln TRUE mw TRUE
+max.print, width 20                      ln TRUE mw TRUE ; empreinte ln TRUE mw TRUE
+deparse / useFancyQuotes                 ln TRUE mw TRUE ; empreinte ln TRUE mw TRUE
+locale C                                 ln TRUE mw TRUE ; empreinte ln TRUE mw TRUE
+locale fr_FR.UTF-8 absente
+locale en_US.UTF-8 absente
+locale POSIX                             ln TRUE mw TRUE ; empreinte ln TRUE mw TRUE
+[1] "LC_CTYPE=C.UTF-8;LC_NUMERIC=C;LC_TIME=C.UTF-8;LC_COLLATE=C.UTF-8;LC_MONETARY=C.UTF-8;LC_MESSAGES=C.UTF-8;LC_PAPER=C.UTF-8;LC_NAME=C;LC_ADDRESS=C;LC_TELEPHONE=C;LC_MEASUREMENT=C.UTF-8;LC_IDENTIFICATION=C"
+RNGkind Wichmann-Hill                    ln TRUE mw TRUE ; empreinte ln TRUE mw TRUE
+aller-retour rds : TRUE TRUE 
+aller-retour rds ascii : FALSE FALSE 

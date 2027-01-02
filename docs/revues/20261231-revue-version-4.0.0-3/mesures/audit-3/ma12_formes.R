@@ -1,0 +1,23 @@
+# MA-12 : autres formes d'entree numeriques, bornes de ts et triangles
+setwd("/tmp/claude-0/s/250433500012/scratchpad/aud7a"); source("R/charger_moteur.R"); charger_moteur()
+d <- read.csv("tests/donnees/donnees_ln.csv"); X <- d$xt; Y <- d$yt; TRI <- unname(as.matrix(read.csv("tests/donnees/triangle_mw.csv")[-1]))
+nu <- function(r) { r$metadata[c("horodatage","duree_sec")] <- NULL; r }
+ln <- function(x, y, ...) nu(suppressWarnings(run_engine(x, y, methode="premium", segment=1, B=99, nature_donnees="brutes", date_reference="2026-12-31", ...)))
+mw <- function(t) nu(suppressWarnings(run_engine(methode="reserve2", triangle=t, segment=1, B=99, date_reference="2026-12-31")))
+ref <- ln(X, Y); rm1 <- mw(TRI)
+dit <- function(n, e, R=ref) { r <- tryCatch(e, error=function(e) conditionMessage(e)); cat(sprintf("%-48s %s\n", n, if (is.character(r)) paste("ERREUR R :", r) else if (!isTRUE(r$ok)) paste("REFUS :", paste(substr(r$validation$erreurs,1,140), collapse=" | "), if (!is.null(r$validation$erreur_r)) "[defaut intercepte]" else "") else sprintf("%.10f %s", r$parametre_final$sigma_usp, if (identical(r, R)) "IDENTIQUE" else if (identical(engine_empreinte(r)$resultat, engine_empreinte(R)$resultat)) "meme empreinte, identical() FAUX" else "DIFFERENT"))) }
+setClass("SerieS4", contains="numeric"); setClass("MatS4", contains="matrix")
+dit("S4 contenant numeric", ln(new("SerieS4", X), new("SerieS4", Y)))
+dit("AsIs", ln(I(X), I(Y))); dit("table a une dimension", ln(structure(array(X, 8), class="table"), Y)); dit("noquote", ln(noquote(X), noquote(Y)))
+dit("tableau 1 x 8 x 1", ln(array(X, c(1,8,1)), Y)); dit("tableau 2 x 4", ln(matrix(X, 2), matrix(Y, 2)))
+dit("ts de frequence 1 commencant a 2010,5", ln(ts(X, start=2010.5), ts(Y, start=2010.5)))
+dit("ts de frequence 0,5 (tous les deux ans)", ln(ts(X, start=2010, frequency=.5), ts(Y, start=2010, frequency=.5)))
+m <- ts(cbind(xt=X, yt=Y), start=2010); dit("colonnes d'une mts", ln(m[,"xt"], m[,"yt"]))
+dit("mts entiere en xt", ln(m, m)); dit("ts de longueur differente", ln(ts(X, start=2010), ts(Y[-1], start=2011)))
+dit("lag(ts)", ln(ts(X, start=2010), stats::lag(ts(Y, start=2010), -1)))
+dit("T = 6 en ts", ln(X, Y, T=ts(6)), ln(X, Y, T=6)); dit("T = 6 nomme", ln(X, Y, T=c(a=6)), ln(X, Y, T=6)); dit("T = matrix(6)", ln(X, Y, T=matrix(6)), ln(X, Y, T=6)); dit("T = TRUE", ln(X, Y, T=TRUE))
+dit("delta_equiv nomme", ln(X, Y, delta_equiv=c(a=30)), ln(X, Y, delta_equiv=30)); dit("theta_equiv en ts", ln(X, Y, theta_equiv=ts(.2)), ln(X, Y, theta_equiv=.2))
+dit("triangle S4 matrix", mw(new("MatS4", TRI)), rm1); dit("triangle table", mw(as.table(TRI)), rm1); dit("triangle AsIs", mw(I(TRI)), rm1)
+dit("triangle tableau 3 dimensions", mw(array(TRI, c(8,8,1))), rm1); dit("triangle vecteur", mw(as.vector(TRI)), rm1); dit("triangle noquote", mw(noquote(TRI)), rm1)
+dft <- as.data.frame(TRI); dft[] <- lapply(dft, function(v) ts(v)); dit("data.frame de colonnes ts", mw(dft), mw(as.data.frame(TRI)))
+dit("ts avec NA en fin", ln(ts(c(X, NA), start=2010), ts(c(Y, NA), start=2010)))

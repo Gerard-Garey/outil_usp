@@ -257,7 +257,7 @@ Application : `Version` 4.1.0 relevée en B2 (`01246fa`), sous la condition d'E-
 - **Suites** : un défaut trouvé entre dans le plan en cours, dans une branche placée entre C2 et C3. L'étape 7 ayant lieu ici, la revue `claude/revue-version-4.0.0-3` n'audite que le diff des branches de correction ; si elle n'était pas achevée ici, l'exception de la revue ciblée (annotation du 23/12/2026) s'appliquerait encore, et l'audit y porterait sur tout le code.
 - *27/12/2026 :* l'audit ayant relevé des défauts, la « branche placée entre C2 et C3 » est devenue six, C2-1 à C2-6, par le plan étendu que le mainteneur a approuvé ce jour (`docs/revues/20261226-revue-version-4.0.0-2/architect-4-plan-etendu.md` ; feuille de route, § 4, E-27/12 (plan étendu)). Les étapes 7 et 8 ont été achevées sur la branche de la seconde revue : l'audit de la revue `-3` se limite donc au diff des branches de correction. S'y ajouteront, si le mainteneur l'accepte à l'ouverture de la revue `-3`, les fiches d'agents et les skills `audit-main-gpt` et `periode-gpt`, lues en partie seulement (état final de la seconde revue, rubrique 5, « Couverture »). Le motif ci-dessus valait pour le plan du 26/12 : le plan étendu change des calculs dans `R/` et `app.R` (C2-2 à C2-6), et ce sont ces changements que la revue `-3` audite.
 
-**Question ouverte, non décidée.** Le même mécanisme peut supprimer l'audit d'une revue future : tout plan décidé à la première séance le reporte, sans limite au nombre de reports. Faut-il changer la règle, par exemple en plaçant l'audit complet avant la première séance quand la revue précédente ne l'a pas mené ? Au mainteneur de trancher.
+**Question ouverte, non décidée.** Le même mécanisme peut supprimer l'audit d'une revue future : tout plan décidé à la première séance le reporte, sans limite au nombre de reports. Faut-il changer la règle, par exemple en plaçant l'audit complet avant la première séance quand la revue précédente ne l'a pas mené ? Au mainteneur de trancher. *[31/12/2026 : tranchée, « Un seul report » ; dernière annotation du présent ADR]*
 
 **2. Handoff versé en fichier : cas unique.** Le 26/12/2026, faute de PR ouverte, `docs/handoff.md` a été versé sur instruction du mainteneur (PR #687, `df9f434`). Le mainteneur a décidé d'en faire un cas unique (CV-17) ; le fichier est retiré sur la présente branche (`dcf21ca`, #703).
 
@@ -343,3 +343,83 @@ Un cas ouvert va au mainteneur, sans choix par défaut. Le numéro 4.1.0 reste �
 - **Décision du mainteneur** : « Garder 4.1.0 » vaut aussi pour trois refus : série `ts` de fréquence autre qu'annuelle ; série `ts` déclarée « plus récente en premier » ; série `zoo` ou `xts`, dont l'outil ne lit pas les dates (refus décidé le même jour, E-31/12 (#732, `zoo` et `xts`)). Raison donnée : « Même raisonnement : ces entrées sont traitées comme mal formées, ce n'est pas une rupture. »
 - **Ce que cela admet** : certains de ces appels rendaient un σ_USP juste avant #732. Ils sont refusés parce que leur ordre ou leurs dates contredisent la lecture par rang, ou ne permettent pas de la contrôler.
 - **Portée** : avec le point 3, le rang de tous les refus nouveaux de #732 est réglé. Toute **autre** entrée bien formée que `run_engine()` acceptait reste un cas **ouvert**, de même que (a), (c) et (d) dans leur état du 27/12/2026.
+
+## Annotation du 31 décembre 2026 — audit complet : un seul report (E-31/12 (un seul report))
+
+> *Rédigée par l'agent architect (IA) sur `claude/revue-version-4.0.0-3` (PR brouillon #748), en application de la décision du mainteneur du 31/12/2026. Elle tranche la question ouverte de l'annotation du 26/12/2026, point 1. Le texte qui précède n'est pas réécrit.*
+
+**1. Décision du mainteneur** : « Un seul report ». Si la revue précédente n'a pas mené l'audit complet, la suivante le mène avant sa première séance.
+
+**2. Cas visé.** La revue ciblée qui suit un plan de correction, quand l'étape 7 (audit de version) n'a pas été achevée dans la revue précédente. C'est le cas de l'exception de la revue ciblée (annotation du 23/12/2026) : cette exception fixait l'étendue de l'audit, tout le code, les tests et l'interface ; la décision en fixe aussi le moment.
+
+**3. Ce que la règle change dans cette revue.** Seul le moment de l'audit est décidé ; les autres lignes en découlent.
+
+| Objet | Règle ordinaire | Dans ce cas |
+|---|---|---|
+| Ordre des étapes | 4, 5, 6, 7, 8, 9 | 4 et 7, puis 5, 6 et 9 |
+| Théorie contre laquelle `audit` relit (étape 7) | documentation, exigences et ADR, modifiés par les décisions de la première séance | les mêmes textes, dans leur état à la tête auditée : aucune séance de cette revue n'a encore eu lieu |
+| Séances | la première pour l'étape 4, la seconde pour l'étape 7 | une seule (étape 5), pour les constats des étapes 4 et 7 ; l'étape 8 est sans objet |
+| Seuil et alerte | cumulés sur les deux séances | comptés une fois, à la fin de la séance unique, constats de l'audit compris ; ils partent toujours de zéro |
+| Corrections | celles de l'étape 6 précèdent l'audit | elles le suivent toutes ; la revue finale complète les relit, puisqu'elle part de la tête auditée (étape 9, point 4) |
+
+**4. Plan de correction décidé à cette séance.** Les étapes 6 et 8 n'ont pas lieu, mais l'étape 7 est faite : la revue suivante n'audite que le diff des branches de correction. L'audit complet est donc reporté une fois au plus.
+
+**5. Points du corps auxquels la règle déroge, dans ce seul cas** : 11 (deux séances), 12 et k (corriger, puis auditer), 18 (décompte sur deux séances), 19 et o (le plan suspend l'audit). **Ils restent la règle partout ailleurs** : dans une première revue, un plan décidé à la première séance reporte toujours l'audit ; c'est le seul report admis.
+
+**6. Coût accepté** : l'audit complet peut porter sur du code que les corrections de la même revue, ou un nouveau plan, changeront ensuite. C'est le motif du point 19 ; il cède devant le risque d'une version dont personne n'a relu le code en entier.
+
+**7. Non tranché** : l'ordre des étapes 4 et 7 entre elles (l'une après l'autre, ou lancées ensemble). La décision impose seulement que les deux précèdent la séance. *[31/12/2026, étape 3 : tranché, lancées ensemble ; annotation du 01/01/2027, point 5]*
+
+**Portée** : les revues à venir. Sans effet sur la revue `claude/revue-version-4.0.0-3`, l'audit complet ayant eu lieu sur #688. `docs/agents/revue-de-version.md` est à amender sur la même branche.
+
+**Effet sur les résultats** : aucun.
+
+## Annotation du 1er janvier 2027 — numéro 4.1.0 confirmé sur la liste entière de ce qui change ; ordre des étapes 4 et 7 (CV-4 ; E-31/12 (un seul report, conséquences))
+
+> *Rédigée par l'agent architect (IA) sur `claude/revue-version-4.0.0-3` (PR brouillon #748), en application de décisions du mainteneur du 31/12/2026 (`docs/feuille-de-route.md`, § 4). Elle complète les annotations du 27/12 et du 31/12/2026 sur le rang du numéro. Le texte qui précède n'est pas réécrit.*
+
+**1. Décision du mainteneur** (première séance de la troisième revue, CV-4) : « Garder 4.1.0 ». La question du 31/12 sur #732 ne nommait pas tout ce qui change ; celle-ci a été posée liste montrée, refus des lignes et colonnes masquées (#749) compris.
+
+**2. La liste montrée**, entre 4.0.0 et l'état courant :
+- deux σ_USP corrigés pour une entrée admise par 4.0.0, en appel direct : `integer64` (0,1106439252 → 0,1112067739) ; fichier de vecteurs lu par `usp_charger()` (0,0866195292 → 0,1114524114) ;
+- neuf clés de ligne sur 54 renommées (libellé de la famille H4, #694) ;
+- les verdicts et p-values de C2-2 (#712, #713, #714) ;
+- l'empreinte du résultat, non comparable à celle d'un rapport antérieur à `4db46137` ;
+- les refus nouveaux, de fichiers et d'appels.
+
+**3. Deux précédents de rang inchangé**, pour 4.1.0, qui précisent le tableau des cas :
+
+| Cas | État après cette décision |
+|---|---|
+| (a) valeurs changées | **tranché pour un σ_USP corrigé hors des cas de référence**, sur une entrée étroite dont la lecture était fautive. **Ouvert** pour un σ_USP changé sur un cas de référence |
+| (c) ligne renommée | **tranché pour des clés de ligne renommées par un libellé de famille**. **Ouvert** pour un champ de `usp_engine` retiré ou renommé et pour une ligne retirée |
+| (b) fichier refusé à la lecture (#749, puis #764) | règle de l'annotation du 27/12/2026, inchangée : rang mineur si `run_engine()` et ses objets restent compatibles |
+| (d) | inchangé |
+
+Comme en décembre, ces précédents disent que le rang mineur n'a pas monté, pour une version qui ajoute par ailleurs une capacité ; ils ne disent rien du choix entre mineur et correctif.
+
+**4. Cas apparu depuis, non tranché ici** : `T`, `delta_equiv` et `theta_equiv` en `integer64`, refusés par `run_engine()` (#771, visa du 01/01/2027). Le moteur de 4.0.0 calculait les deux marges, et T avec `bit64` chargé ; σ_USP était juste pour une marge (0,1114524114, mesuré sur `v4.0.0`, `donnees_ln.csv`, classe simulée) et faux pour T = 6, ignoré. C'est un cas (b) pour une entrée que `run_engine()` acceptait, que l'annotation du 31/12/2026 laisse **ouvert**, et la question de CV-4 lui est antérieure. Les pièces de la branche ne portent pas de question sur le numéro pour ce refus. À poser au mainteneur, au plus tard au gel (#678). *[01/01/2027 : tranché, « Garder 4.1.0 » ; annotation du même jour sur les paramètres en `integer64`]*
+
+**5. Ordre des étapes 4 et 7** (point 7 de l'annotation précédente, « Non tranché »). Les deux étapes sont **lancées ensemble**, puis une seule séance porte sur leurs constats, et la revue finale relit les corrections : conséquences de « Un seul report », confirmées par le mainteneur le 31/12/2026 (« Confirmer »). `docs/agents/revue-de-version.md` a été amendé en ce sens (`4783d2b1`).
+
+Le numéro reste à **confirmer au gel** (#678), et la liste du point 2, complétée de #764 et de #771, va au message de l'étiquette.
+
+**Effet sur les résultats** : aucun.
+
+## Annotation du 1er janvier 2027 — rang du numéro : paramètres en `integer64` refusés par `run_engine()` (E-01/01 (numéro, #771))
+
+> *Rédigée par l'agent architect (IA) sur `claude/revue-version-4.0.0-3` (PR brouillon #748), en application de la décision du mainteneur du 01/01/2027. Elle règle le point 4 de l'annotation précédente, « non tranché ». Le texte qui précède n'est pas réécrit.*
+
+**1. Décision du mainteneur** : « Garder 4.1.0 », malgré le refus de `T`, `delta_equiv` et `theta_equiv` en `integer64` (#771), que 4.0.0 calculait, parfois à tort. Motif donné par la question : même traitement que les refus précédents, cas très rare, appel direct seulement.
+
+**2. Précédent ajouté** au tableau des cas :
+
+| Cas | État après cette décision |
+|---|---|
+| (b) `T`, `delta_equiv` ou `theta_equiv` en `integer64` | **tranché** : pas une rupture, même quand l'appel rendait un σ_USP juste sous 4.0.0 |
+| (b) toute autre entrée bien formée que `run_engine()` acceptait | **ouvert**, inchangé |
+| (a), (c) et (d) | inchangés (annotation précédente, point 3) |
+
+Le numéro 4.1.0 reste à confirmer au gel (#678), et #771 figure dans la liste du message de l'étiquette.
+
+**Effet sur les résultats** : aucun par cette annotation ; ceux de #771 relèvent de son tableau et de son visa.

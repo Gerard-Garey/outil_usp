@@ -8,7 +8,7 @@
 #  lance un second processus R, qui rejoue seize des vingt-deux blocs
 #  testServer (#155, #212, #199, #240, #498, #236, #412, #483, #499, #497,
 #  #518, #556, #569, #567, #636, #637, #722 et #723), puis les blocs de #634, de
-#  #725 et de #726 ; les six autres (#212 garde, #236 base,
+#  #725, de #726 et de #773 ; les six autres (#212 garde, #236 base,
 #  #226, #380, #488, #504)
 #  et les assertions hors processus sont dans test_application.R. Chaque bloc
 #  garde son texte et son ordre relatif ; les aides communes de la grille
@@ -569,17 +569,20 @@ testServer(app, {
                                                                   yt = as.numeric(60:65))))
   # Feuille lue nommee des que le classeur en a plusieurs, feuille masquee
   # refusee (#720). Seconde feuille ajoutee par sa balise et sa relation seules :
-  # elle n'est pas lue.
+  # elle n'est pas lue. masque (#749) : c(texte, remplacement) dans la feuille.
   if (xlsx_dispo) {
-    classeur720 <- function(d, feuille, etat = NULL) {
+    classeur720 <- function(d, feuille, etat = NULL, masque = NULL) {
       f <- tempfile(fileext = ".xlsx"); engine_ecrire_xlsx(d, f, feuille)
-      if (is.null(etat)) return(data.frame(name = basename(f), datapath = f))
+      if (is.null(etat) && is.null(masque)) return(data.frame(name = basename(f), datapath = f))
       x <- tempfile("x720_"); on.exit(unlink(x, recursive = TRUE)); utils::unzip(f, exdir = x)
       changer <- function(p, de, vers) { p <- file.path(x, p); s <- paste(readLines(p, warn = FALSE), collapse = "\n")
         if (!grepl(de, s, fixed = TRUE)) stop("changement non pose"); writeLines(sub(de, vers, s, fixed = TRUE), p, useBytes = TRUE) }
-      changer("xl/workbook.xml", "<sheet ", sprintf('<sheet state="%s" ', etat))
-      changer("xl/workbook.xml", "</sheets>", '<sheet name="Autre" sheetId="2" state="hidden" r:id="rId72"/></sheets>')
-      changer("xl/_rels/workbook.xml.rels", "</Relationships>", '<Relationship Id="rId72" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet2.xml"/></Relationships>')
+      if (!is.null(masque)) changer("xl/worksheets/sheet1.xml", masque[1L], masque[2L])
+      if (!is.null(etat)) {
+        changer("xl/workbook.xml", "<sheet ", sprintf('<sheet state="%s" ', etat))
+        changer("xl/workbook.xml", "</sheets>", '<sheet name="Autre" sheetId="2" state="hidden" r:id="rId72"/></sheets>')
+        changer("xl/_rels/workbook.xml.rels", "</Relationships>", '<Relationship Id="rId72" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet2.xml"/></Relationships>')
+      }
       unlink(f); od <- setwd(x); on.exit(setwd(od), add = TRUE, after = FALSE); n <- list.files(".", all.files = TRUE, no.. = TRUE)
       if (requireNamespace("zip", quietly = TRUE)) zip::zipr(f, n, include_directories = FALSE) else utils::zip(f, n, flags = "-r9Xq")
       data.frame(name = basename(f), datapath = f)
@@ -605,12 +608,26 @@ testServer(app, {
       identical(st$ok, FALSE) && identical(donnees(), d0) &&
         identical(st$msg, paste0(sprintf("Import du fichier %s (XLSX) refuse ; donnees courantes conservees. Motif : ", d$name),
                                  sprintf(TEXTE_REFUS_FEUILLE_MASQUEE, '"Ancien"', "hidden"))))
+    # Ligne, puis colonne lue, masquee (#749) : la premiere refusee a la lecture,
+    # la seconde a l'interpretation ; une colonne masquee non lue est sans effet.
+    refus749 <- function(d, motif) { st <- statut720(d)
+      identical(st$ok, FALSE) && identical(donnees(), d0) &&
+        identical(st$msg, paste0(sprintf("Import du fichier %s (XLSX) refuse ; donnees courantes conservees. Motif : ", d$name), motif)) }
+    s749 <- cbind(s720, note = 7); colonne749 <- function(k) c("<sheetData>", sprintf('<cols><col min="%d" max="%d" hidden="1"/></cols><sheetData>', k, k))
+    a("import d'un classeur a ligne masquee : refus, motif du moteur tel quel, series courantes gardees (#749)",
+      refus749(classeur720(s749, "D", masque = c('<row r="2"', '<row hidden="1" r="2"')), sprintf(TEXTE_REFUS_LIGNES_MASQUEES, "2")))
+    a("import d'un classeur a colonne yt masquee : refus, motif du moteur tel quel, series courantes gardees (#749)",
+      refus749(classeur720(s749, "D", masque = colonne749(3L)), sprintf(MOTIF_COLONNES_MASQUEES, "C")))
+    a("import d'un classeur a colonne de notes masquee : importe, sans avertissement (#749)", {
+      d <- classeur720(s749, "D", masque = colonne749(4L)); st <- statut720(d)
+      identical(st$msg, sprintf("6 annees importees depuis %s (XLSX).", d$name)) && !length(st$avertissements) &&
+        identical(donnees()$yt, as.numeric(60:65)) })
     session$setInputs(methode = "reserve2")
     tri720 <- setNames(as.data.frame(ea$triangle_defaut(6)), paste0("j", 0:5))
     d <- classeur720(tri720, "Triangle", "visible")
     a("import d'un triangle d'un classeur de deux feuilles : feuille lue nommee (#720)",
       identical(statut720(d)$msg, sprintf('Triangle 6 x 6 importe depuis %s, feuille "Triangle" (XLSX).', d$name)))
-  } else for (k in 1:6) a(sprintf("feuille lue nommee, feuille masquee refusee (#720), %d : saute (aucun ecrivain xlsx)", k), TRUE)
+  } else for (k in 1:9) a(sprintf("feuille lue nommee, feuille, ligne ou colonne masquee refusee (#720, #749), %d : saute (aucun ecrivain xlsx)", k), TRUE)
 })
 )---"
   # Avertissements de lecture du moteur restitues a l'import d'un triangle
@@ -676,17 +693,43 @@ testServer(app, {
       identical(statut_import()$avertissements, "Colonnes titrees par des millesimes : elles sont lues comme annees de developpement ; verifier que le triangle n'est pas transpose.") &&
       grepl("Fichier importe : une ligne par annee d'accident, une colonne par annee de developpement. Un triangle carre transpose n'est pas detecte : il serait calcule, avec un resultat faux.",
             gsub("[[:space:]]+", " ", as.character(output$aide_donnees$html)), fixed = TRUE))
+  # Virgule tapee dans un navigateur en anglais (#772), aide des deux grilles.
+  virgule772 <- "Dans un champ de nombre, un navigateur en anglais ne lit pas la virgule decimale (&laquo; 110,5 &raquo; devient 1105) : taper un point."
+  # Texte relu (actuary, regulatory) : D(2)(f) et (g) pour le triangle.
+  h755 <- gsub("[[:space:]]+", " ", as.character(output$aide_donnees$html))
+  a("aide de saisie de la reserve no 2 : C(i,j) nets de reassurance et de titrisation, depenses de gestion comprises ; phrase de la reserve no 1 absente (#755)",
+    grepl(paste("les cellules restantes sont laiss&eacute;es vides.",
+                "Les montants C(i,j) sont nets des montants recouvrables de la reassurance et des vehicules de titrisation, conformement aux contrats en place pour les douze mois a venir, et comprennent les depenses de gestion des engagements (annexe XVII, D(2)(f) et (g)) ; l'outil ne le verifie pas.",
+                "Un triangle a plus d'annees"), h755, fixed = TRUE) &&
+      grepl(virgule772, h755, fixed = TRUE) &&
+      !grepl("Pour le risque de reserve 1", h755, fixed = TRUE) && !grepl("C(2)(c)", h755, fixed = TRUE) &&
+      !grepl("B(2)(e)", h755, fixed = TRUE))
 })
 testServer(app, {
   do.call(session$setInputs, c(base, list(reinit = 1)))
   d0 <- donnees()
   # Texte valide mot pour mot (actuary, regulatory) : les restrictions de
-  # B(1)(a) (prime) et de C(1)(a) (reserve no 1) sur y_t.
-  a("aide de saisie des methodes lognormales : y_t restreint aux sinistres survenus dans l'annee (prime) et aux sinistres a payer en debut d'exercice (reserve no 1) (#686)",
-    grepl(paste("Methode risque de prime : x_t = primes acquises de l'annee d'accident t ; y_t = pertes agregees : pour les seuls sinistres survenus dans cette annee, paiements de l'annee + meilleure estimation de la provision a la fin de cette meme annee, non reestimee depuis (annexe XVII, B(1)(a), lecture retenue par l'outil).",
+  # B(1)(a) (prime) et de C(1)(a) (reserve no 1) sur y_t. Depenses de gestion
+  # de y_t en prime, B(2)(f) (#755, texte de regulatory).
+  # Phrase de la reserve no 1 (#755) : paragraphe commun aux deux methodes, d'ou
+  # sa mention de la methode ; C(2)(c) et (d).
+  nets755 <- "Pour le risque de reserve 1, x_t et y_t sont nets des montants recouvrables de la reassurance et des vehicules de titrisation, conformement aux contrats en place pour les douze mois a venir, et comprennent les depenses de gestion des engagements (annexe XVII, C(2)(c) et (d)) ; l'outil ne le verifie pas."
+  # Rappel de B(2)(e) (#772).
+  cat772 <- "Pour le risque de prime, les pertes agregees sont ajustees pour tenir compte des sinistres catastrophiques dans la mesure ou le risque de ces sinistres est pris en consideration dans les sous-modules &laquo; risque de catastrophe en non-vie &raquo; ou &laquo; risque de catastrophe en sante &raquo; (annexe XVII, B(2)(e)) ; l'outil ne le verifie pas."
+  a("aide de saisie des methodes lognormales : y_t restreint aux sinistres survenus dans l'annee (prime) et aux sinistres a payer en debut d'exercice (reserve no 1) (#686) ; depenses de gestion comprises dans y_t en prime, B(2)(f) (#755)",
+    grepl(paste("Methode risque de prime : x_t = primes acquises de l'annee d'accident t ; y_t = pertes agregees : pour les seuls sinistres survenus dans cette annee, paiements de l'annee + meilleure estimation de la provision a la fin de cette meme annee, non reestimee depuis (annexe XVII, B(1)(a), lecture retenue par l'outil) ; y_t comprend les depenses de gestion des engagements (B(2)(f)).",
+                cat772,
                 "Methode risque de reserve 1 : x_t = meilleure estimation, au debut de l'exercice t, de la provision pour sinistres a payer ; y_t = pour ces memes sinistres seulement (aucun sinistre survenu pendant l'exercice), paiements de l'exercice + meilleure estimation de la provision a la fin de l'exercice (annexe XVII, C(1)(a)).",
-                "Le fichier d'echange est"),
+                nets755, "Le fichier d'echange est"),
           gsub("[[:space:]]+", " ", as.character(output$aide_donnees$html)), fixed = TRUE))
+  session$setInputs(methode = "reserve1")
+  h755 <- gsub("[[:space:]]+", " ", as.character(output$aide_donnees$html))
+  virgule772 <- "Dans un champ de nombre, un navigateur en anglais ne lit pas la virgule decimale (&laquo; 110,5 &raquo; devient 1105) : taper un point."
+  a("aide de saisie de la reserve no 1 : x_t et y_t nets de reassurance et de titrisation, depenses de gestion comprises ; phrase du triangle absente (#755)",
+    grepl(paste("(annexe XVII, C(1)(a)).", nets755, "Le fichier d'echange est"), h755, fixed = TRUE) &&
+      grepl(virgule772, h755, fixed = TRUE) &&
+      !grepl("C(i,j)", h755, fixed = TRUE) && !grepl("D(2)(f)", h755, fixed = TRUE))
+  session$setInputs(methode = "premium")
   session$setInputs(fichier_import = depot(c("xt,yt", paste(2015:2022, 100:107, 60:67, sep = ","))))
   a("import de series 'xt,yt' dont les lignes portent une colonne d'annees de plus : refuse au motif du moteur, series courantes gardees, aucune colonne ignoree en silence (#518)",
     identical(statut_import()$ok, FALSE) && identical(donnees(), d0) &&
@@ -695,6 +738,10 @@ testServer(app, {
   a("import de series avec une colonne en surnombre NOMMEE : importee, colonne ignoree par nom (convention du moteur), 8 annees (#518)",
     isTRUE(statut_import()$ok) && identical(donnees(), data.frame(t = 1:8, xt = as.numeric(100:107),
                                                                   yt = as.numeric(60:67))))
+  a("import de series sans colonne t, colonne 'annee' non lue : information du moteur sous le statut d'import, telle quelle (#770)",
+    length(statut_import()$avertissements) == 1L &&
+      grepl("Colonne(s) non lue(s) : 3 (annee).", statut_import()$avertissements, fixed = TRUE) &&
+      grepl(paste0("<li>", htmltools::htmlEscape(statut_import()$avertissements), "</li>"), as.character(output$import_statut$html), fixed = TRUE))
 })
 rm("showNotification", envir = ea)
 )---"
@@ -2132,6 +2179,100 @@ testServer(app_c, {
 ea <- ea726
 rm("showNotification", envir = ea)
 )---"
+  # Refus d'import apres un import accepte (issue #773) : les avertissements de
+  # lecture des donnees conservees restent sous le motif ; aide sur la virgule
+  # sous le champ sigma standard. depot() : bloc de #483 ; fichier_tri() :
+  # bloc de #155.
+  .bloc_773 <- r"---(
+## Refus d'import : avertissements des donnees conservees ; virgule sous sigma standard (issue #773)
+TITRE773 <- "Avertissements sur les donnees conservees :"
+html773 <- function(output) as.character(output$import_statut$html)
+li773 <- function(x) paste0("<li>", htmltools::htmlEscape(x), "</li>")
+# Nombre de motifs de refus a l'ecran.
+n773 <- function(h) lengths(regmatches(h, gregexpr("refuse ; donnees courantes conservees", h, fixed = TRUE)))
+total773 <- c("annee,xt,yt", paste(c(2015:2022, "Total"), c(100:107, sum(100:107)),
+                                   c(60:67, sum(60:67)), sep = ","))
+garde773 <- function(output, st, av, d) {
+  h <- html773(output)
+  identical(st$ok, FALSE) && identical(st$avertissements, av) && n773(h) == 1L &&
+    grepl(d$name, h, fixed = TRUE) && grepl(htmltools::htmlEscape(st$msg), h, fixed = TRUE) &&
+    grepl(li773(av), h, fixed = TRUE) && !grepl("1E8449", h, fixed = TRUE) &&
+    regexpr("Motif :", h, fixed = TRUE) < regexpr(TITRE773, h, fixed = TRUE)
+}
+sans773 <- function(output, st) identical(st$ok, FALSE) && !length(st$avertissements) &&
+  !grepl("Avertissements", html773(output), fixed = TRUE)
+testServer(app, {
+  do.call(session$setInputs, c(base, list(reinit = 1)))
+  session$setInputs(fichier_import = depot(total773))
+  av <- statut_import()$avertissements; d <- donnees()
+  r1 <- depot(c("xt,zz", "100,60")); session$setInputs(fichier_import = r1)
+  a("series : import sans colonne t avec une ligne de total, puis import refuse : motif du refus, information de lecture des donnees conservees dessous, 9 lignes gardees (#773)",
+    length(av) == 1L && grepl("Aucune colonne t", av, fixed = TRUE) && nrow(d) == 9L &&
+      identical(donnees(), d) && garde773(output, statut_import(), av, r1))
+  r2 <- depot(character(0)); suppressMessages(session$setInputs(fichier_import = r2))
+  a("series : second refus (fichier illisible) : un seul motif affiche, le dernier, information toujours la (#773)",
+    garde773(output, statut_import(), av, r2) && !grepl(r1$name, html773(output), fixed = TRUE))
+  session$setInputs(methode = "reserve2")
+  session$setInputs(fichier_import = depot(c("j0,j1,j2", "1,300,960,1560", "1,310,980,", "1,320,,")))
+  a("triangle refuse apres un avertissement des series : aucune information des series sous le triangle (#773)",
+    sans773(output, statut_import()))
+  session$setInputs(methode = "reserve1")
+  a("retour aux series : refus et information des series intacts (#773)",
+    garde773(output, statut_import(), av, r2))
+  session$setInputs(fichier_import = depot(c("xt,yt", paste(100:107, 60:67, sep = ","))))
+  ok <- identical(statut_import()$ok, TRUE) && !length(statut_import()$avertissements)
+  session$setInputs(fichier_import = r1)
+  a("series : import accepte sans avertissement, puis refus : l'ancienne information n'est plus affichee (#773)",
+    ok && sans773(output, statut_import()))
+  session$setInputs(fichier_import = depot(total773))
+  session$setInputs(reinit = 2)
+  efface <- is.null(statut_import())
+  session$setInputs(fichier_import = r1)
+  a("series : reinitialisation puis refus : information effacee (#773)",
+    efface && sans773(output, statut_import()))
+})
+tri773 <- ea$triangle_defaut(8); tri773[row(tri773) + col(tri773) - 2L > 7L] <- 1000
+testServer(app, {
+  do.call(session$setInputs, c(base, list(reinit = 1)))
+  session$setInputs(methode = "reserve2", reinit = 2)
+  session$setInputs(fichier_import = fichier_tri(tri773))
+  av <- statut_import()$avertissements; t0 <- triangle()
+  r1 <- depot(c("j0,j1,j2", "1,300,960,1560", "1,310,980,", "1,320,,"))
+  session$setInputs(fichier_import = r1)
+  g1 <- garde773(output, statut_import(), av, r1)
+  r2 <- fichier_tri(ea$triangle_defaut(41)); session$setInputs(fichier_import = r2)
+  a("triangle : cellules sous la diagonale, puis deux refus (recevabilite, dimension) : un seul motif, avertissement garde, triangle garde (#773)",
+    length(av) == 1L && grepl("sous la diagonale", av, fixed = TRUE) && g1 &&
+      garde773(output, statut_import(), av, r2) && identical(triangle(), t0))
+  session$setInputs(reinit = 3)
+  session$setInputs(fichier_import = r1)
+  a("triangle : reinitialisation puis refus : avertissement efface (#773)",
+    sans773(output, statut_import()))
+})
+# Demarrage : l'information du fichier lu reste dans le statut de demarrage, et
+# le refus ne la repete pas.
+tmp <- tempfile("app773_"); dir.create(file.path(tmp, "R"), recursive = TRUE)
+invisible(file.copy(c("app.R", "DESCRIPTION"), tmp))
+invisible(file.copy(file.path("R", c("engine.R", "charger_moteur.R", "display_helpers.R")), file.path(tmp, "R")))
+writeLines(total773, file.path(tmp, "usp_donnees_LN.csv"))
+ici <- setwd(tmp); ed <- new.env(); app_d <- source("app.R", local = ed)$value; setwd(ici)
+ea773 <- ea; ea <- ed
+testServer(app_d, {
+  do.call(session$setInputs, base)
+  session$setInputs(fichier_import = depot(c("xt,zz", "100,60")))
+  av <- statut_demarrage()$LN$avertissements
+  a("demarrage a information de lecture, puis import refuse : information une seule fois, au statut de demarrage (#773)",
+    length(av) == 1L && grepl(li773(av), as.character(output$statut_demarrage$html), fixed = TRUE) &&
+      sans773(output, statut_import()))
+})
+ea <- ea773
+ui773 <- paste(as.character(ea$ui), collapse = "")
+bloc773 <- substring(ui773, regexpr('id="sigma_std"', ui773, fixed = TRUE),
+                     regexpr('id="profondeur"', ui773, fixed = TRUE))
+a("aide sur la virgule affichee sous le champ sigma standard, meme texte que sous les grilles (#773)",
+  grepl("Dans un champ de nombre, un navigateur en anglais ne lit pas la virgule decimale (&laquo; 110,5 &raquo; devient 1105) : taper un point.",
+        bloc773, fixed = TRUE) && grepl(ea$AIDE_VIRGULE, bloc773, fixed = TRUE))
+)---"
   .script <- tempfile(fileext = ".R")
   writeLines(c(
     'suppressMessages(library(shiny))',
@@ -2182,7 +2323,7 @@ rm("showNotification", envir = ea)
     '             seed = 20260831, delta_apriori = FALSE, theta_equiv = 0.10,',
     '             methode = "premium", nature_donnees = "brutes", profondeur = 8,',
     '             date_reference = DATE_REFERENCE_TESTS)',
-    .bloc_155, .bloc_212, .bloc_199, .bloc_240, .bloc_498, .bloc_236, .bloc_412, .bloc_483, .bloc_499, .bloc_497, .bloc_518, .bloc_556, .bloc_569, .bloc_567, .bloc_636, .bloc_634, .bloc_637, .bloc_725, .bloc_726), .script)
+    .bloc_155, .bloc_212, .bloc_199, .bloc_240, .bloc_498, .bloc_236, .bloc_412, .bloc_483, .bloc_499, .bloc_497, .bloc_518, .bloc_556, .bloc_569, .bloc_567, .bloc_636, .bloc_634, .bloc_637, .bloc_725, .bloc_726, .bloc_773), .script)
   # Processus fils lance depuis la racine du depot : app.R y source
   # R/engine.R par chemin relatif. --vanilla ignore .Renviron et .Rprofile :
   # les bibliotheques de ce processus (.libPaths()) lui sont transmises par
@@ -2199,8 +2340,8 @@ rm("showNotification", envir = ea)
                         setwd(.ici)
                       })
   .lignes <- grep("^ASSERT\t", .sortie, value = TRUE)
-  verifier("processus Shiny (partie 2 sur 2) : 265 assertions rendues", length(.lignes) == 265L)
-  if (length(.lignes) != 265L) cat(utils::tail(.sortie, 10), sep = "\n")
+  verifier("processus Shiny (partie 2 sur 2) : 281 assertions rendues", length(.lignes) == 281L)
+  if (length(.lignes) != 281L) cat(utils::tail(.sortie, 10), sep = "\n")
   for (.l in strsplit(.lignes, "\t", fixed = TRUE))
     verifier(paste("Application :", .l[2]), identical(.l[3], "TRUE"))
   # Scenarios du processus fils que leur libelle seul dit sautes : sa sortie

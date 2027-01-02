@@ -134,3 +134,26 @@ Décisions du mainteneur du 23/12/2026, première séance de la revue de version
 ## Annotation du 24 décembre 2026 — la veille réglementaire suit la règle de `CLAUDE.md` (CV-11, #654)
 
 Au § 1, l'exception de la veille réglementaire demeure, mais son objet n'est plus la relecture de #463 et de #504, toutes deux fermées : c'est la **règle de veille réglementaire** de `CLAUDE.md`, « Contexte » (quand, quelles sources, où consigner), décidée par le mainteneur le 23/12/2026. Un fait nouveau relevé par la veille donne lieu à une lecture de `regulatory`, puis à une issue proposée au mainteneur. Les critères du § 2 et le reste de l'ADR sont inchangés.
+
+## Annotation du 1er janvier 2027 — consigne temporaire de sélectivité : critères suspendus pour les mineurs, plancher, fin (CV-12, #758 ; CV-18, #765)
+
+> *Rédigée par l'agent architect (IA) sur `claude/revue-version-4.0.0-3` (PR brouillon #748), en application de trois décisions du mainteneur : E-29/12 (sélectivité), E-31/12 (CV-12) et E-01/01 (CV-18) (`docs/feuille-de-route.md`, § 4). Le texte qui précède n'est pas réécrit.*
+
+**1. La consigne** (29/12/2026). Les défauts bloquants ou majeurs et les décisions à reconfirmer sont soumis au mainteneur ; les mineurs sont écartés, **même quand ils remplissent un critère E1 à E6**.
+
+**2. Ce qu'elle contredit ici, et pourquoi.** Au § 2, un seul critère suffit à garder un problème ; les « Options écartées » rejettent un filtre sur la seule gravité. La consigne applique ce filtre, pour un temps. Motif du mainteneur (E-29/12 (sélectivité)) : une mesure de fin de travaux, pour ne pas entretenir l'outil inutilement pour des détails. La règle permanente n'est pas remplacée.
+
+**3. Plancher** (CV-12 : « L'écrire avec un plancher »). Un mineur qui touche **σ_USP, un verdict ou la conformité réglementaire** n'est jamais écarté par la session seule : il fait une ligne de la question de fin de séance ou de fin de branche. Motif : sans plancher, un mineur touchant σ_USP pouvait être écarté sans que le mainteneur le voie.
+
+| Critère | Mineur, pendant la consigne |
+|---|---|
+| E1, E2, E4 | soumis au mainteneur, qui le garde ou l'écarte |
+| E3, E5, E6 | écarté par la session, avec sa ligne (§ 4) |
+
+**4. Fin** (CV-18 : « Écrire la condition de levée »). La consigne est **levée au lancement d'une version à nouvelles caractéristiques** ; les critères du § 2 valent alors de nouveau seuls. `CLAUDE.md` l'avait d'abord écrite sans terme (#758), ce que #765 corrige (`513e7a4d`). L'étiquette 4.1.0 ne la lève pas à elle seule.
+
+**Écartés** : l'écrire sans plancher ; la rendre permanente ; la lever à l'étiquette.
+
+**Ce que l'annotation ne change pas.** L'agent qui constate rapporte tout (§ 3) ; les lignes des mineurs écartés (§ 4) ; l'entrée au plan (§ 5) ; la règle « dans le doute, gardé ». Aucun effet sur les résultats.
+
+Règle en vigueur : `CLAUDE.md`, « Git et GitHub ».

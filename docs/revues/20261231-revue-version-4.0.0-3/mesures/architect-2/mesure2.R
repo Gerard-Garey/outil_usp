@@ -1,0 +1,16 @@
+source("R/charger_moteur.R"); m <- new.env(); charger_moteur(dans = m)
+e <- environment(m$run_engine)
+set.seed(1); o <- as.raw(sample(0:255, 5e6, replace = TRUE))
+t0 <- Sys.time(); k <- get(".crc32", e)(o); cat("CRC-32 de 5 Mo :", format(round(Sys.time() - t0, 2)), "\n")
+f <- list.files("tests/donnees/classeurs/poste-windows", pattern = "[.]xlsx$", full.names = TRUE)
+g <- f[which.max(file.size(f))]; cat("corpus :", length(f), "classeurs ; plus gros :", basename(g), file.size(g), "octets\n")
+t0 <- Sys.time(); d <- m$engine_lire_xlsx(g); cat("engine_lire_xlsx :", format(round(Sys.time() - t0, 2)), " dim :", dim(d), "\n")
+x <- c(104.20, 102.25, 109.34, 114.64, 118.41, 121.28, 132.40, 131.22); y <- c(73.5, 71.2, 80.1, 79.9, 86.3, 84.0, 97.2, 92.8)
+r <- m$run_engine(xt = x, yt = y, methode = "premium", segment = 1, annexe = "II", nature_donnees = "brutes",
+                  date_reference = "2026-12-31", T = 8, B = 999, seed = 20260831)
+t0 <- Sys.time(); h <- m$engine_empreinte(r)$resultat; cat("engine_empreinte a B = 999 :", format(round(Sys.time() - t0, 2)), h, "\n")
+r2 <- r; r2$metadata$B <- as.integer(r2$metadata$B); cat("entier / double : identical", identical(r, r2), "; meme empreinte", identical(m$engine_empreinte(r2)$resultat, h), "\n")
+r3 <- r; r3$champ_futur <- function(x) x
+cat("type non prevu :", tryCatch(m$engine_empreinte(r3)$resultat, error = function(e) conditionMessage(e)), "\n")
+cat("types presents dans l'objet :", paste(sort(unique(rapply(r, typeof, how = "unlist"))), collapse = ", "), "\n")
+cat("version dans metadata :", paste(grep("version", names(r$metadata), value = TRUE), collapse = ", "), "\n")

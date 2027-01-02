@@ -65,12 +65,13 @@ jobs:
             exit 0
           fi
           echo "Fichiers modifiés par la PR :"; cat fichiers.txt
-          # Tests du moteur : moteur, application, tests, dépendances, CI, et
+          # Tests du moteur : moteur, application, tests, dépendances, README
+          # (test_application.R exécute son exemple, #768), CI, et
           # les dossiers de docs/ dont les tests lisent des fichiers (#707) :
           # latex (.tex et CONVENTIONS.md), tableaux, specifications, revues.
           # Dossiers entiers ; aucun test ne confronte ce motif aux chemins
           # lus : un test qui lit un autre chemin du dépôt l'ajoute ici.
-          if grep -qE '^(R/|app\.R$|tests/|DESCRIPTION$|\.github/|docs/(latex|tableaux|specifications|revues)/)' fichiers.txt; then
+          if grep -qE '^(R/|app\.R$|tests/|DESCRIPTION$|README\.md$|\.github/|docs/(latex|tableaux|specifications|revues)/)' fichiers.txt; then
             echo "moteur=true" >> "$GITHUB_OUTPUT"
           else
             echo "moteur=false" >> "$GITHUB_OUTPUT"

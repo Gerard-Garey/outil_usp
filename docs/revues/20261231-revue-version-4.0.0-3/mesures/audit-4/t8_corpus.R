@@ -1,0 +1,5 @@
+source("/tmp/claude-0/s/250433500012/scratchpad/aud7b/_mes/commun.R")
+f <- list.files(paste0(D,"classeurs"), "xlsx$", recursive=TRUE, full.names=TRUE)
+r <- lapply(f, function(x) { d <- engine_lire_xlsx(x); m <- any(c("j0","i") %in% names(d)); l <- if (m) engine_lire_triangle(d) else engine_lire_donnees_csv(d); list(m=m, ok=l$ok, l=l) })
+cat("classeurs", length(f), "; triangles", sum(sapply(r,`[[`,"m")), "dont acceptes", sum(sapply(r,function(z) z$m && z$ok)), "; interpretations acceptees", sum(sapply(r,`[[`,"ok")), "\n")
+sr <- r[sapply(r,function(z) !z$m && z$ok)]; cat("series validees :", sum(sapply(sr, function(z) engine_valider_donnees(z$l$xt, z$l$yt, methode="premium", nature_donnees="brutes")$ok)), "sur", length(sr), "\n")

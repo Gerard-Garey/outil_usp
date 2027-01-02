@@ -1,0 +1,1886 @@
+[
+ {
+  "app": "avant",
+  "w": 1920,
+  "h": 1080,
+  "cas": "premium",
+  "aide": {
+   "haut": 165,
+   "bas": 247,
+   "l": 1380,
+   "ht": 82
+  },
+  "lignes": 4,
+  "reinit": {
+   "haut": 277,
+   "bas": 311,
+   "l": 186,
+   "ht": 34
+  },
+  "statut": null,
+  "validation": {
+   "haut": 356,
+   "bas": 496,
+   "l": 1380,
+   "ht": 139
+  },
+  "grille": {
+   "haut": 610,
+   "bas": 1027,
+   "l": 1380,
+   "ht": 417
+  },
+  "debord": 0,
+  "debordAide": 0,
+  "police": "14px",
+  "couleur": "rgb(115, 115, 115)",
+  "texte": "Methode risque de prime : x_t = primes acquises de l'annee d'accident t ; y_t = pertes agregees : pour les seuls sinistres survenus dans cette annee, paiements de l'annee + meilleure estimation de la provision a la fin de cette meme annee, non reestimee depuis (annexe XVII, B(1)(a), lecture retenue par l'outil). Methode risque de reserve 1 : x_t = meilleure estimation, au debut de l'exercice t, de la provision pour sinistres a payer ; y_t = pour ces memes sinistres seulement (aucun sinistre survenu pendant l'exercice), paiements de l'exercice + meilleure estimation de la provision a la fin de l'exercice (annexe XVII, C(1)(a)). Le fichier d'echange est usp_donnees_LN.csv .",
+  "erreurs": []
+ },
+ {
+  "app": "avant",
+  "w": 1920,
+  "h": 1080,
+  "cas": "reserve1",
+  "aide": {
+   "haut": 165,
+   "bas": 247,
+   "l": 1380,
+   "ht": 82
+  },
+  "lignes": 4,
+  "reinit": {
+   "haut": 277,
+   "bas": 311,
+   "l": 186,
+   "ht": 34
+  },
+  "statut": null,
+  "validation": {
+   "haut": 356,
+   "bas": 534,
+   "l": 1380,
+   "ht": 177
+  },
+  "grille": {
+   "haut": 648,
+   "bas": 1065,
+   "l": 1380,
+   "ht": 417
+  },
+  "debord": 0,
+  "debordAide": 0,
+  "police": "14px",
+  "couleur": "rgb(115, 115, 115)",
+  "texte": "Methode risque de prime : x_t = primes acquises de l'annee d'accident t ; y_t = pertes agregees : pour les seuls sinistres survenus dans cette annee, paiements de l'annee + meilleure estimation de la provision a la fin de cette meme annee, non reestimee depuis (annexe XVII, B(1)(a), lecture retenue par l'outil). Methode risque de reserve 1 : x_t = meilleure estimation, au debut de l'exercice t, de la provision pour sinistres a payer ; y_t = pour ces memes sinistres seulement (aucun sinistre survenu pendant l'exercice), paiements de l'exercice + meilleure estimation de la provision a la fin de l'exercice (annexe XVII, C(1)(a)). Le fichier d'echange est usp_donnees_LN.csv .",
+  "erreurs": []
+ },
+ {
+  "app": "avant",
+  "w": 1920,
+  "h": 1080,
+  "cas": "reserve2",
+  "aide": {
+   "haut": 165,
+   "bas": 227,
+   "l": 1380,
+   "ht": 62
+  },
+  "lignes": 3,
+  "reinit": {
+   "haut": 257,
+   "bas": 291,
+   "l": 186,
+   "ht": 34
+  },
+  "statut": null,
+  "validation": {
+   "haut": 336,
+   "bas": 514,
+   "l": 1380,
+   "ht": 177
+  },
+  "grille": {
+   "haut": 574,
+   "bas": 861,
+   "l": 1380,
+   "ht": 287
+  },
+  "debord": 0,
+  "debordAide": 0,
+  "police": "14px",
+  "couleur": "rgb(115, 115, 115)",
+  "texte": "Lignes : annees d'accident i = 0..I. Colonnes : annees de developpement j = 0..J. Seule la partie superieure gauche (i + j ≤ I) est observee ; les cellules restantes sont laissées vides. Un triangle a plus d'annees d'accident que de developpement (I > J) s'obtient par import ou par le fichier de demarrage ; la reinitialisation charge un triangle carre. Fichier importe : une ligne par annee d'accident, une colonne par annee de developpement. Un triangle carre transpose n'est pas detecte : il serait calcule, avec un resultat faux. Le fichier d'echange est usp_donnees_MW.csv .",
+  "erreurs": []
+ },
+ {
+  "app": "avant",
+  "w": 1920,
+  "h": 1080,
+  "cas": "reserve2_trapeze",
+  "aide": {
+   "haut": 165,
+   "bas": 227,
+   "l": 1380,
+   "ht": 62
+  },
+  "lignes": 3,
+  "reinit": {
+   "haut": 257,
+   "bas": 291,
+   "l": 186,
+   "ht": 34
+  },
+  "statut": {
+   "haut": 336,
+   "bas": 373,
+   "l": 1380,
+   "ht": 37
+  },
+  "validation": {
+   "haut": 383,
+   "bas": 616,
+   "l": 1380,
+   "ht": 233
+  },
+  "grille": {
+   "haut": 676,
+   "bas": 963,
+   "l": 1380,
+   "ht": 287
+  },
+  "debord": 0,
+  "debordAide": 0,
+  "police": "14px",
+  "couleur": "rgb(115, 115, 115)",
+  "texte": "Lignes : annees d'accident i = 0..I. Colonnes : annees de developpement j = 0..J. Seule la partie superieure gauche (i + j ≤ I) est observee ; les cellules restantes sont laissées vides. Un triangle a plus d'annees d'accident que de developpement (I > J) s'obtient par import ou par le fichier de demarrage ; la reinitialisation charge un triangle carre. Fichier importe : une ligne par annee d'accident, une colonne par annee de developpement. Un triangle carre transpose n'est pas detecte : il serait calcule, avec un resultat faux. Le fichier d'echange est usp_donnees_MW.csv .",
+  "erreurs": []
+ },
+ {
+  "app": "avant",
+  "w": 1366,
+  "h": 768,
+  "cas": "premium",
+  "aide": {
+   "haut": 165,
+   "bas": 267,
+   "l": 965,
+   "ht": 102
+  },
+  "lignes": 5,
+  "reinit": {
+   "haut": 297,
+   "bas": 331,
+   "l": 186,
+   "ht": 34
+  },
+  "statut": null,
+  "validation": {
+   "haut": 376,
+   "bas": 553,
+   "l": 965,
+   "ht": 177
+  },
+  "grille": {
+   "haut": 667,
+   "bas": 1084,
+   "l": 965,
+   "ht": 417
+  },
+  "debord": 0,
+  "debordAide": 0,
+  "police": "14px",
+  "couleur": "rgb(115, 115, 115)",
+  "texte": "Methode risque de prime : x_t = primes acquises de l'annee d'accident t ; y_t = pertes agregees : pour les seuls sinistres survenus dans cette annee, paiements de l'annee + meilleure estimation de la provision a la fin de cette meme annee, non reestimee depuis (annexe XVII, B(1)(a), lecture retenue par l'outil). Methode risque de reserve 1 : x_t = meilleure estimation, au debut de l'exercice t, de la provision pour sinistres a payer ; y_t = pour ces memes sinistres seulement (aucun sinistre survenu pendant l'exercice), paiements de l'exercice + meilleure estimation de la provision a la fin de l'exercice (annexe XVII, C(1)(a)). Le fichier d'echange est usp_donnees_LN.csv .",
+  "erreurs": []
+ },
+ {
+  "app": "avant",
+  "w": 1366,
+  "h": 768,
+  "cas": "reserve1",
+  "aide": {
+   "haut": 165,
+   "bas": 267,
+   "l": 965,
+   "ht": 102
+  },
+  "lignes": 5,
+  "reinit": {
+   "haut": 297,
+   "bas": 331,
+   "l": 186,
+   "ht": 34
+  },
+  "statut": null,
+  "validation": {
+   "haut": 376,
+   "bas": 572,
+   "l": 965,
+   "ht": 196
+  },
+  "grille": {
+   "haut": 686,
+   "bas": 1103,
+   "l": 965,
+   "ht": 417
+  },
+  "debord": 0,
+  "debordAide": 0,
+  "police": "14px",
+  "couleur": "rgb(115, 115, 115)",
+  "texte": "Methode risque de prime : x_t = primes acquises de l'annee d'accident t ; y_t = pertes agregees : pour les seuls sinistres survenus dans cette annee, paiements de l'annee + meilleure estimation de la provision a la fin de cette meme annee, non reestimee depuis (annexe XVII, B(1)(a), lecture retenue par l'outil). Methode risque de reserve 1 : x_t = meilleure estimation, au debut de l'exercice t, de la provision pour sinistres a payer ; y_t = pour ces memes sinistres seulement (aucun sinistre survenu pendant l'exercice), paiements de l'exercice + meilleure estimation de la provision a la fin de l'exercice (annexe XVII, C(1)(a)). Le fichier d'echange est usp_donnees_LN.csv .",
+  "erreurs": []
+ },
+ {
+  "app": "avant",
+  "w": 1366,
+  "h": 768,
+  "cas": "reserve2",
+  "aide": {
+   "haut": 165,
+   "bas": 267,
+   "l": 965,
+   "ht": 102
+  },
+  "lignes": 5,
+  "reinit": {
+   "haut": 297,
+   "bas": 331,
+   "l": 186,
+   "ht": 34
+  },
+  "statut": null,
+  "validation": {
+   "haut": 376,
+   "bas": 591,
+   "l": 965,
+   "ht": 215
+  },
+  "grille": {
+   "haut": 651,
+   "bas": 938,
+   "l": 965,
+   "ht": 287
+  },
+  "debord": 0,
+  "debordAide": 0,
+  "police": "14px",
+  "couleur": "rgb(115, 115, 115)",
+  "texte": "Lignes : annees d'accident i = 0..I. Colonnes : annees de developpement j = 0..J. Seule la partie superieure gauche (i + j ≤ I) est observee ; les cellules restantes sont laissées vides. Un triangle a plus d'annees d'accident que de developpement (I > J) s'obtient par import ou par le fichier de demarrage ; la reinitialisation charge un triangle carre. Fichier importe : une ligne par annee d'accident, une colonne par annee de developpement. Un triangle carre transpose n'est pas detecte : il serait calcule, avec un resultat faux. Le fichier d'echange est usp_donnees_MW.csv .",
+  "erreurs": []
+ },
+ {
+  "app": "avant",
+  "w": 1366,
+  "h": 768,
+  "cas": "reserve2_trapeze",
+  "aide": {
+   "haut": 165,
+   "bas": 267,
+   "l": 965,
+   "ht": 102
+  },
+  "lignes": 5,
+  "reinit": {
+   "haut": 297,
+   "bas": 331,
+   "l": 186,
+   "ht": 34
+  },
+  "statut": {
+   "haut": 376,
+   "bas": 413,
+   "l": 965,
+   "ht": 37
+  },
+  "validation": {
+   "haut": 423,
+   "bas": 711,
+   "l": 965,
+   "ht": 289
+  },
+  "grille": {
+   "haut": 771,
+   "bas": 1059,
+   "l": 965,
+   "ht": 287
+  },
+  "debord": 0,
+  "debordAide": 0,
+  "police": "14px",
+  "couleur": "rgb(115, 115, 115)",
+  "texte": "Lignes : annees d'accident i = 0..I. Colonnes : annees de developpement j = 0..J. Seule la partie superieure gauche (i + j ≤ I) est observee ; les cellules restantes sont laissées vides. Un triangle a plus d'annees d'accident que de developpement (I > J) s'obtient par import ou par le fichier de demarrage ; la reinitialisation charge un triangle carre. Fichier importe : une ligne par annee d'accident, une colonne par annee de developpement. Un triangle carre transpose n'est pas detecte : il serait calcule, avec un resultat faux. Le fichier d'echange est usp_donnees_MW.csv .",
+  "erreurs": []
+ },
+ {
+  "app": "avant",
+  "w": 1280,
+  "h": 900,
+  "cas": "premium",
+  "aide": {
+   "haut": 165,
+   "bas": 267,
+   "l": 900,
+   "ht": 102
+  },
+  "lignes": 5,
+  "reinit": {
+   "haut": 297,
+   "bas": 331,
+   "l": 186,
+   "ht": 34
+  },
+  "statut": null,
+  "validation": {
+   "haut": 376,
+   "bas": 553,
+   "l": 900,
+   "ht": 177
+  },
+  "grille": {
+   "haut": 667,
+   "bas": 1084,
+   "l": 900,
+   "ht": 417
+  },
+  "debord": 0,
+  "debordAide": 0,
+  "police": "14px",
+  "couleur": "rgb(115, 115, 115)",
+  "texte": "Methode risque de prime : x_t = primes acquises de l'annee d'accident t ; y_t = pertes agregees : pour les seuls sinistres survenus dans cette annee, paiements de l'annee + meilleure estimation de la provision a la fin de cette meme annee, non reestimee depuis (annexe XVII, B(1)(a), lecture retenue par l'outil). Methode risque de reserve 1 : x_t = meilleure estimation, au debut de l'exercice t, de la provision pour sinistres a payer ; y_t = pour ces memes sinistres seulement (aucun sinistre survenu pendant l'exercice), paiements de l'exercice + meilleure estimation de la provision a la fin de l'exercice (annexe XVII, C(1)(a)). Le fichier d'echange est usp_donnees_LN.csv .",
+  "erreurs": []
+ },
+ {
+  "app": "avant",
+  "w": 1280,
+  "h": 900,
+  "cas": "reserve1",
+  "aide": {
+   "haut": 165,
+   "bas": 267,
+   "l": 900,
+   "ht": 102
+  },
+  "lignes": 5,
+  "reinit": {
+   "haut": 297,
+   "bas": 331,
+   "l": 186,
+   "ht": 34
+  },
+  "statut": null,
+  "validation": {
+   "haut": 376,
+   "bas": 572,
+   "l": 900,
+   "ht": 196
+  },
+  "grille": {
+   "haut": 686,
+   "bas": 1103,
+   "l": 900,
+   "ht": 417
+  },
+  "debord": 0,
+  "debordAide": 0,
+  "police": "14px",
+  "couleur": "rgb(115, 115, 115)",
+  "texte": "Methode risque de prime : x_t = primes acquises de l'annee d'accident t ; y_t = pertes agregees : pour les seuls sinistres survenus dans cette annee, paiements de l'annee + meilleure estimation de la provision a la fin de cette meme annee, non reestimee depuis (annexe XVII, B(1)(a), lecture retenue par l'outil). Methode risque de reserve 1 : x_t = meilleure estimation, au debut de l'exercice t, de la provision pour sinistres a payer ; y_t = pour ces memes sinistres seulement (aucun sinistre survenu pendant l'exercice), paiements de l'exercice + meilleure estimation de la provision a la fin de l'exercice (annexe XVII, C(1)(a)). Le fichier d'echange est usp_donnees_LN.csv .",
+  "erreurs": []
+ },
+ {
+  "app": "avant",
+  "w": 1280,
+  "h": 900,
+  "cas": "reserve2",
+  "aide": {
+   "haut": 165,
+   "bas": 267,
+   "l": 900,
+   "ht": 102
+  },
+  "lignes": 5,
+  "reinit": {
+   "haut": 297,
+   "bas": 331,
+   "l": 186,
+   "ht": 34
+  },
+  "statut": null,
+  "validation": {
+   "haut": 376,
+   "bas": 591,
+   "l": 900,
+   "ht": 215
+  },
+  "grille": {
+   "haut": 671,
+   "bas": 958,
+   "l": 900,
+   "ht": 287
+  },
+  "debord": 0,
+  "debordAide": 0,
+  "police": "14px",
+  "couleur": "rgb(115, 115, 115)",
+  "texte": "Lignes : annees d'accident i = 0..I. Colonnes : annees de developpement j = 0..J. Seule la partie superieure gauche (i + j ≤ I) est observee ; les cellules restantes sont laissées vides. Un triangle a plus d'annees d'accident que de developpement (I > J) s'obtient par import ou par le fichier de demarrage ; la reinitialisation charge un triangle carre. Fichier importe : une ligne par annee d'accident, une colonne par annee de developpement. Un triangle carre transpose n'est pas detecte : il serait calcule, avec un resultat faux. Le fichier d'echange est usp_donnees_MW.csv .",
+  "erreurs": []
+ },
+ {
+  "app": "avant",
+  "w": 1280,
+  "h": 900,
+  "cas": "reserve2_trapeze",
+  "aide": {
+   "haut": 165,
+   "bas": 267,
+   "l": 900,
+   "ht": 102
+  },
+  "lignes": 5,
+  "reinit": {
+   "haut": 297,
+   "bas": 331,
+   "l": 186,
+   "ht": 34
+  },
+  "statut": {
+   "haut": 376,
+   "bas": 413,
+   "l": 900,
+   "ht": 37
+  },
+  "validation": {
+   "haut": 423,
+   "bas": 711,
+   "l": 900,
+   "ht": 289
+  },
+  "grille": {
+   "haut": 791,
+   "bas": 1079,
+   "l": 900,
+   "ht": 287
+  },
+  "debord": 0,
+  "debordAide": 0,
+  "police": "14px",
+  "couleur": "rgb(115, 115, 115)",
+  "texte": "Lignes : annees d'accident i = 0..I. Colonnes : annees de developpement j = 0..J. Seule la partie superieure gauche (i + j ≤ I) est observee ; les cellules restantes sont laissées vides. Un triangle a plus d'annees d'accident que de developpement (I > J) s'obtient par import ou par le fichier de demarrage ; la reinitialisation charge un triangle carre. Fichier importe : une ligne par annee d'accident, une colonne par annee de developpement. Un triangle carre transpose n'est pas detecte : il serait calcule, avec un resultat faux. Le fichier d'echange est usp_donnees_MW.csv .",
+  "erreurs": []
+ },
+ {
+  "app": "avant",
+  "w": 1024,
+  "h": 768,
+  "cas": "premium",
+  "aide": {
+   "haut": 192,
+   "bas": 334,
+   "l": 708,
+   "ht": 142
+  },
+  "lignes": 7,
+  "reinit": {
+   "haut": 364,
+   "bas": 398,
+   "l": 186,
+   "ht": 34
+  },
+  "statut": null,
+  "validation": {
+   "haut": 443,
+   "bas": 675,
+   "l": 708,
+   "ht": 232
+  },
+  "grille": {
+   "haut": 809,
+   "bas": 1226,
+   "l": 708,
+   "ht": 417
+  },
+  "debord": 0,
+  "debordAide": 0,
+  "police": "14px",
+  "couleur": "rgb(115, 115, 115)",
+  "texte": "Methode risque de prime : x_t = primes acquises de l'annee d'accident t ; y_t = pertes agregees : pour les seuls sinistres survenus dans cette annee, paiements de l'annee + meilleure estimation de la provision a la fin de cette meme annee, non reestimee depuis (annexe XVII, B(1)(a), lecture retenue par l'outil). Methode risque de reserve 1 : x_t = meilleure estimation, au debut de l'exercice t, de la provision pour sinistres a payer ; y_t = pour ces memes sinistres seulement (aucun sinistre survenu pendant l'exercice), paiements de l'exercice + meilleure estimation de la provision a la fin de l'exercice (annexe XVII, C(1)(a)). Le fichier d'echange est usp_donnees_LN.csv .",
+  "erreurs": []
+ },
+ {
+  "app": "avant",
+  "w": 1024,
+  "h": 768,
+  "cas": "reserve1",
+  "aide": {
+   "haut": 192,
+   "bas": 334,
+   "l": 708,
+   "ht": 142
+  },
+  "lignes": 7,
+  "reinit": {
+   "haut": 364,
+   "bas": 398,
+   "l": 186,
+   "ht": 34
+  },
+  "statut": null,
+  "validation": {
+   "haut": 443,
+   "bas": 676,
+   "l": 708,
+   "ht": 233
+  },
+  "grille": {
+   "haut": 810,
+   "bas": 1227,
+   "l": 708,
+   "ht": 417
+  },
+  "debord": 0,
+  "debordAide": 0,
+  "police": "14px",
+  "couleur": "rgb(115, 115, 115)",
+  "texte": "Methode risque de prime : x_t = primes acquises de l'annee d'accident t ; y_t = pertes agregees : pour les seuls sinistres survenus dans cette annee, paiements de l'annee + meilleure estimation de la provision a la fin de cette meme annee, non reestimee depuis (annexe XVII, B(1)(a), lecture retenue par l'outil). Methode risque de reserve 1 : x_t = meilleure estimation, au debut de l'exercice t, de la provision pour sinistres a payer ; y_t = pour ces memes sinistres seulement (aucun sinistre survenu pendant l'exercice), paiements de l'exercice + meilleure estimation de la provision a la fin de l'exercice (annexe XVII, C(1)(a)). Le fichier d'echange est usp_donnees_LN.csv .",
+  "erreurs": []
+ },
+ {
+  "app": "avant",
+  "w": 1024,
+  "h": 768,
+  "cas": "reserve2",
+  "aide": {
+   "haut": 192,
+   "bas": 314,
+   "l": 708,
+   "ht": 122
+  },
+  "lignes": 6,
+  "reinit": {
+   "haut": 344,
+   "bas": 378,
+   "l": 186,
+   "ht": 34
+  },
+  "statut": null,
+  "validation": {
+   "haut": 423,
+   "bas": 656,
+   "l": 708,
+   "ht": 233
+  },
+  "grille": {
+   "haut": 736,
+   "bas": 1023,
+   "l": 708,
+   "ht": 287
+  },
+  "debord": 0,
+  "debordAide": 0,
+  "police": "14px",
+  "couleur": "rgb(115, 115, 115)",
+  "texte": "Lignes : annees d'accident i = 0..I. Colonnes : annees de developpement j = 0..J. Seule la partie superieure gauche (i + j ≤ I) est observee ; les cellules restantes sont laissées vides. Un triangle a plus d'annees d'accident que de developpement (I > J) s'obtient par import ou par le fichier de demarrage ; la reinitialisation charge un triangle carre. Fichier importe : une ligne par annee d'accident, une colonne par annee de developpement. Un triangle carre transpose n'est pas detecte : il serait calcule, avec un resultat faux. Le fichier d'echange est usp_donnees_MW.csv .",
+  "erreurs": []
+ },
+ {
+  "app": "avant",
+  "w": 1024,
+  "h": 768,
+  "cas": "reserve2_trapeze",
+  "aide": {
+   "haut": 192,
+   "bas": 314,
+   "l": 708,
+   "ht": 122
+  },
+  "lignes": 6,
+  "reinit": {
+   "haut": 344,
+   "bas": 378,
+   "l": 186,
+   "ht": 34
+  },
+  "statut": {
+   "haut": 423,
+   "bas": 459,
+   "l": 708,
+   "ht": 37
+  },
+  "validation": {
+   "haut": 469,
+   "bas": 795,
+   "l": 708,
+   "ht": 326
+  },
+  "grille": {
+   "haut": 875,
+   "bas": 1162,
+   "l": 708,
+   "ht": 287
+  },
+  "debord": 0,
+  "debordAide": 0,
+  "police": "14px",
+  "couleur": "rgb(115, 115, 115)",
+  "texte": "Lignes : annees d'accident i = 0..I. Colonnes : annees de developpement j = 0..J. Seule la partie superieure gauche (i + j ≤ I) est observee ; les cellules restantes sont laissées vides. Un triangle a plus d'annees d'accident que de developpement (I > J) s'obtient par import ou par le fichier de demarrage ; la reinitialisation charge un triangle carre. Fichier importe : une ligne par annee d'accident, une colonne par annee de developpement. Un triangle carre transpose n'est pas detecte : il serait calcule, avec un resultat faux. Le fichier d'echange est usp_donnees_MW.csv .",
+  "erreurs": []
+ },
+ {
+  "app": "avant",
+  "w": 768,
+  "h": 1024,
+  "cas": "premium",
+  "aide": {
+   "haut": 233,
+   "bas": 415,
+   "l": 516,
+   "ht": 182
+  },
+  "lignes": 9,
+  "reinit": {
+   "haut": 445,
+   "bas": 479,
+   "l": 186,
+   "ht": 34
+  },
+  "statut": null,
+  "validation": {
+   "haut": 524,
+   "bas": 811,
+   "l": 516,
+   "ht": 288
+  },
+  "grille": {
+   "haut": 965,
+   "bas": 1382,
+   "l": 516,
+   "ht": 417
+  },
+  "debord": 0,
+  "debordAide": 0,
+  "police": "14px",
+  "couleur": "rgb(115, 115, 115)",
+  "texte": "Methode risque de prime : x_t = primes acquises de l'annee d'accident t ; y_t = pertes agregees : pour les seuls sinistres survenus dans cette annee, paiements de l'annee + meilleure estimation de la provision a la fin de cette meme annee, non reestimee depuis (annexe XVII, B(1)(a), lecture retenue par l'outil). Methode risque de reserve 1 : x_t = meilleure estimation, au debut de l'exercice t, de la provision pour sinistres a payer ; y_t = pour ces memes sinistres seulement (aucun sinistre survenu pendant l'exercice), paiements de l'exercice + meilleure estimation de la provision a la fin de l'exercice (annexe XVII, C(1)(a)). Le fichier d'echange est usp_donnees_LN.csv .",
+  "erreurs": []
+ },
+ {
+  "app": "avant",
+  "w": 768,
+  "h": 1024,
+  "cas": "reserve1",
+  "aide": {
+   "haut": 233,
+   "bas": 415,
+   "l": 516,
+   "ht": 182
+  },
+  "lignes": 9,
+  "reinit": {
+   "haut": 445,
+   "bas": 479,
+   "l": 186,
+   "ht": 34
+  },
+  "statut": null,
+  "validation": {
+   "haut": 524,
+   "bas": 794,
+   "l": 516,
+   "ht": 270
+  },
+  "grille": {
+   "haut": 948,
+   "bas": 1365,
+   "l": 516,
+   "ht": 417
+  },
+  "debord": 0,
+  "debordAide": 0,
+  "police": "14px",
+  "couleur": "rgb(115, 115, 115)",
+  "texte": "Methode risque de prime : x_t = primes acquises de l'annee d'accident t ; y_t = pertes agregees : pour les seuls sinistres survenus dans cette annee, paiements de l'annee + meilleure estimation de la provision a la fin de cette meme annee, non reestimee depuis (annexe XVII, B(1)(a), lecture retenue par l'outil). Methode risque de reserve 1 : x_t = meilleure estimation, au debut de l'exercice t, de la provision pour sinistres a payer ; y_t = pour ces memes sinistres seulement (aucun sinistre survenu pendant l'exercice), paiements de l'exercice + meilleure estimation de la provision a la fin de l'exercice (annexe XVII, C(1)(a)). Le fichier d'echange est usp_donnees_LN.csv .",
+  "erreurs": []
+ },
+ {
+  "app": "avant",
+  "w": 768,
+  "h": 1024,
+  "cas": "reserve2",
+  "aide": {
+   "haut": 233,
+   "bas": 395,
+   "l": 516,
+   "ht": 162
+  },
+  "lignes": 8,
+  "reinit": {
+   "haut": 425,
+   "bas": 459,
+   "l": 186,
+   "ht": 34
+  },
+  "statut": null,
+  "validation": {
+   "haut": 504,
+   "bas": 792,
+   "l": 516,
+   "ht": 289
+  },
+  "grille": {
+   "haut": 892,
+   "bas": 1179,
+   "l": 516,
+   "ht": 287
+  },
+  "debord": 0,
+  "debordAide": 0,
+  "police": "14px",
+  "couleur": "rgb(115, 115, 115)",
+  "texte": "Lignes : annees d'accident i = 0..I. Colonnes : annees de developpement j = 0..J. Seule la partie superieure gauche (i + j ≤ I) est observee ; les cellules restantes sont laissées vides. Un triangle a plus d'annees d'accident que de developpement (I > J) s'obtient par import ou par le fichier de demarrage ; la reinitialisation charge un triangle carre. Fichier importe : une ligne par annee d'accident, une colonne par annee de developpement. Un triangle carre transpose n'est pas detecte : il serait calcule, avec un resultat faux. Le fichier d'echange est usp_donnees_MW.csv .",
+  "erreurs": []
+ },
+ {
+  "app": "avant",
+  "w": 768,
+  "h": 1024,
+  "cas": "reserve2_trapeze",
+  "aide": {
+   "haut": 233,
+   "bas": 395,
+   "l": 516,
+   "ht": 162
+  },
+  "lignes": 8,
+  "reinit": {
+   "haut": 425,
+   "bas": 459,
+   "l": 186,
+   "ht": 34
+  },
+  "statut": {
+   "haut": 504,
+   "bas": 540,
+   "l": 516,
+   "ht": 37
+  },
+  "validation": {
+   "haut": 550,
+   "bas": 969,
+   "l": 516,
+   "ht": 419
+  },
+  "grille": {
+   "haut": 1069,
+   "bas": 1356,
+   "l": 516,
+   "ht": 287
+  },
+  "debord": 0,
+  "debordAide": 0,
+  "police": "14px",
+  "couleur": "rgb(115, 115, 115)",
+  "texte": "Lignes : annees d'accident i = 0..I. Colonnes : annees de developpement j = 0..J. Seule la partie superieure gauche (i + j ≤ I) est observee ; les cellules restantes sont laissées vides. Un triangle a plus d'annees d'accident que de developpement (I > J) s'obtient par import ou par le fichier de demarrage ; la reinitialisation charge un triangle carre. Fichier importe : une ligne par annee d'accident, une colonne par annee de developpement. Un triangle carre transpose n'est pas detecte : il serait calcule, avec un resultat faux. Le fichier d'echange est usp_donnees_MW.csv .",
+  "erreurs": []
+ },
+ {
+  "app": "avant",
+  "w": 390,
+  "h": 844,
+  "cas": "premium",
+  "aide": {
+   "haut": 259,
+   "bas": 561,
+   "l": 330,
+   "ht": 302
+  },
+  "lignes": 15,
+  "reinit": {
+   "haut": 591,
+   "bas": 625,
+   "l": 186,
+   "ht": 34
+  },
+  "statut": null,
+  "validation": {
+   "haut": 832,
+   "bas": 1287,
+   "l": 330,
+   "ht": 455
+  },
+  "grille": {
+   "haut": 1495,
+   "bas": 2746,
+   "l": 330,
+   "ht": 1251
+  },
+  "debord": 0,
+  "debordAide": 0,
+  "police": "14px",
+  "couleur": "rgb(115, 115, 115)",
+  "texte": "Methode risque de prime : x_t = primes acquises de l'annee d'accident t ; y_t = pertes agregees : pour les seuls sinistres survenus dans cette annee, paiements de l'annee + meilleure estimation de la provision a la fin de cette meme annee, non reestimee depuis (annexe XVII, B(1)(a), lecture retenue par l'outil). Methode risque de reserve 1 : x_t = meilleure estimation, au debut de l'exercice t, de la provision pour sinistres a payer ; y_t = pour ces memes sinistres seulement (aucun sinistre survenu pendant l'exercice), paiements de l'exercice + meilleure estimation de la provision a la fin de l'exercice (annexe XVII, C(1)(a)). Le fichier d'echange est usp_donnees_LN.csv .",
+  "erreurs": []
+ },
+ {
+  "app": "avant",
+  "w": 390,
+  "h": 844,
+  "cas": "reserve1",
+  "aide": {
+   "haut": 259,
+   "bas": 561,
+   "l": 330,
+   "ht": 302
+  },
+  "lignes": 15,
+  "reinit": {
+   "haut": 591,
+   "bas": 625,
+   "l": 186,
+   "ht": 34
+  },
+  "statut": null,
+  "validation": {
+   "haut": 832,
+   "bas": 1214,
+   "l": 330,
+   "ht": 382
+  },
+  "grille": {
+   "haut": 1422,
+   "bas": 2673,
+   "l": 330,
+   "ht": 1251
+  },
+  "debord": 0,
+  "debordAide": 0,
+  "police": "14px",
+  "couleur": "rgb(115, 115, 115)",
+  "texte": "Methode risque de prime : x_t = primes acquises de l'annee d'accident t ; y_t = pertes agregees : pour les seuls sinistres survenus dans cette annee, paiements de l'annee + meilleure estimation de la provision a la fin de cette meme annee, non reestimee depuis (annexe XVII, B(1)(a), lecture retenue par l'outil). Methode risque de reserve 1 : x_t = meilleure estimation, au debut de l'exercice t, de la provision pour sinistres a payer ; y_t = pour ces memes sinistres seulement (aucun sinistre survenu pendant l'exercice), paiements de l'exercice + meilleure estimation de la provision a la fin de l'exercice (annexe XVII, C(1)(a)). Le fichier d'echange est usp_donnees_LN.csv .",
+  "erreurs": []
+ },
+ {
+  "app": "avant",
+  "w": 390,
+  "h": 844,
+  "cas": "reserve2",
+  "aide": {
+   "haut": 259,
+   "bas": 521,
+   "l": 330,
+   "ht": 262
+  },
+  "lignes": 13,
+  "reinit": {
+   "haut": 551,
+   "bas": 585,
+   "l": 186,
+   "ht": 34
+  },
+  "statut": null,
+  "validation": {
+   "haut": 792,
+   "bas": 1192,
+   "l": 330,
+   "ht": 400
+  },
+  "grille": {
+   "haut": 1332,
+   "bas": 1619,
+   "l": 330,
+   "ht": 287
+  },
+  "debord": 0,
+  "debordAide": 0,
+  "police": "14px",
+  "couleur": "rgb(115, 115, 115)",
+  "texte": "Lignes : annees d'accident i = 0..I. Colonnes : annees de developpement j = 0..J. Seule la partie superieure gauche (i + j ≤ I) est observee ; les cellules restantes sont laissées vides. Un triangle a plus d'annees d'accident que de developpement (I > J) s'obtient par import ou par le fichier de demarrage ; la reinitialisation charge un triangle carre. Fichier importe : une ligne par annee d'accident, une colonne par annee de developpement. Un triangle carre transpose n'est pas detecte : il serait calcule, avec un resultat faux. Le fichier d'echange est usp_donnees_MW.csv .",
+  "erreurs": []
+ },
+ {
+  "app": "avant",
+  "w": 390,
+  "h": 844,
+  "cas": "reserve2_trapeze",
+  "aide": {
+   "haut": 259,
+   "bas": 521,
+   "l": 330,
+   "ht": 262
+  },
+  "lignes": 13,
+  "reinit": {
+   "haut": 551,
+   "bas": 585,
+   "l": 186,
+   "ht": 34
+  },
+  "statut": {
+   "haut": 792,
+   "bas": 847,
+   "l": 330,
+   "ht": 55
+  },
+  "validation": {
+   "haut": 857,
+   "bas": 1499,
+   "l": 330,
+   "ht": 641
+  },
+  "grille": {
+   "haut": 1639,
+   "bas": 1926,
+   "l": 330,
+   "ht": 287
+  },
+  "debord": 0,
+  "debordAide": 0,
+  "police": "14px",
+  "couleur": "rgb(115, 115, 115)",
+  "texte": "Lignes : annees d'accident i = 0..I. Colonnes : annees de developpement j = 0..J. Seule la partie superieure gauche (i + j ≤ I) est observee ; les cellules restantes sont laissées vides. Un triangle a plus d'annees d'accident que de developpement (I > J) s'obtient par import ou par le fichier de demarrage ; la reinitialisation charge un triangle carre. Fichier importe : une ligne par annee d'accident, une colonne par annee de developpement. Un triangle carre transpose n'est pas detecte : il serait calcule, avec un resultat faux. Le fichier d'echange est usp_donnees_MW.csv .",
+  "erreurs": []
+ },
+ {
+  "app": "apres",
+  "w": 1920,
+  "h": 1080,
+  "cas": "premium",
+  "aide": {
+   "haut": 165,
+   "bas": 267,
+   "l": 1380,
+   "ht": 102
+  },
+  "lignes": 5,
+  "reinit": {
+   "haut": 297,
+   "bas": 331,
+   "l": 186,
+   "ht": 34
+  },
+  "statut": null,
+  "validation": {
+   "haut": 376,
+   "bas": 516,
+   "l": 1380,
+   "ht": 139
+  },
+  "grille": {
+   "haut": 630,
+   "bas": 1047,
+   "l": 1380,
+   "ht": 417
+  },
+  "debord": 0,
+  "debordAide": 0,
+  "police": "14px",
+  "couleur": "rgb(115, 115, 115)",
+  "texte": "Methode risque de prime : x_t = primes acquises de l'annee d'accident t ; y_t = pertes agregees : pour les seuls sinistres survenus dans cette annee, paiements de l'annee + meilleure estimation de la provision a la fin de cette meme annee, non reestimee depuis (annexe XVII, B(1)(a), lecture retenue par l'outil). Methode risque de reserve 1 : x_t = meilleure estimation, au debut de l'exercice t, de la provision pour sinistres a payer ; y_t = pour ces memes sinistres seulement (aucun sinistre survenu pendant l'exercice), paiements de l'exercice + meilleure estimation de la provision a la fin de l'exercice (annexe XVII, C(1)(a)). Pour le risque de reserve 1, x_t et y_t sont nets des montants recouvrables de la reassurance et des vehicules de titrisation, conformement aux contrats en place pour les douze mois a venir, et comprennent les depenses de gestion des engagements (annexe XVII, C(2)(c) et (d)) ; l'outil ne le verifie pas. Le fichier d'echange est usp_donnees_LN.csv .",
+  "erreurs": []
+ },
+ {
+  "app": "apres",
+  "w": 1920,
+  "h": 1080,
+  "cas": "reserve1",
+  "aide": {
+   "haut": 165,
+   "bas": 267,
+   "l": 1380,
+   "ht": 102
+  },
+  "lignes": 5,
+  "reinit": {
+   "haut": 297,
+   "bas": 331,
+   "l": 186,
+   "ht": 34
+  },
+  "statut": null,
+  "validation": {
+   "haut": 376,
+   "bas": 554,
+   "l": 1380,
+   "ht": 177
+  },
+  "grille": {
+   "haut": 668,
+   "bas": 1085,
+   "l": 1380,
+   "ht": 417
+  },
+  "debord": 0,
+  "debordAide": 0,
+  "police": "14px",
+  "couleur": "rgb(115, 115, 115)",
+  "texte": "Methode risque de prime : x_t = primes acquises de l'annee d'accident t ; y_t = pertes agregees : pour les seuls sinistres survenus dans cette annee, paiements de l'annee + meilleure estimation de la provision a la fin de cette meme annee, non reestimee depuis (annexe XVII, B(1)(a), lecture retenue par l'outil). Methode risque de reserve 1 : x_t = meilleure estimation, au debut de l'exercice t, de la provision pour sinistres a payer ; y_t = pour ces memes sinistres seulement (aucun sinistre survenu pendant l'exercice), paiements de l'exercice + meilleure estimation de la provision a la fin de l'exercice (annexe XVII, C(1)(a)). Pour le risque de reserve 1, x_t et y_t sont nets des montants recouvrables de la reassurance et des vehicules de titrisation, conformement aux contrats en place pour les douze mois a venir, et comprennent les depenses de gestion des engagements (annexe XVII, C(2)(c) et (d)) ; l'outil ne le verifie pas. Le fichier d'echange est usp_donnees_LN.csv .",
+  "erreurs": []
+ },
+ {
+  "app": "apres",
+  "w": 1920,
+  "h": 1080,
+  "cas": "reserve2",
+  "aide": {
+   "haut": 165,
+   "bas": 267,
+   "l": 1380,
+   "ht": 102
+  },
+  "lignes": 5,
+  "reinit": {
+   "haut": 297,
+   "bas": 331,
+   "l": 186,
+   "ht": 34
+  },
+  "statut": null,
+  "validation": {
+   "haut": 376,
+   "bas": 554,
+   "l": 1380,
+   "ht": 177
+  },
+  "grille": {
+   "haut": 614,
+   "bas": 901,
+   "l": 1380,
+   "ht": 287
+  },
+  "debord": 0,
+  "debordAide": 0,
+  "police": "14px",
+  "couleur": "rgb(115, 115, 115)",
+  "texte": "Lignes : annees d'accident i = 0..I. Colonnes : annees de developpement j = 0..J. Seule la partie superieure gauche (i + j ≤ I) est observee ; les cellules restantes sont laissées vides. Les montants C(i,j) sont nets des montants recouvrables de la reassurance et des vehicules de titrisation, conformement aux contrats en place pour les douze mois a venir, et comprennent les depenses de gestion des engagements (annexe XVII, D(2)(f) et (g)) ; l'outil ne le verifie pas. Un triangle a plus d'annees d'accident que de developpement (I > J) s'obtient par import ou par le fichier de demarrage ; la reinitialisation charge un triangle carre. Fichier importe : une ligne par annee d'accident, une colonne par annee de developpement. Un triangle carre transpose n'est pas detecte : il serait calcule, avec un resultat faux. Le fichier d'echange est usp_donnees_MW.csv .",
+  "erreurs": []
+ },
+ {
+  "app": "apres",
+  "w": 1920,
+  "h": 1080,
+  "cas": "reserve2_trapeze",
+  "aide": {
+   "haut": 165,
+   "bas": 267,
+   "l": 1380,
+   "ht": 102
+  },
+  "lignes": 5,
+  "reinit": {
+   "haut": 297,
+   "bas": 331,
+   "l": 186,
+   "ht": 34
+  },
+  "statut": {
+   "haut": 376,
+   "bas": 413,
+   "l": 1380,
+   "ht": 37
+  },
+  "validation": {
+   "haut": 423,
+   "bas": 656,
+   "l": 1380,
+   "ht": 233
+  },
+  "grille": {
+   "haut": 716,
+   "bas": 1003,
+   "l": 1380,
+   "ht": 287
+  },
+  "debord": 0,
+  "debordAide": 0,
+  "police": "14px",
+  "couleur": "rgb(115, 115, 115)",
+  "texte": "Lignes : annees d'accident i = 0..I. Colonnes : annees de developpement j = 0..J. Seule la partie superieure gauche (i + j ≤ I) est observee ; les cellules restantes sont laissées vides. Les montants C(i,j) sont nets des montants recouvrables de la reassurance et des vehicules de titrisation, conformement aux contrats en place pour les douze mois a venir, et comprennent les depenses de gestion des engagements (annexe XVII, D(2)(f) et (g)) ; l'outil ne le verifie pas. Un triangle a plus d'annees d'accident que de developpement (I > J) s'obtient par import ou par le fichier de demarrage ; la reinitialisation charge un triangle carre. Fichier importe : une ligne par annee d'accident, une colonne par annee de developpement. Un triangle carre transpose n'est pas detecte : il serait calcule, avec un resultat faux. Le fichier d'echange est usp_donnees_MW.csv .",
+  "erreurs": []
+ },
+ {
+  "app": "apres",
+  "w": 1366,
+  "h": 768,
+  "cas": "premium",
+  "aide": {
+   "haut": 165,
+   "bas": 307,
+   "l": 965,
+   "ht": 142
+  },
+  "lignes": 7,
+  "reinit": {
+   "haut": 337,
+   "bas": 371,
+   "l": 186,
+   "ht": 34
+  },
+  "statut": null,
+  "validation": {
+   "haut": 416,
+   "bas": 593,
+   "l": 965,
+   "ht": 177
+  },
+  "grille": {
+   "haut": 707,
+   "bas": 1124,
+   "l": 965,
+   "ht": 417
+  },
+  "debord": 0,
+  "debordAide": 0,
+  "police": "14px",
+  "couleur": "rgb(115, 115, 115)",
+  "texte": "Methode risque de prime : x_t = primes acquises de l'annee d'accident t ; y_t = pertes agregees : pour les seuls sinistres survenus dans cette annee, paiements de l'annee + meilleure estimation de la provision a la fin de cette meme annee, non reestimee depuis (annexe XVII, B(1)(a), lecture retenue par l'outil). Methode risque de reserve 1 : x_t = meilleure estimation, au debut de l'exercice t, de la provision pour sinistres a payer ; y_t = pour ces memes sinistres seulement (aucun sinistre survenu pendant l'exercice), paiements de l'exercice + meilleure estimation de la provision a la fin de l'exercice (annexe XVII, C(1)(a)). Pour le risque de reserve 1, x_t et y_t sont nets des montants recouvrables de la reassurance et des vehicules de titrisation, conformement aux contrats en place pour les douze mois a venir, et comprennent les depenses de gestion des engagements (annexe XVII, C(2)(c) et (d)) ; l'outil ne le verifie pas. Le fichier d'echange est usp_donnees_LN.csv .",
+  "erreurs": []
+ },
+ {
+  "app": "apres",
+  "w": 1366,
+  "h": 768,
+  "cas": "reserve1",
+  "aide": {
+   "haut": 165,
+   "bas": 307,
+   "l": 965,
+   "ht": 142
+  },
+  "lignes": 7,
+  "reinit": {
+   "haut": 337,
+   "bas": 371,
+   "l": 186,
+   "ht": 34
+  },
+  "statut": null,
+  "validation": {
+   "haut": 416,
+   "bas": 612,
+   "l": 965,
+   "ht": 196
+  },
+  "grille": {
+   "haut": 726,
+   "bas": 1143,
+   "l": 965,
+   "ht": 417
+  },
+  "debord": 0,
+  "debordAide": 0,
+  "police": "14px",
+  "couleur": "rgb(115, 115, 115)",
+  "texte": "Methode risque de prime : x_t = primes acquises de l'annee d'accident t ; y_t = pertes agregees : pour les seuls sinistres survenus dans cette annee, paiements de l'annee + meilleure estimation de la provision a la fin de cette meme annee, non reestimee depuis (annexe XVII, B(1)(a), lecture retenue par l'outil). Methode risque de reserve 1 : x_t = meilleure estimation, au debut de l'exercice t, de la provision pour sinistres a payer ; y_t = pour ces memes sinistres seulement (aucun sinistre survenu pendant l'exercice), paiements de l'exercice + meilleure estimation de la provision a la fin de l'exercice (annexe XVII, C(1)(a)). Pour le risque de reserve 1, x_t et y_t sont nets des montants recouvrables de la reassurance et des vehicules de titrisation, conformement aux contrats en place pour les douze mois a venir, et comprennent les depenses de gestion des engagements (annexe XVII, C(2)(c) et (d)) ; l'outil ne le verifie pas. Le fichier d'echange est usp_donnees_LN.csv .",
+  "erreurs": []
+ },
+ {
+  "app": "apres",
+  "w": 1366,
+  "h": 768,
+  "cas": "reserve2",
+  "aide": {
+   "haut": 165,
+   "bas": 307,
+   "l": 965,
+   "ht": 142
+  },
+  "lignes": 7,
+  "reinit": {
+   "haut": 337,
+   "bas": 371,
+   "l": 186,
+   "ht": 34
+  },
+  "statut": null,
+  "validation": {
+   "haut": 416,
+   "bas": 631,
+   "l": 965,
+   "ht": 215
+  },
+  "grille": {
+   "haut": 691,
+   "bas": 978,
+   "l": 965,
+   "ht": 287
+  },
+  "debord": 0,
+  "debordAide": 0,
+  "police": "14px",
+  "couleur": "rgb(115, 115, 115)",
+  "texte": "Lignes : annees d'accident i = 0..I. Colonnes : annees de developpement j = 0..J. Seule la partie superieure gauche (i + j ≤ I) est observee ; les cellules restantes sont laissées vides. Les montants C(i,j) sont nets des montants recouvrables de la reassurance et des vehicules de titrisation, conformement aux contrats en place pour les douze mois a venir, et comprennent les depenses de gestion des engagements (annexe XVII, D(2)(f) et (g)) ; l'outil ne le verifie pas. Un triangle a plus d'annees d'accident que de developpement (I > J) s'obtient par import ou par le fichier de demarrage ; la reinitialisation charge un triangle carre. Fichier importe : une ligne par annee d'accident, une colonne par annee de developpement. Un triangle carre transpose n'est pas detecte : il serait calcule, avec un resultat faux. Le fichier d'echange est usp_donnees_MW.csv .",
+  "erreurs": []
+ },
+ {
+  "app": "apres",
+  "w": 1366,
+  "h": 768,
+  "cas": "reserve2_trapeze",
+  "aide": {
+   "haut": 165,
+   "bas": 307,
+   "l": 965,
+   "ht": 142
+  },
+  "lignes": 7,
+  "reinit": {
+   "haut": 337,
+   "bas": 371,
+   "l": 186,
+   "ht": 34
+  },
+  "statut": {
+   "haut": 416,
+   "bas": 453,
+   "l": 965,
+   "ht": 37
+  },
+  "validation": {
+   "haut": 463,
+   "bas": 751,
+   "l": 965,
+   "ht": 289
+  },
+  "grille": {
+   "haut": 811,
+   "bas": 1099,
+   "l": 965,
+   "ht": 287
+  },
+  "debord": 0,
+  "debordAide": 0,
+  "police": "14px",
+  "couleur": "rgb(115, 115, 115)",
+  "texte": "Lignes : annees d'accident i = 0..I. Colonnes : annees de developpement j = 0..J. Seule la partie superieure gauche (i + j ≤ I) est observee ; les cellules restantes sont laissées vides. Les montants C(i,j) sont nets des montants recouvrables de la reassurance et des vehicules de titrisation, conformement aux contrats en place pour les douze mois a venir, et comprennent les depenses de gestion des engagements (annexe XVII, D(2)(f) et (g)) ; l'outil ne le verifie pas. Un triangle a plus d'annees d'accident que de developpement (I > J) s'obtient par import ou par le fichier de demarrage ; la reinitialisation charge un triangle carre. Fichier importe : une ligne par annee d'accident, une colonne par annee de developpement. Un triangle carre transpose n'est pas detecte : il serait calcule, avec un resultat faux. Le fichier d'echange est usp_donnees_MW.csv .",
+  "erreurs": []
+ },
+ {
+  "app": "apres",
+  "w": 1280,
+  "h": 900,
+  "cas": "premium",
+  "aide": {
+   "haut": 165,
+   "bas": 327,
+   "l": 900,
+   "ht": 162
+  },
+  "lignes": 8,
+  "reinit": {
+   "haut": 357,
+   "bas": 391,
+   "l": 186,
+   "ht": 34
+  },
+  "statut": null,
+  "validation": {
+   "haut": 436,
+   "bas": 613,
+   "l": 900,
+   "ht": 177
+  },
+  "grille": {
+   "haut": 727,
+   "bas": 1144,
+   "l": 900,
+   "ht": 417
+  },
+  "debord": 0,
+  "debordAide": 0,
+  "police": "14px",
+  "couleur": "rgb(115, 115, 115)",
+  "texte": "Methode risque de prime : x_t = primes acquises de l'annee d'accident t ; y_t = pertes agregees : pour les seuls sinistres survenus dans cette annee, paiements de l'annee + meilleure estimation de la provision a la fin de cette meme annee, non reestimee depuis (annexe XVII, B(1)(a), lecture retenue par l'outil). Methode risque de reserve 1 : x_t = meilleure estimation, au debut de l'exercice t, de la provision pour sinistres a payer ; y_t = pour ces memes sinistres seulement (aucun sinistre survenu pendant l'exercice), paiements de l'exercice + meilleure estimation de la provision a la fin de l'exercice (annexe XVII, C(1)(a)). Pour le risque de reserve 1, x_t et y_t sont nets des montants recouvrables de la reassurance et des vehicules de titrisation, conformement aux contrats en place pour les douze mois a venir, et comprennent les depenses de gestion des engagements (annexe XVII, C(2)(c) et (d)) ; l'outil ne le verifie pas. Le fichier d'echange est usp_donnees_LN.csv .",
+  "erreurs": []
+ },
+ {
+  "app": "apres",
+  "w": 1280,
+  "h": 900,
+  "cas": "reserve1",
+  "aide": {
+   "haut": 165,
+   "bas": 327,
+   "l": 900,
+   "ht": 162
+  },
+  "lignes": 8,
+  "reinit": {
+   "haut": 357,
+   "bas": 391,
+   "l": 186,
+   "ht": 34
+  },
+  "statut": null,
+  "validation": {
+   "haut": 436,
+   "bas": 632,
+   "l": 900,
+   "ht": 196
+  },
+  "grille": {
+   "haut": 746,
+   "bas": 1163,
+   "l": 900,
+   "ht": 417
+  },
+  "debord": 0,
+  "debordAide": 0,
+  "police": "14px",
+  "couleur": "rgb(115, 115, 115)",
+  "texte": "Methode risque de prime : x_t = primes acquises de l'annee d'accident t ; y_t = pertes agregees : pour les seuls sinistres survenus dans cette annee, paiements de l'annee + meilleure estimation de la provision a la fin de cette meme annee, non reestimee depuis (annexe XVII, B(1)(a), lecture retenue par l'outil). Methode risque de reserve 1 : x_t = meilleure estimation, au debut de l'exercice t, de la provision pour sinistres a payer ; y_t = pour ces memes sinistres seulement (aucun sinistre survenu pendant l'exercice), paiements de l'exercice + meilleure estimation de la provision a la fin de l'exercice (annexe XVII, C(1)(a)). Pour le risque de reserve 1, x_t et y_t sont nets des montants recouvrables de la reassurance et des vehicules de titrisation, conformement aux contrats en place pour les douze mois a venir, et comprennent les depenses de gestion des engagements (annexe XVII, C(2)(c) et (d)) ; l'outil ne le verifie pas. Le fichier d'echange est usp_donnees_LN.csv .",
+  "erreurs": []
+ },
+ {
+  "app": "apres",
+  "w": 1280,
+  "h": 900,
+  "cas": "reserve2",
+  "aide": {
+   "haut": 165,
+   "bas": 307,
+   "l": 900,
+   "ht": 142
+  },
+  "lignes": 7,
+  "reinit": {
+   "haut": 337,
+   "bas": 371,
+   "l": 186,
+   "ht": 34
+  },
+  "statut": null,
+  "validation": {
+   "haut": 416,
+   "bas": 631,
+   "l": 900,
+   "ht": 215
+  },
+  "grille": {
+   "haut": 711,
+   "bas": 998,
+   "l": 900,
+   "ht": 287
+  },
+  "debord": 0,
+  "debordAide": 0,
+  "police": "14px",
+  "couleur": "rgb(115, 115, 115)",
+  "texte": "Lignes : annees d'accident i = 0..I. Colonnes : annees de developpement j = 0..J. Seule la partie superieure gauche (i + j ≤ I) est observee ; les cellules restantes sont laissées vides. Les montants C(i,j) sont nets des montants recouvrables de la reassurance et des vehicules de titrisation, conformement aux contrats en place pour les douze mois a venir, et comprennent les depenses de gestion des engagements (annexe XVII, D(2)(f) et (g)) ; l'outil ne le verifie pas. Un triangle a plus d'annees d'accident que de developpement (I > J) s'obtient par import ou par le fichier de demarrage ; la reinitialisation charge un triangle carre. Fichier importe : une ligne par annee d'accident, une colonne par annee de developpement. Un triangle carre transpose n'est pas detecte : il serait calcule, avec un resultat faux. Le fichier d'echange est usp_donnees_MW.csv .",
+  "erreurs": []
+ },
+ {
+  "app": "apres",
+  "w": 1280,
+  "h": 900,
+  "cas": "reserve2_trapeze",
+  "aide": {
+   "haut": 165,
+   "bas": 307,
+   "l": 900,
+   "ht": 142
+  },
+  "lignes": 7,
+  "reinit": {
+   "haut": 337,
+   "bas": 371,
+   "l": 186,
+   "ht": 34
+  },
+  "statut": {
+   "haut": 416,
+   "bas": 453,
+   "l": 900,
+   "ht": 37
+  },
+  "validation": {
+   "haut": 463,
+   "bas": 751,
+   "l": 900,
+   "ht": 289
+  },
+  "grille": {
+   "haut": 831,
+   "bas": 1119,
+   "l": 900,
+   "ht": 287
+  },
+  "debord": 0,
+  "debordAide": 0,
+  "police": "14px",
+  "couleur": "rgb(115, 115, 115)",
+  "texte": "Lignes : annees d'accident i = 0..I. Colonnes : annees de developpement j = 0..J. Seule la partie superieure gauche (i + j ≤ I) est observee ; les cellules restantes sont laissées vides. Les montants C(i,j) sont nets des montants recouvrables de la reassurance et des vehicules de titrisation, conformement aux contrats en place pour les douze mois a venir, et comprennent les depenses de gestion des engagements (annexe XVII, D(2)(f) et (g)) ; l'outil ne le verifie pas. Un triangle a plus d'annees d'accident que de developpement (I > J) s'obtient par import ou par le fichier de demarrage ; la reinitialisation charge un triangle carre. Fichier importe : une ligne par annee d'accident, une colonne par annee de developpement. Un triangle carre transpose n'est pas detecte : il serait calcule, avec un resultat faux. Le fichier d'echange est usp_donnees_MW.csv .",
+  "erreurs": []
+ },
+ {
+  "app": "apres",
+  "w": 1024,
+  "h": 768,
+  "cas": "premium",
+  "aide": {
+   "haut": 192,
+   "bas": 394,
+   "l": 708,
+   "ht": 202
+  },
+  "lignes": 10,
+  "reinit": {
+   "haut": 424,
+   "bas": 458,
+   "l": 186,
+   "ht": 34
+  },
+  "statut": null,
+  "validation": {
+   "haut": 503,
+   "bas": 735,
+   "l": 708,
+   "ht": 232
+  },
+  "grille": {
+   "haut": 869,
+   "bas": 1286,
+   "l": 708,
+   "ht": 417
+  },
+  "debord": 0,
+  "debordAide": 0,
+  "police": "14px",
+  "couleur": "rgb(115, 115, 115)",
+  "texte": "Methode risque de prime : x_t = primes acquises de l'annee d'accident t ; y_t = pertes agregees : pour les seuls sinistres survenus dans cette annee, paiements de l'annee + meilleure estimation de la provision a la fin de cette meme annee, non reestimee depuis (annexe XVII, B(1)(a), lecture retenue par l'outil). Methode risque de reserve 1 : x_t = meilleure estimation, au debut de l'exercice t, de la provision pour sinistres a payer ; y_t = pour ces memes sinistres seulement (aucun sinistre survenu pendant l'exercice), paiements de l'exercice + meilleure estimation de la provision a la fin de l'exercice (annexe XVII, C(1)(a)). Pour le risque de reserve 1, x_t et y_t sont nets des montants recouvrables de la reassurance et des vehicules de titrisation, conformement aux contrats en place pour les douze mois a venir, et comprennent les depenses de gestion des engagements (annexe XVII, C(2)(c) et (d)) ; l'outil ne le verifie pas. Le fichier d'echange est usp_donnees_LN.csv .",
+  "erreurs": []
+ },
+ {
+  "app": "apres",
+  "w": 1024,
+  "h": 768,
+  "cas": "reserve1",
+  "aide": {
+   "haut": 192,
+   "bas": 394,
+   "l": 708,
+   "ht": 202
+  },
+  "lignes": 10,
+  "reinit": {
+   "haut": 424,
+   "bas": 458,
+   "l": 186,
+   "ht": 34
+  },
+  "statut": null,
+  "validation": {
+   "haut": 503,
+   "bas": 736,
+   "l": 708,
+   "ht": 233
+  },
+  "grille": {
+   "haut": 870,
+   "bas": 1287,
+   "l": 708,
+   "ht": 417
+  },
+  "debord": 0,
+  "debordAide": 0,
+  "police": "14px",
+  "couleur": "rgb(115, 115, 115)",
+  "texte": "Methode risque de prime : x_t = primes acquises de l'annee d'accident t ; y_t = pertes agregees : pour les seuls sinistres survenus dans cette annee, paiements de l'annee + meilleure estimation de la provision a la fin de cette meme annee, non reestimee depuis (annexe XVII, B(1)(a), lecture retenue par l'outil). Methode risque de reserve 1 : x_t = meilleure estimation, au debut de l'exercice t, de la provision pour sinistres a payer ; y_t = pour ces memes sinistres seulement (aucun sinistre survenu pendant l'exercice), paiements de l'exercice + meilleure estimation de la provision a la fin de l'exercice (annexe XVII, C(1)(a)). Pour le risque de reserve 1, x_t et y_t sont nets des montants recouvrables de la reassurance et des vehicules de titrisation, conformement aux contrats en place pour les douze mois a venir, et comprennent les depenses de gestion des engagements (annexe XVII, C(2)(c) et (d)) ; l'outil ne le verifie pas. Le fichier d'echange est usp_donnees_LN.csv .",
+  "erreurs": []
+ },
+ {
+  "app": "apres",
+  "w": 1024,
+  "h": 768,
+  "cas": "reserve2",
+  "aide": {
+   "haut": 192,
+   "bas": 374,
+   "l": 708,
+   "ht": 182
+  },
+  "lignes": 9,
+  "reinit": {
+   "haut": 404,
+   "bas": 438,
+   "l": 186,
+   "ht": 34
+  },
+  "statut": null,
+  "validation": {
+   "haut": 483,
+   "bas": 716,
+   "l": 708,
+   "ht": 233
+  },
+  "grille": {
+   "haut": 796,
+   "bas": 1083,
+   "l": 708,
+   "ht": 287
+  },
+  "debord": 0,
+  "debordAide": 0,
+  "police": "14px",
+  "couleur": "rgb(115, 115, 115)",
+  "texte": "Lignes : annees d'accident i = 0..I. Colonnes : annees de developpement j = 0..J. Seule la partie superieure gauche (i + j ≤ I) est observee ; les cellules restantes sont laissées vides. Les montants C(i,j) sont nets des montants recouvrables de la reassurance et des vehicules de titrisation, conformement aux contrats en place pour les douze mois a venir, et comprennent les depenses de gestion des engagements (annexe XVII, D(2)(f) et (g)) ; l'outil ne le verifie pas. Un triangle a plus d'annees d'accident que de developpement (I > J) s'obtient par import ou par le fichier de demarrage ; la reinitialisation charge un triangle carre. Fichier importe : une ligne par annee d'accident, une colonne par annee de developpement. Un triangle carre transpose n'est pas detecte : il serait calcule, avec un resultat faux. Le fichier d'echange est usp_donnees_MW.csv .",
+  "erreurs": []
+ },
+ {
+  "app": "apres",
+  "w": 1024,
+  "h": 768,
+  "cas": "reserve2_trapeze",
+  "aide": {
+   "haut": 192,
+   "bas": 374,
+   "l": 708,
+   "ht": 182
+  },
+  "lignes": 9,
+  "reinit": {
+   "haut": 404,
+   "bas": 438,
+   "l": 186,
+   "ht": 34
+  },
+  "statut": {
+   "haut": 483,
+   "bas": 519,
+   "l": 708,
+   "ht": 37
+  },
+  "validation": {
+   "haut": 529,
+   "bas": 855,
+   "l": 708,
+   "ht": 326
+  },
+  "grille": {
+   "haut": 935,
+   "bas": 1222,
+   "l": 708,
+   "ht": 287
+  },
+  "debord": 0,
+  "debordAide": 0,
+  "police": "14px",
+  "couleur": "rgb(115, 115, 115)",
+  "texte": "Lignes : annees d'accident i = 0..I. Colonnes : annees de developpement j = 0..J. Seule la partie superieure gauche (i + j ≤ I) est observee ; les cellules restantes sont laissées vides. Les montants C(i,j) sont nets des montants recouvrables de la reassurance et des vehicules de titrisation, conformement aux contrats en place pour les douze mois a venir, et comprennent les depenses de gestion des engagements (annexe XVII, D(2)(f) et (g)) ; l'outil ne le verifie pas. Un triangle a plus d'annees d'accident que de developpement (I > J) s'obtient par import ou par le fichier de demarrage ; la reinitialisation charge un triangle carre. Fichier importe : une ligne par annee d'accident, une colonne par annee de developpement. Un triangle carre transpose n'est pas detecte : il serait calcule, avec un resultat faux. Le fichier d'echange est usp_donnees_MW.csv .",
+  "erreurs": []
+ },
+ {
+  "app": "apres",
+  "w": 768,
+  "h": 1024,
+  "cas": "premium",
+  "aide": {
+   "haut": 233,
+   "bas": 495,
+   "l": 516,
+   "ht": 262
+  },
+  "lignes": 13,
+  "reinit": {
+   "haut": 525,
+   "bas": 559,
+   "l": 186,
+   "ht": 34
+  },
+  "statut": null,
+  "validation": {
+   "haut": 604,
+   "bas": 891,
+   "l": 516,
+   "ht": 288
+  },
+  "grille": {
+   "haut": 1045,
+   "bas": 1462,
+   "l": 516,
+   "ht": 417
+  },
+  "debord": 0,
+  "debordAide": 0,
+  "police": "14px",
+  "couleur": "rgb(115, 115, 115)",
+  "texte": "Methode risque de prime : x_t = primes acquises de l'annee d'accident t ; y_t = pertes agregees : pour les seuls sinistres survenus dans cette annee, paiements de l'annee + meilleure estimation de la provision a la fin de cette meme annee, non reestimee depuis (annexe XVII, B(1)(a), lecture retenue par l'outil). Methode risque de reserve 1 : x_t = meilleure estimation, au debut de l'exercice t, de la provision pour sinistres a payer ; y_t = pour ces memes sinistres seulement (aucun sinistre survenu pendant l'exercice), paiements de l'exercice + meilleure estimation de la provision a la fin de l'exercice (annexe XVII, C(1)(a)). Pour le risque de reserve 1, x_t et y_t sont nets des montants recouvrables de la reassurance et des vehicules de titrisation, conformement aux contrats en place pour les douze mois a venir, et comprennent les depenses de gestion des engagements (annexe XVII, C(2)(c) et (d)) ; l'outil ne le verifie pas. Le fichier d'echange est usp_donnees_LN.csv .",
+  "erreurs": []
+ },
+ {
+  "app": "apres",
+  "w": 768,
+  "h": 1024,
+  "cas": "reserve1",
+  "aide": {
+   "haut": 233,
+   "bas": 495,
+   "l": 516,
+   "ht": 262
+  },
+  "lignes": 13,
+  "reinit": {
+   "haut": 525,
+   "bas": 559,
+   "l": 186,
+   "ht": 34
+  },
+  "statut": null,
+  "validation": {
+   "haut": 604,
+   "bas": 874,
+   "l": 516,
+   "ht": 270
+  },
+  "grille": {
+   "haut": 1028,
+   "bas": 1445,
+   "l": 516,
+   "ht": 417
+  },
+  "debord": 0,
+  "debordAide": 0,
+  "police": "14px",
+  "couleur": "rgb(115, 115, 115)",
+  "texte": "Methode risque de prime : x_t = primes acquises de l'annee d'accident t ; y_t = pertes agregees : pour les seuls sinistres survenus dans cette annee, paiements de l'annee + meilleure estimation de la provision a la fin de cette meme annee, non reestimee depuis (annexe XVII, B(1)(a), lecture retenue par l'outil). Methode risque de reserve 1 : x_t = meilleure estimation, au debut de l'exercice t, de la provision pour sinistres a payer ; y_t = pour ces memes sinistres seulement (aucun sinistre survenu pendant l'exercice), paiements de l'exercice + meilleure estimation de la provision a la fin de l'exercice (annexe XVII, C(1)(a)). Pour le risque de reserve 1, x_t et y_t sont nets des montants recouvrables de la reassurance et des vehicules de titrisation, conformement aux contrats en place pour les douze mois a venir, et comprennent les depenses de gestion des engagements (annexe XVII, C(2)(c) et (d)) ; l'outil ne le verifie pas. Le fichier d'echange est usp_donnees_LN.csv .",
+  "erreurs": []
+ },
+ {
+  "app": "apres",
+  "w": 768,
+  "h": 1024,
+  "cas": "reserve2",
+  "aide": {
+   "haut": 233,
+   "bas": 475,
+   "l": 516,
+   "ht": 242
+  },
+  "lignes": 12,
+  "reinit": {
+   "haut": 505,
+   "bas": 539,
+   "l": 186,
+   "ht": 34
+  },
+  "statut": null,
+  "validation": {
+   "haut": 584,
+   "bas": 872,
+   "l": 516,
+   "ht": 289
+  },
+  "grille": {
+   "haut": 972,
+   "bas": 1259,
+   "l": 516,
+   "ht": 287
+  },
+  "debord": 0,
+  "debordAide": 0,
+  "police": "14px",
+  "couleur": "rgb(115, 115, 115)",
+  "texte": "Lignes : annees d'accident i = 0..I. Colonnes : annees de developpement j = 0..J. Seule la partie superieure gauche (i + j ≤ I) est observee ; les cellules restantes sont laissées vides. Les montants C(i,j) sont nets des montants recouvrables de la reassurance et des vehicules de titrisation, conformement aux contrats en place pour les douze mois a venir, et comprennent les depenses de gestion des engagements (annexe XVII, D(2)(f) et (g)) ; l'outil ne le verifie pas. Un triangle a plus d'annees d'accident que de developpement (I > J) s'obtient par import ou par le fichier de demarrage ; la reinitialisation charge un triangle carre. Fichier importe : une ligne par annee d'accident, une colonne par annee de developpement. Un triangle carre transpose n'est pas detecte : il serait calcule, avec un resultat faux. Le fichier d'echange est usp_donnees_MW.csv .",
+  "erreurs": []
+ },
+ {
+  "app": "apres",
+  "w": 768,
+  "h": 1024,
+  "cas": "reserve2_trapeze",
+  "aide": {
+   "haut": 233,
+   "bas": 475,
+   "l": 516,
+   "ht": 242
+  },
+  "lignes": 12,
+  "reinit": {
+   "haut": 505,
+   "bas": 539,
+   "l": 186,
+   "ht": 34
+  },
+  "statut": {
+   "haut": 584,
+   "bas": 620,
+   "l": 516,
+   "ht": 37
+  },
+  "validation": {
+   "haut": 630,
+   "bas": 1049,
+   "l": 516,
+   "ht": 419
+  },
+  "grille": {
+   "haut": 1149,
+   "bas": 1436,
+   "l": 516,
+   "ht": 287
+  },
+  "debord": 0,
+  "debordAide": 0,
+  "police": "14px",
+  "couleur": "rgb(115, 115, 115)",
+  "texte": "Lignes : annees d'accident i = 0..I. Colonnes : annees de developpement j = 0..J. Seule la partie superieure gauche (i + j ≤ I) est observee ; les cellules restantes sont laissées vides. Les montants C(i,j) sont nets des montants recouvrables de la reassurance et des vehicules de titrisation, conformement aux contrats en place pour les douze mois a venir, et comprennent les depenses de gestion des engagements (annexe XVII, D(2)(f) et (g)) ; l'outil ne le verifie pas. Un triangle a plus d'annees d'accident que de developpement (I > J) s'obtient par import ou par le fichier de demarrage ; la reinitialisation charge un triangle carre. Fichier importe : une ligne par annee d'accident, une colonne par annee de developpement. Un triangle carre transpose n'est pas detecte : il serait calcule, avec un resultat faux. Le fichier d'echange est usp_donnees_MW.csv .",
+  "erreurs": []
+ },
+ {
+  "app": "apres",
+  "w": 390,
+  "h": 844,
+  "cas": "premium",
+  "aide": {
+   "haut": 259,
+   "bas": 681,
+   "l": 330,
+   "ht": 422
+  },
+  "lignes": 21,
+  "reinit": {
+   "haut": 711,
+   "bas": 745,
+   "l": 186,
+   "ht": 34
+  },
+  "statut": null,
+  "validation": {
+   "haut": 952,
+   "bas": 1407,
+   "l": 330,
+   "ht": 455
+  },
+  "grille": {
+   "haut": 1615,
+   "bas": 2866,
+   "l": 330,
+   "ht": 1251
+  },
+  "debord": 0,
+  "debordAide": 0,
+  "police": "14px",
+  "couleur": "rgb(115, 115, 115)",
+  "texte": "Methode risque de prime : x_t = primes acquises de l'annee d'accident t ; y_t = pertes agregees : pour les seuls sinistres survenus dans cette annee, paiements de l'annee + meilleure estimation de la provision a la fin de cette meme annee, non reestimee depuis (annexe XVII, B(1)(a), lecture retenue par l'outil). Methode risque de reserve 1 : x_t = meilleure estimation, au debut de l'exercice t, de la provision pour sinistres a payer ; y_t = pour ces memes sinistres seulement (aucun sinistre survenu pendant l'exercice), paiements de l'exercice + meilleure estimation de la provision a la fin de l'exercice (annexe XVII, C(1)(a)). Pour le risque de reserve 1, x_t et y_t sont nets des montants recouvrables de la reassurance et des vehicules de titrisation, conformement aux contrats en place pour les douze mois a venir, et comprennent les depenses de gestion des engagements (annexe XVII, C(2)(c) et (d)) ; l'outil ne le verifie pas. Le fichier d'echange est usp_donnees_LN.csv .",
+  "erreurs": []
+ },
+ {
+  "app": "apres",
+  "w": 390,
+  "h": 844,
+  "cas": "reserve1",
+  "aide": {
+   "haut": 259,
+   "bas": 681,
+   "l": 330,
+   "ht": 422
+  },
+  "lignes": 21,
+  "reinit": {
+   "haut": 711,
+   "bas": 745,
+   "l": 186,
+   "ht": 34
+  },
+  "statut": null,
+  "validation": {
+   "haut": 952,
+   "bas": 1334,
+   "l": 330,
+   "ht": 382
+  },
+  "grille": {
+   "haut": 1542,
+   "bas": 2793,
+   "l": 330,
+   "ht": 1251
+  },
+  "debord": 0,
+  "debordAide": 0,
+  "police": "14px",
+  "couleur": "rgb(115, 115, 115)",
+  "texte": "Methode risque de prime : x_t = primes acquises de l'annee d'accident t ; y_t = pertes agregees : pour les seuls sinistres survenus dans cette annee, paiements de l'annee + meilleure estimation de la provision a la fin de cette meme annee, non reestimee depuis (annexe XVII, B(1)(a), lecture retenue par l'outil). Methode risque de reserve 1 : x_t = meilleure estimation, au debut de l'exercice t, de la provision pour sinistres a payer ; y_t = pour ces memes sinistres seulement (aucun sinistre survenu pendant l'exercice), paiements de l'exercice + meilleure estimation de la provision a la fin de l'exercice (annexe XVII, C(1)(a)). Pour le risque de reserve 1, x_t et y_t sont nets des montants recouvrables de la reassurance et des vehicules de titrisation, conformement aux contrats en place pour les douze mois a venir, et comprennent les depenses de gestion des engagements (annexe XVII, C(2)(c) et (d)) ; l'outil ne le verifie pas. Le fichier d'echange est usp_donnees_LN.csv .",
+  "erreurs": []
+ },
+ {
+  "app": "apres",
+  "w": 390,
+  "h": 844,
+  "cas": "reserve2",
+  "aide": {
+   "haut": 259,
+   "bas": 661,
+   "l": 330,
+   "ht": 402
+  },
+  "lignes": 20,
+  "reinit": {
+   "haut": 691,
+   "bas": 725,
+   "l": 186,
+   "ht": 34
+  },
+  "statut": null,
+  "validation": {
+   "haut": 932,
+   "bas": 1332,
+   "l": 330,
+   "ht": 400
+  },
+  "grille": {
+   "haut": 1472,
+   "bas": 1759,
+   "l": 330,
+   "ht": 287
+  },
+  "debord": 0,
+  "debordAide": 0,
+  "police": "14px",
+  "couleur": "rgb(115, 115, 115)",
+  "texte": "Lignes : annees d'accident i = 0..I. Colonnes : annees de developpement j = 0..J. Seule la partie superieure gauche (i + j ≤ I) est observee ; les cellules restantes sont laissées vides. Les montants C(i,j) sont nets des montants recouvrables de la reassurance et des vehicules de titrisation, conformement aux contrats en place pour les douze mois a venir, et comprennent les depenses de gestion des engagements (annexe XVII, D(2)(f) et (g)) ; l'outil ne le verifie pas. Un triangle a plus d'annees d'accident que de developpement (I > J) s'obtient par import ou par le fichier de demarrage ; la reinitialisation charge un triangle carre. Fichier importe : une ligne par annee d'accident, une colonne par annee de developpement. Un triangle carre transpose n'est pas detecte : il serait calcule, avec un resultat faux. Le fichier d'echange est usp_donnees_MW.csv .",
+  "erreurs": []
+ },
+ {
+  "app": "apres",
+  "w": 390,
+  "h": 844,
+  "cas": "reserve2_trapeze",
+  "aide": {
+   "haut": 259,
+   "bas": 661,
+   "l": 330,
+   "ht": 402
+  },
+  "lignes": 20,
+  "reinit": {
+   "haut": 691,
+   "bas": 725,
+   "l": 186,
+   "ht": 34
+  },
+  "statut": {
+   "haut": 932,
+   "bas": 987,
+   "l": 330,
+   "ht": 55
+  },
+  "validation": {
+   "haut": 997,
+   "bas": 1639,
+   "l": 330,
+   "ht": 641
+  },
+  "grille": {
+   "haut": 1779,
+   "bas": 2066,
+   "l": 330,
+   "ht": 287
+  },
+  "debord": 0,
+  "debordAide": 0,
+  "police": "14px",
+  "couleur": "rgb(115, 115, 115)",
+  "texte": "Lignes : annees d'accident i = 0..I. Colonnes : annees de developpement j = 0..J. Seule la partie superieure gauche (i + j ≤ I) est observee ; les cellules restantes sont laissées vides. Les montants C(i,j) sont nets des montants recouvrables de la reassurance et des vehicules de titrisation, conformement aux contrats en place pour les douze mois a venir, et comprennent les depenses de gestion des engagements (annexe XVII, D(2)(f) et (g)) ; l'outil ne le verifie pas. Un triangle a plus d'annees d'accident que de developpement (I > J) s'obtient par import ou par le fichier de demarrage ; la reinitialisation charge un triangle carre. Fichier importe : une ligne par annee d'accident, une colonne par annee de developpement. Un triangle carre transpose n'est pas detecte : il serait calcule, avec un resultat faux. Le fichier d'echange est usp_donnees_MW.csv .",
+  "erreurs": []
+ }
+]

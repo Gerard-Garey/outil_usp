@@ -1,0 +1,13 @@
+// Rapport fige telecharge depuis l'application : resultat perime, selection, PNG et interactif, contenu contre l'ecran ; impression de l'application.
+const C = require('./commun.js'); const { ouvrir, texte, champ, radio, calme, calculer, pause, onglet, journal } = C; const fs = require('fs');
+(async () => {
+  const { nav, p } = await ouvrir({ l: 1366, h: 900 }); await C.base(p, 199); await calculer(p); const s = (await texte(p, 'etat')).match(/sigma_USP = ([\d,]+)/)[1];
+  await onglet(p, 'Tests statistiques'); await onglet(p, 'Personnalisation'); await p.locator('#panneau_personnalisation input[type=checkbox]').nth(0).click(); await calme(p);
+  await onglet(p, 'Donnees'); await champ(p, 'x_3', '200'); await calme(p); console.log('perime :', await texte(p, 'bandeau_perime')); await onglet(p, 'Descriptif et journal');
+  for (const inter of [true, false]) { await p.setChecked('#rapport_interactif', inter); await pause(400); const [d] = await Promise.all([p.waitForEvent('download', { timeout: 120000 }), p.click('#dl_rapport')]); const f = `${process.env.SORTIES}/${inter}_${d.suggestedFilename()}`; await d.saveAs(f);
+    const q = await p.context().newPage(); const req = []; q.on('request', r => { if (!/^(file|data|blob):/.test(r.url())) req.push(r.url()); }); await q.goto('file://' + f); await q.waitForTimeout(3500); const t = await q.evaluate(() => document.body.innerText.replace(/\s+/g, ' '));
+    console.log(d.suggestedFilename(), fs.statSync(f).size, '| sigma', (t.match(/sigma_USP = [\d,]+/) || [])[0], 'ecran', s, '| x_3', /3 109,34 83,49/.test(t), '| 200 :', / 200 83,49/.test(t), '| version', (t.match(/Version de l'outil \(DESCRIPTION\) \S+/) || [])[0], '|', (t.match(/en restitue \d+ ci-dessous, les \d+ autres/) || [])[0], '| md5', /24daec703d0d5fb699e14cceff8c266b/.test(t), '| requetes externes', req.length, '| graphiques', await q.evaluate(() => document.querySelectorAll('.js-plotly-plot, img.graphe').length), '| indisponible', /Graphique indisponible/.test(t), '| debordement', await q.evaluate(() => document.documentElement.scrollWidth - innerWidth)); await q.close(); }
+  await onglet(p, 'Tests statistiques'); await onglet(p, 'Resultats'); await radio(p, 'vue_tests', 'detail'); await calme(p); await p.pdf({ path: `${process.env.SORTIES}/app_detail.pdf`, format: 'A4', landscape: true });
+  await onglet(p, 'Graphiques'); await p.locator('#onglets_graphiques ul.nav-tabs a').nth(3).click(); await pause(5000); await p.pdf({ path: `${process.env.SORTIES}/app_surface.pdf`, format: 'A4' });
+  console.log('erreurs', p.erreurs); await nav.close();
+})().catch(e => { console.error('ECHEC', e); process.exit(1); });

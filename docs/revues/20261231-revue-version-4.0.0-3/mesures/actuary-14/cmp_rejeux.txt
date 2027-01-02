@@ -1,0 +1,4 @@
+anc colonnes 195 ecarts vs 26/12 0 ecarts vs 01/01 22 absentes []
+av712 colonnes 195 ecarts vs 26/12 0 ecarts vs 01/01 22 absentes []
+ap712 colonnes 195 ecarts vs 26/12 22 ecarts vs 01/01 0 absentes []
+tete colonnes 195 ecarts vs 26/12 22 ecarts vs 01/01 0 absentes []

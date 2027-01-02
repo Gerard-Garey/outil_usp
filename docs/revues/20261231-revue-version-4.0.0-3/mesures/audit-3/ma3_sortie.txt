@@ -1,0 +1,21 @@
+--- bit64 non charge
+T = 6 (double)                                 T metadata 6, length(xt) retenue 6, premiere annee 109.34, sigma_USP 0.1178034897 ; TOST diagnostic p NA INFO
+   EQUIVALENCE NON DEMONTRABLE AVEC CES DONNEES au seuil alpha = 0.1, aucun verdict : avec ces volumes et cette dispersion, aucune constante estimee ne donnerait p < alpha (
+T = 6 integer64 REFUS Profondeur T = structure(2.96439387504748e-323, class = "integer64") : un nombre entier d'annees est attendu (annexe XVII, B/C(2)(b)) ; la serie n'est pas tronquee. 
+delta_equiv = 40 (double)                      T metadata 8, length(xt) retenue 8, premiere annee 104.20, sigma_USP 0.1114524114 ; TOST diagnostic p NA INFO
+   EQUIVALENCE NON DEMONTRABLE AVEC CES DONNEES au seuil alpha = 0.1, aucun verdict : avec ces volumes et cette dispersion, aucune constante estimee ne donnerait p < alpha (
+delta_equiv = 40 integer64                     T metadata 8, length(xt) retenue 8, premiere annee 104.20, sigma_USP 0.1114524114 ; TOST diagnostic p NA INFO
+   EQUIVALENCE NON DEMONTRABLE AVEC CES DONNEES au seuil alpha = 0.1, aucun verdict : avec ces volumes et cette dispersion, aucune constante estimee ne donnerait p < alpha (
+<environment: namespace:bit64>
+--- bit64 charge
+T = 6 integer64                                T metadata 8, length(xt) retenue 8, premiere annee 104.20, sigma_USP 0.1114524114 ; TOST diagnostic p NA INFO
+   EQUIVALENCE NON DEMONTRABLE AVEC CES DONNEES au seuil alpha = 0.1, aucun verdict : avec ces volumes et cette dispersion, aucune constante estimee ne donnerait p < alpha (
+T = 5 integer64                                T metadata 8, length(xt) retenue 8, premiere annee 104.20, sigma_USP 0.1114524114 ; TOST diagnostic p NA INFO
+   EQUIVALENCE NON DEMONTRABLE AVEC CES DONNEES au seuil alpha = 0.1, aucun verdict : avec ces volumes et cette dispersion, aucune constante estimee ne donnerait p < alpha (
+T = 8 integer64                                T metadata 8, length(xt) retenue 8, premiere annee 104.20, sigma_USP 0.1114524114 ; TOST diagnostic p NA INFO
+   EQUIVALENCE NON DEMONTRABLE AVEC CES DONNEES au seuil alpha = 0.1, aucun verdict : avec ces volumes et cette dispersion, aucune constante estimee ne donnerait p < alpha (
+delta_equiv = 40 integer64                     T metadata 8, length(xt) retenue 8, premiere annee 104.20, sigma_USP 0.1114524114 ; TOST diagnostic p NA INFO
+   EQUIVALENCE NON DEMONTRABLE AVEC CES DONNEES au seuil alpha = 0.1, aucun verdict : avec ces volumes et cette dispersion, aucune constante estimee ne donnerait p < alpha (
+delta_equiv = 200 (double) REFUS Marge Delta du test d'equivalence (delta_equiv) = 200, superieure ou egale a la perte moyenne (85.005) : l'equivalence ne se lirait plus comme une proportionnalite ; 0 < Delta < moyenne des y_t est attendu. 
+delta_equiv = 200 integer64 REFUS Marge Delta du test d'equivalence (delta_equiv) = structure(9.88131291682493e-322, class = "integer64"), superieure ou egale a la perte moyenne (85.005) : l'equivalence ne se lirait plus comme une proportionnalite ; 0 < Delta < moyenne des y_t est attendu. 
+--- entree : app.R transmet-elle un integer64 ? non (numericInput rend un double ou un entier R)

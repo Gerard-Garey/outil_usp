@@ -1,0 +1,10 @@
+setwd("/home/user/outil_usp")
+source("R/charger_moteur.R"); charger_moteur()
+f <- "/tmp/claude-0/s/250433500012/scratchpad/al/x/coupe.csv"
+l <- readLines("tests/donnees/donnees_ln.csv"); l[length(l)] <- sub("117\\.37$", "117.", l[length(l)])
+con <- file(f, "wb"); writeLines(l[-length(l)], con, sep = "\n"); writeLines(l[length(l)], con, sep = ""); close(con)
+cat("derniere ligne ecrite :", l[length(l)], "\n")
+lu <- engine_lire_donnees_csv(engine_lire_csv(f))
+cat("ok =", lu$ok, "; n =", lu$n, "; erreurs =", length(lu$erreurs), "; avert. lecture =", length(lu$avertissements_lecture), "; yt lu en fin =", tail(lu$yt, 1), "\n")
+r <- run_engine(xt = lu$xt, yt = lu$yt, methode = "premium", segment = 1, annexe = "II", nature_donnees = "brutes", date_reference = "2026-12-31", B = 99)
+cat("sigma_usp =", sprintf("%.10f", r$parametre_final$sigma_usp), "(fichier entier : 0.1114524114)\n")

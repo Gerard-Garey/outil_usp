@@ -1,0 +1,38 @@
+db rc=0 60s :: | Clé | α = 0,10 : p\* < 0,050 (ECHEC) | α = 0,10 : p\* < 0,100 (ALERTE ou pire) | α = 0,05 : p\* < 0,025 (ECHEC) | α = 0,05 : p\* < 0,050 (ALERTE ou pire) ||INTEGRITE OK|
+civ rc=0 6s :: > - **K-C3** (intégrité ; un seul échec met INTEGRITE à ECHEC) : (1) md5 de `R/engine.R` et SHA consignés, identiques au début et à la fin ; (2) σ0 de J1 et J2 égal à `ajustement$sigma` de `premium` et `premium_interieur`, à `TOLERANCE` près ; (3) |INTEGRITE OK|
+pf rc=0 48s :: INTEGRITE OK|
+tf rc=0 12s :: | Lignes de usp_tests() hors périmètre (#45, #297, #423) | "Largeur relative de l'IC bootstrap 90% (delta fixe a delta estime)" ; "Rapport de vraisemblance : delta = 0 (variance lineaire en volume)" ; "Rapport de vraisemblance : delta = 1 (variance quadratiq|Hors périmètre (#423), reconstruite(s) mais absente(s) de T2 et du contrôle d'intégrité : "Test de Student sur la pente (modele auxiliaire MCO)". Ligne ajoutée par #423 (02/11/2026), après les mesures versionnées sur 48 lignes, et hors de leur populati|
+cal rc=0 69s :: | deux (ligne) / bas (colonne) | OK | ALERTE | ECHEC ||| ECHEC | 0 | 0 | 0 ||
+cor rc=0 12s :: 
+dw rc=0 4s :: 
+env rc=0 11s :: 
+bd rc=0 49s :: | `reserve2_trapeze` | 1 | Absence de tendance des facteurs avec le cumul, a colonne donnee | principale | ECHEC (B = 99) → ALERTE (B = 199) | 0.0400 ± 0.0281 → 0.0700 ± 0.0261 | 0.36 (s = 0.05) → 0.77 (s = 0.05) ||| `reserve2_trapeze` | 4 | Absence de courbure de la regression | principale | ALERTE (B = 99) → ECHEC (B = 199) | 0.0500 ± 0.0219 → 0.0400 ± 0.0139 | 0.00 (s = 0.05) → 0.72 (s = 0.05) ||
+imb rc=0 35s :: INTEGRITE OK|
+mw rc=0 80s :: INTEGRITE OK|
+prev rc=0 8s :: 
+--- tableau vise : sans --remplacer, garde en place
+t749g rc=1 1s :: 
+df63f0d1205f518998a4d2942f3a1b87  docs/tableaux/20261231-issue749-lignes-colonnes-masquees.md
+t749s rc=0 142s :: 
+cb1d9751a4923aa98c5669ba79fb9545  docs/tableaux/20261231-issue749-lignes-colonnes-masquees.md
+ docs/tableaux/20261231-issue749-lignes-colonnes-masquees.md | 8 ++++----
+ 1 file changed, 4 insertions(+), 4 deletions(-)
+--- a/docs/tableaux/20261231-issue749-lignes-colonnes-masquees.md
++++ b/docs/tableaux/20261231-issue749-lignes-colonnes-masquees.md
+-| Commande | `LC_ALL=C.UTF-8 Rscript tests/tableau_lecture_fichiers.R --issue 749 --sortie docs/tableaux/20261231-issue749-lignes-colonnes-masquees.md --remplacer` (racine du dépôt) |
++| Commande | `LC_ALL=C.UTF-8 Rscript tests/tableau_lecture_fichiers.R --issue 749 --sortie docs/tableaux/20261231-issue749-lignes-colonnes-masquees.md` (racine du dépôt) |
+-| Autres fichiers (arbre de travail) | `R/charger_moteur.R` md5 `5ed6226c768d5ad781ea03a7306ccc11` ; `tests/outils_tests.R` md5 `4b530d6e711bd308978d2f010c8061b0` ; `tests/tableau_lecture_fichiers.R`
+-| HEAD à l'exécution | `8d6f2ac73da600a23ddc8e80de48718830534910 (arbre de travail modifié)` |
++| Autres fichiers (arbre de travail) | `R/charger_moteur.R` md5 `5ed6226c768d5ad781ea03a7306ccc11` ; `tests/outils_tests.R` md5 `4b530d6e711bd308978d2f010c8061b0` ; `tests/tableau_lecture_fichiers.R`
++| HEAD à l'exécution | `927a44008da621cb054e3650ce94851fbb3d82bd (arbre de travail modifié)` |
+-| Processus, durée | 4 ; 44 s |
++| Processus, durée | 4 ; 142 s |
+--- D-193 : une reference de plus
+d193-test_inoperance rc=1 35s ::   [ECHEC] References versionnees (les 7 cas de tests/reference/, liste complete, #567) : inoperant <=> prefixe TEST INOPERANT, jamais NA, derniers champs p_min, fonction, inoperant, p_min_mc|ECHEC|
+d193-test_p_famille rc=1 20s ::   [ECHEC] #297 references : lignes de famille aux numerateurs attendus (sur 1000 ; par. 6, sauf reserve2_trapeze, figes depuis sa reference), recalcul independant, decomptes 54 / 25 (ligne Student, #423 ; Bartels, #48)|ECHEC|
+d193-test_verdict_sensible_mc rc=1 11s ::   [ECHEC] U244-7 sept cas (liste complete de tests/reference/) : 10 lignes de la specification (11 moins la ligne M2 de reserve2, #301), marquees ou diagnostics de #299 (2 + 8), plus la ligne de pente de reserve2 (#307) et les trois lignes de reserve2_trapeze |ECHEC|
+--- README : exemple casse
+remplacements 5
+ README.md | 10 +++++-----
+ 1 file changed, 5 insertions(+), 5 deletions(-)
+test_application rc=1 ::   [ECHEC] README, "Usage sans Shiny" : l'exemple lit par engine_lire_csv(), sans recette propre ; execute sur les fichiers du depot, memes objets que l'application (#717)|TOTAL : 199 assertions, 198 ok, 1 echec(s), 0 echec(s) attendu(s) (defauts connus), 0 succes inattendu(s)|

@@ -1,0 +1,11 @@
+setwd("/home/user/outil_usp"); source("R/charger_moteur.R"); charger_moteur()
+S <- function(...) run_engine(..., B=99, alpha=0.10)
+x <- c(100,108,115,121,130,138,149,160); y <- c(71,80,77,92,88,101,104,118)
+eur <- list(date_reference="2025-12-31")
+f <- function(...) { r <- try(S(...), silent=TRUE); if (inherits(r,"try-error")) paste("ERREUR", conditionMessage(attr(r,"condition"))) else if (isTRUE(r$ok)) sprintf("%.10f", r$parametre_final$sigma_usp) else paste("REFUS:", paste(r$validation$erreurs, collapse=" || ")) }
+cat("noms parametre_final:", names(S(x,y,methode="premium",segment=1,annexe="II",nature_donnees="brutes",date_reference="2025-12-31")$parametre_final), "\n")
+base <- list(methode="reserve1",segment=2,annexe="II",date_reference="2025-12-31")
+r <- do.call(S, c(list(x,y), base))
+print(names(r)); print(unique(sapply(r$tests, function(t) t$famille)))
+rp <- S(x,y,methode="premium",segment=1,annexe="II",nature_donnees="brutes",date_reference="2025-12-31")
+print(unique(sapply(rp$tests, function(t) t$famille)))

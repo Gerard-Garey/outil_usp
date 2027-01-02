@@ -179,15 +179,26 @@ verifier("Fichier qui n'est pas une archive (vide, texte, dossier, absent) : err
                         identical(conditionMessage(r), "Classeur illisible : aucune feuille trouvee."), NA))
          })
 # Un octet sur 11 de l'archive, altere tour a tour. "sans" : nom de partie
-# altere au repertoire, donc classeur sans feuille (erreur ordinaire).
-verifier("Archive de quatre parties, un octet altere sur 11 : tableau identique, refus motive ou classeur sans feuille, jamais une autre lecture",
+# altere au repertoire, donc classeur sans feuille (erreur ordinaire). "nom",
+# sous Windows seulement (mesure : R 4.3.3) : l'octet altere rend un nom de
+# partie du repertoire central invalide en UTF-8, et utils::unzip(exdir) leve
+# une erreur R ordinaire, au message traduit, au lieu d'un refus du moteur.
+# Admise car le fichier est rejete sans qu'aucun tableau soit rendu.
+verifier("Archive de quatre parties, un octet altere sur 11 : tableau identique, refus motive, classeur sans feuille ou, sous Windows, nom non UTF-8 rejete, jamais une autre lecture",
          {
            o <- archive(P[c("xl/workbook.xml", "xl/_rels/workbook.xml.rels", FE, SS)])
+           # Octets de chaque nom au repertoire (signature PK 1 2 : longueur en
+           # 28, nom a partir de 46).
+           noms <- lapply(grepRaw(as.raw(c(0x50, 0x4b, 1, 2)), o, fixed = TRUE, all = TRUE),
+                          function(k) k + 45L + seq_len(as.integer(o[k + 28L]) + 256L * as.integer(o[k + 29L])))
+           nom_non_utf8 <- function(x, i) any(vapply(noms, function(p) i %in% p && !validUTF8(rawToChar(x[p])), NA))
            v <- vapply(seq(1, length(o), by = 11), function(i) {
              x <- o; x[i] <- xor(x[i], as.raw(255)); r <- suppressWarnings(lire(x))
              if (identical(r, ref)) "lu" else if (inherits(r, "usp_refus_lecture")) "refus" else
-               if (inherits(r, "error") && identical(conditionMessage(r), "Classeur illisible : aucune feuille trouvee.")) "sans" else "AUTRE" }, "")
-           identical(lire(o), ref) && length(v) > 300L && all(v %in% c("lu", "refus", "sans")) && sum(v == "refus") > 250L && any(v == "lu")
+               if (inherits(r, "error") && identical(conditionMessage(r), "Classeur illisible : aucune feuille trouvee.")) "sans" else
+                 if (.Platform$OS.type == "windows" && identical(class(r), c("simpleError", "error", "condition")) &&
+                     identical(conditionCall(r), quote(utils::unzip(chemin, exdir = d))) && nom_non_utf8(x, i)) "nom" else "AUTRE" }, "")
+           identical(lire(o), ref) && length(v) > 300L && all(v %in% c("lu", "refus", "sans", "nom")) && sum(v == "refus") > 250L && any(v == "lu")
          })
 
 # Neutralite aux options et a la locale. Essais faits hors de verifier(), qui

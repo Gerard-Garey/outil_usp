@@ -169,6 +169,12 @@
 #     validation_live au-dessus de la grille, sous les statuts (ordre des
 #     sorties de l'interface) ; legende plotly du graphique des facteurs a
 #     y = -0,55 pour les trois entrees du trapeze, -0,45 pour le carre.
+#   - refus d'import apres un import accepte (issue #773) : avec shiny, motif
+#     du refus puis avertissements de lecture des donnees conservees (series,
+#     triangle), un seul motif apres deux refus, rien apres un import accepte
+#     sans avertissement ou une reinitialisation, pas de repetition de
+#     l'information de demarrage ; aide sur la virgule sous le champ sigma
+#     standard.
 #  La partie Shiny tourne dans un processus R distinct : app.R attache shiny
 #  et recharge le moteur dans l'environnement global, ce qui ne doit pas
 #  toucher les fichiers de tests suivants.
@@ -690,10 +696,16 @@ verifier("lire_tableau() : CSV dont les lignes comptent plus ou moins de champs 
              identical(.lus717[[n]]$erreur, .refus717(.lignes717[[n]])), NA)) &&
            grepl("la ligne 1 du fichier compte 2 valeur(s)", .l518$erreur, fixed = TRUE) &&
            grepl(.l518$erreur, .jr518, fixed = TRUE))
-verifier("lire_tableau() : colonne en surnombre NOMMEE (en-tete aussi long que les lignes) lue puis ignoree par nom par le moteur, series identiques a celles du fichier sans elle (#518)",
+# Comparaison hors avertissements_lecture : sans colonne t, la colonne en
+# surnombre est signalee (#770).
+.sans_avert518 <- function(r) r[setdiff(names(r), "avertissements_lecture")]
+verifier("lire_tableau() : colonne en surnombre NOMMEE (en-tete aussi long que les lignes) lue puis ignoree par nom par le moteur, series identiques a celles du fichier sans elle, colonne signalee (#518, #770)",
          is.null(.nomme518$erreur) && identical(names(.nomme518$df), c("xt", "yt", "annee")) &&
            isTRUE(engine_lire_donnees_csv(.nomme518$df)$ok) &&
-           identical(engine_lire_donnees_csv(.nomme518$df), engine_lire_donnees_csv(.ref518$df)))
+           identical(.sans_avert518(engine_lire_donnees_csv(.nomme518$df)),
+                     .sans_avert518(engine_lire_donnees_csv(.ref518$df))) &&
+           any(grepl("Colonne(s) non lue(s) : 3 (annee).", engine_lire_donnees_csv(.nomme518$df)$avertissements_lecture, fixed = TRUE)) &&
+           !length(engine_lire_donnees_csv(.ref518$df)$avertissements_lecture))
 # Appels d'une fonction dont le nom, prefixe de paquet compris, suit un motif.
 .appels <- function(e, motif) {
   if (is.call(e)) {

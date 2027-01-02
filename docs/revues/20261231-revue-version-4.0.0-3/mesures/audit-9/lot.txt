@@ -1,0 +1,44 @@
+## test_rapport_html
+rc=0
+
+TOTAL : 408 assertions, 408 ok, 0 echec(s), 0 echec(s) attendu(s) (defauts connus), 0 succes inattendu(s)
+OK
+## test_application
+rc=0
+
+TOTAL : 199 assertions, 199 ok, 0 echec(s), 0 echec(s) attendu(s) (defauts connus), 0 succes inattendu(s)
+OK
+## test_application_partie_2
+rc=0
+
+TOTAL : 272 assertions, 272 ok, 0 echec(s), 0 echec(s) attendu(s) (defauts connus), 0 succes inattendu(s)
+OK
+## concordance
+    objet run_engine()                                         412 segment(s), 113 champ(s)
+    racine exemptee                                            9 segment(s), 3 champ(s)
+    racine non jugee                                           1 segment(s), 1 champ(s)
+    (information) absents des objets construits, admis par CHAMPS_HORS_OBJETS et poses par R/engine.R : angle avertissements_lecture cause colonne degeneree degeneree_Jm2 degeneree_Jm3 delta_dans_bande ecart_relatif ecart_relatif_Jm2 erreur_r f_colonne f_colonne_Jm2 influence_motif nb_facteurs nb_facteurs_Jm2 pi_constant pi_constant_exact volumes_constants volumes_dans_bande
+
+BILAN : 0 ecart(s) (mode strict) ; formulations de decompte : 34 verifiee(s), 16 exemptee(s), 0 non classee(s)
+24daec703d0d5fb699e14cceff8c266b  R/engine.R
+## ancien code : test_controles_entree
+rc=1
+TOTAL : 584 assertions, 575 ok, 9 echec(s), 0 echec(s) attendu(s) (defauts connus), 0 succes inattendu(s)
+
+ECHEC
+## ancien code : test_controles_entree_partie_2
+rc=0
+
+TOTAL : 117 assertions, 117 ok, 0 echec(s), 0 echec(s) attendu(s) (defauts connus), 0 succes inattendu(s)
+OK
+## ancien code : test_series_ts
+rc=1
+TOTAL : 95 assertions, 89 ok, 6 echec(s), 0 echec(s) attendu(s) (defauts connus), 0 succes inattendu(s)
+
+ECHEC
+## ancien code : test_rapport_html
+rc=1
+TOTAL : 408 assertions, 406 ok, 2 echec(s), 0 echec(s) attendu(s) (defauts connus), 0 succes inattendu(s)
+
+ECHEC
+FIN

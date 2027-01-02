@@ -1,0 +1,26 @@
+S4 contenant numeric                             0.1114524114 IDENTIQUE
+AsIs                                             0.1114524114 IDENTIQUE
+table a une dimension                            0.1114524114 IDENTIQUE
+noquote                                          0.1114524114 IDENTIQUE
+tableau 1 x 8 x 1                                0.1114524114 IDENTIQUE
+tableau 2 x 4                                    REFUS : x_t est un tableau de dimensions 2 x 4 : une seule serie est attendue, soit un vecteur ou une matrice a une colonne. | y_t est un tableau de dimensions 2 x 4 : une seule serie est attendue, soit un vecteur ou une matrice a une colonne. 
+ts de frequence 1 commencant a 2010,5            0.1114524114 IDENTIQUE
+ts de frequence 0,5 (tous les deux ans)          REFUS : Serie ts de frequence 0.5 (x_t) : une valeur par annee d'accident (primes) ou par exercice (reserve no 1) est exigee (annexe XVII, B/C(2)(b) | Serie ts de frequence 0.5 (y_t) : une valeur par annee d'accident (primes) ou par exercice (reserve no 1) est exigee (annexe XVII, B/C(2)(b) 
+colonnes d'une mts                               0.1114524114 IDENTIQUE
+mts entiere en xt                                REFUS : x_t est un tableau de dimensions 8 x 2 : une seule serie est attendue, soit un vecteur ou une matrice a une colonne. | y_t est un tableau de dimensions 8 x 2 : une seule serie est attendue, soit un vecteur ou une matrice a une colonne. 
+ts de longueur differente                        REFUS : xt (8 valeurs) et yt (7 valeurs) doivent avoir la meme longueur. 
+lag(ts)                                          REFUS : Series ts de periodes differentes (x_t : 2010 a 2017, y_t : 2011 a 2018) : x_t et y_t de meme rang doivent porter sur le meme exercice. Si l 
+T = 6 en ts                                      0.1178034897 IDENTIQUE
+T = 6 nomme                                      0.1178034897 IDENTIQUE
+T = matrix(6)                                    0.1178034897 IDENTIQUE
+T = TRUE                                         REFUS : Profondeur T = TRUE : un nombre entier d'annees est attendu (annexe XVII, B/C(2)(b)) ; la serie n'est pas tronquee. 
+delta_equiv nomme                                0.1114524114 DIFFERENT
+theta_equiv en ts                                0.1114524114 DIFFERENT
+triangle S4 matrix                               0.0497764613 IDENTIQUE
+triangle table                                   0.0497764613 DIFFERENT
+triangle AsIs                                    0.0497764613 IDENTIQUE
+triangle tableau 3 dimensions                    REFUS : D(2)(c) : au moins 5 annees de developpement pour la premiere annee d'accident (1 fournies). 
+triangle vecteur                                 REFUS : D(2)(c) : au moins 5 annees de developpement pour la premiere annee d'accident (1 fournies). 
+triangle noquote                                 0.0497764613 IDENTIQUE
+data.frame de colonnes ts                        0.0497764613 IDENTIQUE
+ts avec NA en fin                                REFUS : Valeurs manquantes : le calibrage exige des series completes (art. 219, paragraphe 1, point a), renvoyant a l'art. 19, paragraphe 1 ; annexe 

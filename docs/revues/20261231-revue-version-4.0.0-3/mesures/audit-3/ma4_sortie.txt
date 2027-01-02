@@ -1,0 +1,41 @@
+premium_ii6 : 0 statistique(s) relevee(s) sur 32
+premium_interieur : 0 statistique(s) relevee(s) sur 32
+premium_net : 0 statistique(s) relevee(s) sur 32
+premium : 0 statistique(s) relevee(s) sur 32
+reserve1 : 0 statistique(s) relevee(s) sur 32
+  reserve2_trapeze       Alpha        obs 0.0011104 : egales exact 0, 1e-12 0, 1e-9 0, 1e-7 0 ; ecarts entre simulees <=1e-12 : 0, ]1e-12;1e-9] : 1 ; etendue 6.98e-05 a 0.00156
+reserve2_trapeze : 1 statistique(s) relevee(s) sur 13
+  reserve2               CorrDev      obs 0.359184 : egales exact 0, 1e-12 1, 1e-9 1, 1e-7 1 ; ecarts entre simulees <=1e-12 : 328, ]1e-12;1e-9] : 0 ; etendue -0.849 a 0.755
+  reserve2               Alpha        obs 0.0011104 : egales exact 0, 1e-12 0, 1e-9 0, 1e-7 0 ; ecarts entre simulees <=1e-12 : 0, ]1e-12;1e-9] : 4 ; etendue 9.88e-05 a 0.00131
+reserve2 : 2 statistique(s) relevee(s) sur 13
+  mw 5x5 g3              Alpha        obs 0.000228855 : egales exact 0, 1e-12 0, 1e-9 0, 1e-7 0 ; ecarts entre simulees <=1e-12 : 0, ]1e-12;1e-9] : 1 ; etendue 6.97e-06 a 0.000742
+mw 5x5 g3 : 1 statistique(s) relevee(s) sur 13
+  mw 5x5 g12             Alpha        obs 0.000228855 : egales exact 0, 1e-12 0, 1e-9 0, 1e-7 0 ; ecarts entre simulees <=1e-12 : 0, ]1e-12;1e-9] : 3 ; etendue 6.53e-06 a 0.000759
+mw 5x5 g12 : 1 statistique(s) relevee(s) sur 13
+  mw 6x6 g3              Courbure     obs 11.7942 : egales exact 0, 1e-12 0, 1e-9 0, 1e-7 0 ; ecarts entre simulees <=1e-12 : 0, ]1e-12;1e-9] : 1 ; etendue 0.147 a 18.2
+mw 6x6 g3 : 1 statistique(s) relevee(s) sur 13
+  mw 6x6 g12             Alpha        obs 0.000666397 : egales exact 0, 1e-12 0, 1e-9 0, 1e-7 1 ; ecarts entre simulees <=1e-12 : 0, ]1e-12;1e-9] : 2 ; etendue 1.08e-05 a 0.00132
+mw 6x6 g12 : 1 statistique(s) relevee(s) sur 13
+  mw 7x7 g3              CorrDev      obs 0.711111 : egales exact 1, 1e-12 3, 1e-9 3, 1e-7 3 ; ecarts entre simulees <=1e-12 : 149, ]1e-12;1e-9] : 0 ; etendue -0.844 a 0.911
+mw 7x7 g3 : 1 statistique(s) relevee(s) sur 13
+  mw 7x7 g12             CorrDev      obs 0.711111 : egales exact 1, 1e-12 5, 1e-9 5, 1e-7 5 ; ecarts entre simulees <=1e-12 : 151, ]1e-12;1e-9] : 0 ; etendue -0.889 a 0.889
+  mw 7x7 g12             Alpha        obs 0.00126862 : egales exact 0, 1e-12 0, 1e-9 0, 1e-7 0 ; ecarts entre simulees <=1e-12 : 0, ]1e-12;1e-9] : 1 ; etendue 4.05e-05 a 0.00152
+mw 7x7 g12 : 2 statistique(s) relevee(s) sur 13
+volatil 5x5 g3 : 0 statistique(s) relevee(s) sur 13
+  volatil 5x5 g12        Alpha        obs 0.00335136 : egales exact 0, 1e-12 0, 1e-9 0, 1e-7 0 ; ecarts entre simulees <=1e-12 : 0, ]1e-12;1e-9] : 1 ; etendue 4.7e-05 a 0.012
+volatil 5x5 g12 : 1 statistique(s) relevee(s) sur 13
+volatil 6x6 g3 : 0 statistique(s) relevee(s) sur 13
+  volatil 6x6 g12        Alpha        obs 0.0029557 : egales exact 0, 1e-12 0, 1e-9 0, 1e-7 0 ; ecarts entre simulees <=1e-12 : 0, ]1e-12;1e-9] : 1 ; etendue 0.000181 a 0.00869
+volatil 6x6 g12 : 1 statistique(s) relevee(s) sur 13
+  volatil 7x7 g3         CorrDev      obs 0.577778 : egales exact 2, 1e-12 8, 1e-9 8, 1e-7 8 ; ecarts entre simulees <=1e-12 : 151, ]1e-12;1e-9] : 0 ; etendue -0.911 a 0.844
+volatil 7x7 g3 : 1 statistique(s) relevee(s) sur 13
+  volatil 7x7 g12        CorrDev      obs 0.577778 : egales exact 1, 1e-12 2, 1e-9 2, 1e-7 2 ; ecarts entre simulees <=1e-12 : 151, ]1e-12;1e-9] : 0 ; etendue -0.956 a 0.844
+volatil 7x7 g12 : 1 statistique(s) relevee(s) sur 13
+  ln T=9                 Smirnov      obs 0.35 : egales exact 55, 1e-12 127, 1e-9 127, 1e-7 127 ; ecarts entre simulees <=1e-12 : 5, ]1e-12;1e-9] : 0 ; etendue 0.2 a 1
+ln T=9 : 1 statistique(s) relevee(s) sur 32
+  ln T=11                Smirnov      obs 0.4 : egales exact 67, 1e-12 131, 1e-9 131, 1e-7 131 ; ecarts entre simulees <=1e-12 : 14, ]1e-12;1e-9] : 0 ; etendue 0.167 a 1
+ln T=11 : 1 statistique(s) relevee(s) sur 32
+ln T=12 : 0 statistique(s) relevee(s) sur 32
+ln T=13 : 0 statistique(s) relevee(s) sur 32
+  ln T=15                Smirnov      obs 0.321429 : egales exact 46, 1e-12 76, 1e-9 76, 1e-7 76 ; ecarts entre simulees <=1e-12 : 22, ]1e-12;1e-9] : 0 ; etendue 0.161 a 0.875
+ln T=15 : 1 statistique(s) relevee(s) sur 32

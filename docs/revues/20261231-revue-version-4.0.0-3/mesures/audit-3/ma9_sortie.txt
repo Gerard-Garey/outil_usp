@@ -1,0 +1,32 @@
+(a) mean(z) 1.526557e-16  somme(z^2)-T -5.145956e-08  relatif -6.432445e-09 
+    delta*=1 : 490  delta*=0 : 463  interieur : 46  sd moyenne z* a 1 : 2.443178e-16  a 0 : 0.01696294 
+    1-delta = 1e-07  mean(z) = NaN 
+    1-delta = 5e-07  mean(z) = NaN 
+    1-delta = 9e-07  mean(z) = NaN 
+Warning messages:
+1: In log(y/x) : NaNs produced
+2: In log(y/x) : NaNs produced
+3: In log(y/x) : NaNs produced
+<environment: namespace:bit64>
+(b) courant 
+  T=6 double     : sigma 0.0933944736 T 6 ; TOST diagnostic stat -1.095734 p NA INFO
+  T=6 integer64  : sigma 0.0871308679 T 8 ; TOST test stat 1.236077 p 0.1313115 ALERTE
+  Delta = 9 double    : sigma 0.0871308679 T 8 ; TOST test stat 1.207707 p 0.1363003 ALERTE
+  Delta = 9 integer64 : sigma 0.0871308679 T 8 ; TOST test stat 1.230606 p 0.132261 ALERTE
+  Delta = 12 double    : sigma 0.0871308679 T 8 ; TOST test stat 1.735109 p 0.06670468 OK
+  Delta = 12 integer64 : sigma 0.0871308679 T 8 ; TOST test stat 1.758008 p 0.06462541 OK
+  Delta = 15 double    : sigma 0.0871308679 T 8 ; TOST test stat 2.262512 p 0.0321629 OK
+  Delta = 15 integer64 : sigma 0.0871308679 T 8 ; TOST test stat 2.285411 p 0.0311676 OK
+  Delta = 20 double    : sigma 0.0871308679 T 8 ; TOST test stat 3.141516 p 0.01001464 OK
+  Delta = 20 integer64 : sigma 0.0871308679 T 8 ; TOST test stat 3.164415 p 0.009727937 OK
+(b) 4c5423d2 
+  T=6 double     : sigma 0.0933944736 T 6 ; TOST diagnostic stat -1.095734 p NA INFO
+  T=6 integer64  : sigma 0.0871308679 T 8 ; TOST test stat 1.236077 p 0.1313115 ALERTE
+  Delta = 9 double    : sigma 0.0871308679 T 8 ; TOST test stat 1.207707 p 0.1363003 ALERTE
+  Delta = 9 integer64 : sigma 0.0871308679 T 8 ; TOST test stat 1.230606 p 0.132261 ALERTE
+  Delta = 12 double    : sigma 0.0871308679 T 8 ; TOST test stat 1.735109 p 0.06670468 OK
+  Delta = 12 integer64 : sigma 0.0871308679 T 8 ; TOST test stat 1.758008 p 0.06462541 OK
+  Delta = 15 double    : sigma 0.0871308679 T 8 ; TOST test stat 2.262512 p 0.0321629 OK
+  Delta = 15 integer64 : sigma 0.0871308679 T 8 ; TOST test stat 2.285411 p 0.0311676 OK
+  Delta = 20 double    : sigma 0.0871308679 T 8 ; TOST test stat 3.141516 p 0.01001464 OK
+  Delta = 20 integer64 : sigma 0.0871308679 T 8 ; TOST test stat 3.164415 p 0.009727937 OK

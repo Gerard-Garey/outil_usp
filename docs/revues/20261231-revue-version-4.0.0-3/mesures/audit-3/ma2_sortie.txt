@@ -1,0 +1,26 @@
+bit64 charge : FALSE 
+integer64 relu, bit64 absent                                 REFUS : Serie x_t de classe integer64 (entiers du paquet bit64) : ses valeurs ne peuvent pas etre lues, bit64 n'etant  | Serie y_t de classe integer64 (entiers du paquet bit64) : ses valeurs ne peuvent pas etre lues, bit64 n'etant 
+integer64 yt seul, bit64 absent                              REFUS : Serie y_t de classe integer64 (entiers du paquet bit64) : ses valeurs ne peuvent pas etre lues, bit64 n'etant 
+<environment: namespace:bit64>
+integer64 relu, bit64 charge                                 sigma_usp 0.1114524114 IDENTIQUE
+integer64 attache                                            sigma_usp 0.1114524114 IDENTIQUE
+integer64 T = 5                                              sigma_usp 0.1196520418 IDENTIQUE
+integer64 inverse                                            sigma_usp 0.1114524114 IDENTIQUE
+triangle matrice integer64                                   sigma_usp 0.0497764613 IDENTIQUE
+triangle data.frame integer64                                sigma_usp 0.0497764613 IDENTIQUE
+classes fread : integer64 integer64 integer64 integer64 integer64 integer64 integer64 integer64 
+triangle data.table::fread                                   sigma_usp 0.0497764613 IDENTIQUE
+zoo x2                                                       REFUS : Serie de classe zoo (x_t) : l'outil ne lit pas ses dates. Verifier d'abord que chaque serie porte une seule va | Serie de classe zoo (y_t) : l'outil ne lit pas ses dates. Verifier d'abord que chaque serie porte une seule va
+zooreg annuel x2                                             REFUS : Serie de classe zooreg (x_t) : l'outil ne lit pas ses dates. Verifier d'abord que chaque serie porte une seule | Serie de classe zooreg (y_t) : l'outil ne lit pas ses dates. Verifier d'abord que chaque serie porte une seule
+xts x2                                                       REFUS : Serie de classe xts (x_t) : l'outil ne lit pas ses dates. Verifier d'abord que chaque serie porte une seule va | Serie de classe xts (y_t) : l'outil ne lit pas ses dates. Verifier d'abord que chaque serie porte une seule va
+colonnes d'un zoo                                            REFUS : Serie de classe zoo (x_t) : l'outil ne lit pas ses dates. Verifier d'abord que chaque serie porte une seule va | Serie de classe zoo (y_t) : l'outil ne lit pas ses dates. Verifier d'abord que chaque serie porte une seule va
+colonnes d'un zoo, coredata                                  sigma_usp 0.1114524114 IDENTIQUE
+triangle zoo                                                 sigma_usp 0.0497764613 DIFFERENT
+triangle xts                                                 sigma_usp 0.0497764613 DIFFERENT
+ts issues de as.ts(zooreg)                                   sigma_usp 0.1114524114 IDENTIQUE
+window() de ts : periodes communes                           sigma_usp 0.1114524114 IDENTIQUE
+argument T integer64, bit64 attache                          sigma_usp 0.1114524114 DIFFERENT
+argument B integer64, bit64 attache                          ERREUR R : B = structure(4.89124989382834e-322, class = "integer64") : le nombre de replications bootstrap doit etre un nombre entier au moins egal a 99 (B_MIN_USAGE) ; en appel direct, un nombre seul, sans attribut.
+argument seed integer64, bit64 attache                       ERREUR R : seed = structure(3.45845952088873e-323, class = "integer64") : la graine doit etre un nombre entier compris entre -2147483647 et 2147483647 ; elle est obligatoire, faute de quoi le calcul ne serait pas reproductible (en appel direct : un nombre seul, sans attribut, NULL refuse).
+argument segment integer64, bit64 attache                    ERREUR R : segment = structure(4.94065645841247e-324, class = "integer64") : un nombre scalaire fini entier, sans attribut, est attendu (numero de segment de l'annexe II ou XIV ; texte refuse, sans conversion).
+argument delta_equiv integer64, bit64 attache                sigma_usp 0.1114524114 DIFFERENT

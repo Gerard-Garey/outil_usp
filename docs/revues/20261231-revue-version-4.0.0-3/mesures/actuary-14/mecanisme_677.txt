@@ -1,0 +1,75 @@
+[1] "LC_CTYPE=C.UTF-8;LC_NUMERIC=C;LC_TIME=C.UTF-8;LC_COLLATE=C.UTF-8;LC_MONETARY=C.UTF-8;LC_MESSAGES=C;LC_PAPER=C;LC_NAME=C;LC_ADDRESS=C;LC_TELEPHONE=C;LC_MEASUREMENT=C;LC_IDENTIFICATION=C"
+moteur 3a07c6041b1b2d42bb4a5df9c7d5c098 
+J1 : delta0 = 1 ; jeux a ratios ex aequo a 1e-12 : 0 sur 2000 ; plus petit ecart de ln(y/x) : 1.734965e-06 
+  b = 96 : delta* = 1 
+  ecart max entre ln(y**_96/x) centre-reduit et ln(y*_96/x) centre-reduit : 5.77316e-15 
+          queue         obs      diff_96 exact tolerant autres_a_1e12
+AD         haut   0.5104239  1.25944e-12 0.194    0.194             0
+CvM        haut   0.0914936  2.23946e-13 0.136    0.136             0
+KS         haut   0.2617007  2.39253e-13 0.110    0.110             0
+SW          bas   0.8943089 -1.22125e-15 0.263    0.263             0
+SF          bas   0.9080858 -7.77156e-16 0.300    0.300             0
+JB         haut   0.7218488  2.66454e-15 0.408    0.408             0
+DW         deux   1.4338004  4.44089e-16 0.414    0.416             0
+supF       haut   9.0508804  3.55271e-15 0.105    0.105             0
+CUSUM      haut   0.9932741  0.00000e+00 0.081    0.081             0
+Grubbs     haut   1.5971907 -1.33227e-15 0.607    0.608             0
+Lillie     haut   0.2472346  1.77636e-15 0.148    0.148             0
+Intercept  deux   1.7591005 -4.22892e-03 0.152    0.152             0
+RESET      haut   2.3187231 -8.88999e-03 0.206    0.206             0
+BP         haut   1.8777309 -7.99361e-15 0.202    0.203             0
+BP79       haut   0.6040903 -5.55112e-15 0.367    0.368             0
+White      haut   1.9925874 -1.11022e-15 0.482    0.483             0
+GQ         deux   1.9327357 -2.88658e-15 0.524    0.526             0
+BF         haut   0.3695060  1.33227e-15 0.536    0.536             0
+Smirnov    haut   0.5000000  0.00000e+00 0.777    0.777           549
+LB2        haut   2.7821676 -1.06581e-14 0.292    0.293             0
+Runs       deux  -0.7637626  0.00000e+00 0.724    0.724           245
+MK         deux  -0.8660254  0.00000e+00 0.442    0.442            72
+SpearVol   deux 124.0000000  0.00000e+00 0.276    0.276            10
+SpearTps   deux 120.0000000  0.00000e+00 0.334    0.334            20
+DAgo       deux  -0.4800235  0.00000e+00 0.600    0.600             0
+CoxStuart  haut   1.0000000  0.00000e+00 0.631    0.631           503
+DWr        deux   1.4484647  9.28312e-04 0.428    0.428             0
+Runsr      deux  -0.7637626  0.00000e+00 0.726    0.726           245
+supFr      haut   9.0509398 -3.97220e-03 0.103    0.103             0
+CUSUMr     haut   0.9932754 -8.69158e-05 0.077    0.077             0
+Grubbsr    haut   1.4986305 -4.86727e-03 0.784    0.784             0
+Bartels    deux   1.6190476  0.00000e+00 0.634    0.634            10
+          autres_au_bit change
+AD                    0       
+CvM                   0       
+KS                    0       
+SW                    0       
+SF                    0       
+JB                    0       
+DW                    0     <<
+supF                  0       
+CUSUM                 0       
+Grubbs                0     <<
+Lillie                0       
+Intercept             0       
+RESET                 0       
+BP                    0     <<
+BP79                  0     <<
+White                 0     <<
+GQ                    0     <<
+BF                    0       
+Smirnov             549       
+LB2                   0     <<
+Runs                245       
+MK                   72       
+SpearVol             10       
+SpearTps             20       
+DAgo                  0       
+CoxStuart           503       
+DWr                   0       
+Runsr               245       
+supFr                 0       
+CUSUMr                0       
+Grubbsr               0       
+Bartels              10       
+J2 : delta0 = 0.6639907 ; jeux a ratios ex aequo a 1e-12 : 0 sur 2000 ; plus petit ecart de ln(y/x) : 1.021972e-06 
+  b = 96 : delta* = 1 
+  ecart max entre ln(y**_96/x) centre-reduit et ln(y*_96/x) centre-reduit : 0.10859 
+  simulations proches sans etre egales (1e-12) : 0 

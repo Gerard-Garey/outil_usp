@@ -1,0 +1,92 @@
+VUE   rc=1 13s pose : Version non comparee
+        [ECHEC] pose refusee : Version de DESCRIPTION (1.2.3) differente du nom (v1.2.4)
+VUE   rc=1 14s pose : message vide admis
+        [ECHEC] pose refusee : message vide (en-tete seul)
+        [ECHEC] pose refusee : message de blancs seuls
+        [ECHEC] pose refusee : push refuse par origin, etiquette locale retiree
+VUE   rc=1 14s pose : origin inaccessible lu comme etiquette absente
+        [ECHEC] pose refusee : origin inaccessible : ls-remote en erreur, pas une absence
+VUE   rc=1 12s pose : etiquette locale non retiree
+        [ECHEC] pose refusee : message altere (ligne ajoutee a la creation)
+        [ECHEC] pose refusee : nettoyage par defaut de git (lignes en « # » retirees)
+        [ECHEC] pose refusee : dernier saut de ligne perdu
+VUE   rc=1 12s pose : cleanup verbatim retire
+        [ECHEC] pose refusee : message altere (ligne ajoutee a la creation)
+        [ECHEC] pose refusee : nettoyage par defaut de git (lignes en « # » retirees)
+        [ECHEC] pose refusee : dernier saut de ligne perdu
+VUE   rc=1 12s pose : objet relu non compare a la cible
+        [ECHEC] pose refusee : etiquette creee sur un autre commit
+        [ECHEC] pose refusee : DESCRIPTION absent a la cible
+        [ECHEC] pose refusee : DESCRIPTION sans ligne Version
+VUE   rc=1 14s pose : ancetre non exige (texte garde)
+        [ECHEC] pose refusee : cible hors de main
+        [ECHEC] pose refusee : cible introuvable
+        [ECHEC] pose refusee : workflows de la cible differents de ceux de main
+VUE   rc=1 13s garde : comparaison vide admise
+        [ECHEC] workflows C0 C1 (cible sans workflow) : code 2, comparaison vide, jamais 0
+        [ECHEC] workflows C0 C0p (aucun workflow des deux cotes, diff vide) : code 2, jamais 0
+        [ECHEC] workflows C1 C0 (reference sans workflow) : code 2
+VUE   rc=1 12s repli : ancetre
+        [ECHEC] repli refuse : etiquette locale « origin/main » : cible hors de main
+        [ECHEC] repli refuse : cible hors d'origin/main
+        [ECHEC] repli refuse : cible introuvable
+VUE   rc=1 12s repli : version
+        [ECHEC] repli refuse : Version (1.2.3) differente du nom (v1.2.4)
+        [ECHEC] repli refuse : meme controle, a gauche de « && »
+        [ECHEC] repli refuse : meme controle, dans un « if »
+VUE   rc=1 12s repli : entete
+        [ECHEC] repli refuse : en-tete sans ligne « cible »
+        [ECHEC] repli refuse : en-tete : ligne 2 non vide
+        [ECHEC] repli refuse : ligne 1 d'une autre cible
+VUE   rc=1 11s repli : ligne 1
+        [ECHEC] repli refuse : ligne 1 d'une autre cible
+        [ECHEC] repli refuse : ligne 1 avec espaces en trop (admise par la garde seule)
+        [ECHEC] repli refuse : message vide
+VUE   rc=1 11s repli : message vide
+        [ECHEC] repli refuse : message vide
+        [ECHEC] repli refuse : message de blancs seuls
+        [ECHEC] repli refuse : etiquette locale anterieure, non touchee
+VUE   rc=1 12s repli : message relu
+        [ECHEC] repli refuse : message altere (ligne ajoutee)
+        [ECHEC] repli refuse : message altere, a gauche de « && »
+        [ECHEC] repli refuse : lignes en « # » retirees
+VUE   rc=1 12s repli : cible relue
+        [ECHEC] repli refuse : etiquette creee sur un autre commit
+        [ECHEC] repli refuse : message relu vide
+        [ECHEC] repli refuse : message altere (ligne ajoutee)
+VUE   rc=1 11s repli : replace
+        [ECHEC] repli refuse : « git replace » local prete a la cible la version du nom
+        [ECHEC] repli refuse : fichier d'etiquette absent d'origin/main
+        [ECHEC] repli refuse : fichier local introuvable
+VUE   rc=1 12s repli : follow-tags
+        [ECHEC] repli, cas nominal (clone en retard) : code 0, seule v1.2.3 sur origin, a la bonne cible
+VUE   rc=1 11s repli : fichier deja sur main
+        [ECHEC] repli refuse : etiquette locale « origin/main » : fichier sur main, copie locale
+        [ECHEC] repli refuse : etiquette locale « origin/main » : cible hors de main
+        [ECHEC] repli refuse : cible hors d'origin/main
+VUE   rc=1 10s repli : source admis
+        [ECHEC] repli refuse : charge par « source », a gauche de « && »
+        [ECHEC] repli refuse : dossier temporaire impossible
+        [ECHEC] repli refuse : fetch de main en echec
+VUE   rc=1 12s repli : nom court de main
+        [ECHEC] repli refuse : etiquette locale « origin/main » : fichier retire de main
+        [ECHEC] repli refuse : etiquette locale « origin/main » : fichier sur main, copie locale
+        [ECHEC] repli refuse : etiquette locale « origin/main » : cible hors de main
+VUE   rc=1 14s repli : SHA abrege
+        [ECHEC] repli refuse : cible abregee
+        [ECHEC] repli refuse (sans set -e) : cible abregee
+SURVIT rc=0 23s transmission : bareme a la validation de la serie
+SURVIT rc=0 21s transmission : bareme a la validation du triangle
+SURVIT rc=0 25s transmission : alpha aux controles A
+VUE   rc=1 17s transmission : bareme aux controles A
+        [ECHEC] #708 segment : sigma standard et controles A du segment, egal a l'appel direct
+VUE   rc=1 18s transmission : bareme au jackknife
+        [ECHEC] #708 bareme : jackknife, egal a l'appel direct
+VUE   rc=1 24s transmission : graine du LR
+        [ECHEC] #708 seed : rapport de vraisemblance aux bornes de delta, egal a l'appel direct
+        [ECHEC] #708 alpha : lignes de la batterie au seuil saisi, egal a l'appel direct
+VUE   rc=1 81s echec_attendu : tout echec admis
+        [ECHEC] #736 echec_attendu() : une erreur R, NA ou NULL est un echec, FALSE un echec attendu
+VUE   rc=1 80s proche : longueur nulle admise
+        [ECHEC] #736 proche() : longueur nulle d'un cote ou des deux, erreur R
+SURVIT rc=0 54s tableau 749 : garde d ecrasement retiree

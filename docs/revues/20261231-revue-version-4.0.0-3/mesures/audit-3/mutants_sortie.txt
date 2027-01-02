@@ -1,0 +1,92 @@
+0 p_mc au bit [test_plancher_mc] remplacements 1 code 1 TUE : TOTAL : 55 assertions, 51 ok, 4 echec(s), 0 echec(s) attendu(s) (defauts connus), 0 succes inattendu(s)
+      [ECHEC] #712 : sim = 979 x 0 et 20 x (1 - 1e-15), obs = 1, extremes c(NA, 1) -> p_mc = p_min_mc = 21/1000 (0,001 au comptage exact)
+      [ECHEC] #712 engine_p_mc() : egalites au dernier bit comptees dans les trois sens (71, 41 et 82 sur 101), que l'observee soit la plus grande ou la plus petite
+      [ECHEC] #712 coin 7 x 7, graine 12 : cinq egalites, p de la correlation entre annees de developpement = 0,050, ALERTE
+1 minP au bit [test_p_famille] remplacements 1 code 1 TUE : TOTAL : 30 assertions, 28 ok, 2 echec(s), 0 echec(s) attendu(s) (defauts connus), 0 succes inattendu(s)
+      [ECHEC] #712 egalites perturbees au dernier bit : a / N = p_mc d'engine_p_mc() au bit pres, numerateurs 11, 22, 50, 8, 37, 24 et p de famille 34/61
+      [ECHEC] #712 fk_recalcul() des scripts de mesure : identique au moteur sur un calcul a egalites perturbees (coin 6 x 6, graine 3 ; p globale 0,155)
+      ECHEC
+2 garde p_min_mc retiree [test_plancher_mc] remplacements 1 code 1 TUE : TOTAL : 55 assertions, 54 ok, 1 echec(s), 0 echec(s) attendu(s) (defauts connus), 0 succes inattendu(s)
+      [ECHEC] U125-1 garde C2 : simulations a 8e-13 sous l'extremite 1, observee a 5e-13 au-dessus -> p_min_mc = p_mc = 0,001 (formule seule : 21/1000)
+      ECHEC
+3 Runsr de la ligne lu au bootstrap [test_ex_aequo] remplacements 1 code 1 TUE : TOTAL : 59 assertions, 46 ok, 13 echec(s), 0 echec(s) attendu(s) (defauts connus), 0 succes inattendu(s)
+      [ECHEC] run_engine() sur la serie : delta = 1 (pi_t constant, p exactes attribuables)
+      [ECHEC] Spearman x2 et Mann-Kendall : p exacte et p_min NA, motif ex aequo, Monte-Carlo retenue (Spearman-temps : diagnostic par decision, #299, motif joint par usp_tests
+      [ECHEC] Cox-Stuart : m = 3 sur n_p = 4 affiche, p_mc non calculee (motif ex aequo)
+4 suites : ex aequo non exclus [test_ex_aequo] remplacements 1 code 1 TUE : TOTAL : 59 assertions, 48 ok, 11 echec(s), 0 echec(s) attendu(s) (defauts connus), 0 succes inattendu(s)
+      [ECHEC] Catalogue Monte-Carlo : memes statistiques observees que usp_tests() (SpearVol, SpearTps, MK, Smirnov) ; Runs et Runsr non definies, Z des lignes calcule (#713)
+      [ECHEC] #713 .runs_stat_mc() et .runs_motif_mc(), n impair, egalite a la mediane
+      [ECHEC] #713 .runs_stat_mc() et .runs_motif_mc(), n pair, egalite a la mediane
+5 suites MW : replications aussi exclues [test_ex_aequo] remplacements 1 code 1 TUE : TOTAL : 59 assertions, 58 ok, 1 echec(s), 0 echec(s) attendu(s) (defauts connus), 0 succes inattendu(s)
+      [ECHEC] #713 Merz-Wuthrich : non definie a l'observe seul, une replication a ex aequo a la mediane garde son Z
+      ECHEC
+6 condition d'ex aequo a length(z) [test_ex_aequo] remplacements 1 code 1 TUE : TOTAL : 59 assertions, 57 ok, 2 echec(s), 0 echec(s) attendu(s) (defauts connus), 0 succes inattendu(s)
+      [ECHEC] #713 .runs_stat_mc() et .runs_motif_mc(), n impair, une valeur a la mediane
+      [ECHEC] #713 Merz-Wuthrich, deux residus egaux loin de la mediane (n1 + n2 = 26) : p Monte-Carlo gardee
+      ECHEC
+7 T_MAX_LOI_MK 48 [test_lois_exactes] remplacements 1 code 1 TUE : TOTAL : 144 assertions, 140 ok, 4 echec(s), 0 echec(s) attendu(s) (defauts connus), 0 succes inattendu(s)
+      [ECHEC] MK n=49 : p exacte = cor.test(kendall, exact = TRUE)
+      [ECHEC] #714 MK n = 49 : p exacte egale aux valeurs en dur, a 2/n! a S maximal, et a cor.test(kendall, exact = TRUE), S des deux signes
+      [ECHEC] #714 MK n = 49 : loi de masse 1, symetrique, strictement positive, support -1176 a 1176 par pas de 2
+8 loi_mk toujours exacte [test_regimes_p_exactes] remplacements 1 code 1 TUE : TOTAL : 94 assertions, 91 ok, 3 echec(s), 0 echec(s) attendu(s) (defauts connus), 0 succes inattendu(s)
+      [ECHEC] #714 MK a T = 50, pi_t constant : p Monte-Carlo retenue, loi non dite exacte, raison en tete du commentaire
+      [ECHEC] #714 MK avec ex aequo a pi_t constant, T = 8 et 13 : p Monte-Carlo retenue, loi 'exacte sans ex aequo seulement', raison dans le commentaire
+      [ECHEC] #714 MK a pi_t variable : libelle inchange sans ex aequo jusqu'a T = 49 ; ex aequo et T > 49 nommes
+9 LR* non annule dans la bande [test_lr_delta] remplacements 1 code 1 TUE : TOTAL : 49 assertions, 47 ok, 2 echec(s), 0 echec(s) attendu(s) (defauts connus), 0 succes inattendu(s)
+      [ECHEC] U12 volumes dans la bande (etendue relative 9e-07) : LR et LR* exactement nuls aux deux bornes, p du melange 1, p_mc NA au motif de dispersion nulle (#715)
+      [ECHEC] U12 volumes dans la bande (etendue relative 9e-07) : lignes LR egales a celles de volumes exactement constants, estim a 1e-5 pres, sans phrase d'incompatibilite (
+      ECHEC
+10 LR non annule dans la bande [test_lr_delta] remplacements 1 code 1 TUE : TOTAL : 49 assertions, 45 ok, 4 echec(s), 0 echec(s) attendu(s) (defauts connus), 0 succes inattendu(s)
+      [ECHEC] U12 volumes dans la bande (etendue relative 3.4e-07) : LR et LR* exactement nuls aux deux bornes, p du melange 1, p_mc NA au motif de dispersion nulle (#715)
+      [ECHEC] U12 volumes dans la bande (etendue relative 3.4e-07) : lignes LR egales a celles de volumes exactement constants, estim a 1e-5 pres, sans phrase d'incompatibilite
+      [ECHEC] U12 volumes dans la bande (etendue relative 9e-07) : LR et LR* exactement nuls aux deux bornes, p du melange 1, p_mc NA au motif de dispersion nulle (#715)
+11 au_bord jamais NA [test_volumes_constants] remplacements 1 code 1 TUE : TOTAL : 51 assertions, 50 ok, 1 echec(s), 0 echec(s) attendu(s) (defauts connus), 0 succes inattendu(s)
+      [ECHEC] plots_data$surface$au_bord : NA dans la bande et a volumes exactement constants, TRUE a delta = 1, FALSE a delta interieur (#715)
+      ECHEC
+12 ordre inverse non controle [test_series_ts] remplacements 1 code 1 TUE : TOTAL : 87 assertions, 85 ok, 2 echec(s), 0 echec(s) attendu(s) (defauts connus), 0 succes inattendu(s)
+      [ECHEC] #732 serie ts en ordre inverse, xt, yt ou les deux, avec et sans T : refus motive
+      [ECHEC] #732 defauts cumules : un motif chacun, sans doublon ; T refuse cite en plus
+      ECHEC
+13 integer64 d'un data.frame non signale [test_series_ts] remplacements 1 code 1 TUE : TOTAL : 87 assertions, 86 ok, 1 echec(s), 0 echec(s) attendu(s) (defauts connus), 0 succes inattendu(s)
+      [ECHEC] #732 reserve2 : triangle integer64, matrice ou colonnes d'un data.frame : objet des doubles, ou refus motive
+      ECHEC
+14 regressions : coef longueur 2 [test_origine_non_identifiable] remplacements 1 code 1 TUE : TOTAL : 17 assertions, 11 ok, 6 echec(s), 0 echec(s) attendu(s) (defauts connus), 0 succes inattendu(s)
+      [ECHEC] T4 : regressions du graphique, a et b NA tous les deux en j = 1 et j = 5 seulement (#729)
+      [ECHEC] T4 : plot_mw_regressions() en base R, six nuages, six droites f_j et quatre droites avec constante (#729)
+      [ECHEC] T4 : plot_mw_regressions() en plotly, six nuages, six droites f_j et quatre droites avec constante (#729)
+15 D'Agostino : motif T < 8 partout [test_statistiques] remplacements 1 code 1 TUE : TOTAL : 88 assertions, 87 ok, 1 echec(s), 0 echec(s) attendu(s) (defauts connus), 0 succes inattendu(s)
+      [ECHEC] D'Agostino (#733) : usp_tests(), z constant a T = 8 -> non applicable, motif residus constants ; T = 7 -> motif T < 8 inchange
+      ECHEC
+16 loi_ind_r retiree [test_regimes_p_exactes] remplacements 1 code 1 TUE : TOTAL : 94 assertions, 93 ok, 1 echec(s), 0 echec(s) attendu(s) (defauts connus), 0 succes inattendu(s)
+      [ECHEC] Champ loi de DWr et Grubbsr (#694) : pi_t constant (exact, bande) -> ratios lognormaux non normaux ; pi_t variable (J2, f8) -> ratios heteroscedastiques
+      ECHEC
+17 LR = 0 ecrit a LR > 0 [test_textes_inconditionnels] remplacements 1 code 1 TUE : TOTAL : 24 assertions, 23 ok, 1 echec(s), 0 echec(s) attendu(s) (defauts connus), 0 succes inattendu(s)
+      [ECHEC] U182-2 LR a p_mc absente (B = 40, replications insuffisantes) : aucune lecture de p_mc ; "LR = 0" a la borne ou LR vaut 0 seulement, texte neutre a celle ou LR > 
+      ECHEC
+18 seuil de la constante a l'unite [test_constante_ponderee] remplacements 1 code 1 TUE : TOTAL : 37 assertions, 36 ok, 1 echec(s), 0 echec(s) attendu(s) (defauts connus), 0 succes inattendu(s)
+      [ECHEC] Seuil de rejet de la constante (#694) : volumes de 10 a 1 280, seuil inferieur a 1 % (recalcule par lm()) imprime a deux chiffres significatifs, jamais "0 %"
+      ECHEC
+19 empreinte : attributs omis [test_rapport_html] remplacements 1 code 1 TUE : TOTAL : 406 assertions, 402 ok, 4 echec(s), 0 echec(s) attendu(s) (defauts connus), 0 succes inattendu(s)
+      [ECHEC] Empreinte #731 : un nom de champ change l'empreinte
+      [ECHEC] Empreinte #731 : la classe change l'empreinte
+      [ECHEC] Empreinte #731 : noms, deux empreintes
+20 empreinte : ordre des attributs [test_rapport_html] remplacements 1 code 1 TUE : TOTAL : 406 assertions, 405 ok, 1 echec(s), 0 echec(s) attendu(s) (defauts connus), 0 succes inattendu(s)
+      [ECHEC] Empreinte #731 : confondus par construction, entier et double egaux, NA entier et NA double, 0 et -0, ordre des attributs
+      ECHEC
+21 empreinte : -0 distinct [test_rapport_html] remplacements 1 code 1 TUE : TOTAL : 406 assertions, 405 ok, 1 echec(s), 0 echec(s) attendu(s) (defauts connus), 0 succes inattendu(s)
+      [ECHEC] Empreinte #731 : confondus par construction, entier et double egaux, NA entier et NA double, 0 et -0, ordre des attributs
+      ECHEC
+22 empreinte : 15 chiffres [test_rapport_html] remplacements 1 code 1 TUE : TOTAL : 406 assertions, 405 ok, 1 echec(s), 0 echec(s) attendu(s) (defauts connus), 0 succes inattendu(s)
+      [ECHEC] Empreinte #731 : un nombre, d'un ulp change l'empreinte
+      ECHEC
+23 empreinte : longueur du texte omise [test_rapport_html] remplacements 1 code 1 TUE : TOTAL : 406 assertions, 405 ok, 1 echec(s), 0 echec(s) attendu(s) (defauts connus), 0 succes inattendu(s)
+      [ECHEC] Empreinte #731 : NA texte et "NA", deux empreintes
+      ECHEC
+24 tolerance des periodes 1 [test_series_ts] remplacements 1 code 1 TUE : TOTAL : 87 assertions, 78 ok, 9 echec(s), 0 echec(s) attendu(s) (defauts connus), 0 succes inattendu(s)
+      [ECHEC] #732 periodes differentes : refus au motif exact, sans T, a T = 5 et a T = 8, primes et reserve no 1
+      [ECHEC] #732 periodes differentes : meme motif des deux validateurs appeles directement
+      [ECHEC] #732 ouverture x_t datee de l'exercice precedent : refus au motif exact, sans T, a T = 5 et a T = 8, primes et reserve no 1
+25 cellule nommee i et j echanges [test_merz_wuthrich_suite] remplacements 1 code 1 TUE : TOTAL : 162 assertions, 160 ok, 2 echec(s), 0 echec(s) attendu(s) (defauts connus), 0 succes inattendu(s)
+      [ECHEC] M4 (#300) : ligne de mw_tests() = entree MinP4 du catalogue (statistique observee identique), fonction, H0, loi, Bonferroni en p non simulee, p Monte-Carlo retenu
+      [ECHEC] M4 (#733) : triangle 8 x 5 (aucune colonne n_j = 3) et colonne n_j = 3 degeneree -> cellule nommee, parenthese n_j = 3 omise
+      ECHEC

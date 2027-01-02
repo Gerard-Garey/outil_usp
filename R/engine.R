@@ -4476,8 +4476,8 @@ usp_poids_gls <- function(x, pi) {
 # branche calculee (p_bas, p_haut a NA, et non absents : sprintf() sur NULL
 # rendait un detail character(0) qui faisait planter engine_table_tests()) et
 # le motif, "volumes constants" (regression y ~ x non definie) ou "marge"
-# (sans delta_abs : theta non fini ou <= 0 ; avec delta_abs : delta_abs non
-# fini ou <= 0 ; theta est alors ignore). Les volumes constants priment sur la
+# (sans delta_abs : theta non fini, <= 0 ou de classe integer64, #771 ; avec
+# delta_abs : delta_abs de meme ; theta est alors ignore). Les volumes constants priment sur la
 # marge. ddl = T - 2 y est renseigne : il ne depend que de T, pas de la
 # regression, et le garder donne aux deux branches les memes noms de champs.
 # theta = Inf donnait Delta = Inf, p = 0 et un verdict OK "preuve positive" :
@@ -4502,8 +4502,8 @@ test_tost_intercept <- function(x, y, pi, theta = 0.10, delta_abs = NULL,
   # constants, avant la marge.
   motif <- if (usp_volumes_constants(x)) "volumes constants"
   else if (usp_pertes_constantes(y)) "pertes constantes"
-  else if ((is.null(delta_abs) && (!is.finite(theta) || theta <= 0)) ||
-           (!is.null(delta_abs) && (!is.finite(delta_abs) || delta_abs <= 0))) "marge"
+  else if ((is.null(delta_abs) && (inherits(theta, "integer64") || !is.finite(theta) || theta <= 0)) ||
+           (!is.null(delta_abs) && (inherits(delta_abs, "integer64") || !is.finite(delta_abs) || delta_abs <= 0))) "marge"
   else NA_character_
   non_applicable <- function(motif)
     list(stat = NA_real_, p = NA_real_, delta = NA_real_,
@@ -7157,8 +7157,8 @@ usp_tests <- function(fit, boot, alpha = 0.10,
         # pente et Fisher.
         "pertes constantes" = txt_pertes_cst_test,
         "marge" = paste("marge Delta invalide (sans delta_equiv : theta_equiv non",
-                        "fini ou <= 0 ; ou delta_equiv non fini ou <= 0) : test",
-                        "non applicable"),
+                        "fini, <= 0 ou de classe integer64 ; ou delta_equiv non",
+                        "fini, <= 0 ou de classe integer64) : test non applicable"),
         # La valeur de Delta n'est pas imprimee (elle est dans estim) : sur
         # les donnees de test, 0,1 * moyenne(y) = 8,5005 tombe sur un point
         # de bascule de %.4g, et une perturbation relative de 1e-12 des
@@ -8902,9 +8902,15 @@ engine_lire_csv <- function(chemin, entete = TRUE, sep = ",") {
 # Renvoie list(ok, erreurs, xt, yt, n, avertissements_lecture).
 # avertissements_lecture (issue #569, decision Q-66-6 (a), texte d'actuary) :
 # information propre au fichier lu, que run_engine(), qui recoit des
-# vecteurs deja ranges, ne peut pas voir ; un seul motif quand le tri par t
-# change l'ordre des lignes (any(o != seq_along(o)), o <- order(t)),
-# character(0) sinon : fichier deja range, sans colonne t, ou refus.
+# vecteurs deja ranges, ne peut pas voir. Deux informations, exclusives l'une
+# de l'autre, et character(0) dans les autres cas, dont tout refus :
+#  - colonne t presente : le tri par t change l'ordre des lignes
+#    (any(o != seq_along(o)), o <- order(t), #569) ;
+#  - aucune colonne designee par t, et une colonne autre que xt et yt porte au
+#    moins une valeur (#770, regle et texte d'actuary) : les annees n'ont pas
+#    ete controlees ; les colonnes non lues sont citees par leur position dans
+#    le tableau recu et leur en-tete. Aucun refus, aucun titre ("annee",
+#    "exercice"...) reconnu a la place de t.
 # Restituee par l'application sous le statut du fichier, comme le champ de
 # meme nom d'engine_lire_triangle() (#518).
 # Regle des lignes et colonnes vides, commune a la lecture des series
@@ -9404,8 +9410,19 @@ MOTIF_LIGNE1_VIDE <- paste("Ligne 1 du fichier sans aucune valeur : l'en-tete du
   suppressWarnings(as.numeric(v))
 }
 
+# Motif de refus de colonnes lues mais masquees, ou de largeur nulle, dans le
+# classeur (#749, texte d'actuary) ; k : positions, citees par leurs lettres.
+# Commun aux deux fonctions qui suivent. Motif "erreurs", et non erreur levee :
+# seule l'interpretation sait quelles colonnes servent.
+MOTIF_COLONNES_MASQUEES <- "Colonne(s) %s de la feuille lue : masquee(s) ou de largeur nulle, alors que l'outil les lit. Leurs valeurs seraient lues sans etre visibles dans le tableur. Afficher ces colonnes, verifier leurs valeurs, supprimer celles qui ne doivent pas etre lues, puis enregistrer le classeur."
+.motif_colonnes_masquees <- function(k)
+  sprintf(MOTIF_COLONNES_MASQUEES, .liste_positions(vapply(k, .col_lettre, "")))
+
 engine_lire_donnees_csv <- function(df) {
   .engine_point_decimal()
+  # Colonnes masquees du classeur (#749), lues avant toute selection de
+  # colonnes, qui perdrait l'attribut.
+  masquees <- attr(df, "colonnes_masquees", exact = TRUE)
   err <- character(0)
   avert_lecture <- character(0)
   # Retour de refus : memes champs qu'un succes, avertissements_lecture vide
@@ -9493,6 +9510,10 @@ engine_lire_donnees_csv <- function(df) {
   df <- lv$df
   if (!nrow(df))
     return(refus("Fichier vide ou illisible comme tableau."))
+  # Colonne lue mais masquee dans le classeur (#749) ; une autre colonne
+  # masquee (notes, calculs) est sans effet. Positions du tableau recu.
+  km <- intersect(masquees, which(noms %in% c("t", "xt", "yt")))
+  if (length(km)) return(refus(.motif_colonnes_masquees(km)))
   xt <- .en_numerique(df$xt)
   yt <- .en_numerique(df$yt)
   # Cellule non numerique (texte, hexadecimal, cellule vide) : position citee,
@@ -9545,6 +9566,26 @@ engine_lire_donnees_csv <- function(df) {
                                        "action n'est requise si c'est le cas."),
                                  .liste_positions(which(o != seq_along(o))))
     }
+  } else {
+    # Information de lecture (#770, texte d'actuary,
+    # docs/revues/20261231-revue-version-4.0.0-3/actuary-8-avis-seconde-seance.md,
+    # § 2) : colonnes autres que xt et yt portant au moins une valeur (cellule
+    # vide : meme sens que pour les lignes et colonnes vides). Positions et
+    # en-tetes du tableau recu (gardees) : la selection de colonnes de R
+    # renomme un doublon.
+    autres <- which(!(noms_recus[lv$gardees] %in% c("xt", "yt")))
+    autres <- autres[vapply(autres, function(j) !all(.cellules_vides(.cellules_nettoyees(df[[j]]))), NA)]
+    if (length(autres)) {
+      k <- lv$gardees[autres]
+      titres <- rep("sans en-tete", length(noms_recus))
+      titres[!.entete_absent(noms_recus)] <- .echapper_texte(noms_recus[!.entete_absent(noms_recus)])
+      avert_lecture <- sprintf(paste("Aucune colonne t : les annees n'ont pas ete controlees. Colonne(s) non lue(s) : %s.",
+                                     "Les %d lignes ont ete prises pour %d annees consecutives, de la plus ancienne a la",
+                                     "plus recente. Verifier qu'il n'y a ni ligne de total, ni annee manquante ou repetee,",
+                                     "ni ordre inverse. Si une de ces colonnes porte les annees, lui donner l'en-tete t :",
+                                     "l'outil les controlera."),
+                               .liste_positions(sprintf("%d (%s)", k, titres[k])), length(xt), length(xt))
+    }
   }
   list(ok = length(err) == 0, erreurs = err, xt = xt, yt = yt, n = length(xt),
        avertissements_lecture = if (length(err)) character(0) else avert_lecture)
@@ -9574,6 +9615,9 @@ engine_lire_donnees_csv <- function(df) {
 # prive de ses dernieres colonnes a la meme forme et n'est pas distingue.
 engine_lire_triangle <- function(df) {
   .engine_point_decimal()
+  # Colonnes masquees du classeur (#749), lues avant toute conversion ou
+  # selection de colonnes, qui perdrait l'attribut.
+  masquees <- attr(df, "colonnes_masquees", exact = TRUE)
   refus <- function(e) list(ok = FALSE, erreurs = e, avertissements = character(0),
                             avertissements_lecture = character(0),
                             triangle = NULL, I = NA, J = NA)
@@ -9660,6 +9704,11 @@ engine_lire_triangle <- function(df) {
   if (length(lv$erreurs)) return(refus(lv$erreurs))
   df <- lv$df
   if (!nrow(df)) return(refus("Fichier vide ou illisible comme tableau."))
+  # Colonne gardee mais masquee dans le classeur (#749), colonne i comprise :
+  # elle est lue, et peut a elle seule faire refuser le fichier. Avant les
+  # regles de contenu : une colonne "Total" masquee est dite masquee, non en plus.
+  km <- intersect(masquees, lv$gardees)
+  if (length(km)) return(refus(.motif_colonnes_masquees(km)))
   # Etape B sur les valeurs de la colonne i (#555) : voir .motifs_colonne_i().
   if ("i" %in% names(df)) {
     mi <- .motifs_colonne_i(df[[which(names(df) %in% "i")]])
@@ -10260,7 +10309,7 @@ engine_ecrire_csv <- function(df, chemin) {
 # #522). Sans dependance : structure() et stop() de base. Levee par les refus
 # d'engine_lire_xlsx() dont le texte dit a l'utilisateur quoi corriger,
 # soit tous les refus du contrat ferme du lecteur de classeur (#574), regles
-# R0 a R12 de .xlsx_admettre() (liste et ordre : son commentaire d'en-tete ;
+# R0 a R13 de .xlsx_admettre() (liste et ordre : son commentaire d'en-tete ;
 # detail des refus : le \label{sec:controles} de
 # docs/latex/doc_tests_usp.tex) : archive incomplete ou alteree, partie
 # presente deux fois (R0, #719) ; table des chaines partagees ailleurs
@@ -10278,14 +10327,17 @@ engine_ecrire_csv <- function(df, chemin) {
 # reference de forme non attendue (#557, D-S1-9), attribut hors liste (R4) ; limites
 # d'une feuille (R5) ; reference en double (R6) ; ordre de lecture (R6b,
 # D-S1-11) ; type de cellule, t="d" et t="e" compris (R7, D-S1-2) ; contenu
-# de cellule (R8) et references numeriques de caractere (D-S1-18,
-# D-S1-23) ; table des chaines partagees (R9 : segments <r> sans <rPr>,
+# de cellule, formule sans resultat enregistre comprise (R8, #764), et
+# references numeriques de caractere (D-S1-18, D-S1-23) ; table des chaines partagees (R9 : segments <r> sans <rPr>,
 # #557, <rPh .../> auto-fermante et plusieurs <t> directs, #572, regle
 # generale) ; indice de chaine partagee hors de la table (R10, #575) ;
-# etendue des cellules (R11) ; ligne 1 sans aucune valeur (R12, #522).
+# etendue des cellules (R11) ; ligne 1 sans aucune valeur (R12, #522) ; ligne
+# masquee qui porte une valeur, ou masquage d'une ligne ou d'une colonne ecrit
+# sous une forme non lue (R13, #749).
 # Le refus d'une ligne 1 sans valeur
 # d'un CSV (meme texte, MOTIF_LIGNE1_VIDE) n'est pas leve : c'est un motif "erreurs"
-# d'engine_lire_donnees_csv() et d'engine_lire_triangle(), sauf quand la ligne 1
+# d'engine_lire_donnees_csv() et d'engine_lire_triangle(), de meme que le refus
+# d'une colonne masquee qu'ils lisent (#749) ; sauf quand la ligne 1
 # n'a aucun separateur (engine_lire_csv(), qui leve aussi par .refus_lecture()
 # ses refus d'un CSV aux lignes non lisibles une a une, #717). Les refus
 # d'un fichier qui n'est pas une archive ZIP, d'une archive dont une entree
@@ -10583,10 +10635,11 @@ XML_PREFIXE_NOM <- "([A-Za-z_][A-Za-z0-9_.-]*:)?"
 # x:r="Z9" n'est pas l'attribut r (revue de l'audit). Le nom de l'element
 # (<sheet, <x:sheet) n'est pas un attribut. Premiere occurrence retenue.
 # Valeur decodee (.xml_decoder()). Decoupage fait par .xlsx_paires(), partage
-# avec le controle des relations de .xlsx_fichier_feuille() (#574, lot H).
+# avec le controle des relations de .xlsx_fichier_feuille() (#574, lot H) ;
+# motif partage avec .xlsx_attribut_unique() (#749).
+XML_MOTIF_PAIRE <- "[^[:space:]<>=\"'/]+[[:space:]]*=[[:space:]]*(\"[^\"]*\"|'[^']*')"
 .xlsx_paires <- function(balise)
-  regmatches(balise, gregexpr(
-    "[^[:space:]<>=\"'/]+[[:space:]]*=[[:space:]]*(\"[^\"]*\"|'[^']*')", balise))[[1]]
+  regmatches(balise, gregexpr(XML_MOTIF_PAIRE, balise))[[1]]
 .xlsx_attribut <- function(balise, nom, local = TRUE) {
   paires <- .xlsx_paires(balise)
   if (!length(paires)) return(NA_character_)
@@ -10725,7 +10778,8 @@ XML_MOTIF_BALISE <- "<[^<>\"']*+(?:(?:\"[^\"<]*+\"|'[^'<]*+')[^<>\"']*+)*+>"
 # feuille admise par la regle R3 (.xlsx_controler_structure()), chaque
 # cellule porte au plus un <v> et un <is>, sans balise dans <v> ni texte
 # hors de <t> dans <is>. Renvoie list(cellules, balise, ref, typ, r_brut, v,
-# is, is_contenu, deb, fin_ouv, fin, v_deb, v_fin, is_deb, is_fin, t_fin) :
+# is, is_contenu, deb, fin_ouv, fin, v_deb, v_fin, is_deb, is_fin, t_fin,
+# formule, v_balise) :
 # ref et typ valent NA pour un attribut absent ; r_brut, la reference telle
 # qu'ecrite ; v, le texte entre <v ...> et </v> (NA sans <v> ni pour <v/>) ;
 # is, vrai si la cellule porte <is> ; is_contenu, le texte entre <is> et
@@ -10733,7 +10787,8 @@ XML_MOTIF_BALISE <- "<[^<>\"']*+(?:(?:\"[^\"<]*+\"|'[^'<]*+')[^<>\"']*+)*+>"
 # cellule), fin_ouv (dernier de sa balise ouvrante), fin (dernier de la
 # cellule), v_deb et v_fin (debut de <v ...> et de </v>), is_deb et is_fin
 # (debut de <is> et dernier octet de </is>), t_fin (debut du </t> qui ferme
-# le premier <t> de <is>). j : decoupage deja fait de xml (.xlsx_jetons()).
+# le premier <t> de <is>) ; formule et v_balise, vrais si la cellule a pour
+# enfant direct un <f>, resp. un <v>, meme vide (<f .../>, <v/> ; #764). j : decoupage deja fait de xml (.xlsx_jetons()).
 .xlsx_cellules <- function(xml, j = .xlsx_jetons(xml)) {
   g <- j$genre; nm <- j$nom; n <- length(g)
   delta <- ifelse(g == "o", 1L, ifelse(g == "f", -1L, 0L))
@@ -10750,9 +10805,10 @@ XML_MOTIF_BALISE <- "<[^<>\"']*+(?:(?:\"[^\"<]*+\"|'[^'<]*+')[^<>\"']*+)*+>"
   }
   fe <- ifelse(g[ic] == "v", ic, suivante(ic, fc))
   fe[is.na(fe)] <- ic[is.na(fe)]
-  # enfant direct de nom e, ouvrant (non vide) : premier par cellule
-  enfant <- function(e) {
-    cand <- which(nm == e & g == "o")
+  # enfant direct de nom e : premier par cellule ; ouvrant (non vide), ou aussi
+  # vide avec genres = c("o", "v")
+  enfant <- function(e, genres = "o") {
+    cand <- which(nm == e & g %in% genres)
     k <- findInterval(cand, ic)
     a <- k > 0L
     cand <- cand[a]; k <- k[a]
@@ -10790,7 +10846,8 @@ XML_MOTIF_BALISE <- "<[^<>\"']*+(?:(?:\"[^\"<]*+\"|'[^'<]*+')[^<>\"']*+)*+>"
        is_contenu = ifelse(is.na(ii), NA_character_, ifelse(is.na(fi), "", extrait(ii, fi))),
        deb = j$deb[ic], fin_ouv = j$fin[ic], fin = j$fin[fe],
        v_deb = pos(iv, "deb"), v_fin = pos(fv, "deb"),
-       is_deb = pos(ii, "deb"), is_fin = pos(fi, "fin"), t_fin = pos(ft, "deb"))
+       is_deb = pos(ii, "deb"), is_fin = pos(fi, "fin"), t_fin = pos(ft, "deb"),
+       formule = !is.na(enfant("f", c("o", "v"))), v_balise = !is.na(enfant("v", c("o", "v"))))
 }
 
 # Texte cite dans un refus du contrat ferme (#574 ; avis amont d'actuary, par.
@@ -11576,7 +11633,8 @@ XML_GRAMMAIRE_OUVRANTE <- paste0("^<[A-Za-z_][A-Za-z0-9_.:-]*(?:[ \t\r\n]+[^ \t\
 # colonne Z par openxlsx (26 colonnes lues ; #557, sous 4.2.9 : en Z9), en
 # B2 par le lecteur interne ; <c s="xr=_D2" r="B2">, valeur placee en D2 par
 # openxlsx, en B2 par le lecteur interne. Les attributs de <row> ne sont pas
-# lus ici (la regle R3 les lit en tant que texte d'un segment de cellule).
+# lus ici (la regle R3 les lit en tant que texte d'un segment de cellule, la
+# regle R13 y lit hidden et ht, #749).
 # Positions "B2 : x:r" (reference telle qu'ecrite, nom de l'attribut),
 # cinq au plus. Texte amende par actuary (avis sur le lot B, Q2) : il couvre
 # aussi un attribut de la liste repete ou ecrit sous une forme non lue.
@@ -11748,10 +11806,22 @@ XML_MOTIF_NOMBRE <- "^[ \t\r\n]*[+-]?([0-9]+(\\.[0-9]*)?|\\.[0-9]+)([eE][+-]?[0-
 #  - inlineStr : sans <v> (<is> facultatif) ;
 #  - cellule sans <v> ni <is> admise, sauf t="s" et t="b" (amendement Q5 :
 #    openxlsx lit sharedStrings[0] et "FALSE", et alloue 128 Go en
-#    XFD1048576, mesures).
-# Trois refus, dans cet ordre : contenu et type (positions "B2 : t=\"s\"
+#    XFD1048576, mesures) et, depuis #764, sauf si elle porte une formule ;
+#  - cellule a formule (<f> enfant direct : un <f> du contenu d'un <extLst>
+#    n'en est pas une) : resultat enregistre exige (decision du mainteneur du
+#    01/01/2027, avis d'actuary, docs/revues/20261231-revue-version-4.0.0-3/
+#    actuary-8-avis-seconde-seance.md, par. 1 ; revient, pour les seules
+#    formules, sur l'amendement Q5). A un resultat : un <v> non vide, une
+#    chaine en ligne, ou t="str" a <v> meme vide (<v></v>, <v/> : formule de
+#    resultat "", forme de LibreOffice). L'outil ne calcule pas les formules :
+#    sans resultat, la cellule etait lue vide, et une derniere annee ecrite en
+#    formules disparaissait sans message (8 annees lues 7, sigma_USP
+#    0.1018180583 au lieu de 0.1114524114 ; triangle 8 x 8 lu 8 x 7, mesures).
+#    Refus partout dans la feuille, colonnes non lues comprises.
+# Quatre refus, dans cet ordre : contenu et type (positions "B2 : t=\"s\"
 # avec <is>", "B2 : t=\"s\" sans <v>", "B2 : indice de chaine non entier",
-# "B2 : <is> sans t=\"inlineStr\"", "B2 : t=\"inlineStr\" avec <v>"), nombre
+# "B2 : <is> sans t=\"inlineStr\"", "B2 : t=\"inlineStr\" avec <v>"), formule
+# sans resultat ("B2" ; TEXTE_REFUS_FORMULES, texte d'actuary), nombre
 # ("B2 : 0x10", "B2 : valeur vide") et booleen ("B2 : 2"). Mesures avant
 # (185a3e7, openxlsx 4.2.5.2) : <v>0x10</v> lu 16, <v>1&#48;4.2</v>,
 # <v>1&lt;2</v>, <v>1>2</v> et <v>1e</v> lus 1, <v>104,2</v> lu 104 par
@@ -11759,6 +11829,7 @@ XML_MOTIF_NOMBRE <- "^[ \t\r\n]*[+-]?([0-9]+(\\.[0-9]*)?|\\.[0-9]+)([eE][+-]?[0-
 # ok = TRUE ; t="s" sans <v> lu 11.5 par openxlsx (sigma_USP 0.2005042338) ;
 # t="s" portant <is> : erreur R brute d'openxlsx (SET_STRING_ELT) ; <is>
 # sans t="inlineStr" lu 11.5. Cinq positions au plus par refus.
+TEXTE_REFUS_FORMULES <- "Classeur refuse : cellule(s) a formule sans valeur calculee dans la feuille lue (%s). L'outil ne calcule pas les formules : il lirait ces cellules comme vides, et une annee pourrait manquer sans message. Ouvrir le classeur dans un tableur, verifier les valeurs calculees, l'enregistrer, puis le fournir de nouveau. Si le refus persiste, remplacer ces formules par leurs valeurs."
 .xlsx_controler_contenus <- function(cc) {
   if (!length(cc$balise)) return(invisible(NULL))
   t <- ifelse(is.na(cc$typ), "", cc$typ)
@@ -11776,6 +11847,9 @@ XML_MOTIF_NOMBRE <- "^[ \t\r\n]*[+-]?([0-9]+(\\.[0-9]*)?|\\.[0-9]+)([eE][+-]?[0-
   if (length(k))
     .refus_lecture(sprintf("Classeur illisible : cellule dont le contenu ne correspond pas a son type (%s) dans la feuille lue ; l'outil ne lit pas cette forme de facon sure (une valeur pourrait etre mal lue). Enregistrer de nouveau le classeur depuis un tableur.",
                            .xlsx_cinq(k, function(i) paste0(ref(k[i]), " : ", ct[k[i]]))))
+  resultat <- (av & nzchar(v)) | is | (t == "str" & cc$v_balise)
+  k <- which(cc$formule & !resultat)
+  if (length(k)) .refus_lecture(sprintf(TEXTE_REFUS_FORMULES, .xlsx_cinq(k, function(i) ref(k[i]))))
   cite <- function(k) ifelse(grepl("^[ \t\r\n]*\\z", v[k], perl = TRUE), "valeur vide", .xlsx_citer(v[k]))
   k <- which(nombre & av & !grepl(XML_MOTIF_NOMBRE, v, perl = TRUE))
   if (length(k))
@@ -12247,6 +12321,27 @@ XML_CODES_REFERENCE_BLANCS <- c(9:13, 0x1680, 0x2000:0x2006, 0x2008:0x200A, 0x20
                                     function(i) paste0(lieu(qui[faute][i]), " : ", .xlsx_citer(ref[faute][i])))))
 }
 
+# Texte lu des cellules quelles (masque ou rangs) de cc (.xlsx_cellules()) :
+# <v> tel quel, texte de <is>, chaine partagee resolue dans partagees, NA sans
+# valeur. Source unique de l'assemblage d'engine_lire_xlsx() et de la regle R13
+# (.xlsx_controler_masquage(), #749) : la valeur jugee est la valeur lue.
+.xlsx_valeurs <- function(cc, partagees, quelles) {
+  val <- cc$v[quelles]
+  typ <- cc$typ[quelles]
+  isx <- cc$is[quelles]
+  if (any(isx)) val[isx] <- vapply(cc$is_contenu[quelles][isx], .xml_textes, character(1), USE.NAMES = FALSE)
+  # Texte du <v> d'une cellule t="str" decode comme celui des chaines
+  # partagees et en ligne (.xml_decoder(), une passe ; #606, D-1 (a),
+  # option (ii)), une fois passe le refus des references de
+  # .xlsx_admettre() ; meme texte que celui que lit R12
+  # (.xlsx_controler_ligne_entete()).
+  sx <- typ %in% "str" & !is.na(val)
+  if (any(sx)) val[sx] <- .xml_decoder(val[sx])
+  s <- typ %in% "s" & !is.na(val)
+  if (any(s)) val[s] <- partagees[.xlsx_indice_partage(val[s])]
+  val
+}
+
 # Indice (base 1) d'une chaine partagee lu dans <v> d'une cellule t="s" ;
 # NA si la valeur n'est pas un entier positif ou nul (fichier forge : indice
 # negatif ou non numerique). Un indice au-dela de la table donne NA a
@@ -12323,7 +12418,7 @@ XML_CODES_REFERENCE_BLANCS <- c(9:13, 0x1680, 0x2000:0x2006, 0x2008:0x200A, 0x20
 # .xml_decoder(), comme a l'assemblage d'engine_lire_xlsx(), #606). Une
 # cellule nombre, booleenne ou d'erreur qui porte <v> reste une valeur ; une
 # cellule mise en forme sans valeur (<c r="A1" s="1"/>), <v/>, ou une
-# formule sans <v> n'en est pas une. Une reference de chaine partagee
+# formule sans <v> (refusee avant par R8, #764) n'en est pas une. Une reference de chaine partagee
 # illisible, ou hors de la table en appel direct, reste une valeur (pas de
 # refus ici sur une cellule mal formee ; engine_lire_xlsx() refuse avant
 # l'indice hors de la table, regle R10, #575). La sonde
@@ -12380,6 +12475,112 @@ XML_CODES_REFERENCE_BLANCS <- c(9:13, 0x1680, 0x2000:0x2006, 0x2008:0x200A, 0x20
 .xlsx_blancs_entete <- function(nm) {
   nm <- gsub("^[[:space:]]+|[[:space:]]+$", "", nm)
   gsub("[[:space:]]+", " ", nm)
+}
+
+# --- Lignes et colonnes masquees (#749) --------------------------------------
+# Regle R13 (specification d'actuary du 31/12/2026, docs/revues/
+# 20261231-revue-version-4.0.0-3/) : une valeur que l'outil lit doit etre visible
+# dans le tableur. Avant, des annees masquees, filtrees ou repliees entraient
+# dans le calcul sans message (primes : sigma_USP 0,1198 au lieu de 0,1115,
+# mesure).
+# Cellule qui compte : texte lu (.xlsx_valeurs()) non vide au sens de
+# .retirer_lignes_colonnes_vides(). Une ligne de reserve masquee, a formules de
+# resultat "", reste donc admise.
+# Masquee : hidden vaut 1 ou true, ou la dimension (ht d'une ligne, width d'une
+# colonne) est nulle. LibreOffice 24.2 affiche une dimension nulle sans hidden
+# (mesure) ; Excel n'a pas ete essaye : l'outil ne peut pas dire si la valeur
+# est vue, et refuse. XlsxWriter ecrit width="0" sans hidden (mesure).
+# Sans effet : zeroHeight, qui ne masque que les lignes absentes du fichier
+# (mesure, LibreOffice 24.2 : les lignes ecrites restent visibles) ; collapsed
+# seul, que LibreOffice masque pourtant et qu'aucun ecrivain essaye ne produit
+# (limite) ; defaultColWidth ; hidden="false", que LibreOffice ecrit partout ;
+# toute ligne ou colonne sans cellule qui compte.
+# Ligne : refus ici, car toute ligne a valeur est lue, quel que soit l'objet.
+# Colonne : l'objet et l'en-tete disent seuls si elle est lue ; ses positions
+# sont rendues, et l'interpretation refuse (.motif_colonnes_masquees()).
+TEXTE_REFUS_LIGNES_MASQUEES <- "Classeur refuse : dans la feuille lue, des lignes qui portent des valeurs sont masquees ou de hauteur nulle (ligne(s) %s). L'outil lit toutes les lignes : ces valeurs seraient lues sans etre visibles dans le tableur. Afficher toutes les lignes (retirer le filtre, deplier le plan, puis afficher les lignes masquees), verifier leurs valeurs, supprimer celles qui ne doivent pas etre lues, puis enregistrer le classeur. Si le tableur ne propose pas ces commandes, copier les donnees voulues dans un nouveau classeur et verifier qu'il ne porte rien d'autre."
+TEXTE_REFUS_FORME_MASQUAGE <- "Classeur illisible : dans la feuille lue, le masquage ou la dimension d'une ligne ou d'une colonne est ecrit sous une forme que l'outil ne lit pas (%s) ; l'outil ne peut pas dire si les valeurs sont visibles. Enregistrer de nouveau le classeur depuis un tableur, puis verifier que toutes les lignes et colonnes utiles sont affichees."
+
+# Attribut nom de chaque balise : list(val, faute). val, valeur decodee, NA si
+# absent ; faute, vrai s'il est repete ou prefixe (x:hidden). Comme
+# .xlsx_attribut(), sur un vecteur de balises.
+.xlsx_attribut_unique <- function(balises, nom) {
+  p <- regmatches(balises, gregexpr(XML_MOTIF_PAIRE, balises))
+  k <- rep(seq_along(p), lengths(p)); p <- as.character(unlist(p))
+  noms <- sub("[[:space:]]*=.*$", "", p)
+  i <- which(sub("^.*:", "", noms) == nom)
+  v <- sub("^[^=]*=[[:space:]]*", "", p[i])
+  val <- rep(NA_character_, length(balises))
+  val[k[i]] <- .xml_decoder(substr(v, 2L, nchar(v) - 1L))
+  list(val = val, faute = tabulate(k[i], length(balises)) > 1L | seq_along(balises) %in% k[i][noms[i] != nom])
+}
+
+# Masquage de balises <row> (dimension "ht") ou <col> ("width") : masquee, et
+# formes non lues de hidden et de la dimension.
+.xlsx_masquage <- function(balises, dimension) {
+  h <- .xlsx_attribut_unique(balises, "hidden"); d <- .xlsx_attribut_unique(balises, dimension)
+  nombre <- grepl(XML_MOTIF_NOMBRE, d$val, perl = TRUE)
+  x <- suppressWarnings(as.numeric(d$val))
+  list(masquee = h$val %in% c("1", "true") | (nombre & x %in% 0),
+       hidden = h$faute | !(is.na(h$val) | h$val %in% c("0", "1", "true", "false")),
+       dimension = d$faute | !(is.na(d$val) | (nombre & x >= 0)))
+}
+
+# Refus des lignes ; rend les positions (croissantes) des colonnes masquees a
+# valeur, integer(0) sans aucune. Les textes ne sont relus que si une balise
+# est masquee ou de forme non lue. Forme avant lignes ; une ligne est citee par
+# la reference de ses cellules, <row r> n'etant controle par aucune regle.
+.xlsx_controler_masquage <- function(xml, partagees, cc) {
+  j <- .xlsx_jetons(xml)
+  sd <- match("sheetData", j$nom)
+  # <row> enfants directs de <sheetData> : un <extLst> peut en porter d'autres
+  niveau <- cumsum((j$genre == "o") - (j$genre == "f")) - (j$genre == "o")
+  r <- which(j$nom == "row" & j$genre != "f" & niveau == niveau[sd] + 1L)
+  avant <- seq_len(sd - 1L)
+  col <- avant[j$nom[avant] == "col" & j$genre[avant] != "f"]
+  prefixees <- unique(sub("^.*:", "", grep(":cols?$", j$nom[avant], value = TRUE)))
+  lig <- .xlsx_masquage(j$tok[r], "ht")
+  cln <- .xlsx_masquage(j$tok[col], "width")
+  doute <- function(m) m$masquee | m$hidden | m$dimension
+  if (!any(doute(lig)) && !any(doute(cln)) && !length(prefixees)) return(integer(0))
+
+  k <- which(!is.na(cc$v) | cc$is)
+  k <- k[!.cellules_vides(.nettoyer_cellules(.xlsx_valeurs(cc, partagees, k)))]
+  if (!length(k)) return(integer(0))
+  # Ligne de chaque cellule qui compte (r, balise), colonnes qui comptent
+  rg <- findInterval(cc$deb[k], j$deb[r])
+  numero <- sub("^[A-Z]+", "", cc$ref[k])
+  colonnes <- sort(unique(as.integer(.xlsx_colonnes(sub("[0-9]+$", "", cc$ref[k])))))
+  # Bornes des <col>, sans developper min:max ; bornes illisibles : la balise
+  # est tenue pour couvrir une valeur, et n'est jugee que si elle est en doute.
+  borne <- function(nom) {
+    a <- .xlsx_attribut_unique(j$tok[col], nom)
+    x <- suppressWarnings(as.integer(a$val))
+    x[a$faute | !grepl("^[0-9]+$", a$val) | is.na(x) | x < 1L | x > 16384L] <- NA_integer_
+    x
+  }
+  mi <- borne("min"); ma <- borne("max")
+  f_min <- is.na(mi) | (!is.na(ma) & mi > ma); f_max <- is.na(ma)
+  lisible <- !f_min & !f_max
+  n <- c(0L, cumsum(tabulate(colonnes, 16384L)))
+  couvre <- !lisible
+  couvre[lisible] <- n[ma[lisible] + 1L] > n[mi[lisible]]
+
+  positions <- function(etiq, fautes) {
+    q <- unlist(lapply(fautes, which), use.names = FALSE)
+    if (!length(q)) return(character(0))
+    paste(etiq[q], ":", rep(names(fautes), vapply(fautes, sum, 0L)))[order(q)]
+  }
+  forme <- c(sprintf("balise <%s> prefixee", prefixees),
+             positions(paste("balise <col>", seq_along(col)),
+                       list(hidden = cln$hidden & couvre, width = cln$dimension & couvre,
+                            min = cln$masquee & f_min, max = cln$masquee & f_max)),
+             positions(paste("ligne", numero), list(hidden = lig$hidden[rg], ht = lig$dimension[rg])))
+  if (length(forme)) .refus_lecture(sprintf(TEXTE_REFUS_FORME_MASQUAGE, .liste_positions(unique(forme))))
+  if (any(lig$masquee[rg]))
+    .refus_lecture(sprintf(TEXTE_REFUS_LIGNES_MASQUEES, .liste_positions(unique(numero[lig$masquee[rg]]))))
+  m <- cln$masquee
+  colonnes[(cumsum(tabulate(mi[m], 16385L) - tabulate(ma[m] + 1L, 16385L)) > 0L)[colonnes]]
 }
 
 # --- Integrite de l'archive d'un classeur (#719) -----------------------------
@@ -12530,7 +12731,7 @@ CRC32_TABLE <- local({
 # #604, ADR 0020 ; jusque-la, avant les deux adaptateurs, openxlsx et
 # lecteur interne, de sorte que tout classeur refuse l'etait sur les deux
 # chemins) : extrait l'archive chemin dans le dossier d, lit une seule fois les parties
-# necessaires et evalue les regles dans l'ordre R0 a R12, seule la premiere
+# necessaires et evalue les regles dans l'ordre R0 a R13, seule la premiere
 # qui echoue levant son refus. Apres R0, et avant R1 et R2 de la feuille et
 # de la table, viennent d'abord, dans .xlsx_fichier_feuille(), R1 puis R2 de
 # xl/workbook.xml et de xl/_rels/workbook.xml.rels (decision D-S1-36), puis
@@ -12560,12 +12761,16 @@ CRC32_TABLE <- local({
 # D-2 du 18/11/2026, #606), R9 (refus existants Q-F, P2 et X1 de la table, puis regle
 # generale et references numeriques, .xlsx_controler_partagees()), R10
 # (.xlsx_controler_indices_partages(), #575), R11
-# (.xlsx_controler_etendue()) et R12 (.xlsx_controler_ligne_entete(), si
-# entete). Rend list(rang, xml, partagees, cellules, nom) : rang de
+# (.xlsx_controler_etendue()), R12 (.xlsx_controler_ligne_entete(), si
+# entete) et R13 (.xlsx_controler_masquage(), #749 : lignes masquees a valeur),
+# en dernier : un classeur deja refuse garde son motif. Rend list(rang, xml,
+# partagees, cellules, nom, colonnes_masquees) : rang de
 # la feuille lue (qui servait a l'appel d'openxlsx retire par #604, garde
 # dans le retour), XML de la feuille, chaines de la table et cellules
 # admises (.xlsx_cellules(), decoupage de R3), d'ou engine_lire_xlsx()
-# assemble le tableau, et nom de la feuille lue si le classeur en a plusieurs.
+# assemble le tableau, nom de la feuille lue si le classeur en a plusieurs, et
+# positions des colonnes masquees a valeur, que l'interpretation refuse si elle
+# les lit (R13).
 .xlsx_admettre <- function(chemin, d, entete = TRUE) {
   # R0, archive. Extraction : aucune entree d'archive absolue ou remontant
   # ("..", separateur / ou \) n'est ecrite (zip slip) ; une archive illisible
@@ -12632,7 +12837,7 @@ CRC32_TABLE <- local({
   if (!is.null(sx)) .xlsx_controler_balisage(sx, "xl/sharedStrings.xml")
   # R3 (#574) : structure du bloc des donnees (refus existant de la balise
   # <c suivie d'un blanc autre que l'espace en tete) ; cellules lues sur le
-  # meme decoupage, reprises par R4 a R12 et par le lecteur interne.
+  # meme decoupage, reprises par R4 a R13 et par le lecteur interne.
   cc <- .xlsx_controler_structure(xml)
   # R4 : refus existants de l'attribut r (#487, #557), puis liste fermee des
   # attributs de <c> ; R5 : limites d'une feuille ; R6 : reference unique
@@ -12748,7 +12953,10 @@ CRC32_TABLE <- local({
   .xlsx_controler_etendue(cc)
   # R12 : ligne 1 sans valeur (#522)
   if (entete) .xlsx_controler_ligne_entete(xml, partagees, cc)
-  list(rang = feuille$rang, xml = xml, partagees = partagees, cellules = cc, nom = feuille$nom)
+  # R13 : lignes masquees a valeur, colonnes masquees a valeur (#749)
+  masquees <- .xlsx_controler_masquage(xml, partagees, cc)
+  list(rang = feuille$rang, xml = xml, partagees = partagees, cellules = cc, nom = feuille$nom,
+       colonnes_masquees = masquees)
 }
 
 # Lit la premiere feuille (premiere du classeur, dans l'ordre de
@@ -12780,7 +12988,14 @@ CRC32_TABLE <- local({
 # Classeur de plusieurs feuilles : le nom de la feuille lue, cite entre
 # guillemets et echappe (.echapper_texte()), est l'attribut "feuille_lue" du
 # data.frame, que l'application affiche (#720) ; une seule feuille : aucun
-# attribut. Aucune ligne ni colonne vide n'est retiree ici sans message, et une
+# attribut. Lignes masquees qui portent une valeur : refus (R13, #749).
+# Colonnes masquees qui en portent une : positions dans l'attribut
+# "colonnes_masquees" (absent sinon), que lisent engine_lire_donnees_csv() et
+# engine_lire_triangle(), seuls a savoir quelles colonnes servent. Il se perd
+# si l'appelant choisit des colonnes avant de les appeler (df[, c("t", "xt",
+# "yt")], subset(), as.matrix()) et devient faux s'il en retire une par
+# df$nom <- NULL (mesure) : leur donner le tableau tel que rendu ici.
+# Aucune ligne ni colonne vide n'est retiree ici sans message, et une
 # cellule texte "NA" reste une chaine. La regle des lignes et colonnes vides
 # est posee par l'interpretation du tableau, .retirer_lignes_colonnes_vides()
 # (#483). Une cellule sans attribut r est refusee avant la lecture
@@ -12958,9 +13173,11 @@ CRC32_TABLE <- local({
 # s, t, cm, vm, ph, une reference hors des limites d'une feuille ou une
 # reference en double, ou dont les cellules a valeur s'etendent sur plus de
 # 1 000 000 de cellules, ou dont les cellules sortent de l'ordre de
-# lecture (regles R3 a R6, R6b et R11, #574), ou dont une cellule a un type
+# lecture (regles R3 a R6, R6b et R11, #574), ou dont une ligne masquee porte
+# une valeur (regle R13, #749), ou dont une cellule a un type
 # hors de la liste (t absent, n, s, str, inlineStr, b) ou un contenu non
-# conforme a son type (regles R7 et R8, #574), ou dont la table des chaines
+# conforme a son type (regles R7 et R8, #574), ou dont une formule n'a pas de
+# resultat enregistre (regle R8, #764), ou dont la table des chaines
 # partagees sort de la structure admise (regle R9, #574). Le lecteur
 # dimensionne son tableau sur les seules cellules a valeur : une cellule
 # mise en forme sans valeur n'y est pas placee (openxlsx l'ignorait aussi).
@@ -13001,18 +13218,7 @@ engine_lire_xlsx <- function(chemin, entete = TRUE) {
   col <- .xlsx_colonnes(sub("[0-9]+$", "", ref))
   lig <- as.integer(sub("^[A-Z]+", "", ref))
   typ <- ifelse(is.na(cc$typ[a_val]), "n", cc$typ[a_val])
-  val <- cc$v[a_val]
-  isx <- cc$is[a_val]
-  if (any(isx)) val[isx] <- vapply(cc$is_contenu[a_val][isx], .xml_textes, character(1), USE.NAMES = FALSE)
-  # Texte du <v> d'une cellule t="str" decode comme celui des chaines
-  # partagees et en ligne (.xml_decoder(), une passe ; #606, D-1 (a),
-  # option (ii)), une fois passe le refus des references de
-  # .xlsx_admettre() ; meme texte que celui que lit R12
-  # (.xlsx_controler_ligne_entete()).
-  sx <- typ == "str" & !is.na(val)
-  if (any(sx)) val[sx] <- .xml_decoder(val[sx])
-  s <- typ == "s" & !is.na(val)
-  if (any(s)) val[s] <- partagees[.xlsx_indice_partage(val[s])]
+  val <- .xlsx_valeurs(cc, partagees, a_val)
   # Cellule booleenne (t="b", valeur 1 ou 0) rendue "TRUE" ou "FALSE" : sa
   # valeur brute "1"/"0" passerait pour un nombre en aval. Une colonne
   # entierement booleenne (ou de textes "TRUE"/"FALSE") reste donc en
@@ -13056,6 +13262,7 @@ engine_lire_xlsx <- function(chemin, entete = TRUE) {
     if (all(is.na(num) == is.na(df[[j]]))) df[[j]] <- num
   }
   attr(df, "feuille_lue") <- adm$nom
+  if (length(adm$colonnes_masquees)) attr(df, "colonnes_masquees") <- adm$colonnes_masquees
   df
 }
 
@@ -13209,6 +13416,31 @@ engine_empreinte <- function(res) {
                 "convertir d'abord ces valeurs en nombres ordinaires par as.double(), bit64 charge."),
           objet)
 
+# Parametre scalaire au format integer64 : refuse (issue #771, decisions du
+# mainteneur du 01/01/2027), que bit64 soit charge ou non, pour la profondeur T
+# et les marges delta_equiv et theta_equiv ; B, seed, alpha, sigma_standard et
+# segment le sont par .engine_verifier_usage(), tout attribut y etant refuse.
+# Avant (mesures) :
+#   - T = 6, bit64 charge : ignore sans message (8 annees lues, sigma_USP
+#     0.1114524114 au lieu de 0.1178034897) ; non charge : refuse ;
+#   - delta_equiv, bit64 non charge : lue comme une marge presque nulle (bits de
+#     l'entier) ; charge : bien lue, mais a + Delta et a - Delta rendaient un
+#     integer64, ou la constante estimee a perdait ses decimales (3.587 lu 3,
+#     -2.130 lu -2) ;
+#   - theta_equiv = 1, hors de 0 < theta < 1, bit64 non charge : acceptee, lue
+#     comme presque nulle ; charge : refusee. Aucun entier n'y est recevable : le
+#     motif du domaine suffit (engine_valider_donnees()).
+# Motif de T et de delta_equiv : charger bit64 avant de convertir, comme
+# .engine_motif_entier64() ; sans lui, as.double() rend les bits (9 lu
+# 4.4e-323), valeur que l'outil accepte pour une marge. La valeur n'est pas citee : sans bit64, elle
+# n'est pas lisible. objet : le parametre, en mots ; nom : l'argument.
+.engine_motif_parametre_entier64 <- function(objet, nom)
+  sprintf(paste("%s de classe integer64 (entiers du paquet bit64) : ce format n'est pas admis",
+                "pour ce parametre. Charger d'abord bit64 (loadNamespace(\"bit64\")), puis fournir",
+                "un nombre ordinaire, as.double(%s) ; sans bit64, cette conversion rend une valeur",
+                "fausse."),
+          objet, nom)
+
 # Valeurs simples d'une entree numerique (issue #732) : regle unique des points
 # d'entree (run_engine(), engine_valider_serie_retenue(),
 # engine_valider_donnees(), mw_valider_triangle()). Une classe ou un attribut
@@ -13343,7 +13575,8 @@ TOL_PERIODE_TS <- 1e-5        # ecart de bornes tolere : defaut de ts() (ts.eps)
 # (TOST), memes valeurs par defaut que run_engine(). Un parametre hors de son
 # domaine est une erreur d'entree, refusee ici (issue #33, avis d'actuary du
 # 24/09/2026) : theta reel fini, 0 < theta < 1 ; delta_equiv, s'il est
-# fourni, reel fini, 0 < Delta < moyenne(yt), theta etant alors ignore (seul
+# fourni, reel fini, 0 < Delta < moyenne(yt), theta etant alors ignore ; ni l'un
+# ni l'autre de classe integer64 (#771) (seul
 # celui des deux qui sert est controle). Pour theta >= 1 (ou Delta >= ybar),
 # H1 : |a| < Delta contient le modele a = ybar, b = 0, negation de la
 # proportionnalite : un rejet de H0 ne se lirait plus "proportionnalite
@@ -13452,7 +13685,9 @@ engine_valider_donnees <- function(xt, yt, T_min = 5, theta_equiv = 0.10,
   # deparse() a 15 chiffres). Valeur manquante (champ vide) citee
   # "NA (valeur manquante)" par .engine_saisie_lisible() (#527).
   if (!is.null(delta_equiv)) {
-    if (!scalaire_fini(delta_equiv) || delta_equiv <= 0)
+    if (inherits(delta_equiv, "integer64"))
+      err <- c(err, .engine_motif_parametre_entier64("Marge Delta du test d'equivalence (delta_equiv)", "delta_equiv"))
+    else if (!scalaire_fini(delta_equiv) || delta_equiv <= 0)
       err <- c(err, sprintf(paste("Marge Delta du test d'equivalence (delta_equiv) = %s : un nombre",
                                   "fini strictement positif est attendu."),
                             .engine_saisie_lisible(delta_equiv)))
@@ -13468,7 +13703,7 @@ engine_valider_donnees <- function(xt, yt, T_min = 5, theta_equiv = 0.10,
                                   "ou egale a la perte moyenne (%s) : l'equivalence ne se lirait plus",
                                   "comme une proportionnalite ; 0 < Delta < moyenne des y_t est attendu."),
                             .engine_saisie(delta_equiv), .engine_saisie(moy_yt)))
-  } else if (!scalaire_fini(theta_equiv) || theta_equiv <= 0 || theta_equiv >= 1)
+  } else if (inherits(theta_equiv, "integer64") || !scalaire_fini(theta_equiv) || theta_equiv <= 0 || theta_equiv >= 1)
     err <- c(err, sprintf(paste("Marge theta du test d'equivalence (theta_equiv) = %s : un nombre",
                                 "fini, 0 < theta < 1 (fraction de la perte moyenne), est attendu."),
                           .engine_saisie_lisible(theta_equiv)))
@@ -13543,7 +13778,7 @@ engine_valider_donnees <- function(xt, yt, T_min = 5, theta_equiv = 0.10,
 # serie de n annees. NULL : toute la serie, aucune erreur. Sinon, un nombre
 # entier scalaire fini, T_min <= T <= n, est exige (annexe XVII,
 # B/C(2)(b) : au moins 5 annees) ; une valeur non numerique, vide, multiple,
-# NA, infinie ou non entiere est refusee, faute de quoi l'indice
+# NA, infinie, non entiere ou de classe integer64 (#771) est refusee, faute de quoi l'indice
 # (n - T + 1):n tronquait la serie en silence (T = 5.5 : 3.5:8, soit les
 # annees 3 a 7). Retourne les motifs de refus (character(0) si T convient),
 # sans erreur R. T_min = 1 pour un simple chargement (usp_charger()), la
@@ -13558,6 +13793,8 @@ engine_valider_profondeur <- function(T, n, T_min = 5) {
   # L'annexe XVII n'est citee que si la borne est la sienne (T_min >= 5) ;
   # pour un simple chargement (T_min = 1), les motifs sont neutres.
   source_T <- if (T_min >= 5) " (annexe XVII, B/C(2)(b))" else ""
+  if (inherits(T, "integer64"))
+    return(paste(.engine_motif_parametre_entier64("Profondeur T", "T"), "La serie n'est pas tronquee."))
   # T refuse cite par .engine_saisie() (issue #180) : deparse() a 15
   # chiffres citait 8 + 1.8e-15, refuse comme non entier, "T = 8". Champ
   # vide cite "NA (valeur manquante)" par .engine_saisie_lisible() (#527).
@@ -19997,7 +20234,7 @@ mw_plots_data <- function(aj, res, boot, msep = NULL, sigma_usp_boot = NULL,
 #                  "brutes" refuse (ok = FALSE, C(2)(c), D(2)(f))
 #   T              profondeur retenue (les T dernieres annees) ; NULL = tout ;
 #                  sinon entier scalaire fini, 5 <= T <= nombre d'annees, et
-#                  toute autre valeur donne ok = FALSE, sans troncature
+#                  toute autre valeur, ou un integer64 (#771), donne ok = FALSE, sans troncature
 #                  (engine_valider_profondeur(), issue #87) ; le nombre
 #                  d'annees fournies est restitue par metadata$n_fournies, et
 #                  une troncature (n_fournies > T) par une ligne "profondeur"
@@ -20018,8 +20255,8 @@ mw_plots_data <- function(aj, res, boot, msep = NULL, sigma_usp_boot = NULL,
 #                  fraction de la perte moyenne, 0 < theta < 1 ; ignoree si
 #                  delta_equiv est fourni ; methodes lognormales seulement
 #   delta_equiv    marge absolue Delta du TOST, fixee a priori, 0 < Delta <
-#                  moyenne(yt) ; NULL : marge theta_equiv ; methodes
-#                  lognormales seulement
+#                  moyenne(yt) ; NULL : marge theta_equiv ; integer64 refuse
+#                  (#771) ; methodes lognormales seulement
 #   plus_recent_en_dernier TRUE si xt et yt sont dans l'ordre chronologique
 #                  (annee la plus recente en dernier), FALSE sinon (series
 #                  inversees avant tout calcul) ; logique scalaire non NA ;

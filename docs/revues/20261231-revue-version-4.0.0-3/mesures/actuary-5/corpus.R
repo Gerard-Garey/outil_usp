@@ -1,0 +1,6 @@
+a<-commandArgs(TRUE); D<-getwd(); setwd(file.path(D,"depot")); A<-new.env(); source("R/charger_moteur.R",local=A); A$charger_moteur("R/engine.R",A)
+B<-new.env(); source("R/charger_moteur.R",local=B); B$charger_moteur(file.path(D,"proto/R/engine.R"),B)
+f<-list.files("tests/donnees/classeurs","xlsx$",recursive=TRUE,full.names=TRUE)
+f<-c(f,{d<-tempfile();dir.create(d); s<-read.csv("tests/donnees/donnees_ln.csv"); t<-read.csv("tests/donnees/triangle_mw.csv"); u<-read.csv("tests/donnees/triangle_mw_trapeze.csv"); A$engine_ecrire_xlsx(s,file.path(d,"s.xlsx")); A$engine_ecrire_xlsx(t,file.path(d,"triangle.xlsx")); A$engine_ecrire_xlsx(u,file.path(d,"triangle_trap.xlsx")); list.files(d,full.names=TRUE)})
+g<-function(E,x) tryCatch({d<-E$engine_lire_xlsx(x); list(d, if(grepl("triangle",x)) E$engine_lire_triangle(d) else E$engine_lire_donnees_csv(d))},error=conditionMessage)
+z<-vapply(f,function(x) identical(g(A,x),g(B,x)),NA); cat(length(z),"classeurs, identiques :",sum(z),"\n"); print(names(z)[!z])

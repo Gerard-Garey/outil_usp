@@ -1,0 +1,15 @@
+S <- "/tmp/claude-0/s/250433500012/scratchpad/act3/"; source(paste0(S,"depot/R/charger_moteur.R")); invisible(charger_moteur(commandArgs(TRUE)[1]))
+L <- readLines(paste0(S,"depot/tests/donnees/donnees_ln.csv")); v <- strsplit(gsub('"','',L)[-1], ",")
+A <- vapply(1:8, function(k) paste(c(2016+k, v[[k]][2:3]), collapse=","), ""); V <- vapply(v, function(z) paste(z[2:3],collapse=","), "")
+sx <- sum(as.numeric(sapply(v,`[`,2))); sy <- sum(as.numeric(sapply(v,`[`,3)))
+e <- function(nom, l, TT=NULL) { f <- tempfile(fileext=".csv"); writeLines(l,f); r <- engine_lire_donnees_csv(engine_lire_csv(f))
+  s <- if (r$ok) { z <- run_engine(xt=r$xt,yt=r$yt,methode="premium",segment=1,nature_donnees="brutes",date_reference="2026-12-31",B=99,T=if (is.null(TT)) r$n else TT); if (z$ok) sprintf("%.10f",z$parametre_final$sigma_usp) else "refus moteur" } else paste("refus:",substr(r$erreurs,1,90))
+  cat(sprintf("%-28s n=%d %s\n", nom, r$n, s)); if (length(r$avertissements_lecture)) cat("     ->", r$avertissements_lecture, "\n") }
+e("annee juste", c("annee,xt,yt",A)); e("annee + Total", c("annee,xt,yt",A,sprintf("Total,%s,%s",sx,sy))); e("annee trou", c("annee,xt,yt",A[-4])); e("t trou", c("t,xt,yt",A[-4]))
+e("annee repetee", c("annee,xt,yt",A[1:4],A[4],A[5:8])); e("annee inverse T=6", c("annee,xt,yt",rev(A)),6); e("juste T=6", c("t,xt,yt",A),6)
+e("xt,yt", c("xt,yt",V)); e("xt,yt + total", c("xt,yt",V,paste(sx,sy,sep=",")))
+e("t + total sans libelle", c("t,xt,yt",A,sprintf(",%s,%s",sx,sy))); e("t et note", c("t,xt,yt,note",paste0(A,",a"))); e("sans en-tete", c(",xt,yt",A)); e("annee vide", c("annee,xt,yt",paste0(",",V)))
+T0 <- readLines(paste0(S,"depot/tests/donnees/triangle_mw_trapeze.csv")); m <- do.call(rbind, strsplit(paste0(T0[-1],",$"),",",fixed=TRUE)); m <- m[,-ncol(m)]; x <- array(suppressWarnings(as.numeric(m)),dim(m)); tot <- rowSums(x[,-1],na.rm=TRUE)
+g <- function(nom,h,corps) { f <- tempfile(fileext=".csv"); writeLines(c(paste(h,collapse=","),apply(corps,1,paste,collapse=",")),f); r <- engine_lire_triangle(engine_lire_csv(f))
+ cat(nom, if (r$ok) sprintf("%.10f",run_engine(triangle=r$triangle,methode="reserve2",segment=1,date_reference="2026-12-31",B=99)$parametre_final$sigma_usp) else paste("refus",substr(r$erreurs,1,60)),"\n") }
+g("V1..V6",paste0("V",1:6),m[,-1]); g("V1..V6+Total",c(paste0("V",1:6),"Total"),cbind(m[,-1],tot)); g("j0..j5+Total",c(paste0("j",0:5),"Total"),cbind(m[,-1],tot))

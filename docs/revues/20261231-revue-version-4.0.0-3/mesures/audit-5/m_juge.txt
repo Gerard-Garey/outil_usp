@@ -1,0 +1,50 @@
+VUE   rc=1 57s partiel ignore
+        [ECHEC] #706 : sortie reelle d'un lancement --fichiers -> code 0, refusee (Selection, fichier absent)
+        [ECHEC] #706 : sortie reelle d'un lancement --lot=1/2 -> code 0, refusee (Bilan du lot, fichier absent)
+        [ECHEC] #706 : sortie reelle d'un lancement --lot=2/2 --parallele=2 -> code 0, refusee (Bilan du lot, fichier absent)
+VUE   rc=1 84s doubles ignores
+        [ECHEC] #706 : un fichier de test en double -> refus
+        [ECHEC] #706 : liste du SHA inconnue -> avertissement avec le nombre d'en-tetes, sans motif ; doublon et absence d'en-tete refuses
+VUE   rc=1 59s batterie vide admise
+        [ECHEC] #706 : aucune assertion au bilan -> refus
+VUE   rc=1 54s echecs au bilan ignores
+        [ECHEC] #706 : un succes inattendu au bilan -> refus
+VUE   rc=1 56s derniere ligne OK non exigee
+        [ECHEC] #706 : derniere ligne differente de OK (sortie coupee) -> refus
+VUE   rc=1 54s TOTAL incoherent admis
+        [ECHEC] #706 : ligne TOTAL incoherente -> refus
+VUE   rc=1 49s saut hors liste admis
+        [ECHEC] #706 : saut hors liste -> refus : shiny absent : scenarios de la partie 2 (dimension du triangle, imports, grilles) non exerces
+        [ECHEC] #706 : saut hors liste -> refus : plotly absent : branche interactive non exercee.
+        [ECHEC] #706 : saut hors liste -> refus : paquet boot absent : comparaison a boot::envelope() non exercee.
+VUE   rc=1 49s fichiers absents ignores
+        [ECHEC] juger_dossier : un fichier de test du SHA absent de la sortie -> refus
+        [ECHEC] #706 : sortie reelle d'un lancement --fichiers -> code 0, refusee (Selection, fichier absent)
+        [ECHEC] #706 : sortie reelle d'un lancement --lot=1/2 -> code 0, refusee (Bilan du lot, fichier absent)
+VUE   rc=1 50s fichiers inconnus ignores
+        [ECHEC] #706 : un fichier de test inconnu du SHA -> refus
+VUE   rc=1 53s code unitaire non nul admis
+        [ECHEC] releve : code de sortie 3221225477 : batterie unitaire en echec : code de sortie 3221225477
+        [ECHEC] #701 : batterie unitaire en code 1 -> refus
+        [ECHEC] #701 : batterie unitaire en code 2 -> refus
+VUE   rc=1 60s unitaire relevee deux fois admise
+        [ECHEC] #701 : ligne de la batterie unitaire en double (les deux en code 0) -> refus
+        [ECHEC] #701 : batterie en echec puis relancee en succes -> refus (en double)
+VUE   rc=1 65s SHA inconnu sans --references admis
+        [ECHEC] git : SHA inconnu du depot -> motif de refus, remedes git fetch --unshallow et --references (#706)
+        [ECHEC] git : commande absente -> motif de refus, remede --references (#706)
+        [ECHEC] git : git status en echec (index corrompu) -> motif de refus, remede --references (#706)
+VUE   rc=1 68s references designees differentes admises
+        [ECHEC] juger_dossier : references designees differentes de celles du SHA connu -> refus, fichier nomme
+        [ECHEC] Rscript : SHA connu (HEAD), --references d'un autre etat -> code 1, motif imprime
+VUE   rc=1 64s references modifiees dans l arbre admises
+        [ECHEC] juger_dossier : tests/reference/ modifie (fichier non suivi) -> refus
+VUE   rc=1 51s aucun fichier au SHA admis
+        [ECHEC] juger_dossier : aucun fichier de test au SHA releve -> refus (comparaison vide)
+VUE   rc=1 53s liste des sauts : shiny admis
+        [ECHEC] #706 : sept libelles openxlsx admis
+        [ECHEC] #706 : saut hors liste -> refus : export xlsx (#488), voie du paquet zip : paquet non installe
+VUE   rc=1 58s marge stricte nulle
+        [ECHEC] A5b : la replication du poste egale l'observee a dix chiffres -> point 5
+VUE   rc=1 60s ls-tree en echec : NULL au lieu de vide
+        [ECHEC] juger_dossier : aucun fichier de test au SHA releve -> refus (comparaison vide)

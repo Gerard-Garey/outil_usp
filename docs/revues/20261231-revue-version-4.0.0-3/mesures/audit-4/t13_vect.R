@@ -1,0 +1,13 @@
+source("/tmp/claude-0/s/250433500012/scratchpad/aud7b/_mes/commun.R")
+v <- function(nom, l, ...) { f <- tempfile(fileext=".csv"); if (is.raw(l)) writeBin(l, f) else writeLines(l, f); r <- tryCatch(paste("LU n =", length(z <- usp_lire_vecteur(f, ...)), ":", paste(z, collapse=" ")), error=function(e) paste0("[", class(e)[1], "] ", court(sub(f, "F", conditionMessage(e), fixed=TRUE), 150))); cat(sprintf("%-46s %s\n", nom, r)) }
+x <- c(104.2,102.25,109.34,114.64,118.41,121.28,132.40,131.22); s <- as.character(x)
+v("colonne", c("x", s)); v("colonne sans en-tete", s); v("ligne", paste(s, collapse=",")); v("ligne, virgules decimales", paste(sub(".",",",s,fixed=TRUE), collapse=","))
+v("colonne, virgules partout", sub(".",",",s,fixed=TRUE)); v("colonne, milliers partout", c("1,104","1,102","1,109","1,114","1,118"))
+v("deux lignes, virgules", c("1,104","1,102")); v("ligne pv, sep ; dec ,", paste(sub(".",",",s,fixed=TRUE), collapse=";"), sep=";", dec=",")
+v("ligne pv lue avec sep ,", paste(sub(".",",",s,fixed=TRUE), collapse=";")); v("colonne pv terminee par ;", paste0(sub(".",",",s,fixed=TRUE),";"), sep=";", dec=",")
+v("titre a virgule puis colonne", c("primes, acquises", s)); v("titre cite a virgule", c('"primes, acquises"', s))
+v("annees et valeurs en colonnes", paste(2017:2024, s, sep=",")); v("ligne avec total", paste(c(s, sum(x)), collapse=","))
+v("derniere valeur coupee", charToRaw(paste0(paste(s, collapse="\n")))[1:50]); v("deux series sous la meme colonne", c("x", s, "y", s))
+v("annees sur la ligne 1", c(paste(2017:2024, collapse=","), paste(s, collapse=","))); v("annees seules (2 lignes d'annees)", c("2017,2018,2019,2020,2021", "2017,2018,2019,2020,2021"))
+v("titre fait d'un nombre", c("2024", s)); v("titre 'Total'", c("Total", s)); v("ligne vide au milieu", c(s[1:3], "", s[4:8])); v("espaces fines", c("1\u202f104", "1\u202f102"))
+v("commentaire en fin", c(s, "source")); v("BOM puis valeur", c(as.raw(c(0xef,0xbb,0xbf)), charToRaw(paste0(paste(s, collapse="\n"),"\n"))))

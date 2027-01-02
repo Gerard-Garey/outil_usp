@@ -1,0 +1,10 @@
+// D-165, D-170 : II-3, XIV, II et clic d'un trait ; signal suivi a chaque changement du DOM pendant les transitions.
+const C = require('./commun.js'); const { ouvrir, texte, champ, radio, methode, segment, calme, calculer, pause, onglet, minutage } = C;
+(async () => { const { nav, p } = await ouvrir({ l: 1366, h: 900 }); await C.base(p, 99); await segment(p, 3); await calme(p); await calculer(p);
+  let c = await C.compte(p); await minutage(p, [[0, '=XIV'], [0, '=II'], [0, '#go']]); await C.ligne(p, 'II-3, XIV, II, go', c.n, c.k);
+  await segment(p, 1); await calme(p); await calculer(p); await p.evaluate(() => { window.sig = []; new MutationObserver(() => { const t = document.getElementById('bandeau_perime').innerText.trim(); if (t !== window.sig[window.sig.length - 1]) window.sig.push(t); }).observe(document.getElementById('bandeau_perime'), { childList: true, subtree: true, characterData: true }); });
+  const suivi = async (n, f) => { await p.evaluate(() => { window.sig = []; }); await f(); await pause(600); await calme(p); console.log(n, JSON.stringify(await p.evaluate(() => window.sig))); };
+  await suivi('import du meme jeu', () => p.setInputFiles('#fichier_import', process.env.DON + '/donnees_ln.csv')); await suivi('reinit', () => p.click('#reinit')); await suivi('XIV', () => radio(p, 'annexe', 'XIV')); await suivi('retour II', () => radio(p, 'annexe', 'II'));
+  await suivi('reserve1', () => methode(p, 'reserve1')); await suivi('premium', () => methode(p, 'premium')); await suivi('ajout', () => p.click('#ajouter_annee')); await suivi('retrait', () => p.click('#retirer_annee'));
+  await methode(p, 'reserve2'); await calme(p); await onglet(p, 'Donnees'); await p.setInputFiles('#fichier_import', process.env.CLS + '/t15.csv'); await pause(900); await calme(p); await calculer(p); await onglet(p, 'Graphiques'); await onglet(p, 'M1 - regressions'); await pause(2500); console.log('15x15 :', (await texte(p, 'note_m1')).slice(-230)); await p.locator('.zone-principale').screenshot({ path: process.env.CAP + '/t15_m1.png' });
+  await nav.close(); })().catch(e => { console.error('ECHEC', e); process.exit(1); });

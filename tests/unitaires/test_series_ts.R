@@ -10,8 +10,11 @@
 #  erreur R. Refus motives, avec et sans T : matrice a plusieurs colonnes, serie
 #  ts non annuelle, series ts de periodes differentes, serie ts avec
 #  plus_recent_en_dernier = FALSE, serie zoo ou xts, integer64 sans methode
-#  as.double(). Les classes zoo, xts et integer64 sont simulees
-#  (tests/outils_classes_simulees.R), sans dependance. Session neuve : moteur charge a nouveau, cache de
+#  as.double(). Profondeur T et marges delta_equiv et theta_equiv de classe
+#  integer64 : refus, methodes posees ou non (#771). Les classes zoo, xts et integer64 sont simulees
+#  (tests/outils_classes_simulees.R), sans dependance. zoo ou xts deja charge par un fichier anterieur
+#  de la batterie : ses vraies methodes sont eprouvees a la place des simulees, et le triangle xts porte
+#  les noms que son as.matrix() pose. Session neuve : moteur charge a nouveau, cache de
 #  usp_puissance_enveloppe_h2() vide. Cas negatifs : comparaison de resultats
 #  vides, moteurs dont .engine_valeurs_simples() ou .engine_defauts_forme() est
 #  neutralisee.
@@ -212,8 +215,11 @@ verifier("#732 ecart de date : 1e-5 est la tolerance (2e-5 refuse)",
          length(.engine_defauts_forme(X10, ts(Y, start = 2010 + 2e-5))) == 1L &&
            !length(.engine_defauts_forme(X10, ts(Y, start = 2010 + 0.5e-5))))
 
+# Paquet charge : ses methodes sont deja inscrites, et eprouvees ; seules celles
+# d'un paquet non charge sont simulees (ici, classe et paquet ont le meme nom).
+simulees <- function() Filter(length, lapply(METHODES_ZOO, function(m) m[!vapply(names(m), isNamespaceLoaded, NA)]))
 verifier("#732 series zoo et xts, methodes des paquets posees, ordre inverse compris : memes motifs, sans erreur R",
-         avec_methodes(METHODES_ZOO,
+         avec_methodes(simulees(),
            refus_exact(ln(simuler_zoo(X), simuler_zoo(Y), m, T = 8), c(Z_DE("zoo", "x_t"), Z_DE("zoo", "y_t"))) &&
              refus_exact(ln(simuler_xts(X), simuler_xts(Y), m), c(Z_DE("xts", "x_t"), Z_DE("xts", "y_t"))) &&
              refus_exact(ln(simuler_zoo(X), Y, m, plus_recent_en_dernier = FALSE), Z_DE("zoo", "x_t"))))
@@ -246,6 +252,69 @@ verifier("#732 integer64 : matrice 8 x 2 refusee sur ses dimensions, valeur nega
            refus_exact(ln(simuler_integer64(round(XX * 1e8)), c(YG, YG), m), D_82("x_t")) &&
              refuse(ln(simuler_integer64(-XG), YG, m), "Toutes les valeurs de x_t doivent etre strictement positives.")))
 
+## --- T, delta_equiv et theta_equiv de classe integer64 (#771) ----------------------
+# Refus que bit64 soit charge (methodes simulees) ou non : les_deux() evalue
+# essai() dans les deux etats et exige TRUE deux fois.
+P_64 <- function(objet, nom) paste0(objet, " de classe integer64 (entiers du paquet bit64) : ce format n'est pas admis ",
+  "pour ce parametre. Charger d'abord bit64 (loadNamespace(\"bit64\")), puis fournir un nombre ordinaire, as.double(", nom,
+  ") ; sans bit64, cette conversion rend une valeur fausse.")
+T_64 <- paste(P_64("Profondeur T", "T"), "La serie n'est pas tronquee.")
+DELTA_64 <- P_64("Marge Delta du test d'equivalence (delta_equiv)", "delta_equiv")
+les_deux <- function(essai) isTRUE(essai()) && isTRUE(avec_methodes(METHODES_INTEGER64, essai()))
+i64 <- simuler_integer64
+verifier("#771 run_engine(), primes et reserve no 1 : T, delta_equiv, puis les deux en integer64 : refus aux motifs exacts, sans avertissement",
+         les_deux(function() all(vapply(c("premium", "reserve1"), function(k)
+           refus_exact(ln(X, Y, m, k, T = i64(6)), T_64) && refus_exact(ln(X, Y, m, k, delta_equiv = i64(9)), DELTA_64) &&
+             refus_exact(ln(X, Y, m, k, T = i64(6), delta_equiv = i64(9)), c(T_64, DELTA_64)) &&
+             refus_exact(ln(rev(X), rev(Y), m, k, T = i64(6), plus_recent_en_dernier = FALSE), T_64), NA))))
+verifier("#771 engine_valider_profondeur() : T integer64 valide, trop grand, nul, manquant, multiple ou nomme, toute borne T_min : meme motif",
+         les_deux(function() all(vapply(list(i64(6), i64(9), i64(0), i64(NA), i64(c(5, 6)), i64(c(a = 6))), function(t)
+           identical(engine_valider_profondeur(t, 8), T_64) && identical(engine_valider_profondeur(t, 8, T_min = 1), T_64), NA))))
+verifier("#771 engine_valider_serie_retenue() et engine_valider_donnees() : refus, serie non tronquee",
+         les_deux(function() {
+           a <- engine_valider_serie_retenue(X, Y, T = i64(6)); b <- engine_valider_serie_retenue(X, Y, delta_equiv = i64(9))
+           identical(a$validation$ok, FALSE) && identical(a$validation$erreurs, T_64) && identical(a$xt, X) && identical(a$yt, Y) &&
+             identical(b$validation$erreurs, DELTA_64) &&
+             identical(engine_valider_donnees(X, Y, delta_equiv = i64(9))[c("ok", "erreurs")], list(ok = FALSE, erreurs = DELTA_64)) }))
+# Un entier n'est jamais dans ]0 ; 1[ : motif du domaine, celui du nombre
+# ordinaire (valeur citee par deparse()). delta_equiv fournie : theta ignoree.
+verifier("#771 theta_equiv integer64 (1, 0, 5) : refus au motif du domaine, par run_engine(), engine_valider_donnees() et engine_valider_serie_retenue() (avant : 1 accepte sans bit64)",
+         les_deux(function() all(vapply(c(1, 0, 5), function(v) {
+           attendu <- sprintf("Marge theta du test d'equivalence (theta_equiv) = %s : un nombre fini, 0 < theta < 1 (fraction de la perte moyenne), est attendu.",
+                              .engine_saisie_lisible(i64(v)))
+           refus_exact(ln(X, Y, m, theta_equiv = i64(v)), attendu) && refus_exact(ln(X, Y, m, "reserve1", theta_equiv = i64(v)), attendu) &&
+             identical(engine_valider_donnees(X, Y, theta_equiv = i64(v))$erreurs, attendu) &&
+             identical(engine_valider_serie_retenue(X, Y, theta_equiv = i64(v))$validation$erreurs, attendu) }, NA)) &&
+           engine_valider_donnees(X, Y, theta_equiv = i64(1), delta_equiv = 9)$ok))
+verifier("#771 usp_charger() : T integer64, erreur au motif exact ; T = 6 et 6L, six annees",
+         { fx <- tempfile(fileext = ".csv"); fy <- tempfile(fileext = ".csv")
+           writeLines(as.character(X), fx); writeLines(as.character(Y), fy)
+           ok <- les_deux(function() identical(tryCatch(usp_charger(fx, fy, T = i64(6)), error = conditionMessage), T_64)) &&
+             all(vapply(list(6, 6L), function(t) identical(usp_charger(fx, fy, T = t)[c("x", "y")], list(x = X[3:8], y = Y[3:8])), NA))
+           unlink(c(fx, fy)); ok })
+verifier("#771 test_tost_intercept() et usp_tests() en appel direct : marge delta ou theta integer64 non applicable, motif exact",
+         { a <- m$usp_ajuster(X, Y); b <- m$usp_bootstrap(a, B = 99, progres = FALSE)
+           les_deux(function() {
+             ligne <- function(...) Filter(function(l) grepl("TOST", l$test, fixed = TRUE), m$usp_tests(a, b, methode = "premium", ...))
+             identical(m$test_tost_intercept(X, Y, a$pi, delta_abs = i64(9))$non_applicable, "marge") &&
+               identical(m$test_tost_intercept(X, Y, a$pi, theta = i64(1))$non_applicable, "marge") &&
+               all(vapply(list(ligne(delta_equiv = i64(9)), ligne(theta_equiv = i64(1))), function(l) length(l) == 1L &&
+                 identical(l[[1L]]$type, "non applicable") && is.na(l[[1L]]$p_retenue) &&
+                 identical(l[[1L]]$detail, paste("marge Delta invalide (sans delta_equiv : theta_equiv non fini, <= 0 ou de classe integer64 ;",
+                                                 "ou delta_equiv non fini, <= 0 ou de classe integer64) : test non applicable")), NA)) }) })
+verifier("#771 T et delta_equiv convertis par as.double(), methode posee : objet des nombres ordinaires",
+         { r <- ln(X, Y, m, T = 6, delta_equiv = 9)
+           identical(r$metadata$T, 6L) &&
+             avec_methodes(METHODES_INTEGER64, memes(ln(X, Y, m, T = as.double(i64(6)), delta_equiv = as.double(i64(9))), r)) })
+mutant_64 <- neuf()
+assign("inherits", function(x, what, ...) !"integer64" %in% what && base::inherits(x, what, ...), envir = environment(mutant_64$run_engine))
+verifier("#771 cas negatif : classe non controlee, methodes posees, T est ignore (8 annees, sigma_USP de la serie entiere) et delta_equiv calculee",
+         { s <- ln(X, Y, m)$parametre_final$sigma_usp
+           avec_methodes(METHODES_INTEGER64, {
+             a <- ln(X, Y, mutant_64, T = i64(6)); b <- ln(X, Y, mutant_64, delta_equiv = i64(9))
+             plein(a) && identical(a$metadata$T, 8L) && identical(a$parametre_final$sigma_usp, s) &&
+               !identical(s, ln(X, Y, m, T = 6)$parametre_final$sigma_usp) && plein(b) }) })
+
 ## --- Triangle ------------------------------------------------------------------
 m <- neuf(); simple_mw <- mw(TRI, m)
 verifier("#732 reserve2 : triangle mts, session neuve puis apres calcul, objet de la matrice",
@@ -263,8 +332,16 @@ verifier("#732 reserve2 : triangle integer64, matrice ou colonnes d'un data.fram
              all(vapply(list(simuler_integer64(g), di, un), function(t)
                identical(mw(t, m)$validation$erreurs, I_64("Triangle")), NA)) &&
              identical(mw_valider_triangle(simuler_integer64(g))$erreurs, I_64("Triangle")) })
-verifier("#732 reserve2 : triangle xts, attributs poses sans paquet, objet de la matrice",
-         memes(mw(simuler_xts(TRI), m), simple_mw))
+# Noms que as.matrix() donne au triangle xts quand zoo est charge (xts le charge
+# aussi) : colonnes "triangle.j", d'apres le nom de l'argument du moteur ; lignes,
+# les dates de fin d'annee de simuler_xts() (xts) ou, lues comme un index zoo,
+# leurs secondes depuis 1970 (zoo sans xts). Sans paquet : matrice nue.
+verifier("#732 reserve2 : triangle xts, paquet non charge ou charge, objet de la matrice de memes noms",
+         { attendu <- if (!isNamespaceLoaded("zoo")) simple_mw else {
+             jours <- as.Date(sprintf("%d-12-31", 2010:2017))
+             lignes <- if (isNamespaceLoaded("xts")) jours else as.numeric(jours) * 86400
+             mw(structure(TRI, dimnames = list(as.character(lignes), paste0("triangle.", 1:8))), m) }
+           memes(mw(simuler_xts(TRI), m), attendu) })
 trace <- function(r, m) {
   a <- new.env(parent = m)
   sys.source(file.path(RACINE, "R", "display_helpers.R"), envir = a)

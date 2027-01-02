@@ -6,7 +6,7 @@ Closes #
 
 ## Résultats modifiés
 
-<!-- « Aucun », ou un tableau : grandeur / avant / après / explication. Pour chaque visa du mainteneur : issue, tableau, SHA du commit visé, date. Cette rubrique, lue avant la fusion, est la trace du visa (CLAUDE.md, « Régime du visa du mainteneur »). -->
+<!-- « Aucun », ou un tableau : grandeur / avant / après / explication. Pour chaque visa du mainteneur : issue, tableau, commit d'entrée, md5 entiers du moteur et du tableau, date. Cette rubrique, lue avant la fusion, est la trace du visa (CLAUDE.md, « Régime du visa du mainteneur »). -->
 
 ## Escalades, relances et arrêts
 

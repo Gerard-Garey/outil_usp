@@ -174,6 +174,10 @@ AIDE_DEFAUT <- paste("Le diagnostic technique (message R, appel, pile) est consi
 AIDE_USAGE  <- "Verifier les parametres du panneau de droite."
 AIDE_T_VIDE <- paste("Le champ \"Profondeur T retenue\" du panneau de droite est vide :",
                      "y saisir le nombre d'annees a retenir.")
+# Aide commune aux deux grilles (#772) et au champ "sigma standard" (#773) :
+# dans un champ de nombre, Chromium regle en anglais retire la virgule tapee.
+AIDE_VIRGULE <- paste("Dans un champ de nombre, un navigateur en anglais ne lit pas la virgule",
+                      "decimale (&laquo; 110,5 &raquo; devient 1105) : taper un point.")
 
 # Journal de la session R (console, sortie d'erreur) : seul endroit ou un
 # message R brut ou une pile d'appels est ecrit.
@@ -247,9 +251,11 @@ triangle_defaut <- function(T = 8) {
 # engine_lire_triangle(), #518, soit les cellules renseignees sous la
 # diagonale de #491, que la grille des cellules observees
 # (mw_cellules_observees(), i + j <= I, carre ou I > J) ne montre pas ; series :
-# engine_lire_donnees_csv(), #569, soit l'information de lignes rangees par
-# t croissante, que la grille t = 1..n ne montre pas), restitues sous le
-# statut par statut_ui() ; vides pour un refus (aucune donnee chargee).
+# engine_lire_donnees_csv(), soit l'information de lignes rangees par t
+# croissante (#569), ou celle d'un fichier sans colonne t dont une colonne non
+# lue porte une valeur (#770), que la grille t = 1..n ne montre pas),
+# restitues sous le statut par statut_ui() ; vides pour un refus (aucune
+# donnee chargee).
 # Le statut ne dit que la lecture du fichier (issue #726) : des series lues
 # mais hors des controles de validite sont chargees avec un statut de succes,
 # leurs motifs etant ceux de l'apercu validation_live, qui suit la saisie et
@@ -263,13 +269,17 @@ statut_fichier <- function(ok, src, texte, avertissements = character(0))
 # Rendu d'un statut de fichier (demarrage ou import) : message, puis les
 # avertissements du moteur tels quels, en liste. Un succes sans avertissement
 # garde le vert ; un succes avec avertissement prend l'orange de la classe
-# "avert" (#518). Aucun calcul : le texte vient du moteur.
+# "avert" (#518). Un refus d'import reste en rouge ; ses avertissements sont
+# ceux des donnees conservees, et le titre le dit (#773). Aucun calcul : le
+# texte vient du moteur.
 statut_ui <- function(st) {
   av <- st$avertissements
   div(class = if (st$ok) "avert" else "err",
       style = if (st$ok && !length(av)) "border-left-color:#1E8449;background:#EAFAF1" else NULL,
       st$msg,
-      if (length(av)) tags$div(tags$b("Avertissements :"), tags$ul(lapply(av, tags$li))))
+      if (length(av)) tags$div(
+        tags$b(if (st$ok) "Avertissements :" else "Avertissements sur les donnees conservees :"),
+        tags$ul(lapply(av, tags$li))))
 }
 
 REFUS_DEMARRAGE <- paste("Aucune donnee n'a ete chargee a sa place : corriger le",
@@ -385,7 +395,8 @@ charger_ln <- function() {
   # chargees, pour etre corrigees au besoin dans la grille. Le statut ne porte
   # aucun verdict (issue #726) : affiche jusqu'a un import ou une
   # reinitialisation, il contredirait la saisie corrigee. Information de
-  # lecture du moteur (lignes rangees par t, #569) : passee telle quelle.
+  # lecture du moteur (lignes rangees par t, #569 ; colonne non lue sans
+  # colonne t, #770) : passee telle quelle.
   list(valeur = d, statut = statut_fichier(TRUE, src,
     sprintf("charge au demarrage (%d annees).", r$n), r$avertissements_lecture))
 }
@@ -842,6 +853,7 @@ ui <- fluidPage(
           conditionalPanel("input.sigma_manuel",
                            numericInput("sigma_std", "sigma standard",
                                         value = 0.10, min = 0.01, max = 1, step = 0.005),
+                           helpText(HTML(AIDE_VIRGULE)),
                            helpText("Saisie libre : derogation au parametre reglementaire,",
                                     "signalee dans les resultats et le rapport fige.")),
           numericInput("profondeur", "Profondeur T retenue", value = T_INIT,
@@ -1246,24 +1258,43 @@ server <- function(input, output, session) {
     if (est_mw())
       helpText(HTML(paste("Lignes : annees d'accident i = 0..I. Colonnes : annees de",
         "developpement j = 0..J. Seule la partie superieure gauche (i + j &le; I) est",
-        "observee ; les cellules restantes sont laiss&eacute;es vides. Un triangle a",
+        "observee ; les cellules restantes sont laiss&eacute;es vides.",
+        "Les montants C(i,j) sont nets des montants recouvrables de la reassurance",
+        "et des vehicules de titrisation, conformement aux contrats en place pour",
+        "les douze mois a venir, et comprennent les depenses de gestion des",
+        "engagements (annexe XVII, D(2)(f) et (g)) ; l'outil ne le verifie pas.",
+        "Un triangle a",
         "plus d'annees d'accident que de developpement (I &gt; J) s'obtient par import",
         "ou par le fichier de demarrage ; la reinitialisation charge un triangle carre.",
         "Fichier importe : une ligne par annee d'accident, une colonne par annee de",
         "developpement. Un triangle carre transpose n'est pas detecte : il serait",
         "calcule, avec un resultat faux.",
-        "Le fichier d'echange est <code>", FICHIER_MW, "</code>.")))
+        "Le fichier d'echange est <code>", FICHIER_MW, "</code>.",
+        AIDE_VIRGULE)))
     else
       helpText(HTML(paste("Methode risque de prime : x_t = primes acquises de l'annee",
         "d'accident t ; y_t = pertes agregees : pour les seuls sinistres survenus dans",
         "cette annee, paiements de l'annee + meilleure estimation de la provision a la",
         "fin de cette meme annee, non reestimee depuis (annexe XVII, B(1)(a), lecture",
-        "retenue par l'outil). Methode risque de reserve 1 : x_t = meilleure",
+        "retenue par l'outil) ; y_t comprend les depenses de gestion des",
+        "engagements (B(2)(f)).",
+        # Calque de l'annexe XVII, B(2)(e) (consolidation du 14.11.2024) (#772).
+        "Pour le risque de prime, les pertes agregees sont ajustees pour tenir compte",
+        "des sinistres catastrophiques dans la mesure ou le risque de ces sinistres est",
+        "pris en consideration dans les sous-modules &laquo; risque de catastrophe en",
+        "non-vie &raquo; ou &laquo; risque de catastrophe en sante &raquo; (annexe XVII,",
+        "B(2)(e)) ; l'outil ne le verifie pas.",
+        "Methode risque de reserve 1 : x_t = meilleure",
         "estimation, au debut de l'exercice t, de la provision pour sinistres a payer ;",
         "y_t = pour ces memes sinistres seulement (aucun sinistre survenu pendant",
         "l'exercice), paiements de l'exercice + meilleure estimation de la provision a",
         "la fin de l'exercice (annexe XVII, C(1)(a)).",
-        "Le fichier d'echange est <code>", FICHIER_LN, "</code>.")))
+        "Pour le risque de reserve 1, x_t et y_t sont nets des montants recouvrables",
+        "de la reassurance et des vehicules de titrisation, conformement aux contrats",
+        "en place pour les douze mois a venir, et comprennent les depenses de gestion",
+        "des engagements (annexe XVII, C(2)(c) et (d)) ; l'outil ne le verifie pas.",
+        "Le fichier d'echange est <code>", FICHIER_LN, "</code>.",
+        AIDE_VIRGULE)))
   })
 
   # Liste des segments de l'annexe choisie. Les libelles et les numeros
@@ -1634,9 +1665,11 @@ server <- function(input, output, session) {
     nom <- paste(c(fi$name, attr(lu$df, "feuille_lue")), collapse = ", feuille ")
     # Refus d'import, quatre branches, une seule restitution (#556) : statut
     # (texte_refus_import()) et notification unique ; donnees courantes
-    # jamais touchees.
+    # jamais touchees, leurs avertissements de lecture (dernier import accepte
+    # de la famille) gardes sous le motif, refus apres refus (#773).
     refuser_import <- function(motifs) {
-      poser_statut_import(list(ok = FALSE, msg = texte_refus_import(nom, ext, motifs)))
+      poser_statut_import(list(ok = FALSE, msg = texte_refus_import(nom, ext, motifs),
+                               avertissements = statut_import()$avertissements))
       showNotification(NOTIFICATION_REFUS_IMPORT, type = "error", duration = 8)
     }
     if (!is.null(lu$erreur)) {
@@ -1700,8 +1733,9 @@ server <- function(input, output, session) {
       # Meme politique qu'au demarrage (charger_ln()) : des series lisibles sont
       # chargees meme hors des controles de validite, pour etre corrigees dans
       # la grille. Statut de lecture seul, sans verdict (issue #726), avec
-      # l'information de lecture du moteur (lignes rangees par t, champ
-      # avertissements_lecture, #569), telle quelle.
+      # l'information de lecture du moteur (champ avertissements_lecture :
+      # lignes rangees par t, #569, ou colonne non lue sans colonne t, #770),
+      # telle quelle.
       poser_statut_import(list(ok = TRUE, msg = sprintf("%d annees importees depuis %s (%s).",
                                                         r$n, nom, toupper(ext)),
                                avertissements = r$avertissements_lecture))

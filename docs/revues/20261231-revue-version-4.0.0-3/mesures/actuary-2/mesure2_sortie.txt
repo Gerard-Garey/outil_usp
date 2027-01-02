@@ -1,0 +1,15 @@
+T =  8, une paire    : taux de p < 0,10, comparaison des Z 0.0798, des S 0.0798 ; p < 0,05 : Z 0.0423, S 0.0423
+T =  8, deux paires  : taux de p < 0,10, comparaison des Z 0.1030, des S 0.0565 ; p < 0,05 : Z 0.0565, S 0.0280
+T =  8, un triplet   : taux de p < 0,10, comparaison des Z 0.0729, des S 0.0729 ; p < 0,05 : Z 0.0372, S 0.0372
+T = 13, une paire    : taux de p < 0,10, comparaison des Z 0.1130, des S 0.1130 ; p < 0,05 : Z 0.0488, S 0.0488
+T = 13, deux paires  : taux de p < 0,10, comparaison des Z 0.1274, des S 0.0987 ; p < 0,05 : Z 0.0563, S 0.0413
+T = 13, un triplet   : taux de p < 0,10, comparaison des Z 0.1112, des S 0.1112 ; p < 0,05 : Z 0.0476, S 0.0476
+T =  8 sans ex aequo : taille exacte de p < 0,10 = 0.06101 ; de p < 0,05 = 0.03115
+T =  9 sans ex aequo : taille exacte de p < 0,10 = 0.07518 ; de p < 0,05 = 0.04462
+T = 10 sans ex aequo : taille exacte de p < 0,10 = 0.07255 ; de p < 0,05 = 0.04662
+T = 11 sans ex aequo : taille exacte de p < 0,10 = 0.08656 ; de p < 0,05 = 0.04053
+T = 12 sans ex aequo : taille exacte de p < 0,10 = 0.08632 ; de p < 0,05 = 0.04474
+T = 13 sans ex aequo : taille exacte de p < 0,10 = 0.09998 ; de p < 0,05 = 0.04218
+T = 14 sans ex aequo : taille exacte de p < 0,10 = 0.07946 ; de p < 0,05 = 0.04718
+T = 15 sans ex aequo : taille exacte de p < 0,10 = 0.09264 ; de p < 0,05 = 0.04629
+chaine 0 ; 9e-13 ; 1,8e-12, queue basse : engine_p_mc() = 0.047619 ; comptage par boule (fk_recalcul) = 0.031746

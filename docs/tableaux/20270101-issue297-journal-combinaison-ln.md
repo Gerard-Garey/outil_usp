@@ -1,0 +1,52 @@
+# Journal de la combinaison de la mesure #297 (Fk), volet lognormal
+
+- Début (UTC) : 2027-01-01T19:35:24Z ; fin (UTC) : 2027-01-01T19:35:28Z
+- Commande : Rscript tests/calibration_mc_t8.R --combiner sorties --campagne 297 --niveau L0 --journal JOURNAL.md --ecrire --brut brut-677.tsv
+- Commit de la combinaison : ad6dc0b839ba48e03b1a0e4cfc9bd93bb2907924
+- Plateforme : R version 4.3.3 (2024-02-29) ; Ubuntu 24.04.5 LTS ; Linux, x86_64 ; BLAS : libblas.so.3.12.0 ; LAPACK : liblapack.so.3.12.0 (version 3.12.0)
+- JOURNAL de la mesure : JOURNAL.md (md5 9e3b0e4dedf466c7909a3654db9dd516) : md5 des 40 sorties conformes ; niveau : L0
+- Sorties lues (toutes INTEGRITE OK, FIN en dernière ligne, couvertures exactes par jeu, aucun refus) :
+  - ln-J1-R2000-0001-0100.txt md5 a313573215e1538eaaba56845f62c013
+  - ln-J1-R2000-0101-0200.txt md5 a1b9494b4ff4e63ac8c349e1c220f7b0
+  - ln-J1-R2000-0201-0300.txt md5 b4d2845368920fbab38d23a143d6e245
+  - ln-J1-R2000-0301-0400.txt md5 2bacfe651893954ae88e296be277c7e9
+  - ln-J1-R2000-0401-0500.txt md5 96decdf81ddee4e43f044fddc5aa8032
+  - ln-J1-R2000-0501-0600.txt md5 a3e826753f8dc630383e7feec01b6e9a
+  - ln-J1-R2000-0601-0700.txt md5 5fb59db11c7e180c080c648610db9785
+  - ln-J1-R2000-0701-0800.txt md5 cad2c2c5d02cc50e81377cea89b8b239
+  - ln-J1-R2000-0801-0900.txt md5 258eedebf10161b081df03c920c9618b
+  - ln-J1-R2000-0901-1000.txt md5 b7f714b8e73e00ec902c141b46b86a4d
+  - ln-J1-R2000-1001-1100.txt md5 900da169f0f0d97d47a7ea05894d7d12
+  - ln-J1-R2000-1101-1200.txt md5 19bf7a01d5dae4e700449055983c6ef4
+  - ln-J1-R2000-1201-1300.txt md5 146992f4863f333522a5e128602cfc43
+  - ln-J1-R2000-1301-1400.txt md5 530fc948ab00292d76a17ed8480307f5
+  - ln-J1-R2000-1401-1500.txt md5 563a00ab3931c7564862fa992fa57eb4
+  - ln-J1-R2000-1501-1600.txt md5 8a007dfe4cd6cf6da0e288fd03a74f01
+  - ln-J1-R2000-1601-1700.txt md5 1b9f383270063aea71d53f3449c96567
+  - ln-J1-R2000-1701-1800.txt md5 57b53c428756aab3dfbf82215b2a19aa
+  - ln-J1-R2000-1801-1900.txt md5 248e2629ab65aca7b3790a3266a75c79
+  - ln-J1-R2000-1901-2000.txt md5 833dcc8c18c06db01083e4b993f7e1be
+  - ln-J2-R2000-0001-0100.txt md5 53f36c4b711d38d02f7cba7253b19e11
+  - ln-J2-R2000-0101-0200.txt md5 2ebcbd722c9887ee1f0330b231ace0ea
+  - ln-J2-R2000-0201-0300.txt md5 503c813381be798b824a109ac002b1f1
+  - ln-J2-R2000-0301-0400.txt md5 4dc0edb69d33fec834db0b51386e3a76
+  - ln-J2-R2000-0401-0500.txt md5 0d444cfd3f1874e40e77effd4d3392ba
+  - ln-J2-R2000-0501-0600.txt md5 b8cda4a11bfafc763a312fded2cee11a
+  - ln-J2-R2000-0601-0700.txt md5 cb68bf833e7d70d290832a2a362a06e9
+  - ln-J2-R2000-0701-0800.txt md5 289c0cda65a2132278f7ed452272f02f
+  - ln-J2-R2000-0801-0900.txt md5 1efed8ad87d590fd436ed1a12f504da0
+  - ln-J2-R2000-0901-1000.txt md5 5029f3c9bd33dc6dc08108b8e81f2823
+  - ln-J2-R2000-1001-1100.txt md5 21d5b41a64a35f8620feeed4fcf01873
+  - ln-J2-R2000-1101-1200.txt md5 b12c16be2b9d36ecae586937df1db8c1
+  - ln-J2-R2000-1201-1300.txt md5 c9c622b8f16131f11fc448832d451c10
+  - ln-J2-R2000-1301-1400.txt md5 bd96433c0438e0ce37cfb2701adf58bc
+  - ln-J2-R2000-1401-1500.txt md5 bf53381560e51af1b587b35c5ce471b7
+  - ln-J2-R2000-1501-1600.txt md5 df55fcdae197444633d85d2a8492c17b
+  - ln-J2-R2000-1601-1700.txt md5 d8ca0925c8f741d68dce616819990c7a
+  - ln-J2-R2000-1701-1800.txt md5 05d5df5206b39a4d84fe861ad154dc7a
+  - ln-J2-R2000-1801-1900.txt md5 f2036906242f2e7e72d331234b6f3fe3
+  - ln-J2-R2000-1901-2000.txt md5 2260375d79672e3c8a274cb53b6e456a
+- Fichiers écrits :
+  - 20270101-issue297-calibration-famille-ln.md md5 dfcdd15befcf17a3b9e710e916025dff
+  - 20270101-issue297-calibration-famille-ln-brut.tsv md5 3bce4c15a34a0adaa674407a86ff85d0
+

@@ -1,0 +1,3 @@
+source("R/charger_moteur.R"); source("tests/outils_classes_simulees.R"); m<-new.env(parent=globalenv()); charger_moteur("R/engine.R",dans=m)
+d<-read.csv("tests/donnees/donnees_ln_interieur.csv"); g<-function(...) {r<-suppressWarnings(m$run_engine(d$xt,d$yt,methode="premium",segment=1,B=99,date_reference="2026-12-31",nature_donnees="brutes",...)); if(!r$ok) return(r$validation$erreurs); l<-Filter(function(l) grepl("TOST",l$test),r$tests)[[1]]; c(r$metadata$T,l$p_asymptotique,l$verdict)}
+v <- as.double(simuler_integer64(9)); cat("as.double sans bit64 :", format(v), class(v), "\n"); print(g(delta_equiv=v)); print(g(T=as.double(simuler_integer64(6))))

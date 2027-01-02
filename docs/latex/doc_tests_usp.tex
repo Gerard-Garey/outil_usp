@@ -45,12 +45,12 @@
 \newcommand{\annee}{2026}
 % Date d'établissement du document, figée au jour où la version est établie
 % (seule la page de garde s'y ancre) ; ne se recalcule pas.
-\newcommand{\datedoc}{31~décembre 2026}
-\newcommand{\versiondoc}{5.10}
+\newcommand{\datedoc}{1~janvier 2027}
+\newcommand{\versiondoc}{5.11}
 % Date de la dernière consultation consignée des sources dont le document
 % constate l'état (introduction de la partie III, sec:biblio), distincte de
 % \datedoc ; ne se recalcule pas.
-\newcommand{\dateconsultation}{25~novembre 2026}
+\newcommand{\dateconsultation}{1~janvier 2027}
 \newcommand{\statutdoc}{Projet}
 % Titre court du pied de page (fancyhdr).
 \newcommand{\titredoc}{Documentation de l'outil de calibrage USP}
@@ -776,7 +776,7 @@ même longueur (refus par le motif de longueur d'\code{engine\_valider\_donnees(
 (§\ref{sec:controles}) \\
 \code{engine\_valider\_}\newline\code{profondeur()} & \code{T}, $n$ (années fournies),
 \code{T\_min} (5) & motifs de refus d'une profondeur $T$ autre que \code{NULL} ou qu'un entier
-scalaire fini, \code{T\_min} $\le T \le n$, contrôlée avant toute troncature~; vide si $T$
+scalaire fini, \code{T\_min} $\le T \le n$, ou de classe \code{integer64}, contrôlée avant toute troncature~; vide si $T$
 convient (§\ref{sec:controles}) \\
 \code{NATURES\_DONNEES},\newline \code{.nature\_erreurs()} & \code{methode},
 \code{nature\_donnees} & natures recevables (\code{"brutes"}, \code{"nettes"})~; motifs de refus~:
@@ -874,8 +874,8 @@ point d'entrée (section~\ref{sec:notations}, «~Graphie des textes produits par
 triangle est totalement dégénéré (\code{.mw\_triangle\_}\allowbreak\code{totalement\_degenere()}, un
 seul motif, sans avertissement de colonnes) \\
 \code{usp\_lire\_vecteur()},\newline \code{usp\_charger()} & chemins de fichiers CSV,
-\code{sep}, \code{dec}~; pour la seconde, $T$ (\code{NULL} ou entier, $1 \le T \le n$, contrôlé
-par \code{engine\_valider\_}\newline\code{profondeur()}, erreur sinon) et le sens chronologique des
+\code{sep}, \code{dec}~; pour la seconde, $T$ (\code{NULL} ou entier, $1 \le T \le n$, classe
+\code{integer64} refusée, contrôlé par \code{engine\_valider\_}\newline\code{profondeur()}, erreur sinon) et le sens chronologique des
 données &
 vecteur lu dans le fichier ouvert par \code{engine\_lire\_csv()}, cellule vide, non numérique ou non finie au milieu de la série refusée avec sa
 position, ligne d'en-têtes sans cellule numérique ni cellule à l'allure de valeur manquante ou
@@ -910,7 +910,8 @@ pas \\
 (colonnes $t$, \code{xt}, \code{yt})~; vecteur & \code{\$ok}, \code{\$erreurs}, \code{\$xt},
 \code{\$yt}, \code{\$n}, \code{\$avertissements\_lecture}, lignes rangées par $t$ (entier,
 sans doublon, consécutif), information de lecture rendue dans \code{\$avertissements\_lecture}
-si et seulement si ce rangement change l'ordre des lignes (vide pour un refus), BOM retiré
+si et seulement si ce rangement change l'ordre des lignes ou si, sans colonne~$t$, une colonne non lue
+porte une valeur (vide pour un refus), BOM retiré
 du premier nom de colonne, refus de tout en-tête déclaré d'encodage \code{"bytes"}, quelle que
 soit sa colonne, par un motif propre, un par colonne, qui ne cite pas le nom, refus d'une ligne~1
 sans valeur (\code{.ligne1\_sans\_valeur()}), colonne~$t$ désignée par l'en-tête \code{t}, en minuscule ou en majuscule,
@@ -922,7 +923,8 @@ est absent au sens d'\code{.entete\_absent()}, lignes et colonnes vides selon
 position en lignes de données, de même que toute cellule renseignée d'une colonne ni numérique,
 ni texte, ni facteur (logique, date, instant, durée, octets bruts, complexe, liste), lue \code{NA} par
 \code{.en\_numerique()} (§\ref{sec:controles})~;
-conversion numérique d'un facteur par ses valeurs \\
+conversion numérique d'un facteur par ses valeurs~; refus d'une colonne~$t$, \code{xt} ou \code{yt} masquée dans
+le classeur lu (attribut \code{colonnes\_masquees}) \\
 \code{.echapper\_texte()} & textes, \code{guillemets} (\code{FALSE}) & textes cités dans un
 motif, de façon indépendante de la locale~: caractères de contrôle ASCII écrits par
 \code{encodeString()} (\code{\textbackslash t}, \code{\textbackslash n}), blanc, caractère de
@@ -936,7 +938,7 @@ en locales \code{C} et \code{C.UTF-8}, et sous toute plateforme par construction
 limite consignée~: une chaîne non UTF-8 d'encodage non déclaré, dans une locale non UTF-8, reste
 citée selon la locale, mesuré)~; entre guillemets doubles sous \code{guillemets =
 TRUE} (noms d'année d'accident de \code{mw\_valider\_triangle()}), sans guillemets sinon (colonnes
-présentes du motif d'\code{engine\_lire\_donnees\_csv()}, en-têtes des colonnes vides du motif de
+présentes ou non lues que cite \code{engine\_lire\_donnees\_csv()}, en-têtes des colonnes vides du motif de
 \code{.retirer\_lignes\_}\allowbreak\code{colonnes\_vides()}) \\
 \code{.vers\_utf8()} & chaînes & chaînes en UTF-8, comme par \code{enc2utf8()}, sauf une
 chaîne déclarée Latin-1, convertie octet par octet par une table fixe, indépendante de la
@@ -972,7 +974,8 @@ lecture, cinq au plus, suivies du nombre des autres, commune aux motifs des lign
 vides, des en-têtes en double, de la colonne \code{i}, des cellules non numériques des colonnes
 \code{xt}, \code{yt} et~$t$ et du triangle, des cellules renseignées sous la diagonale, des
 en-têtes numériques des années de développement, des colonnes en plus d'un triangle, de
-la suite d'en-têtes en chiffres romains et des lignes déplacées par le rangement par~$t$, ainsi que des motifs du contrat de forme du classeur (\code{.xlsx\_cinq()}, relations, désignation de la feuille, balises de relation)~; motifs de refus des valeurs de la
+la suite d'en-têtes en chiffres romains, des lignes déplacées par le rangement par~$t$, des colonnes non
+lues d'une série sans colonne~$t$ et des lignes et colonnes masquées d'un classeur, ainsi que des motifs du contrat de forme du classeur (\code{.xlsx\_cinq()}, relations, désignation de la feuille, balises de relation)~; motifs de refus des valeurs de la
 colonne \code{i} (entiers croissants de pas~1, sans vide, départ libre), vides et non entières ou non numériques
 cumulées, puis valeurs répétées, ordre non croissant ou écart supérieur à~1, exclusifs dans cet
 ordre (§\ref{sec:controles})~; positions de la première suite d'au moins deux en-têtes I, II,
@@ -1010,7 +1013,8 @@ puis refus d'un tel en-tête présent plusieurs fois,
 lignes et colonnes vides selon
 \code{.retirer\_lignes\_}\allowbreak\code{colonnes\_vides()}, valeurs de la colonne \code{i}
 contrôlées par \code{.motifs\_colonne\_i()}, dont le motif est remplacé par celui de la suite
-d'en-têtes en chiffres romains quand le I de la suite est la colonne \code{i}, puis colonne retirée,
+d'en-têtes en chiffres romains quand le I de la suite est la colonne \code{i}, puis colonne retirée, refus de toute colonne gardée qui est masquée dans le classeur lu
+(attribut \code{colonnes\_masquees}), colonne \code{i} comprise, avant les contrôles de contenu,
 en-têtes des années de développement contrôlés par \code{.entetes\_}\allowbreak\code{developpement()}, cellule non numérique refusée avec
 sa position, une cellule renseignée d'une colonne ni numérique, ni texte, ni facteur (logique,
 date\ldots) l'étant de même, colonne d'années d'accident d'un autre en-tête que \code{i} refusée par
@@ -1040,9 +1044,11 @@ chaînes partagées ailleurs qu'en
 (commentaire, section CDATA, déclaration de type de document, instruction de traitement),
 désignation de la feuille lue par le classeur et ses relations, feuille à lire masquée,
 structure du bloc des données et segment de cellule, référence et attributs de cellule, limites,
-unicité et ordre des cellules, type et contenu de cellule, références numériques de caractère,
+unicité et ordre des cellules, type et contenu de cellule, formule sans résultat enregistré
+comprise, références numériques de caractère,
 forme et structure de la table des chaînes partagées, indice de chaîne absente de la table,
-étendue des valeurs et, sous \code{entete = TRUE}, ligne~1 sans valeur (§\ref{sec:controles})~;
+étendue des valeurs, sous \code{entete = TRUE}, ligne~1 sans valeur, et ligne masquée qui porte une
+valeur, ou masquage de forme non lue (§\ref{sec:controles})~;
 ces refus sont des erreurs de classe
 \code{usp\_refus\_lecture}, dont l'application affiche le texte, le refus d'une entrée dont le
 chemin sort du dossier de lecture et celui d'un fichier qui n'est pas une archive ZIP ou sans
@@ -1065,7 +1071,9 @@ rendue numérique que si toutes ses cellules à valeur sont des cellules nombre,
 caractères, interprétée en aval (§\ref{sec:controles})~; une colonne booléenne, rendue en
 caractères, est refusée en aval avec la position de ses cellules renseignées si elle porte $t$,
 \code{xt}, \code{yt} ou une colonne du triangle (\code{.en\_numerique()}, mesuré)~; nom de la
-feuille lue en attribut \code{feuille\_lue} du tableau si le classeur a plusieurs feuilles \\
+feuille lue en attribut \code{feuille\_lue} du tableau si le classeur a plusieurs feuilles, et
+positions des colonnes masquées qui portent une valeur en attribut \code{colonnes\_masquees}, s'il y
+en a \\
 \code{.xlsx\_texte()},\newline \code{.xml\_fins\_de\_ligne()},\newline \code{.xml\_decoder()},\newline \code{.xml\_textes()},\newline
 \code{.xlsx\_paires()},\newline \code{.xlsx\_attribut()},\newline \code{.xlsx\_balises()},\newline
 \code{.xlsx\_chemin\_sort()},\newline \code{.xlsx\_cellules()}
@@ -1094,8 +1102,8 @@ ou lecteur tel que \code{C:}), règle commune aux entrées de l'archive et à la
 feuille~; cellules \code{<c>} de la feuille, lues sur le découpage en balises
 (\code{.xlsx\_jetons()}), règle commune au contrat de forme et à l'assemblage
 du tableau, attributs \code{r} et \code{t} lus dans la seule balise ouvrante, référence mise en
-majuscules, valeur \code{<v>} et chaîne en ligne \code{<is>} prises parmi les enfants directs de
-la cellule \\
+majuscules, valeur \code{<v>}, chaîne en ligne \code{<is>} et présence d'une formule \code{<f>}
+prises parmi les enfants directs de la cellule \\
 \code{.xlsx\_fichier\_}\newline\code{feuille()},\newline
 \code{.xlsx\_controler\_}\newline\code{cellules()},\newline
 \code{.xlsx\_indice\_}\newline\code{partage()},\newline
@@ -1146,8 +1154,8 @@ d'une partie~; texte des relations~; balises \code{<sheet>} et \code{<Relationsh
 relations, balises \code{<Relationship>}, rangs de la feuille retenue et de sa relation,
 identifiant de celle-ci &
 contrôle unique d'admission du contrat de forme du classeur, règles appliquées dans l'ordre
-du §\ref{sec:controles}, qui rend le rang de la feuille, son XML, les chaînes de la table et les
-cellules admises~; position du premier octet nul ou du premier octet de la première séquence
+du §\ref{sec:controles}, qui rend le rang de la feuille, son XML, les chaînes de la table, les
+cellules admises et les positions des colonnes masquées qui portent une valeur~; position du premier octet nul ou du premier octet de la première séquence
 UTF-8 invalide, \code{NA} pour un texte valide~; refus d'un commentaire, d'une section CDATA,
 d'une déclaration de type de document ou d'une instruction de traitement, la seule déclaration
 XML initiale conforme à sa grammaire étant admise~; refus, dans le texte des relations aux fins
@@ -1188,7 +1196,8 @@ colonnes A à XFD ou des lignes~1 à $1\,048\,576$~; refus d'une référence pr�
 fois~; refus de cellules hors de l'ordre de lecture (ligne, puis colonne)~; refus d'un tableau
 de cellules à valeur de plus de $10^6$ cellules (dernière ligne par dernière colonne)~; refus d'un
 type inconnu, d'une date \code{t="d"} et d'une cellule en erreur de calcul \code{t="e"}~; refus
-d'un contenu non conforme au type (\code{<v>} et \code{<is>}), d'une cellule nombre de forme non
+d'un contenu non conforme au type (\code{<v>} et \code{<is>}), d'une formule sans résultat
+enregistré (\code{TEXTE\_REFUS\_FORMULES}), d'une cellule nombre de forme non
 décimale (\code{XML\_MOTIF\_NOMBRE}) et d'une cellule booléenne autre que 0 ou~1 \\
 \code{.xlsx\_controler\_}\newline\code{partagees()},\newline \code{.xlsx\_controler\_}\newline\code{references()},\newline
 \code{.xml\_codes\_}\newline\code{retires\_entete()},\newline \code{.xlsx\_citer()},\newline
@@ -1205,6 +1214,19 @@ en-têtes (\code{XML\_CODES\_REFERENCE\_BLANCS}, ou blanc de la locale de la ses
 tronqué à 20~caractères suivis de «~\code{...}~», puis échappé par \code{.echapper\_texte()}~;
 cinq premières positions distinctes, suivies du nombre des autres~; position d'un octet dite
 par rapport aux cellules («~\code{dans la cellule B2}~», «~\code{apres la cellule B2}~»\ldots) \\
+\code{.xlsx\_controler\_}\newline\code{masquage()},\newline \code{.xlsx\_masquage()},\newline
+\code{.xlsx\_attribut\_}\newline\code{unique()},\newline \code{.xlsx\_valeurs()},\newline
+\code{.motif\_colonnes\_}\newline\code{masquees()}
+& XML de la feuille, chaînes de la table, cellules~; balises \code{<row>} ou \code{<col>}, attribut
+de dimension (\code{ht} ou \code{width})~; balises, nom d'attribut~; cellules, chaînes de la table,
+rangs~; positions de colonnes &
+refus des lignes masquées qui portent une valeur (\code{TEXTE\_REFUS\_LIGNES\_MASQUEES}) et d'un
+masquage de forme non lue (\code{TEXTE\_REFUS\_FORME\_MASQUAGE}), positions des colonnes masquées qui
+portent une valeur rendues~; pour chaque balise, masquée ou non, et formes non lues de
+\code{hidden} et de la dimension~; valeur de l'attribut dans chaque balise, et faute s'il est répété
+ou préfixé (\code{XML\_MOTIF\_PAIRE})~; texte lu de chaque cellule, le même pour la règle du masquage
+et pour le tableau rendu~; motif de refus des colonnes lues mais masquées, citées par leurs lettres
+(\code{MOTIF\_COLONNES\_MASQUEES}), commun aux séries et au triangle (§\ref{sec:controles}) \\
 \code{engine\_ecrire\_xlsx()} & \code{df}, \code{chemin}, \code{feuille} (\code{"Donnees"}) &
 chemin du fichier écrit par l'écrivain interne, seul écrivain de l'outil,
 résolu avant tout changement de répertoire (\code{.xlsx\_chemin\_sortie()}) et rendu seulement si
@@ -2971,8 +2993,15 @@ rester mêlé. En réserve n\textsuperscript{o}~2, le triangle est réduit avant
 tronquant pas~: les conditions de dimension de D(2)(b), (c) et~(e) valent pour le triangle réduit, un
 carré privé de ses premières années d'accident perdant autant d'années de développement, et D(2)(d)
 s'applique à sa nouvelle première année d'accident (section~\ref{sec:mw},
-p.~\pageref{sec:troncature-triangle}). Le motif des deux dernières exigences est la cohérence des deux
-termes du mélange~: l'article~149, paragraphe~2, points~b) et~c),
+p.~\pageref{sec:troncature-triangle}). En réserve n\textsuperscript{o}~2, D(1) demande des montants
+de paiements cumulés relatifs aux sinistres, par année d'accident et par année de développement~; ni le
+règlement délégué, ni l'article~109~bis de la directive 2009/138/CE, ni le règlement d'exécution
+(UE)~2015/2013 ne disent comment y répartir les effets du système, et cette répartition peut être
+incompatible avec les hypothèses de D(2)(h). Cette question n'a pas été étudiée~: les tests de la
+partie~III éprouvent ces hypothèses sur le triangle fourni, sans les établir. Il revient à l'entreprise de
+documenter et de justifier la répartition retenue (article~219, paragraphe~1, point~e)~ii)). Le motif des
+deux exigences propres à l'outil (montants après effets du système, flux traités comme dans la mesure de
+volume) est la cohérence des deux termes du mélange~: l'article~149, paragraphe~2, points~b) et~c),
 définit l'estimation qui sert à déterminer l'écart-type de l'acte, dans les bornes de ce paragraphe,
 à partir de montants de sinistres et de provisions qui comprennent les effets du système (il ne le
 précise pas pour la prime acquise)~; l'annexe~XVII ne dit rien de ces effets pour les données. La
@@ -5146,7 +5175,8 @@ refusés aussi, le motif indiquant le remède dans chaque cas. De même, une col
 triangle (total, primes, charge ultime), laissée à côté d'un trapèze, serait lue comme une année de
 développement. Est refusée, après la règle précédente et où qu'elle soit placée, toute colonne autre
 que \code{i} qui réunit quatre conditions~: son en-tête est vide ou sans chiffre~; un autre en-tête
-au moins porte un chiffre~; elle est renseignée sur toutes les lignes, cinq au moins~; une autre
+au moins porte un chiffre, les formes \code{V<k>} et \code{X<k>} d'un en-tête absent (paragraphe
+«~Lecture des fichiers~»), à leur propre position, n'étant pas comptées~; elle est renseignée sur toutes les lignes, cinq au moins~; une autre
 colonne au moins l'est aussi (\code{.motif\_colonne\_}\allowbreak\code{en\_plus()}~; mesuré~:
 trapèze de contrôle suivi d'une colonne «~Total~», $\sigma_{\mathrm{USP}}$ qui vaudrait
 $0{,}0417$ au lieu de $0{,}0476$~; six premières années de développement du triangle de
@@ -5166,7 +5196,8 @@ d'années a un en-tête qui porte un chiffre (\code{annee1}), ou, si aucun autre
 des années qui ne se suivent pas ou décroissantes, avec, à la lecture,
 le seul avertissement des cellules sous la diagonale~; un trapèze suivi d'une colonne en plus dont
 l'en-tête porte un chiffre («~Total 2024~»), qui a une case vide sous la diagonale, ou dont aucun
-autre en-tête ne porte de chiffre ($0{,}0417$ au lieu de $0{,}0476$ dans les trois cas), avec le même avertissement,
+autre en-tête ne porte de chiffre, ce qui est aussi le cas de colonnes titrées «~V1~» à «~V6~» à
+leur propre position, tenues pour sans en-tête ($0{,}0417$ au lieu de $0{,}0476$ dans tous ces cas), avec le même avertissement,
 ou qui n'est renseignée que sur les premières lignes (charge ultime des deux premières années
 d'accident~: $0{,}0474$ au lieu de $0{,}0476$), sans avertissement à la lecture~; un triangle \textbf{carré} transposé, une
 ligne par année de développement, que rien ne distingue d'un triangle droit hors des en-têtes en
@@ -5217,7 +5248,19 @@ diffèrent de plus de \code{TOL\_PERIODE\_TS} $= 10^{-5}$, l'appariement par ran
 différents~; une série \code{ts} avec \code{plus\_recent\_en\_dernier = FALSE}, contraire à ses dates (contrôle de
 \code{run\_engine()} seule)~; une série de classe \code{zoo} ou \code{xts}, dont l'outil ne lit pas les dates~; un
 vecteur d'entiers sur 64 bits (\code{integer64}) quand le paquet \code{bit64} n'est pas chargé, ses valeurs étant alors
-illisibles (paquet chargé, il est converti par valeur). Un triangle garde ses dimensions et ses noms, sans autre
+illisibles (paquet chargé, il est converti par valeur). Un \emph{paramètre} de cette classe est au
+contraire toujours refusé, que \code{bit64} soit chargé ou non~: la profondeur $T$ et les marges $\Delta$
+et $\theta$ du TOST par un refus de données, et \code{B}, \code{seed}, \code{alpha},
+\code{sigma\_standard} et \code{segment} par une erreur d'usage (ci-dessous). Sans ce refus, $T = 6$
+serait ignoré sans message, \code{bit64} chargé ($\sigma_{\mathrm{USP}} = 0{,}1115$ sur huit années au
+lieu de $0{,}1178$ sur six, jeu de contrôle), et une marge dans ce format fausserait la p-value du TOST,
+parfois son verdict, non $\sigma_{\mathrm{USP}}$ (jeu à $\hat\delta$ intérieur, $\Delta = 9$,
+\code{bit64} non chargé~: $p = 0{,}640$ et \code{INFO} au lieu de $0{,}136$ et \code{ALERTE}~;
+\code{docs/tableaux/}\allowbreak\code{20270101-}\allowbreak\code{issue771-parametres-}\allowbreak\code{entier64.md},
+classe \code{integer64} simulée). Le motif demande de charger \code{bit64} avant de convertir $T$ ou
+$\Delta$ par \code{as.double()}~: sans lui, la conversion rend une valeur fausse, que l'outil accepte
+pour une marge ($9$ devient $4{,}4\cdot 10^{-323}$, mesuré). L'application n'est pas concernée~: elle ne transmet que des
+nombres ordinaires. Un triangle garde ses dimensions et ses noms, sans autre
 attribut. Limite~: une seule série \code{ts} est appariée par rang à l'autre série, sans contrôle de ses dates, et les noms d'un vecteur ne sont
 pas lus.
 
@@ -5434,7 +5477,9 @@ recevabilité du moteur, dimension hors borne) a une seule forme, «~\code{Impor
 (<EXT>) refuse ; donnees courantes conservees. Motif :}~» suivi du message fixe, du texte du
 moteur ou des motifs (\code{<nom>}~: nom du fichier, suivi, pour un classeur
 lu qui a plusieurs feuilles, de celui de la feuille lue, comme dans le statut d'un import abouti~; \code{<EXT>}~: extension en capitales, XLSX, XLSM ou CSV), et une seule notification («~\code{Import refuse ; donnees courantes conservees :
-voir le statut d'import.}~»), les données courantes n'étant pas modifiées~; le statut d'un import abouti ne dit que la lecture du fichier, non la
+voir le statut d'import.}~»), les données courantes n'étant pas modifiées
+et, pour les séries comme pour le triangle, les avertissements de lecture de leur dernier import abouti,
+s'il y en a, restant affichés sous le motif («~\code{Avertissements sur les donnees conservees :}~»)~; le statut d'un import abouti ne dit que la lecture du fichier, non la
 recevabilité des données, et reste attaché à leur nature, séries ou triangle~; l'interprétation d'un tableau lu reste au moteur
 (\code{engine\_lire\_donnees\_csv()}, \code{engine\_lire\_triangle()})~: le CSV est lu en texte par \code{engine\_lire\_csv()},
 sans conversion des cellules ni colonne prise pour noms de ligne, lignes vides et en-têtes vides gardés, cellule «~\code{NA}~» gardée
@@ -5464,8 +5509,8 @@ porte que le texte notifié.
 Profondeur minimale & $T \ge 5$~; $T$ demandé~: \code{NULL} (toute la série) ou entier
 scalaire fini, $5 \le T \le n$ ($n$ années fournies) & Annexe XVII, B/C(2)(b). Bloquant.
 Le $T$ demandé est contrôlé par \code{engine\_valider\_profondeur()} \emph{avant} toute
-troncature~: une valeur non entière, manquante, infinie, multiple, textuelle ou vide est
-refusée sans tronquer la série. Pour $T < n$, les $n - T$ années les plus anciennes sont écartées, si
+troncature~: une valeur non entière, manquante, infinie, multiple, textuelle, vide ou de classe
+\code{integer64} est refusée sans tronquer la série. Pour $T < n$, les $n - T$ années les plus anciennes sont écartées, si
 $x_t$ et $y_t$ ont la même longueur~: des séries de longueurs différentes ne sont pas tronquées et
 sont refusées par le motif de longueur d'\code{engine\_valider\_donnees()}, comme sans $T$, car
 tronquées sur les indices de $x_t$ elles apparieraient chaque $x_t$ à une autre année de $y_t$~; $n$ est
@@ -5506,7 +5551,7 @@ Crédibilité pleine & $c(T, \text{barème appliqué}) = 1$, durée $T$ retenue 
 $T \ge 15$ au barème long G(1), $T \ge 10$ au barème court G(2) & Informatif, non bloquant,
 annexe~XVII, section~G~; barème appliqué et avertissements sous le tableau. \\
 Marge du test d'équivalence & $0 < \theta < 1$~; si $\Delta$ est fourni,
-$0 < \Delta < \bar y$, $\theta$ étant alors ignoré & Paramètre du TOST, non une donnée
+$0 < \Delta < \bar y$, $\theta$ étant alors ignoré~; ni l'un ni l'autre de classe \code{integer64} & Paramètre du TOST, non une donnée
 (fiche~\ref{fiche:tost-constante})~; contrôlé par \code{engine\_valider\_donnees()} seul.
 Bloquant. \\
 \end{longtable}
@@ -5823,11 +5868,20 @@ Sans ces refus, des années seraient perdues ou faussées sans message (mesuré~
 «~\code{5" tuyau}~» à la cinquième des huit années du jeu de contrôle n'en laisse que cinq,
 $\sigma_{\mathrm{USP}} = 0{,}0888$ au lieu de $0{,}1115$). La règle juge la forme des lignes, non
 leurs valeurs~: elle refuse aussi des fichiers qui seraient lus juste, tels une note ou un en-tête
-qui porte un saut de ligne, ou un triangle écrit sans ses séparateurs de fin de ligne (mesuré). Limite~: deux
+qui porte un saut de ligne, ou un triangle écrit sans ses séparateurs de fin de ligne (mesuré). Trois
+limites. (i)~Deux
 fautes qui se compensent sur une même ligne ne sont pas reconnues (mesuré~: jeu de contrôle muni
 d'une colonne de note, sixième année à virgule décimale en \code{xt} et à note omise avec son
 séparateur~; la série est lue et $\sigma_{\mathrm{USP}} = 0{,}2374$ au lieu de $0{,}1115$, sans
-message)~; seule la relecture des données affichées contre leur source peut les révéler.
+message). (ii)~Un fichier coupé dans sa dernière valeur est lu sans message de lecture, rien n'y
+signalant la coupure (mesuré~: $117{,}37$, dernière valeur du jeu de contrôle, coupée en
+«~\code{117.}~», $0{,}1111$ au lieu de $0{,}1115$~; coupée en «~\code{11}~», $0{,}4163$, avec pour seul
+signe l'avertissement de plausibilité du ratio). (iii)~Une série collée sur une seule ligne, dont la
+virgule est à la fois le séparateur et la marque décimale, est lue par \code{usp\_lire\_vecteur()} en
+deux fois plus de valeurs, aucune autre ligne ne révélant le décompte (mesuré~: cinq premières années du
+jeu de contrôle écrites \code{104,2,102,25,}\ldots, lues en dix années, $0{,}4835$ au lieu de
+$0{,}0888$, avec pour seuls signes les avertissements du ratio et de l'amplitude des volumes). Seule la
+relecture des données lues contre leur source peut révéler ces trois cas.
 
 \code{engine\_lire\_donnees\_csv()} (colonnes $t$, \code{xt},
 \code{yt}) convertit une colonne de type facteur par ses valeurs (\code{.en\_numerique()}),
@@ -5841,8 +5895,18 @@ fichier, le lecteur rend dans \code{\$avertissements\_lecture} une information, 
 («~\code{Lignes du tableau rangees par annee t croissante pour le calcul}~»), qui cite les lignes
 de données déplacées, cinq au plus, et rappelle que l'ordre de la colonne~$t$ détermine notamment les
 p-values et les verdicts des tests sensibles à l'ordre des années et, si la profondeur $T$
-retenue est inférieure au nombre de lignes, les années retenues~; ce champ est vide pour un
-fichier déjà rangé, sans colonne~$t$ ou refusé (mesuré). L'application restitue l'information
+retenue est inférieure au nombre de lignes, les années retenues. Quand aucun en-tête ne désigne la
+colonne~$t$ et qu'une colonne autre que \code{xt} et \code{yt} porte au moins une valeur, ce champ
+porte une autre information, non bloquante elle aussi («~\code{Aucune colonne t : les annees n'ont pas ete
+controlees.}~»)~: elle cite ces colonnes non lues par leur position et leur en-tête, dit que les lignes
+sont prises pour des années consécutives, de la plus ancienne à la plus récente, demande de vérifier
+qu'il n'y a ni ligne de total, ni année manquante ou répétée, ni ordre inverse, et de donner l'en-tête
+\code{t} à la colonne qui porterait les années. L'outil ne reconnaît aucun autre titre à la place
+de~$t$ et ne refuse pas le fichier, dont le résultat est juste si chaque ligne est bien une année, dans l'ordre (mesuré~: jeu de
+contrôle muni d'une colonne «~\code{annee}~», $\sigma_{\mathrm{USP}} = 0{,}1115$~; suivi en outre d'une
+ligne de total, $0{,}0906$, avec cette information). Le champ est vide pour un fichier déjà rangé
+par~$t$, pour un fichier sans colonne~$t$ où \code{xt} et \code{yt} sont seules à porter des valeurs, et
+pour un fichier refusé (mesuré). L'application restitue l'une ou l'autre information
 sous le statut du fichier, au démarrage et à l'import, que les données chargées passent ou non
 les contrôles de validité~: la grille ne montre que les lignes déjà rangées. Un en-tête désigne la colonne~$t$ s'il vaut \code{t},
 en minuscule ou en majuscule, une fois retirés le BOM et les blancs de bord de la classe \code{[[:space:]]}
@@ -5859,7 +5923,11 @@ est refusée, avec ou sans colonne~$t$, comme année manquante présumée (B/C(3
 un motif qui cite sa position en lignes de données, faute de quoi la série serait lue sur une
 année de moins présentée comme consécutive (mesuré~: une ligne vide en troisième ligne de
 données, sans colonne~$t$, est refusée par le motif des lignes vides intercalées, qui la situe
-«~\code{(ligne(s) de donnees 3)}~»). Dans une série, une colonne entièrement vide sans en-tête est
+«~\code{(ligne(s) de donnees 3)}~»). Limite~: sans colonne~$t$, une ligne de total placée en fin de
+série est lue comme une année de plus (mesuré~: jeu de contrôle en colonnes \code{xt} et \code{yt}, suivi
+de son total, $\sigma_{\mathrm{USP}} = 0{,}0906$ au lieu de $0{,}1115$, sans message). Le remède est une
+colonne~$t$ qui porte les années~: un total y est refusé, faute d'année~; de simples numéros de ligne,
+total compris, passent le contrôle et ne le signalent pas (mesuré). Dans une série, une colonne entièrement vide sans en-tête est
 retirée où qu'elle soit (pour le triangle, la règle des colonnes est celle des contrôles du
 triangle, en tête de la présente section)~; une colonne vide qui
 porte un en-tête est laissée aux contrôles par nom (\code{xt}, \code{yt} ou~$t$ vides refusés,
@@ -5876,7 +5944,9 @@ CSV en gardant ses lignes vides. Un classeur est lu dans sa première
 feuille de calcul, dans l'ordre que le classeur lui-même donne à ses feuilles, les feuilles de
 graphique placées avant étant passées, et non dans le premier
 fichier de feuille par ordre alphabétique. Si cette feuille est masquée, le classeur est refusé
-(règle «~Désignation de la feuille lue~»)~; une autre feuille masquée est sans effet. Limite~: un
+(règle «~Désignation de la feuille lue~»)~; une autre feuille masquée est sans effet. Dans la feuille
+lue, une ligne masquée, ou une colonne masquée que l'outil lit, est refusée (règle «~Lignes et
+colonnes masquées~»). Limite~: un
 brouillon \emph{visible} placé en tête est lu à la place des données, l'outil ne pouvant l'en
 distinguer (mesuré)~; quand le classeur a plusieurs feuilles, le lecteur rend donc le nom de celle
 qu'il a lue (attribut \code{feuille\_lue}), que l'application affiche dans le statut d'import, et non au démarrage.
@@ -5900,7 +5970,10 @@ liraient juste l'un et l'autre. Il refuse en outre des formes qu'un outil d'écr
 classeur produit~: une cellule en erreur de calcul (\code{t="e"}), qu'\code{openxlsx::write.xlsx()}
 écrit pour une valeur manquante (\code{keepNA = TRUE}) ou infinie (mesuré, ci-dessous) et
 qu'un tableur écrit pour une formule en erreur (non vérifié sur un classeur de tableur)~; une
-première feuille de calcul masquée~; un retour chariot écrit par une référence numérique dans un
+première feuille de calcul masquée~; une ligne remplie mais masquée, filtrée, repliée ou de hauteur
+nulle, et, à l'interprétation du tableau, une colonne lue mais masquée ou de largeur nulle~; une
+formule sans résultat enregistré, que produit openpyxl (mesuré, règle «~Contenu conforme au
+type~»)~; un retour chariot écrit par une référence numérique dans un
 texte, forme qu'écrivent LibreOffice et openpyxl (mesuré, règle «~Références numériques de
 caractère~»)~; un
 texte qui porte
@@ -6159,10 +6232,39 @@ valant~0 ou~1~; une cellule de chaîne partagée, un \code{<v>} écrit en chiffr
 cellule \code{t="str"} (résultat de formule), un \code{<v>} facultatif, dont le texte relève de la
 règle suivante~; une chaîne en ligne (\code{t="inlineStr"}),
 aucun \code{<v>}~; un \code{<is>} n'est admis que sous \code{t="inlineStr"}, et \code{<v/>} vaut
-absence de \code{<v>}. \code{openxlsx} lit~16 la valeur \code{0x10}, 104 la valeur
+absence de \code{<v>}, sauf pour une formule de type \code{str}, dont il est le résultat vide (ci-dessous). \code{openxlsx} lit~16 la valeur \code{0x10}, 104 la valeur
 \code{104,2}, et comme la chaîne partagée~0 une cellule \code{t="s"} sans \code{<v>} (mesuré)~;
 des formes qu'il lit juste, comme l'indice de chaîne \code{1.0} ou \code{+1}, sont refusées
 aussi (mesuré).
+
+\emph{Formule sans résultat enregistré.} L'outil lit le résultat qu'un classeur enregistre avec chaque
+formule (\code{<f>})~; il ne calcule pas la formule. Une cellule qui porte une formule sans son résultat
+fait refuser le classeur (\code{TEXTE\_REFUS\_FORMULES}, qui cite les cellules), où qu'elle soit dans la
+feuille lue, colonnes non lues comprises~: elle serait lue vide, et une dernière ligne ou une dernière
+colonne ainsi écrite serait retirée sans message (dernière année du jeu de contrôle,
+$\sigma_{\mathrm{USP}}$ qui vaudrait $0{,}1018$ au lieu de $0{,}1115$~; dernière colonne du triangle de
+contrôle, $0{,}0467$ au lieu de $0{,}0498$~; dernière ligne du trapèze de contrôle, $0{,}0561$ au lieu de
+$0{,}0476$~; \code{docs/tableaux/}\allowbreak\code{20270101-}\allowbreak\code{issue764-formules-}\allowbreak\code{sans-resultat.md}).
+Un résultat vide n'est pas une absence de résultat~: une formule de valeur \code{""}, que
+LibreOffice~24.2 enregistre sous \code{t="str"} avec un \code{<v>} vide, est lue comme une cellule vide,
+ainsi une ligne de réserve encore sans données (mesuré). Openpyxl~3.1.5 écrit les formules sans résultat,
+et perd les résultats d'un classeur qu'il réécrit~; ouvrir ce classeur dans LibreOffice~24.2 et
+l'enregistrer les rétablit (mesuré). Contrepartie~: un classeur jamais calculé dont seules les notes, des
+lignes de réserve ou des valeurs projetées sont en formules est refusé aussi, bien que ses données soient
+justes. Limites. (i)~Le refus porte sur les cellules qui portent elles-mêmes la formule, et, dans une
+formule matricielle, seule la première la porte~: si les autres sont sans valeur en dernière ligne,
+l'année manque sans message (série forgée~: sept années lues, $0{,}1018$)~; cette forme n'a été obtenue
+avec aucun des logiciels essayés (openpyxl, XlsxWriter, LibreOffice~24.2~; Excel non vérifié).
+(ii)~XlsxWriter enregistre~0 pour une formule qu'il ne calcule pas, et LibreOffice~24.2 garde par défaut
+ce~0 quand il réenregistre le classeur (mesuré). Un montant nul est refusé, n'étant pas strictement
+positif~; dans la colonne~$t$, une dernière année à~0 est refusée comme non consécutive si les années sont
+des millésimes~; si elles sont numérotées à partir de~1, elle est rangée en tête, avec l'information de rangement
+(«~Lecture des fichiers~», ci-dessus), ce qui fausse une série tronquée ($T = 6$~: $0{,}1060$ au lieu de
+$0{,}1178$)~; et, dans un classeur forgé qui mêle une cellule d'aide à~0 et un montant sans résultat qui
+en dépend, le montant recalculé sur ce~0 est lu sans message ($0{,}0993$ au lieu de $0{,}1115$). Il faut
+donc forcer le recalcul complet à l'ouverture avant d'enregistrer~: les trois classeurs essayés
+redeviennent justes (mesuré, LibreOffice~24.2). (iii)~Un résultat enregistré mais périmé ne se voit pas
+(raisonnement, non mesuré).
 \item \emph{Références numériques de caractère} (\code{.xlsx\_controler\_}\allowbreak\code{references()}, motif
 \code{TEXTE\_REFUS\_}\allowbreak\code{REFERENCE\_NUMERIQUE}~; à cette place pour les chaînes en ligne et
 le texte des cellules \code{t="str"}, pris ensemble dans l'ordre du document, à la fin du
@@ -6262,11 +6364,60 @@ le lecteur interne alloue un tableau de A1 à la dernière cellule à valeur, co
 \code{openxlsx}, à qui une valeur placée en XFD1048576 demande une allocation de 128~Go (mesuré).
 \item \emph{Ligne~1}~: sous \code{entete = TRUE}, une ligne~1 sans valeur est refusée
 (ci-dessous).
+\item \emph{Lignes et colonnes masquées} (\code{.xlsx\_controler\_}\allowbreak\code{masquage()}). L'outil
+lit toutes les lignes de la feuille~: sans ce refus, des années masquées, filtrées ou repliées dans
+le tableur entreraient dans le calcul sans message (mesuré~: jeu de contrôle précédé de deux années
+masquées, $\sigma_{\mathrm{USP}}$ qui vaudrait $0{,}1198$, au lieu de $0{,}1115$ sur les huit années
+visibles~; trapèze de contrôle dont les années d'accident 0 et~1 sont masquées, $0{,}0476$ au lieu de
+$0{,}0588$). Une ligne ou une colonne est tenue pour masquée si son attribut \code{hidden} vaut
+\code{1} ou \code{true}, ou si sa dimension (\code{ht}, \code{width}) est nulle~; elle n'est jugée que
+si une de ses cellules porte une valeur une fois lue, ce que n'est ni un texte fait de blancs, ni une
+formule de résultat vide. Une \emph{ligne} masquée, ligne d'en-tête comprise, fait refuser le classeur
+(\code{TEXTE\_REFUS\_}\allowbreak\code{LIGNES\_MASQUEES}). Pour une \emph{colonne}, seule
+l'interprétation du tableau dit si elle est lue~: sa position accompagne le tableau rendu (attribut
+\code{colonnes\_masquees}), et c'est \code{engine\_lire\_donnees\_csv()} qui la refuse si elle est~$t$,
+\code{xt} ou \code{yt}, et \code{engine\_lire\_triangle()} dans tous les cas, colonne \code{i} comprise,
+par un motif d'erreurs (\code{MOTIF\_COLONNES\_MASQUEES}) et non par une erreur levée~; une colonne
+masquée qu'une série ne lit pas (notes) est sans effet (mesuré). Est refusé aussi un attribut
+\code{hidden}, \code{ht} ou \code{width} répété, préfixé ou d'une autre forme (\code{hidden="TRUE"},
+dimension négative ou non numérique), ou une balise \code{<col>} masquée dont les bornes ne se lisent
+pas (\code{TEXTE\_REFUS\_}\allowbreak\code{FORME\_MASQUAGE})~: l'outil ne peut pas dire si la valeur est
+visible. Une dimension nulle sans \code{hidden} est refusée par précaution, alors que LibreOffice~24.2
+affiche la ligne ou la colonne (mesuré)~: XlsxWriter écrit ainsi une colonne de largeur nulle
+(mesuré), et ce que montre Excel n'est pas vérifié. L'attribut \code{zeroHeight}, qui masque les
+lignes par défaut, est au contraire sans effet~: il ne cache que les lignes absentes du fichier,
+LibreOffice~24.2 affichant celles qui y sont écrites (mesuré). Contrepartie~: un classeur aux données
+justes est refusé aussi si sa ligne d'en-tête, ou une colonne qu'il faut lire, est masquée~; il suffit
+de l'afficher et d'enregistrer (\code{docs/tableaux/}\allowbreak\code{20261231-}\allowbreak\code{issue749-lignes-}\allowbreak\code{colonnes-masquees.md}).
+Le motif invite à supprimer les lignes ou les colonnes qui ne doivent pas être lues~: écarter une année
+est un choix de données, que l'entreprise doit justifier (article~19, paragraphe~1, point~b), rendu
+applicable par l'article~219, paragraphe~1, point~a)) et documenter (article~219, paragraphe~1,
+point~e))~; l'outil ne garde pas trace d'une année supprimée dans le fichier.
 \end{itemize}
-Tous ces refus sont des erreurs de classe \code{usp\_refus\_lecture}, dont l'application affiche
+Tous ces refus, hors celui d'une colonne masquée, sont des erreurs de classe \code{usp\_refus\_lecture}, dont l'application affiche
 le texte~; le refus d'une entrée dont le chemin sort du dossier de lecture, un fichier qui n'est pas
 une archive ZIP et une feuille introuvable («~\code{Classeur illisible : aucune feuille trouvee.}~»)
 restent des erreurs ordinaires, signalées par le message fixe de l'application.
+
+\emph{Valeurs invisibles~: limites.} Un fichier CSV ne dit pas quelles lignes ni quelles colonnes
+étaient masquées~:
+exporté d'une feuille filtrée, il peut porter toutes les lignes, que l'outil lit alors sans message
+(mesuré, LibreOffice~24.2~: dix années lues pour huit visibles, $\sigma_{\mathrm{USP}} = 0{,}1198$ au
+lieu de $0{,}1115$~; comportement d'Excel non vérifié)~; une colonne masquée y figure de même (mesuré,
+LibreOffice~24.2). Ne sont pas reconnus non plus dans un
+classeur~: une hauteur ou une largeur très petite mais non nulle~; un plan replié signalé par le seul
+attribut \code{collapsed}, que LibreOffice masque et qu'aucun écrivain essayé ne produit (mesuré)~;
+une largeur de colonne nulle par défaut (\code{defaultColWidth})~; une valeur rendue invisible par sa
+couleur ou son format de nombre~; une ligne recouverte par une fusion de cellules qui en a gardé le
+contenu (mesuré, classeur de LibreOffice~24.2~: neuf années lues pour huit visibles, $0{,}1380$ au lieu de
+$0{,}1115$). La règle des lignes et colonnes masquées n'a été essayée sur aucun
+classeur écrit par Excel~: qu'il marque par \code{hidden} les lignes filtrées et repliées est une hypothèse. Seule la relecture des
+données affichées contre leur source couvre ces cas. En appel direct, l'attribut
+\code{colonnes\_masquees} se perd si l'on choisit des colonnes avant l'interprétation
+(\code{df[, c("t", "xt", "yt")]}, par exemple), et devient faux si l'on en retire une
+(\code{df[["note"]] <- NULL})~: une colonne masquée peut alors être lue sans refus, ou une autre refusée à
+tort (mesuré). Le tableau se transmet donc tel que le rend \code{engine\_lire\_xlsx()}, ce que fait
+l'application.
 
 \emph{Lecteur unique et ses limites.} Un classeur admis est lu par le seul lecteur interne~: sa
 lecture dépend du code de \code{R/engine.R} et de~R, que l'empreinte md5 de
@@ -6310,7 +6461,11 @@ classeurs forgés et sur deux classeurs de LibreOffice~24.2, qui y écrit un sau
 écrit par Excel ni par LibreOffice ne figure au corpus. Le lecteur interne a été mesuré sur quelques
 classeurs écrits par LibreOffice~24.2 à partir du jeu et des triangles de contrôle (carré et
 trapèze)~: valeurs lues identiques à la source, ou refus motivé d'un retour chariot ou d'une
-première feuille masquée~; il ne l'a été sur aucun écrit par Excel. L'absence de valeur lue
+première feuille masquée~; trois autres classeurs enregistrés par LibreOffice ont au contraire été lus
+avec un résultat faux~: deux sans message, l'un à ligne recouverte par une fusion, l'autre à montant
+recalculé sur un~0~; le troisième, dont la dernière année était restée à~0, pour une série tronquée et
+avec la seule information de rangement (paragraphes «~Valeurs invisibles~» et «~Formule sans résultat
+enregistré~»). Aucun classeur écrit par Excel n'a été essayé. Hors de ces trois cas, l'absence de valeur lue
 fausse sur un classeur de ces deux tableurs reste une hypothèse, non vérifiée au-delà de ces essais~; l'admission refuse
 toute forme hors du contrat, et seule la relecture des données affichées avant tout calcul
 (ci-dessous) couvre une forme admise qui serait mal lue. Le contrat juge la forme du classeur, non les
@@ -6325,7 +6480,13 @@ plus 17 chiffres significatifs, valeur manquante écrite «~\code{NA}~», année
 séparées par «~\code{;}~», chaque ligne terminée par un saut de ligne LF), fonction des seules valeurs utilisées. Elle identifie ces valeurs~;
 elle ne révèle une valeur fausse que si un tiers la recalcule à partir des valeurs de la source,
 sans passer par le lecteur de l'outil, en reproduisant ce texte~; sa constance entre plateformes
-est attendue, non vérifiée.
+est attendue, non vérifiée. Dans l'application, le calcul lit les montants de la grille de saisie, qui n'en
+garde que 15~chiffres significatifs~: pour un fichier dont les montants en portent davantage, l'empreinte
+des données de l'application diffère de celle d'un appel direct sur le même fichier. L'effet sur le
+résultat est celui d'un arrondi (mesuré sur les montants du jeu de contrôle divisés par trois~: écart
+relatif d'au plus $10^{-15}$ sur les montants, de $2{,}3\cdot 10^{-10}$ sur $\sigma_{\mathrm{USP}}$ en
+valeur absolue, mêmes verdicts). Une comparaison d'empreintes se fait donc entre deux calculs menés par la
+même voie.
 Une colonne dont toutes les cellules à valeur sont booléennes
 (\code{t="b"}) ou des textes «~\code{TRUE}~» ou «~\code{FALSE}~» est rendue en caractères, chaque
 cellule booléenne valant «~\code{TRUE}~» ou «~\code{FALSE}~»~; placée en $t$, \code{xt}, \code{yt}
@@ -6587,7 +6748,7 @@ Un seul avertissement par triangle, cinq positions au plus~; \code{engine\_lire\
 rend aussi dans \code{\$avertissements\_lecture}, avec celui des en-têtes en millésimes (ci-dessus),
 seuls avertissements de la lecture d'un triangle
 que l'application restitue à l'import et au démarrage, les autres étant calculés sans segment ni
-annexe (pour les séries, information de rangement par~$t$, paragraphe «~Lecture des fichiers~»). \\
+annexe (pour les séries, informations de rangement par~$t$ ou d'absence de colonne~$t$, paragraphe «~Lecture des fichiers~»). \\
 Positivité des cumulés & $C(i,j) > 0$ & Les facteurs $F(i,j)$ et la pondération
 en $C(i,j)$ doivent être définis. \\
 Domaine numérique & chaque cellule observée ($i + j \le I$) dans $[10^{-50}\,;10^{50}]$, bornes
@@ -11060,6 +11221,23 @@ protocole~: pour ces taux, la mesure n'est pas une confirmation indépendante~; 
 et les suites n'avaient pas été lus. Les intervalles tiennent compte du nombre de jeux, non de la
 multiplicité des cas. Aucune règle du moteur n'en dépend.
 
+\emph{Mann--Kendall au-delà de $T = 8$.} Si un ordre défavorable laisse le taux au voisinage du seuil à
+$T = 8$, c'est que la loi de $S$ y est grossière~: la plus grande taille exacte inférieure à $0{,}10$ n'y vaut
+que $0{,}0610$. Cette marge se réduit, sans régularité, quand $T$ croît~: la taille est de $0{,}0752$ à
+$T = 9$, $0{,}0726$ à $T = 10$, $0{,}0926$ à $T = 15$, et $0{,}09998$ à $T = 13$, où il n'en reste rien (calcul
+exact, loi de \code{mk\_p\_exacte()}). Une indication à $T = 13$~: ratios i.i.d. simulés sous $\delta = 1$,
+$\beta$ et $\gamma$ étant ceux du jeu J2, et treize volumes en progression géométrique de $50$ à $300$~;
+sachant $\hat\pi_t$ constant ($6\,216$ des $12\,000$ jeux), Mann--Kendall rejette à $0{,}10$ dans $0{,}136$
+$[0{,}128~;~0{,}145]$ des jeux quand les petits volumes sont en milieu de période, et dans $0{,}056$
+$[0{,}050~;~0{,}062]$ quand ils sont aux extrémités. \emph{Statut}~: constat de simulation, indicatif, sans
+script versionné, sous un seul plan et un seul jeu de volumes, l'ordre étant fixé avant l'exécution~; rien
+n'établit qu'il soit le plus défavorable, et les autres valeurs de $T$ ne sont pas mesurées. Dans le cas
+mesuré à petits volumes en milieu de période,
+une \code{ALERTE} ou un \code{ECHEC} de Mann--Kendall survient, sous le modèle, plus souvent que le seuil de
+$0{,}10$ ne l'annonce~; sur une autre série de plus de huit années, à $\hat\pi_t$ constant et petits volumes
+en milieu de période, cela n'est pas exclu. La p-value exacte
+reste retenue, celle de Monte-Carlo estimant la même quantité.
+
 \emph{Conséquence.} À $\hat\pi_t$ constant et sur des volumes disposés comme ceux de J2, un \code{OK}
 de Mann--Kendall est une preuve plus faible encore d'absence de tendance que sa puissance
 inconditionnelle ne le laisse penser (volet~B sur J2, tendance de 2 écarts-types~: 3 rejets sur 95
@@ -11067,7 +11245,7 @@ réplications dans ce régime, soit $0{,}032$ $[0{,}007~;~0{,}090]$, contre $0{,
 \code{docs/tableaux/}\allowbreak\code{20261018-}\allowbreak\code{issue116-chaine-J2.md}). Hors de ce
 régime, la même loi exacte rejetterait à $0{,}10$ dans
 $0{,}0985$ à $0{,}1271$ des jeux des plans II à IV~; la règle~R7 ne l'y attribue pas. \emph{Statut}~: constats de simulation sous quatre plans, muets sur d'autres volumes ou
-un autre $T$~; les intervalles ne mesurent que l'incertitude due au nombre de jeux, aucune p-value
+un autre $T$, hors l'indication qui précède~; les intervalles ne mesurent que l'incertitude due au nombre de jeux, aucune p-value
 de Monte-Carlo n'intervenant. Les classes de lecture ont été fixées avant l'exécution, mais après un
 aperçu portant sur les 4\,000 premiers jeux de chaque plan (20~\%).
 Les mesures
@@ -11715,8 +11893,8 @@ rangée dans \code{p\_asymptotique}, \code{p\_exacte} valant \code{NA}. Pour un 
 $\Delta$ à l'avance et le documenter.
 
 Cinq cas sont non applicables, examinés dans cet ordre~: volumes constants (section~\ref{sec:volumes-constants})~; pertes constantes
-(sous-section~\ref{sec:modele-auxiliaire-regles})~; marge invalide ($\theta$, ou $\Delta$ si elle est fournie, non fini ou
-non strictement positif)~; $x_t$ écarté par \code{lm()} hors de la bande de tolérance
+(sous-section~\ref{sec:modele-auxiliaire-regles})~; marge invalide ($\theta$, ou $\Delta$ si fournie, non fini, $\le 0$ ou
+de classe \code{integer64})~; $x_t$ écarté par \code{lm()} hors de la bande de tolérance
 (garde-fou~R12)~; statistique non définie (poids non valides, ou $\hat a$ ou
 $\widehat{\mathrm{se}}(\hat a)$ non calculable)~; mêmes motifs que la constante, le commentaire
 se réduisant au motif. Les gardes «~marge~» et «~statistique non définie~» ne servent qu'à un
@@ -11820,8 +11998,8 @@ contrôle et $100~\%$ de ceux du jeu à $\hat\delta$ intérieur. Variantes non r
 bilatéral pur rend \code{OK} sous ce lien négatif ($47{,}2~\%$ contre $0{,}18~\%$ sur le jeu de
 contrôle)~; assorti d'une règle de signe, il rend \code{ECHEC} à tort sous le modèle ajusté dans
 $25{,}8~\%$ $[25{,}2~;~26{,}4]$ des jeux contre $10{,}9~\%$ $[10{,}5~;~11{,}3]$ (constat~C6,
-$R = 20\,000$). Un volume aberrant construit donne \code{ALERTE} et non \code{ECHEC} (constat sans
-script versionné)~: ce n'est pas un détecteur de points aberrants (section~\ref{sec:stabilite}).
+$R = 20\,000$). Tripler un volume du jeu de contrôle rend \code{ECHEC}, \code{ALERTE} ou \code{OK}
+selon l'année~: ce n'est pas un détecteur de points aberrants (section~\ref{sec:stabilite}).
 \Stat
 $r = S_{xy}/\sqrt{S_{xx}S_{yy}}$ sur l'échelle brute~; $t_b = \hat b/\widehat{\mathrm{se}}(\hat b) =
 r\sqrt{(T-2)/(1-r^2)}$, $\hat b = S_{xy}/S_{xx}$. À $x_t$ et valeurs $\{y_t\}$ fixés, $r$, $t_b$ et
@@ -12390,8 +12568,9 @@ retenue~; verdict inchangé.
 
 \textbf{Table.} Tableau~\ref{tab:pmin}, dernière colonne~: aucune bascule de $T = 5$ à $T = 12$.
 
-\textbf{Pertinence à $T = 8$.} Ligne de type test dans tous les régimes ($p_{\min} \ll \alpha$). \emph{Puissance de la p-value exacte, jeu de contrôle} (volet~A, J1, $\hat\pi_t$ constant, 20\,000 séries par point, $\alpha = 0{,}10$~; protocole et fichier au tableau~\ref{tab:tracabilite-puissance})~: niveau $0{,}060$ pour une taille exacte de $0{,}0610$, loi discrète conservatrice~; AR(1) stationnaire, $0{,}014$ à $\rho = -0{,}5$ (sous le niveau, l'alternance réduisant $|S|$), $0{,}187$ à $0{,}5$ et $0{,}389$ à $0{,}9$~; tendance de 1~; 2~; 3 écarts-types, $0{,}136$~; $0{,}352$~; $0{,}622$, la plus puissante des lignes du volet~A contre la tendance de 2 et 3 écarts-types~; rupture de 2 écarts-types après l'année~4, $0{,}410$~; écart-type multiplié par 2 sur les gros volumes, $0{,}067$, à peine plus que le niveau. \emph{P-value retenue après réajustement} (volet~B, J1~/ J2, 500 réplications par point, $B = 999$, \code{docs/tableaux/}\allowbreak\code{20261018-}\allowbreak\code{issue116-chaine-J1.md} et \code{-J2.md}, à l'état du moteur consigné en tête du fichier~; taux des verdicts \code{ALERTE} ou \code{ECHEC}, aucun test inopérant, 0 sur 500 par point, $[0~;~0{,}007]$)~: niveau $0{,}074$~/ $0{,}064$~; AR(1) à $\rho = 0{,}5$, $0{,}208$~/ $0{,}192$~; à $0{,}9$, $0{,}406$~/ $0{,}378$~; tendance de 2 écarts-types, $0{,}342$~/ $0{,}292$~; rupture de 2 écarts-types après l'année~4, $0{,}422$~/ $0{,}436$. Mesures hors modèle réglementaire. Niveau de la p-value retenue sous le modèle ajusté ($R = 2\,000$, $B = 999$, section~\ref{sec:calibration-mc}), exacte où $\hat\pi^{*}_t$ est constant et de Monte-Carlo ailleurs~: J1, $0{,}0695$ à $0{,}10$ et $0{,}0375$ à $0{,}05$~; J2, $0{,}062$ et $0{,}029$~; compatible avec les références mélangées ($0{,}0661$ et $0{,}0324$ sur J1, $0{,}0674$ et $0{,}0327$ sur J2), de même que la p-value de Monte-Carlo seule contre sa taille lissée ($0{,}0711$ et $0{,}0336$)~; sur J2, au bord~1, la p-value de Monte-Carlo rejette à $0{,}10$ dans $0{,}0305$ $[0{,}0192~;~0{,}0458]$ des réplications (taux conditionnel, sans référence exacte), d'où son conservatisme~; une p-value conditionnelle au régime du bord (V3b) y rejetterait dans $0{,}0803$ $[0{,}0616~;~0{,}1026]$, mais l'outil ne la retient pas (motifs~: section~\ref{sec:t8}). Niveau de la p-value conditionnelle au régime de $\hat\delta$ (V3h, tableau~T1 de \code{docs/tableaux/}\allowbreak\code{20261010-}\allowbreak\code{issue229-p-conditionnelle-regime.md}~; conditions du tableau et cas de J1 à la section~\ref{sec:calibration-mc})~: J2, $0{,}0635$ $[0{,}0532~;~0{,}0751]$ et $0{,}0295$ $[0{,}0225~;~0{,}0379]$, compatible aux deux seuils contre la taille lissée~; niveau du mélange exacte~/ Monte-Carlo non tabulé. Niveau de la p-value exacte \emph{sachant $\hat\pi_t$ constant} (section~\ref{sec:base-residus}, quatre plans)~: compatible sur les volumes de J1~; sur ceux de J2, $0{,}0173$ à $0{,}0197$ pour une taille de $0{,}0610$, et $0{,}0046$ à $0{,}0051$ pour $0{,}0312$, distorsion matérielle conservatrice. Le sens de l'écart dépend de l'ordre chronologique des volumes~: dans un ordre défavorable, petits volumes en milieu de période, le taux à $0{,}10$ est de $0{,}0978$ à $0{,}1061$ selon le plan, volumes de J1 compris (même section). Un \code{OK} n'établit pas l'absence de tendance~; sur des volumes disposés comme ceux de J2, il en est, dans ce régime, une preuve plus faible encore. Puissance et niveau n'ont été mesurés qu'à $T = 8$~; à $T > 8$, seule est établie la loi de $S$ pour des
-$r_t$ échangeables~: l'écart du niveau à cette loi, sachant $\hat\pi_t$ constant, n'y est pas mesuré.
+\textbf{Pertinence à $T = 8$.} Ligne de type test dans tous les régimes ($p_{\min} \ll \alpha$). \emph{Puissance de la p-value exacte, jeu de contrôle} (volet~A, J1, $\hat\pi_t$ constant, 20\,000 séries par point, $\alpha = 0{,}10$~; protocole et fichier au tableau~\ref{tab:tracabilite-puissance})~: niveau $0{,}060$ pour une taille exacte de $0{,}0610$, loi discrète conservatrice~; AR(1) stationnaire, $0{,}014$ à $\rho = -0{,}5$ (sous le niveau, l'alternance réduisant $|S|$), $0{,}187$ à $0{,}5$ et $0{,}389$ à $0{,}9$~; tendance de 1~; 2~; 3 écarts-types, $0{,}136$~; $0{,}352$~; $0{,}622$, la plus puissante des lignes du volet~A contre la tendance de 2 et 3 écarts-types~; rupture de 2 écarts-types après l'année~4, $0{,}410$~; écart-type multiplié par 2 sur les gros volumes, $0{,}067$, à peine plus que le niveau. \emph{P-value retenue après réajustement} (volet~B, J1~/ J2, 500 réplications par point, $B = 999$, \code{docs/tableaux/}\allowbreak\code{20261018-}\allowbreak\code{issue116-chaine-J1.md} et \code{-J2.md}, à l'état du moteur consigné en tête du fichier~; taux des verdicts \code{ALERTE} ou \code{ECHEC}, aucun test inopérant, 0 sur 500 par point, $[0~;~0{,}007]$)~: niveau $0{,}074$~/ $0{,}064$~; AR(1) à $\rho = 0{,}5$, $0{,}208$~/ $0{,}192$~; à $0{,}9$, $0{,}406$~/ $0{,}378$~; tendance de 2 écarts-types, $0{,}342$~/ $0{,}292$~; rupture de 2 écarts-types après l'année~4, $0{,}422$~/ $0{,}436$. Mesures hors modèle réglementaire. Niveau de la p-value retenue sous le modèle ajusté ($R = 2\,000$, $B = 999$, section~\ref{sec:calibration-mc}), exacte où $\hat\pi^{*}_t$ est constant et de Monte-Carlo ailleurs~: J1, $0{,}0695$ à $0{,}10$ et $0{,}0375$ à $0{,}05$~; J2, $0{,}062$ et $0{,}029$~; compatible avec les références mélangées ($0{,}0661$ et $0{,}0324$ sur J1, $0{,}0674$ et $0{,}0327$ sur J2), de même que la p-value de Monte-Carlo seule contre sa taille lissée ($0{,}0711$ et $0{,}0336$)~; sur J2, au bord~1, la p-value de Monte-Carlo rejette à $0{,}10$ dans $0{,}0305$ $[0{,}0192~;~0{,}0458]$ des réplications (taux conditionnel, sans référence exacte), d'où son conservatisme~; une p-value conditionnelle au régime du bord (V3b) y rejetterait dans $0{,}0803$ $[0{,}0616~;~0{,}1026]$, mais l'outil ne la retient pas (motifs~: section~\ref{sec:t8}). Niveau de la p-value conditionnelle au régime de $\hat\delta$ (V3h, tableau~T1 de \code{docs/tableaux/}\allowbreak\code{20261010-}\allowbreak\code{issue229-p-conditionnelle-regime.md}~; conditions du tableau et cas de J1 à la section~\ref{sec:calibration-mc})~: J2, $0{,}0635$ $[0{,}0532~;~0{,}0751]$ et $0{,}0295$ $[0{,}0225~;~0{,}0379]$, compatible aux deux seuils contre la taille lissée~; niveau du mélange exacte~/ Monte-Carlo non tabulé. Niveau de la p-value exacte \emph{sachant $\hat\pi_t$ constant} (section~\ref{sec:base-residus}, quatre plans)~: compatible sur les volumes de J1~; sur ceux de J2, $0{,}0173$ à $0{,}0197$ pour une taille de $0{,}0610$, et $0{,}0046$ à $0{,}0051$ pour $0{,}0312$, distorsion matérielle conservatrice. Le sens de l'écart dépend de l'ordre chronologique des volumes~: dans un ordre défavorable, petits volumes en milieu de période, le taux à $0{,}10$ est de $0{,}0978$ à $0{,}1061$ selon le plan, volumes de J1 compris (même section). Un \code{OK} n'établit pas l'absence de tendance~; sur des volumes disposés comme ceux de J2, il en est, dans ce régime, une preuve plus faible encore. Puissance et niveau n'ont été mesurés par un script versionné qu'à $T = 8$~; à $T > 8$, seule est établie la
+loi de $S$ pour des $r_t$ échangeables~: l'écart du niveau à cette loi, sachant $\hat\pi_t$ constant, n'y est
+connu que par une indication, libérale dans un ordre défavorable (même section).
 
 \textbf{Statut des valeurs.} $p_{\min}$, tailles exactes~: exactes (énumération)~; planchers de Monte-Carlo~: exacts pour les réplications tirées, fonction de $B$. Puissances~: constats de simulation hors modèle réglementaire. Niveau~: constat de simulation sous le modèle ajusté à J1 et à J2, intervalles de Clopper--Pearson dans les fichiers.
 \end{fiche}
@@ -13027,7 +13206,9 @@ domaine » sinon.
 \Usage
 Une solution \emph{au bord} signifie que les données ne permettent pas d'identifier un mélange
 interne des deux composantes de variance~: le minimum de l'objectif sur $[0,1]$ est atteint sur une borne, le plus souvent,
-mais non toujours, avec un profil monotone en $\delta$ (constat sur des jeux simulés, sans script versionné). Ce n'est pas une erreur mais un signal fort à documenter,
+mais non toujours, avec un profil monotone en $\delta$ (constat de simulation, indicatif, sans script
+versionné~: 150 jeux simulés sous chacun des deux modèles ajustés, $T = 8$~; profil non monotone pour 1 des 145 jeux
+au bord sous le modèle du jeu de contrôle, 8 des 115 sous celui du jeu à $\hat\delta$ intérieur). Ce n'est pas une erreur mais un signal fort à documenter,
 car (i) l'écart-type asymptotique de $\hat\delta$ n'est alors pas défini de manière usuelle,
 (ii) le paramètre final peut varier fortement selon la borne retenue, et (iii) la théorie
 asymptotique standard des tests sur $\delta$ ne s'applique plus (voir la correction de Chernoff
@@ -13713,8 +13894,7 @@ Glynn (1983) n'a pas été relu (texte intégral non relu)~; le document n'affir
 À $T \ge 20$, des résidus non finis, ou un $b_2$ non fini sur des résidus finis et non constants
 (dépassement ou soupassement de capacité des moments centrés en virgule flottante), sont refusés
 par une erreur et non restitués. \code{run\_engine()} ne transmet à la fonction que les résidus
-standardisés de l'ajustement validé, et aucun de ces refus n'y a été observé (constat sur un
-balayage d'ajustements, sans script versionné)~; leur inatteignabilité n'est pas démontrée.
+standardisés de l'ajustement validé~; que ces refus y soient inatteignables n'est pas démontré.
 \Loi
 $Z \sim \mathcal{N}(0,1)$ approximativement (transformation de Wilson--Hilferty).
 \Pval
@@ -14109,11 +14289,10 @@ sinon ($0{,}022$ sur le jeu à $\hat\delta = 0{,}683$ de \code{tests/unitaires/t
 Deux causes. \emph{Erreur de Monte-Carlo} (fonction de $B$)~: autour de $p = 0{,}057$, environ
 $0{,}011$ à $B = 999$ et $0{,}003$ à $B = 9\,999$ (section~\ref{sec:deuxerreurs}), de l'ordre de
 l'écart entre $0{,}057$ et $\alpha/2$ à $B = 999$. \emph{Non-échangeabilité}
-(fonction du modèle ajusté)~: à volumes croissants dans un rapport~17 ($\sigma = 0{,}5$),
-$\mathbb{P}(R^* = 2)$ a été mesurée de $0{,}032$ à $0{,}016$, et jusqu'à $0{,}003$
-à volumes extrêmes, contre $2/70 = 0{,}0286$ sous la loi échangeable (constat de simulation sur une
-grille de 36 modèles, $B = 5\,000$ par modèle, sans script versionné)~: c'est ce qui fonde la
-lecture de la règle~R1 sur la loi bootstrap. Remède~: près du seuil, relancer avec $B = 9\,999$,
+(fonction du modèle ajusté)~: sous la loi échangeable, un plancher d'au plus $0{,}022$ ($B = 999$, graine 20260831) a une
+probabilité d'environ $10^{-4}$ (calcul binomial)~; constat sur un seul jeu, le $0{,}058$ ne
+s'écartant pas de cette loi. La règle~R1 ne repose pas sur ces mesures~: $p_{\min}^{\mathrm{MC}}$ est le
+minimum exact de la p-value retenue, pour les réplications tirées (même point~(i)). Remède~: près du seuil, relancer avec $B = 9\,999$,
 qui ne réduit que la première cause. Membre, quand elle est de type test, de la p de
 famille de H4 et de la p globale (fiches~\ref{fiche:p-famille}
 et~\ref{fiche:p-globale}), par sa p-value de Monte-Carlo, même si la p-value exacte est
@@ -14364,23 +14543,22 @@ code~52 d'\code{optim()}. Les valeurs du démarrage retenu sont restituées dans
 à $7{,}1\cdot 10^{-15}$ près, $g_\gamma$ entre $-4{,}6\cdot 10^{-8}$ et $1{,}3\cdot 10^{-7}$), la
 décision \code{\$kkt\_au\_moins\_un} restant comparée.
 \Usage
-\textbf{Réserve sur le repère $10^{-6}$.} Mesures sur un prototype antérieur au gradient
-analytique et au critère sur $\varepsilon_\sigma$ (alors sur $|\Delta\gamma|$, même repère), non
-refaites sur le moteur actuel (dispersion actuelle non mesurée). Par la dispersion des points d'arrêt
-équivalents (pas de Newton jusqu'à environ $2{,}5\cdot 10^{-6}$), juger le seul démarrage retenu
-y donnait environ 0,5 à 1~\% de faux \code{ECHEC} à $\hat\delta$ intérieur~; la règle «~au moins
-un démarrage~», à repère inchangé, n'en donnait aucun sur 200 jeux simulés (graine 20260924,
-Linux, R~4.3.3~; plus petit $|\Delta\gamma_s|$ à l'optimum au plus $1{,}96\cdot 10^{-7}$,
-environ cinq fois sous le repère)~; 0 sur 200 borne seulement le taux à environ 1,5~\%
-(Clopper--Pearson, borne unilatérale exacte à 95~\%), conditionnel à ce régime, propre à la
-plateforme~; perte de puissance limitée sur des ajustements non convergés à dessein (46 et 47
-\code{ECHEC} sur 60 jeux, contre 47 et 48 au seul démarrage retenu). Constats de simulation sans
-script versionné, non démontrés. Le pas en $\gamma$ à $\delta$ fixé ignorerait
+\textbf{Réserve sur le repère $10^{-6}$.} Ce repère est une convention (rubrique~5). Sous les modèles
+ajustés à J1 et à J2, le contrôle ne sort \code{ECHEC} dans aucune des $2\,000$ réplications de chaque
+jeu ($[0~;~0{,}0018]$, section~\ref{sec:calibration-mc}~; constat de simulation, Linux, R~4.3.3)~; le
+taux n'est mesuré ni sous un autre modèle, ni sur une autre plateforme. La règle «~au moins un
+démarrage~» repose sur un mécanisme, non sur une fréquence~: à objectif égal, le démarrage retenu dépend
+de l'ordre de la grille, et son point d'arrêt pourrait dépasser le repère quand celui d'un démarrage
+équivalent le respecte. Les tests unitaires (\code{tests/unitaires/test\_controles\_numeriques.R}) en
+vérifient l'application~: deux jeux simulés sous le modèle, à $\hat\delta$ intérieur, sortent \code{OK}
+($|\varepsilon_\sigma| \le 1{,}8\cdot 10^{-10}$ au démarrage retenu, Linux, R~4.3.3~: le dépassement
+redouté n'y est pas observé), et quatre ajustements non convergés à dessein (deux jeux, deux réglages)
+sortent \code{ECHEC}. Le pas en $\gamma$ à $\delta$ fixé ignorerait
 le terme croisé $H_{\delta\gamma}$ ($-(H_{\delta\gamma}/H_{\gamma\gamma})\,\Delta\delta$ pour un
 résidu $g_\delta \le 10^{-4}$)~: sur le jeu à $\hat\delta$ intérieur des tests
 unitaires ($H_{\delta\delta} = 1{,}99$, $H_{\delta\gamma} = -3{,}34$, $H_{\gamma\gamma} = 31{,}66$),
 $\mathrm{pg} = (10^{-4}, 0)$ donne $\varepsilon_\sigma = -6{,}4\cdot 10^{-6}$, six fois le repère,
-que la règle refuse (\code{tests/unitaires/test\_controles\_numeriques.R})~; d'où le pas de Newton
+que la règle refuse (même fichier)~; d'où le pas de Newton
 complet (rubrique~3).
 
 \textbf{Volumes quasi constants hors de la bande.} $H_{\delta\delta}$ y est proportionnelle au carré
@@ -14838,9 +15016,10 @@ p-value de Monte-Carlo, dont la portée à $T = 8$ est celle du bootstrap param�
 règle~R1~; à $\hat\pi_t$ variable, la règle~R1 y lit le plancher Monte-Carlo
 $p_{\min}^{\mathrm{MC}}$ (section~\ref{sec:nature}, point~(i))~: sur \code{premium\_interieur},
 $0{,}062 \ge \alpha/2$, et le commentaire dit l'\code{ECHEC} inatteignable (gabarit de la
-règle~R1)~; sur $u_t$, dont les $r_t$ ne sont pas identiquement distribués, l'écart mesuré va dans
-l'autre sens que sur $z_t$~: $\mathbb{P}(R^* = 2)$ jusqu'à $0{,}26$ contre $2/70$ (constat sans
-script versionné), soit un plancher bootstrap au-dessus de $0{,}0571$, qui peut aller jusqu'au test
+règle~R1)~; sur le jeu à $\hat\delta = 0{,}683$ de \code{tests/unitaires/test\_regimes\_p\_exactes.R},
+$0{,}026$ ($B = 999$), sous $0{,}0571$. Ce plancher peut donc s'écarter de $0{,}0571$~; aucun sens
+général n'est établi. La plus rare des deux extrémités de $R$ fixe ce plancher~; s'il
+atteint $\alpha$, la ligne est un test
 inopérant, possibilité dont la fréquence n'est pas mesurée. Membre, quand elle est de type test, de
 la p de famille de H4 (famille E.) et de la p globale (fiches~\ref{fiche:p-famille}
 et~\ref{fiche:p-globale}), par sa p-value de Monte-Carlo~; verdict inchangé.
@@ -15927,12 +16106,14 @@ rend le code~0 ($n^{\star}_0 \ge 1$) \emph{et} si au moins deux démarrages sont
 ($n^{\star} \ge 2$). C'est une \textbf{convention minimale, sans référence}~; le commentaire tient en une phrase~:
 $n^{\star}$, la réponse « oui » ou « non » à $n^{\star}_0 \ge 1$ (sans « au moins un » lorsque
 $n^{\star} = 1$), puis, s'il est non nul, le nombre de démarrages sans résultat. \emph{Pourquoi «~au
-moins un~»}~: exiger le code~0 du seul démarrage retenu sortirait \code{ECHEC} à tort environ une
-fois sur cent sur des données du modèle~: à égalité d'objectif, le démarrage retenu est le premier
-de la grille (marge de $10^{-10}$ de la sélection, conservée car elle stabilise $\hat\gamma$ d'une
-plateforme à l'autre), et, sur deux jeux simulés sous le modèle repris par les tests unitaires du
-moteur, les 54 démarrages s'arrêtent à $1{,}9\cdot 10^{-12}$ près, le premier rendant le code~52 et
-53 (resp.~52) autres le code~0. Le même phénomène rend $n^{\star}_0$ lui-même instable~: sous une
+moins un~»}~: exiger le code~0 du seul démarrage retenu pourrait donner un \code{ECHEC} à tort~: à
+égalité d'objectif, le démarrage retenu est le premier de la grille (marge de $10^{-10}$ de la sélection,
+conservée car elle stabilise $\hat\gamma$ d'une plateforme à l'autre), et un démarrage arrêté au même
+point que les autres peut rendre le code~52. Sur l'un des deux jeux simulés sous le modèle que reprennent
+les tests unitaires du moteur (\code{tests/unitaires/test\_controles\_numeriques.R}), les 54 démarrages
+s'arrêtent à $4\cdot 10^{-15}$ près, un seul, qui n'est pas le démarrage retenu, rendant le code~52~; sur
+l'autre, tous rendent le code~0 (Linux, R~4.3.3~; la fréquence d'un tel \code{ECHEC} n'est pas mesurée).
+Le même phénomène rend $n^{\star}_0$ lui-même instable~: sous une
 perturbation relative des données de $10^{-12}$, un démarrage bascule entre les codes~0 et~52 (sur
 le jeu de contrôle, sous les 49 couples de motifs de Walsh--Hadamard du test anti-bruit,
 $n^{\star}_0$ vaut 54 pour 23 couples, 53 pour 14, 52 pour 7 et 51 pour 5, $n^{\star}$ restant égal
@@ -15948,8 +16129,7 @@ et \code{\$convergence} sont exclus par conception de la comparaison aux référ
 démarrage retenu étant départagé par l'ordre de la grille, et varie d'une plateforme à l'autre (un
 même jeu simulé est retenu au code~52 sur une plateforme et au code~0 sous Linux, R~4.3.3). La
 décision n'en dépend pas tant qu'un démarrage au moins rend le code~0.
-$\hat\kappa$ n'a pas de repère~: un repère conventionnel $0{,}5$ n'est pas retenu, un modèle vrai
-ayant donné $\hat\kappa = 0{,}37$ une fois sur 300 (constat de simulation sans script versionné).
+$\hat\kappa$ n'a pas de repère~: aucune référence n'en fonde un, et la règle ne le lit pas.
 Sur le jeu de contrôle, les 54 démarrages aboutissent à moins de $7{,}1 \cdot 10^{-15}$ de
 l'objectif minimal (mesure), loin du repère $10^{-6}$. Ce contrôle juge la cohérence des points
 d'arrêt entre démarrages~: il n'est pas conçu pour détecter une tolérance d'arrêt relâchée lorsque
@@ -18307,9 +18487,8 @@ quatre à sept observations (à $T = 8$) laisse très peu de degrés de liberté
 est faible.
 
 \emph{Coût du calcul en forme close}~: il croît comme $n_j^4$ ($\binom{n_j}{4}$ quadruplets), contre
-un coût quasi linéaire pour \code{lm()}~; extrapolé à une exécution à $B = 999$, non mesurable
-à $I = 8$, de l'ordre de $10$ et $45$~min à $I = 30$ et $40$ (ordre de grandeur, sans
-script versionné)~; sans effet à $T = 8$, il est accepté plutôt que de borner $I$.
+un coût quasi linéaire pour \code{lm()}. À $T = 8$, une colonne compte au plus $n_j = 7$ facteurs, soit
+35~quadruplets~; au-delà, l'outil accepte ce coût plutôt que de borner $I$.
 
 \emph{Colonne à un seul degré de liberté résiduel.} Sur un triangle carré d'au moins cinq années
 (plus généralement dès que $J \ge I - 3$), exactement une colonne, $j = I - 4$, compte $n_j = 4$
@@ -19698,11 +19877,8 @@ inchangé.
 \textbf{Pertinence à $T = 8$.} Ligne de type test sur le triangle $8\times 8$ ($p_{\min}^{\mathrm{MC}} = 0{,}002$ sur \code{reserve2}). Test inopérant au seuil $\alpha = 0{,}10$ sur le sous-triangle $5 \times 5$ du triangle de contrôle (une paire de trois facteurs, $p_{\min} = 1/3$, $p_{\min}^{\mathrm{MC}} = 0{,}33$ par \code{run\_engine()}, $B = 999$)~: ligne restituée en diagnostic, sans verdict (règle~R1 sur le plancher Monte-Carlo, même section). \emph{Puissance contre une persistance dans l'année de survenance} (erreurs standardisées des transitions successives d'une même année en AR(1) de variance marginale~1, 500 triangles par cellule, $B = 999$~; \code{tests/puissance\_mw\_t8.R}, mode \code{-{}-familles}, \code{docs/tableaux/}\allowbreak\code{20261127-}\allowbreak\code{issue379-issue494-}\allowbreak\code{puissance-mw.md})~: à $\alpha = 0{,}10$, $0{,}238$ $[0{,}201~;~0{,}278]$ à $\rho = 0{,}3$ et $0{,}474$ $[0{,}429~;~0{,}519]$ à $\rho = 0{,}5$ sous P1, $0{,}432$ $[0{,}388~;~0{,}477]$ à $\rho = 0{,}5$ sous P2, pour $0{,}088$ et $0{,}114$ sur les mêmes triangles sous $H_0$~: puissance faible, intermédiaire sous P1 à $\rho = 0{,}5$ (seuil conventionnel $0{,}5$ des classes, section~\ref{sec:lecture-conjointe}). Durbin--Watson sur résidus de Mack, sur les mêmes triangles, n'est distingué du niveau que dans une cellule sur six~: il ne corrobore pas la ligne contre cette alternative (mécanisme non établi). Taux sous des alternatives d'une autre famille~: \code{docs/tableaux/}\allowbreak\code{20261021-}\allowbreak\code{issue309-puissance-mw.md}, non repris. Niveau réel de la p-value de Monte-Carlo, mesuré sous le plan du triangle de contrôle ($B = 999$, \code{docs/tableaux/}\allowbreak\code{20261011-}\allowbreak\code{issue206-calibration-mw.md}, section~\ref{sec:calib-mc-mw})~: à $0{,}10$, $0{,}0965$ (N), $0{,}0995$ (E), $0{,}088$ (A), pour $\rho = 0{,}098$~; à $0{,}05$, $0{,}0515$, $0{,}052$, $0{,}044$ ($\rho = 0{,}048$)~; compatible sous les trois lois et aux deux seuils. Ces niveaux et ces puissances
 ont été mesurés avec un comptage des égalités exact au bit, et non
 à la tolérance de la section~\ref{sec:ex-aequo}. La tolérance ne pouvant qu'augmenter la p-value
-d'une ligne, elle ne peut qu'abaisser ces taux~; chaque réplication du triangle de contrôle $8 \times 8$ étant prise à son tour comme observée
-($B = 999$, 24~graines, constat de simulation sans script versionné), la baisse à $0{,}10$ est de $0{,}0005$
-en moyenne et d'au plus $0{,}002$ selon la graine, sous l'erreur type de simulation ($0{,}0067$ pour un taux
-de $0{,}10$ et 2\,000 triangles). Elle n'est mesurée ni sous les lois N, E et A, ni pour les puissances~;
-taux non remesurés.
+d'une ligne, elle ne peut qu'abaisser ces taux, non remesurés~; l'ordre de grandeur de la baisse est donné
+à la section du niveau de Monte-Carlo, citée ci-dessus.
 
 \textbf{Statut des valeurs.} $p_{\min}$~: exacte sous la loi de référence échangeable, non sous le modèle de Mack~; plancher~: exact, fonction de $B$. Taux de rejet sous $H_0$~: constat de simulation sous un plan (section~\ref{sec:calib-mc-mw}), intervalles de Clopper--Pearson fonction du nombre de triangles simulés, distincts de l'erreur de Monte-Carlo en $B$. Puissance contre l'AR(1)~: constat de simulation sous un seul modèle simulé (Mack gaussien, triangle de contrôle, première colonne fixée) et une seule forme de dépendance, P3 non mesuré.
 \end{fiche}
@@ -20686,10 +20862,9 @@ d'une ligne vaut environ $0{,}0095$ à $p = 0{,}10$ et $n = 999$. Deux témoins
 oracle significatifs de la mesure de calibration posent mécaniquement un profil d'alerte sur la
 méthode Merz--Wüthrich~; la section~\ref{sec:calib-mc-mw} l'explique~: constat documenté, sans modification du moteur, les lignes
 restant des diagnostics. Sur les cas de référence, le moteur courant donne à chaque ligne un nombre
-de membres de cette composition. En méthode lognormale, une seconde exécution, aux mêmes graines et à un
-état ultérieur du moteur, a rendu les mêmes p-values au bit près sur les 4\,000 jeux
-(section~\ref{sec:calibration-mc})~; l'égalité n'est établie ni pour la méthode Merz--Wüthrich, ni avec le moteur
-courant. \emph{Statut}~: constats de simulation sous ces quatre plans~;
+de membres de cette composition. En méthode lognormale, une nouvelle exécution, aux mêmes graines et au moteur courant, donne les mêmes
+taux (section~\ref{sec:calibration-mc})~: vérification de non-changement, non réplication indépendante. Cette
+vérification n'est pas faite pour la méthode Merz--Wüthrich. \emph{Statut}~: constats de simulation sous ces quatre plans~;
 l'incertitude de Clopper--Pearson (fonction de $R$) et l'erreur de Monte-Carlo de chaque p
 (fonction de $n$) sont distinctes de l'erreur d'approximation en $T$, que la mesure ne borne pas.
 
@@ -21216,8 +21391,17 @@ mêmes graines, a été exécuté à un état ultérieur du moteur, consigné en
 \code{docs/tableaux/}\allowbreak\code{20261226-}\allowbreak\code{issue297-}\allowbreak\code{calibration-}\allowbreak\code{famille-ln.md}
 (valeurs brutes de même préfixe). Les 192 colonnes communes aux deux fichiers de valeurs brutes y sont
 identiques au bit près sur les 4\,000 jeux~: preuve que le calcul est le même à ces deux états, non
-réplication indépendante. Cette preuve ne porte ni sur le moteur courant, postérieur, ni sur les méthodes de réserve.
-L'exécution ajoute la statistique de Bartels, dont la p-value est restituée sans être retenue. Sa p-value de
+réplication indépendante. Une troisième exécution, de même protocole, au moteur courant
+(\code{docs/tableaux/}\allowbreak\code{20270101-}\allowbreak\code{issue297-}\allowbreak\code{calibration-}\allowbreak\code{famille-ln.md}),
+redonne les mêmes valeurs au bit près pour 3\,999 jeux sur 4\,000. Dans le jeu de rang~96 de J1, sept
+p-values de Monte-Carlo et la p de famille de E. augmentent de $0{,}001$ ou $0{,}002$~: la graine de son
+bootstrap étant celle des jeux simulés (coïncidence signalée au protocole), la réplication de rang~96 y
+reproduit, à $\hat\delta^{*} = 1$, les résidus standardisés du jeu, et la tolérance de la
+section~\ref{sec:ex-aequo} compte des égalités que la comparaison exacte perdait à l'arrondi. Aucune p-value
+ne franchit $0{,}10$ ni $0{,}05$~: les taux de la mesure sur les lignes de lecture conjointe sont inchangés au
+moteur courant. Les deux contrôles numériques de la famille~H y sont \code{OK} dans tous les jeux. Cette
+vérification ne porte pas sur les méthodes de réserve.
+Ces deux dernières exécutions ajoutent la statistique de Bartels, dont la p-value est restituée sans être retenue. Sa p-value de
 Monte-Carlo est inférieure à $0{,}10$ dans $0{,}1025$ $[0{,}0895~;~0{,}1166]$ des jeux de J1 et $0{,}1035$
 $[0{,}0905~;~0{,}1177]$ de ceux de J2, et à $0{,}05$ dans $0{,}0455$ $[0{,}0368~;~0{,}0556]$ et $0{,}0515$
 $[0{,}0422~;~0{,}0621]$~: compatible avec la taille lissée ($0{,}0932$ et $0{,}0447$) sur les deux jeux et aux
@@ -22037,10 +22221,13 @@ distorsion matérielle n'est du côté libéral. Sur 26 intervalles, environ $1{
 référence sont attendues par le seul hasard (intervalles corrélés~: ordre de grandeur, non un
 test). Tous ces taux ont été mesurés avec un comptage des égalités exact au bit, et non à la tolérance de la
 section~\ref{sec:ex-aequo}. La tolérance ne pouvant qu'augmenter la p-value d'une ligne, elle ne peut que les
-abaisser. Parmi les statistiques courantes, seule \code{CorrDev} y est sensible~: sur les réplications du
-triangle de contrôle prises comme observées, sa p-value change dans environ quatre cas sur dix, celle de toute
-autre statistique dans moins d'un cas sur cent (ampleur et conditions~: fiche~\ref{mw:m3cor}, rubrique~7).
-Taux non remesurés.
+abaisser. Parmi les statistiques courantes, seule \code{CorrDev} (fiche~\ref{mw:m3cor}) y est sensible. Sur le
+triangle de contrôle $8 \times 8$, chaque réplication étant prise à son tour comme observée ($B = 999$,
+24~graines~; constat de simulation, indicatif, sans script versionné), sa p-value change dans environ quatre
+cas sur dix, celle de toute autre statistique dans moins d'un cas sur cent, et son taux de rejet à $0{,}10$
+baisse de $0{,}0005$ en moyenne et d'au plus $0{,}002$ selon la graine, moins que l'erreur type de simulation
+des taux ci-dessus ($0{,}0067$ pour un taux de $0{,}10$ et 2\,000 triangles). Cette baisse n'est mesurée ni
+sous les lois N, E et A, ni pour les puissances. Taux non remesurés.
 Lecture, ligne par ligne, dans la rubrique~7 de chaque fiche~; trois statistiques se
 distinguent.
 \begin{itemize}[itemsep=2pt]
@@ -22719,10 +22906,9 @@ secondaires désignées comme telles, qui n'attestent que le point pour lequel e
   1934, p.~404--413.
   \emph{Portée.} Intervalle de confiance exact d'une proportion binomiale~;
   pour 0 succès sur $n$ essais indépendants, la borne supérieure unilatérale
-  au niveau $1-\alpha$ vaut $1 - \alpha^{1/n}$. Elle soutient la borne de
-  1,5~\% citée à la fiche~\ref{fiche:foc} pour le taux de faux \code{ECHEC}
-  (0 sur 200 jeux simulés), borne qui ne vaut que pour le générateur de
-  simulation employé, à $\hat\delta$ intérieur et sur la plateforme de mesure.
+  au niveau $1-\alpha$ vaut $1 - \alpha^{1/n}$. Elle soutient la borne
+  donnée à la section~\ref{sec:calib-mc-mw} quand aucun événement n'est observé
+  (contrôle des colonnes retenues), sous l'hypothèse de réplications indépendantes.
   Elle fournit aussi les intervalles des taux de rejet des
   sections~\ref{sec:calibration-mc} et~\ref{sec:calib-mc-mw}. Notice vérifiée~; texte non relu
   par le projet, la borne citée se vérifiant par le calcul.
@@ -22959,7 +23145,11 @@ partie~III).
   l'assurance et de la réassurance et leur exercice (solvabilité~II), \emph{Journal officiel de
   l'Union européenne}, L~12 du 17.1.2015, p.~1 (références de lecture de l'outil, sans effet juridique
   propre~: version consolidée du 14~novembre 2024 pour une date de référence du calcul jusqu'au
-  29.1.2027, version consolidée du 30.1.2027 à partir de cette date~; section~\ref{sec:segments}).
+  29.1.2027, version consolidée du 30.1.2027 à partir de cette date~; section~\ref{sec:segments}~;
+  selon l'Office des publications, le \dateconsultation{}, ni acte modificatif postérieur au règlement
+  délégué (UE)~2026/269, ni version consolidée postérieure à celle du 30.1.2027, ni rectificatif en
+  français du règlement délégué (UE)~2015/35 postérieur à celui du 28.4.2022, intégré aux deux versions
+  consolidées).
   \emph{Portée.} Articles~218 à~220 (paramètres remplaçables, critères relatifs aux données,
   méthodes standardisées, dont, à l'article~220, paragraphe~2, le choix de la méthode la plus
   précise, à défaut la plus prudente)~; annexes~II et~XIV (paramètres standard) et annexe~XVII
@@ -23026,7 +23216,8 @@ partie~III).
   \item Règlement d'exécution (UE)~2015/2013 de la Commission du 11~novembre 2015 définissant des
   normes techniques d'exécution concernant les écarts types pour les systèmes de péréquation des
   risques en matière de santé en application de la directive 2009/138/CE du Parlement européen et
-  du Conseil, \emph{Journal officiel de l'Union européenne}, L~295 du 12.11.2015, p.~9.
+  du Conseil, \emph{Journal officiel de l'Union européenne}, L~295 du 12.11.2015, p.~9 (ni version
+  consolidée ni acte modificatif selon l'Office des publications, le \dateconsultation{}).
   \emph{Portée.} Considérant~2 (seul système retenu~: \emph{Zorgverzekeringswet}, Pays-Bas),
   article~1\textsuperscript{er} (assurance frais médicaux et réassurance proportionnelle y
   afférente soumises à ce système~: $2{,}7~\%$ pour le risque de primes et $5~\%$ pour le risque
@@ -23103,8 +23294,8 @@ partie~III).
   par le décret n\textsuperscript{o}~2015-513 du 7~mai 2015 (article~4), en vigueur depuis le
   1\textsuperscript{er}~janvier 2016~; article~R.~356-19, modifié par le décret
   n\textsuperscript{o}~2017-1765 du 26~décembre 2017 (article~1\textsuperscript{er}), en vigueur
-  dans cette rédaction depuis le 31~décembre 2017. Versions en vigueur au \dateconsultation{}
-  (Légifrance).
+  dans cette rédaction depuis le 31~décembre 2017. Versions en vigueur selon la base LEGI de la
+  Direction de l'information légale et administrative, consultée le \dateconsultation{}.
   \emph{Portée.} Article~R.~352-5 (V), cité en page d'objet (ligne «~Transposition~») et à la section~\ref{sec:segments}~: ses trois
   premiers alinéas reprennent les trois alinéas de l'article~104, paragraphe~7, de la directive
   2009/138/CE cités en page d'objet, à deux adaptations près~: l'Autorité de contrôle prudentiel
@@ -23313,8 +23504,10 @@ par \code{.xlsx\_controler\_}\allowbreak\code{balises\_relation()},
 \code{.xlsx\_controler\_}\allowbreak\code{partagees()}, indices par
 \code{.xlsx\_controler\_}\allowbreak\code{indices\_partages()}, étendue par
 \code{.xlsx\_controler\_}\allowbreak\code{etendue()}, ligne d'en-tête par
-\code{.xlsx\_controler\_}\allowbreak\code{ligne\_entete()}, refus motivés par
-\code{.refus\_lecture()}) \\
+\code{.xlsx\_controler\_}\allowbreak\code{ligne\_entete()}, lignes et colonnes masquées par
+\code{.xlsx\_controler\_}\allowbreak\code{masquage()}, refus motivés par
+\code{.refus\_lecture()})~; colonnes lues mais masquées refusées par
+\code{.motif\_colonnes\_}\allowbreak\code{masquees()} \\
 Contrôles numériques de l'estimation (famille~H~; §\ref{sec:controles},
 fiches~\ref{fiche:foc} et~\ref{fiche:multi-demarrages}) & \code{usp\_controles\_numeriques()},
 qui produit les deux entrées ajoutées à \code{res\$controles} par \code{run\_engine()}~;
