@@ -12,7 +12,9 @@
 #  plus_recent_en_dernier = FALSE, serie zoo ou xts, integer64 sans methode
 #  as.double(). Profondeur T et marges delta_equiv et theta_equiv de classe
 #  integer64 : refus, methodes posees ou non (#771). Les classes zoo, xts et integer64 sont simulees
-#  (tests/outils_classes_simulees.R), sans dependance. Session neuve : moteur charge a nouveau, cache de
+#  (tests/outils_classes_simulees.R), sans dependance. zoo ou xts deja charge par un fichier anterieur
+#  de la batterie : ses vraies methodes sont eprouvees a la place des simulees, et le triangle xts porte
+#  les noms que son as.matrix() pose. Session neuve : moteur charge a nouveau, cache de
 #  usp_puissance_enveloppe_h2() vide. Cas negatifs : comparaison de resultats
 #  vides, moteurs dont .engine_valeurs_simples() ou .engine_defauts_forme() est
 #  neutralisee.
@@ -213,8 +215,11 @@ verifier("#732 ecart de date : 1e-5 est la tolerance (2e-5 refuse)",
          length(.engine_defauts_forme(X10, ts(Y, start = 2010 + 2e-5))) == 1L &&
            !length(.engine_defauts_forme(X10, ts(Y, start = 2010 + 0.5e-5))))
 
+# Paquet charge : ses methodes sont deja inscrites, et eprouvees ; seules celles
+# d'un paquet non charge sont simulees (ici, classe et paquet ont le meme nom).
+simulees <- function() Filter(length, lapply(METHODES_ZOO, function(m) m[!vapply(names(m), isNamespaceLoaded, NA)]))
 verifier("#732 series zoo et xts, methodes des paquets posees, ordre inverse compris : memes motifs, sans erreur R",
-         avec_methodes(METHODES_ZOO,
+         avec_methodes(simulees(),
            refus_exact(ln(simuler_zoo(X), simuler_zoo(Y), m, T = 8), c(Z_DE("zoo", "x_t"), Z_DE("zoo", "y_t"))) &&
              refus_exact(ln(simuler_xts(X), simuler_xts(Y), m), c(Z_DE("xts", "x_t"), Z_DE("xts", "y_t"))) &&
              refus_exact(ln(simuler_zoo(X), Y, m, plus_recent_en_dernier = FALSE), Z_DE("zoo", "x_t"))))
@@ -327,8 +332,16 @@ verifier("#732 reserve2 : triangle integer64, matrice ou colonnes d'un data.fram
              all(vapply(list(simuler_integer64(g), di, un), function(t)
                identical(mw(t, m)$validation$erreurs, I_64("Triangle")), NA)) &&
              identical(mw_valider_triangle(simuler_integer64(g))$erreurs, I_64("Triangle")) })
-verifier("#732 reserve2 : triangle xts, attributs poses sans paquet, objet de la matrice",
-         memes(mw(simuler_xts(TRI), m), simple_mw))
+# Noms que as.matrix() donne au triangle xts quand zoo est charge (xts le charge
+# aussi) : colonnes "triangle.j", d'apres le nom de l'argument du moteur ; lignes,
+# les dates de fin d'annee de simuler_xts() (xts) ou, lues comme un index zoo,
+# leurs secondes depuis 1970 (zoo sans xts). Sans paquet : matrice nue.
+verifier("#732 reserve2 : triangle xts, paquet non charge ou charge, objet de la matrice de memes noms",
+         { attendu <- if (!isNamespaceLoaded("zoo")) simple_mw else {
+             jours <- as.Date(sprintf("%d-12-31", 2010:2017))
+             lignes <- if (isNamespaceLoaded("xts")) jours else as.numeric(jours) * 86400
+             mw(structure(TRI, dimnames = list(as.character(lignes), paste0("triangle.", 1:8))), m) }
+           memes(mw(simuler_xts(TRI), m), attendu) })
 trace <- function(r, m) {
   a <- new.env(parent = m)
   sys.source(file.path(RACINE, "R", "display_helpers.R"), envir = a)
